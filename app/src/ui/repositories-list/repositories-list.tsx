@@ -1,6 +1,9 @@
 import * as React from 'react'
 
-import { commitGrammar, RepositoryListItem } from './repository-list-item'
+import {
+  getAheadBehindTooltip,
+  RepositoryListItem,
+} from './repository-list-item'
 import {
   groupRepositories,
   IRepositoryListItem,
@@ -17,7 +20,7 @@ import { Button } from '../lib/button'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 import { showContextualMenu } from '../../lib/menu-item'
-import { IMenuItem } from '../../lib/menu-item'
+import { showAddRepositoryMenu } from './add-repository-menu'
 import { PopupType } from '../../models/popup'
 import { encodePathAsUrl } from '../../lib/path'
 import { TooltippedContent } from '../lib/tooltipped-content'
@@ -26,7 +29,6 @@ import { KeyboardShortcut } from '../keyboard-shortcut/keyboard-shortcut'
 import { generateRepositoryListContextMenu } from '../repositories-list/repository-list-item-context-menu'
 import { SectionFilterList } from '../lib/section-filter-list'
 import { assertNever } from '../../lib/fatal-error'
-import { IAheadBehind } from '../../models/branch'
 
 const BlankSlateImage = encodePathAsUrl(__dirname, 'static/empty-no-repo.svg')
 
@@ -43,9 +45,6 @@ interface IRepositoriesListProps {
 
   /** Called when a repository has been selected. */
   readonly onSelectionChanged: (repository: Repositoryish) => void
-
-  /** Whether the user has enabled the setting to confirm removing a repository from the app */
-  readonly askForConfirmationOnRemoveRepository: boolean
 
   /** Called when the repository should be removed. */
   readonly onRemoveRepository: (repository: Repositoryish) => void
@@ -180,26 +179,6 @@ export class RepositoriesList extends React.Component<
     )
   }
 
-  private getAheadBehindTooltip = (aheadBehind: IAheadBehind | null) => {
-    if (aheadBehind === null) {
-      return null
-    }
-
-    const { ahead, behind } = aheadBehind
-
-    if (behind === 0 && ahead === 0) {
-      return null
-    }
-
-    return (
-      'The currently checked out branch is' +
-      (behind ? ` ${commitGrammar(behind)} behind ` : '') +
-      (behind && ahead ? 'and' : '') +
-      (ahead ? ` ${commitGrammar(ahead)} ahead of ` : '') +
-      'its tracked branch.'
-    )
-  }
-
   private renderRowFocusTooltip = (
     item: IRepositoryListItem
   ): JSX.Element | string | null => {
@@ -208,10 +187,10 @@ export class RepositoriesList extends React.Component<
       repository instanceof Repository ? repository.gitHubRepository : null
     const alias = repository instanceof Repository ? repository.alias : null
     const realName = gitHubRepo ? gitHubRepo.fullName : repository.name
-    const aheadBehindTooltip = this.getAheadBehindTooltip(aheadBehind)
+    const aheadBehindTooltip = getAheadBehindTooltip(aheadBehind)
     const hasChanges = changedFilesCount > 0
     const uncommittedChangesTooltip = hasChanges
-      ? `There are uncommitted changes in this repository.`
+      ? '此仓库有未提交的更改。'
       : null
 
     const ahead = aheadBehind?.ahead ?? 0
@@ -220,12 +199,12 @@ export class RepositoriesList extends React.Component<
     return (
       <div className="repository-list-item-tooltip list-item-tooltip">
         <div>
-          <div className="label">Full Name: </div>
+          <div className="label">完整名称</div>
           {realName}
-          {alias && <> ({alias})</>}
+          {alias && <>（{alias}）</>}
         </div>
         <div>
-          <div className="label">Path: </div>
+          <div className="label">本地路径</div>
           {repository.path}
         </div>
         {aheadBehindTooltip && (
@@ -260,17 +239,17 @@ export class RepositoriesList extends React.Component<
         ? ''
         : ` \u2014 ${
             group.accountLogin === null
-              ? 'Unassociated'
+              ? '未关联账户'
               : `@${group.accountLogin}`
           }`
     if (kind === 'enterprise') {
       return group.host + qualifier
     } else if (kind === 'other') {
-      return 'Other' + qualifier
+      return '其他' + qualifier
     } else if (kind === 'dotcom') {
       return group.owner.login + qualifier
     } else if (kind === 'recent') {
-      return 'Recent'
+      return '最近使用'
     } else {
       assertNever(kind, `Unknown repository group kind ${kind}`)
     }
@@ -313,8 +292,6 @@ export class RepositoriesList extends React.Component<
       onShowRepository: this.props.onShowRepository,
       onOpenInShell: this.props.onOpenInShell,
       onOpenInExternalEditor: this.props.onOpenInExternalEditor,
-      askForConfirmationOnRemoveRepository:
-        this.props.askForConfirmationOnRemoveRepository,
       accounts: this.props.accounts,
       onChangeRepositoryAccount: this.props.onChangeRepositoryAccount,
       onShowRepositorySettings: this.props.onShowRepositorySettings,
@@ -362,6 +339,7 @@ export class RepositoriesList extends React.Component<
       <div className="repository-list">
         <SectionFilterList<IRepositoryListItem, RepositoryListGroup>
           rowHeight={RowHeight}
+          placeholderText="筛选仓库"
           selectedItem={selectedItem}
           filterText={this.props.filterText}
           onFilterTextChanged={this.props.onFilterTextChanged}
@@ -398,7 +376,7 @@ export class RepositoriesList extends React.Component<
         ariaExpanded={this.state.newRepositoryMenuExpanded}
         onKeyDown={this.onNewRepositoryButtonKeyDown}
       >
-        Add
+        添加
         <Octicon symbol={octicons.triangleDown} />
       </Button>
     )
@@ -416,63 +394,31 @@ export class RepositoriesList extends React.Component<
     return (
       <div className="no-items no-results-found">
         <img src={BlankSlateImage} className="blankslate-image" alt="" />
-        <div className="title">Sorry, I can't find that repository</div>
+        <div className="title">未找到匹配的仓库</div>
 
         <div className="protip">
-          ProTip! Press{' '}
+          在应用的任意位置按{' '}
           <div className="kbd-shortcut">
             <KeyboardShortcut darwinKeys={['⌘', 'O']} keys={['Ctrl', 'O']} />
           </div>{' '}
-          to quickly add a local repository, and{' '}
+          即可添加本地仓库，按{' '}
           <div className="kbd-shortcut">
             <KeyboardShortcut
               darwinKeys={['⇧', '⌘', 'O']}
               keys={['Ctrl', 'Shift', 'O']}
             />
           </div>{' '}
-          to clone from anywhere within the app
+          即可克隆仓库。
         </div>
       </div>
     )
   }
 
   private onNewRepositoryButtonClick = () => {
-    const items: IMenuItem[] = [
-      {
-        label: __DARWIN__ ? 'Clone Repository…' : 'Clone repository…',
-        action: this.onCloneRepository,
-      },
-      {
-        label: __DARWIN__ ? 'Create New Repository…' : 'Create new repository…',
-        action: this.onCreateNewRepository,
-      },
-      {
-        label: __DARWIN__
-          ? 'Add Existing Repository…'
-          : 'Add existing repository…',
-        action: this.onAddExistingRepository,
-      },
-    ]
-
     this.setState({ newRepositoryMenuExpanded: true })
-    showContextualMenu(items).then(() => {
+    showAddRepositoryMenu(this.props.dispatcher).then(() => {
       this.setState({ newRepositoryMenuExpanded: false })
     })
-  }
-
-  private onCloneRepository = () => {
-    this.props.dispatcher.showPopup({
-      type: PopupType.CloneRepository,
-      initialURL: null,
-    })
-  }
-
-  private onAddExistingRepository = () => {
-    this.props.dispatcher.showPopup({ type: PopupType.AddRepository })
-  }
-
-  private onCreateNewRepository = () => {
-    this.props.dispatcher.showPopup({ type: PopupType.CreateRepository })
   }
 
   private onChangeRepositoryAlias = (repository: Repository) => {

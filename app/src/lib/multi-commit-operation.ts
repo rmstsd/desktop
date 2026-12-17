@@ -27,13 +27,20 @@ export function getMultiCommitOperationChooseBranchStep(
     )
   }
 
+  // The checkout list omits remote branches already tracked locally.
+  // Keep a remote selected in the sidebar visible in the operation dialog.
+  const choices =
+    initialBranch && !allBranches.some(b => b.ref === initialBranch.ref)
+      ? [...allBranches, initialBranch]
+      : allBranches
+
   return {
     kind: MultiCommitOperationStepKind.ChooseBranch,
     defaultBranch,
     currentBranch,
-    allBranches,
+    allBranches: choices,
     recentBranches,
-    initialBranch: initialBranch !== null ? initialBranch : undefined,
+    initialBranch: initialBranch ?? undefined,
   }
 }
 

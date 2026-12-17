@@ -22,9 +22,9 @@ export class Accessibility extends React.Component<
     return (
       <DialogContent>
         <div className="accessibility-section">
-          <h2>Accessibility</h2>
+          <h2>辅助功能</h2>
           <Checkbox
-            label="Underline links"
+            label="为链接添加下划线"
             value={
               this.props.underlineLinks ? CheckboxValue.On : CheckboxValue.Off
             }
@@ -35,13 +35,11 @@ export class Accessibility extends React.Component<
             id="underline-setting-description"
             className="settings-description"
           >
-            When enabled, GitHub Desktop will underline links in commit
-            messages, comments, and other text fields. This can help make links
-            easier to distinguish. {this.renderExampleLink()}
+              启用后，GitHub Desktop 会为提交说明、评论和其他文本字段中的链接添加下划线，方便识别。{this.renderExampleLink()}
           </p>
 
           <Checkbox
-            label="Show check marks in the diff"
+            label="在差异视图中显示勾选框"
             value={
               this.props.showDiffCheckMarks
                 ? CheckboxValue.On
@@ -54,9 +52,7 @@ export class Accessibility extends React.Component<
             id="diff-checkmarks-setting-description"
             className="settings-description"
           >
-            When enabled, check marks will be displayed along side the line
-            numbers and groups of line numbers in the diff when committing. When
-            disabled, the line number controls will be less prominent.
+            启用后，提交时会在差异视图的行号旁显示勾选框。关闭后，行号控件会变得不那么醒目。
           </p>
         </div>
       </DialogContent>
@@ -72,7 +68,7 @@ export class Accessibility extends React.Component<
 
     return (
       <span className="link-button-component example-link" style={style}>
-        This is an example link
+        这是示例链接
       </span>
     )
   }

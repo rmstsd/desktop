@@ -31,12 +31,7 @@ interface ICommitMessageDialogProps {
    */
   readonly branch: string | null
 
-  /**
-   * A list of authors (name, email pairs) which have been entered into the
-   * co-authors input box in the commit form and which _may_ be used in the
-   * subsequent commit to add Co-Authored-By commit message trailers depending
-   * on whether the user has chosen to do so.
-   */
+  /** Existing attribution restored from the original commits. */
   readonly coAuthors: ReadonlyArray<Author>
 
   /**
@@ -79,12 +74,6 @@ interface ICommitMessageDialogProps {
   readonly repoRulesInfo: RepoRulesInfo
 
   readonly aheadBehind: IAheadBehind | null
-
-  /**
-   * Whether or not to show a field for adding co-authors to a commit
-   * (currently only supported for GH/GHE repositories)
-   */
-  readonly showCoAuthoredBy: boolean
 
   /** Whether to warn the user that they don't have write access */
   readonly showNoWriteAccess: boolean
@@ -132,21 +121,7 @@ interface ICommitMessageDialogProps {
   ) => void
 }
 
-interface ICommitMessageDialogState {
-  readonly showCoAuthoredBy: boolean
-  readonly coAuthors: ReadonlyArray<Author>
-}
-
-export class CommitMessageDialog extends React.Component<
-  ICommitMessageDialogProps,
-  ICommitMessageDialogState
-> {
-  public constructor(props: ICommitMessageDialogProps) {
-    super(props)
-    const { showCoAuthoredBy, coAuthors } = props
-    this.state = { showCoAuthoredBy, coAuthors }
-  }
-
+export class CommitMessageDialog extends React.Component<ICommitMessageDialogProps> {
   public render() {
     return (
       <Dialog
@@ -169,8 +144,7 @@ export class CommitMessageDialog extends React.Component<
             commitMessage={this.props.commitMessage}
             focusCommitMessage={false}
             autocompletionProviders={this.props.autocompletionProviders}
-            showCoAuthoredBy={this.state.showCoAuthoredBy}
-            coAuthors={this.state.coAuthors}
+            coAuthors={this.props.coAuthors}
             placeholder={''}
             prepopulateCommitSummary={this.props.prepopulateCommitSummary}
             key={this.props.repository.id}
@@ -180,15 +154,12 @@ export class CommitMessageDialog extends React.Component<
             showNoWriteAccess={this.props.showNoWriteAccess}
             commitSpellcheckEnabled={this.props.commitSpellcheckEnabled}
             showCommitLengthWarning={this.props.showCommitLengthWarning}
-            onCoAuthorsUpdated={this.onCoAuthorsUpdated}
-            onShowCoAuthoredByChanged={this.onShowCoAuthorsChanged}
             onConfirmCommitWithUnknownCoAuthors={
               this.onConfirmCommitWithUnknownCoAuthors
             }
             onCreateCommit={this.props.onSubmitCommitMessage}
             anyFilesAvailable={true}
             anyFilesSelected={true}
-            filesSelected={[]}
             onCommitMessageFocusSet={noop}
             onRefreshAuthor={this.onRefreshAuthor}
             onUpdateCommitEmail={this.onUpdateCommitEmail}
@@ -216,12 +187,6 @@ export class CommitMessageDialog extends React.Component<
       </Dialog>
     )
   }
-
-  private onCoAuthorsUpdated = (coAuthors: ReadonlyArray<Author>) =>
-    this.setState({ coAuthors })
-
-  private onShowCoAuthorsChanged = (showCoAuthoredBy: boolean) =>
-    this.setState({ showCoAuthoredBy })
 
   private onConfirmCommitWithUnknownCoAuthors = (
     coAuthors: ReadonlyArray<UnknownAuthor>,

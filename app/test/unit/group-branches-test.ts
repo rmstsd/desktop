@@ -17,27 +17,55 @@ describe('Branches grouping', () => {
     null,
     branchTip,
     BranchType.Local,
-    ''
+    'refs/heads/master'
   )
   const defaultBranch = new Branch(
     'master',
     null,
     branchTip,
     BranchType.Local,
-    ''
+    'refs/heads/master'
   )
   const recentBranches = [
-    new Branch('some-recent-branch', null, branchTip, BranchType.Local, ''),
+    new Branch(
+      'some-recent-branch',
+      null,
+      branchTip,
+      BranchType.Local,
+      'refs/heads/some-recent-branch'
+    ),
   ]
   const otherBranch = new Branch(
     'other-branch',
     null,
     branchTip,
     BranchType.Local,
-    ''
+    'refs/heads/other-branch'
   )
 
   const allBranches = [currentBranch, ...recentBranches, otherBranch]
+
+  it('keeps a remote distinct from a local branch with the same display name', () => {
+    const local = new Branch(
+      'origin/topic',
+      null,
+      branchTip,
+      BranchType.Local,
+      'refs/heads/origin/topic'
+    )
+    const remote = new Branch(
+      'origin/topic',
+      null,
+      branchTip,
+      BranchType.Remote,
+      'refs/remotes/origin/topic'
+    )
+    const groups = groupBranches(null, local, [local, remote], [local])
+    assert.deepStrictEqual(
+      groups.flatMap(group => group.items.map(item => item.id)),
+      [local.ref, remote.ref]
+    )
+  })
 
   it('should group branches', () => {
     const groups = groupBranches(

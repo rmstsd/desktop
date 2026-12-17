@@ -15,7 +15,10 @@ interface IOkCancelButtonGroupProps {
    */
   readonly destructive?: boolean
 
-  /** An optional text/label for the Ok button, defaults to "Ok" */
+  /** Place Cancel first instead of using the platform's default order. */
+  readonly cancelFirst?: boolean
+
+  /** An optional text/label for the Ok button, defaults to "确定" */
   readonly okButtonText?: string | JSX.Element
 
   /** An optional title (i.e. tooltip) for the Ok button, defaults to none */
@@ -37,7 +40,7 @@ interface IOkCancelButtonGroupProps {
   /** Whether the Ok button will be disabled or not, defaults to false */
   readonly okButtonDisabled?: boolean
 
-  /** An optional text/label for the Cancel button, defaults to "Cancel" */
+  /** An optional text/label for the Cancel button, defaults to "取消" */
   readonly cancelButtonText?: string | JSX.Element
 
   /** An optional title (i.e. tooltip) for the Cancel button, defaults to none */
@@ -150,7 +153,7 @@ export class OkCancelButtonGroup extends React.Component<
         type={this.props.destructive === true ? 'button' : 'submit'}
         ariaDescribedBy={this.props.okButtonAriaDescribedBy}
       >
-        {this.props.okButtonText || 'Ok'}
+        {this.props.okButtonText || '确定'}
       </Button>
     )
   }
@@ -167,14 +170,14 @@ export class OkCancelButtonGroup extends React.Component<
         tooltip={this.props.cancelButtonTitle}
         type={this.props.destructive === true ? 'submit' : 'reset'}
       >
-        {this.props.cancelButtonText || 'Cancel'}
+        {this.props.cancelButtonText || '取消'}
       </Button>
     )
   }
 
   private renderButtons() {
     // See https://www.nngroup.com/articles/ok-cancel-or-cancel-ok/
-    if (__DARWIN__) {
+    if (this.props.cancelFirst ?? __DARWIN__) {
       return (
         <>
           {this.renderCancelButton()}

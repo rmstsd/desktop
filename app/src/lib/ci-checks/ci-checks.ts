@@ -86,32 +86,31 @@ export function getCheckRunConclusionAdjective(
   conclusion: APICheckConclusion | null
 ): string {
   if (conclusion === null) {
-    return 'In progress'
+    return '进行中'
   }
 
   switch (conclusion) {
     case APICheckConclusion.ActionRequired:
-      return 'Action required'
+      return '需要处理'
     case APICheckConclusion.Canceled:
-      return 'Canceled'
+      return '已取消'
     case APICheckConclusion.TimedOut:
-      return 'Timed out'
+      return '已超时'
     case APICheckConclusion.Failure:
-      return 'Failed'
+      return '失败'
     case APICheckConclusion.Neutral:
-      return 'Neutral'
+      return '中性'
     case APICheckConclusion.Success:
-      return 'Successful'
+      return '通过'
     case APICheckConclusion.Skipped:
-      return 'Skipped'
+      return '已跳过'
     case APICheckConclusion.Stale:
-      return 'Marked as stale'
+      return '已过期'
   }
 }
 
 /**
- * Method to generate a user friendly short check run description such as
- * "Successful in xs", "In Progress", "Failed after 1m"
+ * Format a check run conclusion and its elapsed time for display.
  *
  * If the duration is not provided, it will omit the preposition and duration
  * context. Also, conclusions such as `Skipped`, 'Action required`, `Marked as
@@ -129,7 +128,7 @@ function getCheckRunShortDescription(
   durationMs?: number
 ): string {
   if (status !== APICheckStatus.Completed || conclusion === null) {
-    return 'In progress'
+    return getCheckRunConclusionAdjective(null)
   }
 
   const adjective = getCheckRunConclusionAdjective(conclusion)
@@ -146,10 +145,8 @@ function getCheckRunShortDescription(
     return adjective
   }
 
-  const preposition = conclusion === APICheckConclusion.Success ? 'in' : 'after'
-
   if (durationMs !== undefined && durationMs > 0) {
-    return `${adjective} ${preposition} ${formatPreciseDuration(durationMs)}`
+    return `${adjective} · 耗时 ${formatLongPreciseDuration(durationMs)}`
   }
 
   return adjective

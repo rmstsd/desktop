@@ -117,8 +117,11 @@ export class Draggable extends React.Component<IDraggableProps> {
       this.onDragEnd()
       return
     }
-    // start drag
+
+    // Clear any selection made during the drag delay and stop it growing.
+    moveEvent.preventDefault()
     if (!this.hasDragStarted) {
+      document.getSelection()?.removeAllRanges()
       this.props.onRenderDragElement()
       this.props.onDragStart()
       dragAndDropManager.dragStarted()

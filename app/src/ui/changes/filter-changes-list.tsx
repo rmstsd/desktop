@@ -2,7 +2,6 @@ import * as React from 'react'
 import * as Path from 'path'
 
 import { Dispatcher } from '../dispatcher'
-import { recordAssistedCommitMetric } from '../../lib/assisted-commit/metrics'
 import { IMenuItem } from '../../lib/menu-item'
 import { revealInFileManager } from '../../lib/app-shell'
 import { encodePathAsUrl } from '../../lib/path'
@@ -14,8 +13,6 @@ import {
 import { DiffSelectionType } from '../../models/diff'
 import { CommitIdentity } from '../../models/commit-identity'
 import { ICommitMessage } from '../../models/commit-message'
-import { CommitMode } from '../../models/commit-mode'
-import { ICopilotAssistedCommitRequest } from '../../models/copilot-assisted-commit'
 import {
   AssistedCommitRunState,
   isAssistedCommitRepositoryLocked,
@@ -65,6 +62,12 @@ import { RepoRulesInfo } from '../../models/repo-rules'
 import { IAheadBehind } from '../../models/branch'
 import { StashDiffViewerId } from '../stashing'
 import { AugmentedSectionFilterList } from '../lib/augmented-filter-list'
+import {
+  FileTreeToggle,
+  getTreeView,
+  setTreeView,
+  toggleDirectory,
+} from '../lib/file-tree'
 import { IFilterListGroup, IFilterListItem } from '../lib/filter-list'
 import { ClickSource } from '../lib/list'
 import memoizeOne from 'memoize-one'
@@ -72,11 +75,11 @@ import { IMatches } from '../../lib/fuzzy-find'
 import { TextBox } from '../lib/text-box'
 import { Button } from '../lib/button'
 import { LinkButton } from '../lib/link-button'
-import { plural } from '../lib/plural'
 import {
   isCommittingFileHiddenByFilter,
   getNoResultsMessage,
   hasActiveFilters,
+  countActiveFilterOptions,
   applyFilters,
 } from './filter-changes-logic'
 import { ChangesListFilterOptions } from './changes-list-filter-options'
@@ -130,7 +133,6 @@ interface IFilterChangesListProps {
   ) => void
   readonly onCreateCommit: (context: ICommitContext) => Promise<boolean>
   readonly onDiscardChanges: (file: WorkingDirectoryFileChange) => void
-  readonly askForConfirmationOnDiscardChanges: boolean
   readonly askForConfirmationOnCommitFilteredChanges: boolean
   readonly focusCommitMessage: boolean
   readonly isShowingModal: boolean
@@ -170,8 +172,6 @@ interface IFilterChangesListProps {
   readonly isCommitting: boolean
   readonly hookProgress: HookProgress | null
   readonly onShowCommitProgress?: (() => void) | undefined
-  readonly isGeneratingCommitMessage: boolean
-  readonly shouldShowGenerateCommitMessageCallOut: boolean
   readonly commitToAmend: Commit | null
   readonly currentBranchProtected: boolean
   readonly currentRepoRulesInfo: RepoRulesInfo
@@ -183,23 +183,11 @@ interface IFilterChangesListProps {
    */
   readonly onRowClick?: (row: number, source: ClickSource) => void
   readonly commitMessage: ICommitMessage
-  readonly commitMode: CommitMode
   readonly pushAfterCommit?: boolean
 
-  /** Provided only when a real Desktop-owned assisted commit executor is available. */
-  readonly onCreateCopilotAssistedCommits?: (
-    request: ICopilotAssistedCommitRequest
-  ) => void
-
-  /** Assisted operation progress, separate from manual message generation. */
-  readonly isCreatingCopilotAssistedCommits?: boolean
   readonly repositoryMutationBlocked?: boolean
 
   readonly assistedCommitState?: AssistedCommitRunState
-  readonly onPrepareCopilotAssistedCommitRequest?: (
-    request: ICopilotAssistedCommitRequest
-  ) => Promise<ICopilotAssistedCommitRequest>
-
   /** The autocompletion providers available to the repository. */
   readonly autocompletionProviders: ReadonlyArray<IAutocompletionProvider<any>>
 
@@ -209,19 +197,7 @@ interface IFilterChangesListProps {
   /** Called when the given pattern should be ignored. */
   readonly onIgnorePattern: (pattern: string | string[]) => void
 
-  /**
-   * Whether or not to show a field for adding co-authors to
-   * a commit (currently only supported for GH/GHE repositories)
-   */
-  readonly showCoAuthoredBy: boolean
-
-  /**
-   * A list of authors (name, email pairs) which have been
-   * entered into the co-authors input box in the commit form
-   * and which _may_ be used in the subsequent commit to add
-   * Co-Authored-By commit message trailers depending on whether
-   * the user has chosen to do so.
-   */
+  /** Existing attribution restored from the original commits. */
   readonly coAuthors: ReadonlyArray<Author>
 
   /** The name of the currently selected external editor */
@@ -276,6 +252,9 @@ interface IFilterChangesListProps {
 }
 
 interface IFilterChangesListState {
+  readonly treeView: boolean
+  readonly collapsed: ReadonlySet<string>
+  readonly filteredCollapsed: ReadonlySet<string>
   readonly filteredItems: Map<string, IChangesListItem>
   readonly selectedItems: ReadonlyArray<IChangesListItem>
   readonly focusedRow: string | null
@@ -333,6 +312,19 @@ export class FilterChangesList extends React.Component<
   private filterListRef =
     React.createRef<AugmentedSectionFilterList<IChangesListItem>>()
 
+  private getFileTree = memoizeOne((collapsed: ReadonlySet<string>) => ({
+    collapsed,
+    getPath: (item: IChangesListItem) => item.change.path,
+    onToggle: this.onToggleDirectory,
+  }))
+
+  private getFilterMethod = memoizeOne(
+    (enabled: boolean, filters: IFileListFilterState) =>
+      enabled && countActiveFilterOptions(filters) > 0
+        ? (item: IChangesListItem) => applyFilters(item, enabled, filters)
+        : undefined
+  )
+
   /** Compute the 'Include All' checkbox value */
   private getCheckAllValue = memoizeOne(
     (
@@ -386,6 +378,9 @@ export class FilterChangesList extends React.Component<
     const groups = [listItems]
 
     this.state = {
+      treeView: getTreeView(),
+      collapsed: new Set(),
+      filteredCollapsed: new Set(),
       filteredItems: new Map<string, IChangesListItem>(
         listItems.items.map(i => [i.id, i])
       ),
@@ -396,6 +391,15 @@ export class FilterChangesList extends React.Component<
   }
 
   public componentWillReceiveProps(nextProps: IFilterChangesListProps) {
+    if (nextProps.repository.path !== this.props.repository.path) {
+      this.setState({ collapsed: new Set(), filteredCollapsed: new Set() })
+    } else if (
+      nextProps.fileListFilter !== this.props.fileListFilter ||
+      nextProps.showChangesFilter !== this.props.showChangesFilter
+    ) {
+      // Reveal new search results, preserving the unfiltered tree for later.
+      this.setState({ filteredCollapsed: new Set() })
+    }
     // No need to update state unless we haven't done it yet or the
     // selected file id list has changed.
     if (
@@ -450,7 +454,8 @@ export class FilterChangesList extends React.Component<
 
   private renderChangedFile = (
     changeListItem: IChangesListItem,
-    matches: IMatches
+    matches: IMatches,
+    treeDepth?: number
   ): JSX.Element | null => {
     const { rebaseConflictState, onIncludeChanged, availableWidth } = this.props
 
@@ -496,6 +501,7 @@ export class FilterChangesList extends React.Component<
     return (
       <ChangedFile
         file={file}
+        treeDepth={treeDepth}
         include={isPartiallyCommittableSubmodule && include ? null : include}
         key={file.id}
         onIncludeChanged={onIncludeChanged}
@@ -553,19 +559,6 @@ export class FilterChangesList extends React.Component<
     }
   }
 
-  private getDiscardChangesMenuItemLabel = (files: ReadonlyArray<string>) => {
-    const label =
-      files.length === 1
-        ? __DARWIN__
-          ? `Discard Changes`
-          : `Discard changes`
-        : __DARWIN__
-        ? `Discard ${files.length} Selected Changes`
-        : `Discard ${files.length} selected changes`
-
-    return this.props.askForConfirmationOnDiscardChanges ? `${label}…` : label
-  }
-
   private onContextMenu = (event: React.MouseEvent<any>) => {
     event.preventDefault()
 
@@ -575,26 +568,18 @@ export class FilterChangesList extends React.Component<
     }
 
     const hasLocalChanges = this.props.workingDirectory.files.length > 0
-    const hasStash = this.props.stashEntry !== null
     const hasConflicts =
       this.props.conflictState !== null ||
       hasConflictedFiles(this.props.workingDirectory)
 
-    const stashAllChangesLabel = __DARWIN__
-      ? 'Stash All Changes'
-      : 'Stash all changes'
-    const confirmStashAllChangesLabel = __DARWIN__
-      ? 'Stash All Changes…'
-      : 'Stash all changes…'
-
     const items: IMenuItem[] = [
       {
-        label: __DARWIN__ ? 'Discard All Changes…' : 'Discard all changes…',
+        label: '丢弃所有更改',
         action: this.onDiscardAllChanges,
         enabled: hasLocalChanges,
       },
       {
-        label: hasStash ? confirmStashAllChangesLabel : stashAllChangesLabel,
+        label: '贮藏所有更改',
         action: this.onStashChanges,
         enabled: hasLocalChanges && this.props.branch !== null && !hasConflicts,
       },
@@ -607,7 +592,8 @@ export class FilterChangesList extends React.Component<
     paths: ReadonlyArray<string>
   ): IMenuItem => {
     return {
-      label: this.getDiscardChangesMenuItemLabel(paths),
+      label:
+        paths.length === 1 ? '丢弃更改' : `丢弃已选的 ${paths.length} 项更改`,
       action: () => this.onDiscardChanges(paths),
     }
   }
@@ -893,7 +879,7 @@ export class FilterChangesList extends React.Component<
     prepopulateCommitSummary: boolean
   ) {
     if (!prepopulateCommitSummary) {
-      return 'Summary (required)'
+      return '提交摘要（必填）'
     }
 
     const firstFile = files[0]
@@ -927,11 +913,9 @@ export class FilterChangesList extends React.Component<
       dispatcher,
       isCommitting,
       hookProgress,
-      isGeneratingCommitMessage,
       commitToAmend,
       currentBranchProtected,
       currentRepoRulesInfo: currentRepoRulesInfo,
-      shouldShowGenerateCommitMessageCallOut,
     } = this.props
 
     if (rebaseConflictState !== null) {
@@ -984,6 +968,7 @@ export class FilterChangesList extends React.Component<
 
     return (
       <CommitMessage
+        summaryOnly={true}
         commitIdentityMode={this.props.commitIdentityMode}
         onCreateCommit={this.props.onCreateCommit}
         branch={this.props.branch}
@@ -996,14 +981,10 @@ export class FilterChangesList extends React.Component<
           showPromptForCommittingFileHiddenByFilter
         }
         anyFilesAvailable={fileCount > 0}
-        filesSelected={filesSelected}
         filesToBeCommittedCount={filesSelected.length}
         repository={repository}
         repositoryAccount={repositoryAccount}
         commitMessage={this.props.commitMessage}
-        commitMode={this.props.commitMode}
-        onCommitModeChanged={this.onCommitModeChanged}
-        onCommitModeDropdownOpened={this.onCommitModeDropdownOpened}
         pushAfterCommit={this.props.pushAfterCommit}
         canPushAfterCommit={this.props.conflictState === null}
         onPushAfterCommitChanged={this.onPushAfterCommitChanged}
@@ -1012,12 +993,7 @@ export class FilterChangesList extends React.Component<
         isCommitting={isCommitting}
         hookProgress={hookProgress}
         onShowCommitProgress={this.props.onShowCommitProgress}
-        isGeneratingCommitMessage={isGeneratingCommitMessage}
-        shouldShowGenerateCommitMessageCallOut={
-          shouldShowGenerateCommitMessageCallOut
-        }
         commitToAmend={commitToAmend}
-        showCoAuthoredBy={this.props.showCoAuthoredBy}
         coAuthors={this.props.coAuthors}
         placeholder={this.getPlaceholderMessage(
           filesSelected,
@@ -1032,14 +1008,10 @@ export class FilterChangesList extends React.Component<
         shouldNudge={this.props.shouldNudgeToCommit}
         commitSpellcheckEnabled={this.props.commitSpellcheckEnabled}
         showCommitLengthWarning={this.props.showCommitLengthWarning}
-        onCoAuthorsUpdated={this.onCoAuthorsUpdated}
-        onShowCoAuthoredByChanged={this.onShowCoAuthoredByChanged}
         onConfirmCommitWithUnknownCoAuthors={
           this.onConfirmCommitWithUnknownCoAuthors
         }
         onPersistCommitMessage={this.onPersistCommitMessage}
-        onGenerateCommitMessage={this.onGenerateCommitMessage}
-        onCancelGenerateCommitMessage={this.onCancelGenerateCommitMessage}
         onCommitMessageFocusSet={this.onCommitMessageFocusSet}
         onRefreshAuthor={this.onRefreshAuthor}
         onUpdateCommitEmail={this.onUpdateCommitEmail}
@@ -1057,39 +1029,14 @@ export class FilterChangesList extends React.Component<
         allowEmptyCommit={this.props.allowEmptyCommit}
         showAllowEmptyCommitOption={true}
         onUpdateCommitOptions={this.props.onUpdateCommitOptions}
-        onCreateCopilotAssistedCommits={
-          this.props.onCreateCopilotAssistedCommits
-        }
-        isCreatingCopilotAssistedCommits={
-          this.props.isCreatingCopilotAssistedCommits
-        }
         repositoryMutationBlocked={this.props.repositoryMutationBlocked}
         assistedCommitState={this.props.assistedCommitState}
-        onPrepareCopilotAssistedCommitRequest={
-          this.props.onPrepareCopilotAssistedCommitRequest
-        }
-        onCancelCopilotAssistedCommits={this.onCancelCopilotAssistedCommits}
-        onRetryCopilotAssistedCommitRecovery={
-          this.onRetryCopilotAssistedCommitRecovery
-        }
-        onDismissCopilotAssistedCommitError={
-          this.onDismissCopilotAssistedCommitError
-        }
-        onAssistedCommitErrorDetails={this.onAssistedCommitErrorDetails}
       />
     )
   }
 
   private onSuccessfulCommitCreated = () => {
     this.clearFilter()
-  }
-
-  private onCoAuthorsUpdated = (coAuthors: ReadonlyArray<Author>) =>
-    this.props.dispatcher.setCoAuthors(this.props.repository, coAuthors)
-
-  private onShowCoAuthoredByChanged = (showCoAuthors: boolean) => {
-    const { dispatcher, repository } = this.props
-    dispatcher.setShowCoAuthoredBy(repository, showCoAuthors)
   }
 
   private onConfirmCommitWithUnknownCoAuthors = (
@@ -1112,94 +1059,11 @@ export class FilterChangesList extends React.Component<
   private onPersistCommitMessage = (message: ICommitMessage) =>
     this.props.dispatcher.setCommitMessage(this.props.repository, message)
 
-  private onCommitModeChanged = (commitMode: CommitMode) => {
-    if (this.isSelectionDisabled) {
-      return
-    }
-    this.props.dispatcher.setCommitMode(this.props.repository, commitMode)
-    recordAssistedCommitMetric(
-      this.props.dispatcher.incrementMetric,
-      commitMode === 'copilot'
-        ? 'commitModeSwitchedToCopilotCount'
-        : 'commitModeSwitchedToManualCount'
-    )
-  }
-
-  private onCommitModeDropdownOpened = () =>
-    recordAssistedCommitMetric(
-      this.props.dispatcher.incrementMetric,
-      'commitModeDropdownOpenedCount'
-    )
-
   private onPushAfterCommitChanged = (enabled: boolean) => {
     if (this.isSelectionDisabled) {
       return
     }
     this.props.dispatcher.setPushAfterCommit(this.props.repository, enabled)
-  }
-
-  private onGenerateCommitMessage = (
-    filesSelected: ReadonlyArray<WorkingDirectoryFileChange>,
-    mustOverrideExistingMessage: boolean
-  ) => {
-    this.props.dispatcher.incrementMetric(
-      'generateCommitMessageButtonClickCount'
-    )
-
-    return mustOverrideExistingMessage
-      ? this.props.dispatcher.promptOverrideWithGeneratedCommitMessage(
-          this.props.repository,
-          filesSelected
-        )
-      : this.props.dispatcher.generateCommitMessage(
-          this.props.repository,
-          filesSelected
-        )
-  }
-
-  private onCancelGenerateCommitMessage = () => {
-    this.props.dispatcher.cancelGenerateCommitMessage(this.props.repository)
-  }
-
-  private onCancelCopilotAssistedCommits = () => {
-    const state = this.props.assistedCommitState
-    if (state !== undefined && state.kind !== 'idle') {
-      this.props.dispatcher.cancelCopilotAssistedCommits(
-        this.props.repository,
-        state.runId
-      )
-    }
-  }
-
-  private onRetryCopilotAssistedCommitRecovery = () => {
-    const state = this.props.assistedCommitState
-    if (state?.kind === 'error') {
-      this.props.dispatcher.retryCopilotAssistedCommitRecovery(
-        this.props.repository,
-        state.runId
-      )
-    }
-  }
-
-  private onDismissCopilotAssistedCommitError = () => {
-    const state = this.props.assistedCommitState
-    if (state?.kind === 'error') {
-      this.props.dispatcher.dismissCopilotAssistedCommitError(
-        this.props.repository,
-        state.runId
-      )
-    }
-  }
-
-  private onAssistedCommitErrorDetails = () => {
-    const state = this.props.assistedCommitState
-    if (state?.kind === 'error') {
-      this.props.dispatcher.showPopup({
-        type: PopupType.Error,
-        error: state.error,
-        showCauses: true,
-      })
-    }
   }
 
   private onShowPopup = (p: Popup) => this.props.dispatcher.showPopup(p)
@@ -1252,7 +1116,7 @@ export class FilterChangesList extends React.Component<
         }
       >
         <Octicon className="stack-icon" symbol={StashIcon} />
-        <div className="text">Stashed Changes</div>
+        <div className="text">已贮藏的更改</div>
         <Octicon symbol={octicons.chevronRight} />
       </button>
     )
@@ -1392,9 +1256,9 @@ export class FilterChangesList extends React.Component<
       rebaseConflictState !== null
 
     const checkAllLabel = `${
-      visibleFiles !== files.length ? `${formatNumber(visibleFiles)} of ` : ''
+      visibleFiles !== files.length ? `${formatNumber(visibleFiles)} / ` : ''
     }
-    ${formatNumber(files.length)} changed file${plural(files.length)}`
+    共 ${formatNumber(files.length)} 个已更改文件`
 
     return (
       <div className="checkbox-container">
@@ -1406,6 +1270,10 @@ export class FilterChangesList extends React.Component<
           ariaLabelledBy="changes-list-check-all-label"
           className="changes-list-check-all"
           label={checkAllLabel}
+        />
+        <FileTreeToggle
+          treeView={this.state.treeView}
+          onToggle={this.onToggleTreeView}
         />
       </div>
     )
@@ -1434,7 +1302,7 @@ export class FilterChangesList extends React.Component<
         <TextBox
           ref={this.onTextBoxRef}
           displayClearButton={true}
-          placeholder={'Filter'}
+          placeholder="筛选文件"
           className="filter-list-filter-field"
           onValueChanged={this.onFilterTextChanged}
           onKeyDown={this.onFilterKeyDown}
@@ -1444,21 +1312,39 @@ export class FilterChangesList extends React.Component<
     )
   }
 
-  private applyFilters = (item: IChangesListItem) => {
-    return applyFilters(
-      item,
-      this.props.showChangesFilter,
-      this.props.fileListFilter
+  private getListAriaLabel = () => {
+    const { files } = this.props.workingDirectory
+    return `共 ${formatNumber(files.length)} 个已更改文件`
+  }
+
+  private onToggleTreeView = () => {
+    const treeView = !this.state.treeView
+    setTreeView(treeView)
+    this.setState({ treeView })
+  }
+
+  private get filtering() {
+    return (
+      this.props.showChangesFilter &&
+      hasActiveFilters(this.props.fileListFilter)
     )
   }
 
-  private getListAriaLabel = () => {
-    const { files } = this.props.workingDirectory
-    return `${formatNumber(files.length)} changed file${plural(files.length)}`
+  private onToggleDirectory = (path: string) => {
+    if (this.filtering) {
+      this.setState(state => ({
+        filteredCollapsed: toggleDirectory(state.filteredCollapsed, path),
+      }))
+    } else {
+      this.setState(state => ({
+        collapsed: toggleDirectory(state.collapsed, path),
+      }))
+    }
   }
 
   public render() {
     const { workingDirectory, isCommitting } = this.props
+    const { treeView, collapsed, filteredCollapsed } = this.state
 
     return (
       <>
@@ -1475,6 +1361,13 @@ export class FilterChangesList extends React.Component<
             filterTextBox={this.filterTextBox}
             onFilterListResultsChanged={this.onFilterListResultsChanged}
             selectedItems={this.state.selectedItems}
+            fileTree={
+              treeView
+                ? this.getFileTree(
+                    this.filtering ? filteredCollapsed : collapsed
+                  )
+                : undefined
+            }
             selectionMode="multi"
             renderItem={this.renderChangedFile}
             onItemClick={this.onChangedFileClick}
@@ -1486,15 +1379,10 @@ export class FilterChangesList extends React.Component<
             onItemKeyDown={this.onItemKeyDown}
             onSelectionChanged={this.onFileSelectionChanged}
             groups={this.state.groups}
-            filterMethod={
-              this.props.fileListFilter.isIncludedInCommit ||
-              this.props.fileListFilter.isNewFile ||
-              this.props.fileListFilter.isModifiedFile ||
-              this.props.fileListFilter.isDeletedFile ||
-              this.props.fileListFilter.isExcludedFromCommit
-                ? this.applyFilters
-                : undefined
-            }
+            filterMethod={this.getFilterMethod(
+              this.props.showChangesFilter,
+              this.props.fileListFilter
+            )}
             invalidationProps={{
               workingDirectory: workingDirectory,
               isCommitting: isCommitting,
@@ -1542,11 +1430,10 @@ export class FilterChangesList extends React.Component<
     return (
       <div className="hidden-changes-warning" id="hidden-changes-warning">
         <Octicon symbol={octicons.alert} />
-        <span className="sr-only">Warning:</span>
-        <span>Hidden changes will be committed. </span>
+        <span className="sr-only">警告：</span>
+        <span>被隐藏的更改将会提交。 </span>
         <LinkButton onClick={this.showFilesToBeCommitted}>
-          Adjust the filters to see all {formatNumber(filesSelected.length)}{' '}
-          changes
+          调整筛选条件以查看全部 {formatNumber(filesSelected.length)} 项更改
         </LinkButton>
       </div>
     )
@@ -1569,7 +1456,7 @@ export class FilterChangesList extends React.Component<
       <div className="no-changes-filtered">
         <img src={BlankSlateImage} className="blankslate-image" alt="" />
 
-        <div className="title">No files match your current filters</div>
+        <div className="title">没有文件符合当前筛选条件</div>
 
         <div className="subtitle">
           {getNoResultsMessage(this.props.fileListFilter)}
@@ -1580,7 +1467,7 @@ export class FilterChangesList extends React.Component<
             className="clear-filters-button"
             onClick={this.onClearAllFilters}
           >
-            Clear filters
+            清除筛选条件
           </Button>
         )}
       </div>

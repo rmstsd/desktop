@@ -1,121 +1,50 @@
-# [GitHub Desktop](https://desktop.github.com)
+# GitHub Desktop（简体中文改版）
 
-[GitHub Desktop](https://desktop.github.com/) is an open-source [Electron](https://www.electronjs.org/)-based
-GitHub app. It is written in [TypeScript](https://www.typescriptlang.org) and
-uses [React](https://reactjs.org/).
+本项目基于 GitHub Desktop 4.0.0 版本，目标是开发一个面向简体中文用户的 Git 图形界面应用。项目使用 Electron、TypeScript 和 React 构建。
 
-<picture>
-  <source
-    srcset="https://user-images.githubusercontent.com/634063/202742848-63fa1488-6254-49b5-af7c-96a6b50ea8af.png"
-    media="(prefers-color-scheme: dark)"
-  />
-  <img
-    width="1072"
-    src="https://user-images.githubusercontent.com/634063/202742985-bb3b3b94-8aca-404a-8d8a-fd6a6f030672.png"
-    alt="A screenshot of the GitHub Desktop application showing changes being viewed and committed with two attributed co-authors"
-  />
-</picture>
+> 当前工作分支：`my-git-gui-zh`。中文界面适配仍在进行中，尚未完成全部翻译与运行验证。
 
-## Where can I get it?
+## 项目简介
 
-Download the official installer for your operating system:
+GitHub Desktop 是一款开源的 Git 图形客户端，可帮助用户通过可视化界面管理仓库、查看变更、提交代码以及同步远程仓库。
 
- - [macOS](https://central.github.com/deployments/desktop/desktop/latest/darwin)
- - [macOS (Apple silicon)](https://central.github.com/deployments/desktop/desktop/latest/darwin-arm64)
- - [Windows](https://central.github.com/deployments/desktop/desktop/latest/win32)
- - [Windows machine-wide install](https://central.github.com/deployments/desktop/desktop/latest/win32?format=msi)
+## 开发环境
 
-Linux is not officially supported; however, you can find installers created for Linux from a fork of GitHub Desktop in the [Community Releases](https://github.com/desktop/desktop#community-releases) section.
+请先阅读项目的[开发环境搭建指南](./docs/contributing/setup.md)，并按照该版本要求安装 Node.js、npm 及其他必需工具。此项目包含原生模块，安装依赖时可能需要 Python 和 C++ 构建工具。
 
-### Beta Channel
+## 安装依赖
 
-Want to test out new features and get fixes before everyone else? Install the
-beta channel to get access to early builds of Desktop:
+在项目根目录执行：
 
- - [macOS](https://central.github.com/deployments/desktop/desktop/latest/darwin?env=beta)
- - [macOS (Apple silicon)](https://central.github.com/deployments/desktop/desktop/latest/darwin-arm64?env=beta)
- - [Windows](https://central.github.com/deployments/desktop/desktop/latest/win32?env=beta)
- - [Windows (ARM64)](https://central.github.com/deployments/desktop/desktop/latest/win32-arm64?env=beta)
+```shell
+npm install
+```
 
-The release notes for the latest beta versions are available [here](https://desktop.github.com/release-notes/?env=beta).
+如果依赖安装失败，请查看终端输出。部分依赖需要下载预编译的 Git 组件或构建原生模块；网络连接、Node.js/npm 版本或本机编译工具缺失都可能导致安装失败。
 
-### Past Releases
-You can find past releases at https://desktop.githubusercontent.com. After installation of a past version, the auto update functionality will attempt to download the latest version. 
+## 启动开发版
 
-### Community Releases
+依赖安装成功后，在项目根目录运行：
 
-There are several community-supported package managers that can be used to
-install GitHub Desktop:
-- Windows users can install using [winget](https://docs.microsoft.com/windows/package-manager/winget/) or [Chocolatey](https://chocolatey.org/):
+```shell
+npm start
+```
 
-  ```shell
-  winget install github-desktop
-  ```
+## 官方下载
 
-  ```shell
-  choco install github-desktop
-  ```
-- macOS users can install using the [Homebrew](https://brew.sh/) package manager:
+GitHub Desktop 官方安装包：
 
-  ```shell
-  brew install --cask github
-  ```
+- [macOS](https://central.github.com/deployments/desktop/desktop/latest/darwin)
+- [macOS（Apple 芯片）](https://central.github.com/deployments/desktop/desktop/latest/darwin-arm64)
+- [Windows](https://central.github.com/deployments/desktop/desktop/latest/win32)
+- [Windows（全局安装）](https://central.github.com/deployments/desktop/desktop/latest/win32?format=msi)
 
-Installers for various Linux distributions can be found on the
-[`shiftkey/desktop`](https://github.com/shiftkey/desktop) fork.
+Linux 暂无官方支持版本。社区维护的 Linux 安装包可参考 [shiftkey/desktop](https://github.com/shiftkey/desktop)。
 
-## Is GitHub Desktop right for me? What are the primary areas of focus?
+## 参与开发
 
-[This document](https://github.com/desktop/desktop/blob/development/docs/process/what-is-desktop.md) describes the focus of GitHub Desktop and who the product is most useful for.
+开始开发前，请阅读[贡献指南](./.github/CONTRIBUTING.md)和[开发文档](./docs/)。
 
-## I have a problem with GitHub Desktop
+## 许可证
 
-Note: The [GitHub Desktop Code of Conduct](https://github.com/desktop/desktop/blob/development/CODE_OF_CONDUCT.md) applies in all interactions relating to the GitHub Desktop project.
-
-First, please search the [open issues](https://github.com/desktop/desktop/issues?q=is%3Aopen)
-and [closed issues](https://github.com/desktop/desktop/issues?q=is%3Aclosed)
-to see if your issue hasn't already been reported (it may also be fixed).
-
-There is also a list of [known issues](https://github.com/desktop/desktop/blob/development/docs/known-issues.md)
-that are being tracked against Desktop, and some of these issues have workarounds.
-
-If you can't find an issue that matches what you're seeing, open a [new issue](https://github.com/desktop/desktop/issues/new/choose),
-choose the right template and provide us with enough information to investigate
-further.
-
-## The issue I reported isn't fixed yet. What can I do?
-
-If nobody has responded to your issue in a few days, you're welcome to respond to it with a friendly ping in the issue. Please do not respond more than a second time if nobody has responded. The GitHub Desktop maintainers are constrained in time and resources, and diagnosing individual configurations can be difficult and time consuming. While we'll try to at least get you pointed in the right direction, we can't guarantee we'll be able to dig too deeply into any one person's issue.
-
-## How can I contribute to GitHub Desktop?
-
-The [CONTRIBUTING.md](./.github/CONTRIBUTING.md) document will help you get setup and
-familiar with the source. The [documentation](docs/) folder also contains more
-resources relevant to the project.
-
-If you're looking for something to work on, check out the [help wanted](https://github.com/desktop/desktop/issues?q=is%3Aissue+is%3Aopen+label%3A%22help%20wanted%22) label.
-
-## Building Desktop
-
-To setup your development environment for building Desktop, check out: [`setup.md`](./docs/contributing/setup.md).
-
-## More Resources
-
-See [desktop.github.com](https://desktop.github.com) for more product-oriented
-information about GitHub Desktop.
-
-See our [getting started documentation](https://docs.github.com/en/desktop/overview/getting-started-with-github-desktop) for more information on how to set up, authenticate, and configure GitHub Desktop.
-
-## License
-
-**[MIT](LICENSE)**
-
-The MIT license grant is not for GitHub's trademarks, which include the logo
-designs. GitHub reserves all trademark and copyright rights in and to all
-GitHub trademarks. GitHub's logos include, for instance, the stylized
-Invertocat designs that include "logo" in the file title in the following
-folder: [logos](app/static/logos).
-
-GitHub® and its stylized versions and the Invertocat mark are GitHub's
-Trademarks or registered Trademarks. When using GitHub's logos, be sure to
-follow the GitHub [logo guidelines](https://github.com/logos).
+本项目采用 [MIT 许可证](./LICENSE)。许可证不授予 GitHub 商标的使用权。使用 GitHub 标志时，请遵守其[标志使用指南](https://github.com/logos)。

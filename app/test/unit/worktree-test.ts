@@ -24,7 +24,7 @@ describe('getWorktreeAriaLabel', () => {
   it('announces a missing worktree', () => {
     assert.equal(
       getWorktreeAriaLabel(worktree({ isPrunable: true })),
-      'repo-feature, missing, feature'
+      'repo-feature, 缺失, feature'
     )
   })
 })

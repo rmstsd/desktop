@@ -69,21 +69,21 @@ export class CustomIntegrationForm extends React.Component<
       <div className="custom-integration-form-container">
         <div className="custom-integration-form-path-container">
           <TextBox
-            label="Path"
+            label="程序路径"
             value={this.state.path}
             ref={this.pathInputRef}
             onValueChanged={this.onPathChanged}
-            placeholder="Path to executable"
+            placeholder="可执行文件路径"
             ariaDescribedBy={`${this.props.id}-custom-integration-path-error`}
           />
-          <Button onClick={this.onChoosePath}>Choose…</Button>
+          <Button onClick={this.onChoosePath}>选择</Button>
         </div>
         {this.renderPathErrors()}
         <TextBox
-          label="Arguments"
+          label="启动参数"
           value={this.state.arguments}
           onValueChanged={this.onParamsChanged}
-          placeholder="Command line arguments"
+          placeholder="命令行参数"
           ariaDescribedBy={`${this.props.id}-custom-integration-args-error`}
         />
         {this.renderArgsErrors()}
@@ -96,8 +96,7 @@ export class CustomIntegrationForm extends React.Component<
       return null
     }
 
-    const errorDescription =
-      'This path does not appear to be a valid executable.'
+    const errorDescription = '此路径未指向有效的可执行文件。'
 
     return (
       <div className="custom-integration-form-error">
@@ -121,8 +120,8 @@ export class CustomIntegrationForm extends React.Component<
     }
 
     const errorDescription = this.state.showNonValidArgsError
-      ? 'These arguments are not valid.'
-      : `Arguments must include the target path placeholder (${TargetPathArgument}).`
+      ? '启动参数无效。'
+      : `启动参数必须包含目标路径占位符 ${TargetPathArgument}。`
 
     return (
       <div className="custom-integration-form-error">
@@ -144,11 +143,12 @@ export class CustomIntegrationForm extends React.Component<
     // directly so users don't pick a `.bat`/`.cmd` wrapper that would fail at
     // launch time.
     const path = await showOpenDialog({
+      title: __DARWIN__ ? '选择应用或可执行文件' : '选择可执行文件',
       properties: __DARWIN__ ? ['openFile', 'openDirectory'] : ['openFile'],
       filters: __WIN32__
         ? [
             {
-              name: 'Executables',
+              name: '可执行文件',
               extensions: [...WindowsExecutableExtensions],
             },
           ]

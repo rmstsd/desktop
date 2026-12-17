@@ -4,30 +4,22 @@ import {
   AutocompletingTextArea,
   AutocompletingInput,
   IAutocompletionProvider,
-  CoAuthorAutocompletionProvider,
 } from '../autocompletion'
 import { CommitIdentity } from '../../models/commit-identity'
 import {
   DefaultCommitMessage,
   ICommitMessage,
 } from '../../models/commit-message'
-import { CommitMode } from '../../models/commit-mode'
-import { ICopilotAssistedCommitRequest } from '../../models/copilot-assisted-commit'
 import {
   AssistedCommitRunState,
   isAssistedCommitRepositoryLocked,
 } from '../../models/assisted-commit-run'
 import { isRepositoryAffectedByAssistedCommit } from '../../lib/git/repository-operation'
-import {
-  assistedCommitRequestsEqual,
-  freezeAssistedCommitRequest,
-} from '../../lib/assisted-commit-request'
 import { Repository } from '../../models/repository'
 import { Button } from '../lib/button'
 import { Loading } from '../lib/loading'
-import { AuthorInput } from '../lib/author-input/author-input'
 import { FocusContainer } from '../lib/focus-container'
-import { Octicon, OcticonSymbolVariant } from '../octicons'
+import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 import { Author, UnknownAuthor, isKnownAuthor } from '../../models/author'
 import { IMenuItem } from '../../lib/menu-item'
@@ -35,6 +27,8 @@ import { Commit, ICommitContext } from '../../models/commit'
 import { startTimer } from '../lib/timing'
 import { CommitWarning, CommitWarningIcon } from './commit-warning'
 import { LinkButton } from '../lib/link-button'
+import { ForkLabel } from '../forks/fork-label'
+import { TextArea } from '../lib/text-area'
 import { CommitOptions, Foldout, FoldoutType } from '../../lib/app-state'
 import { IAvatarUser, getAvatarUserFromAuthor } from '../../models/avatar'
 import { showContextualMenu } from '../../lib/menu-item'
@@ -71,54 +65,10 @@ import { RepoRulesMetadataFailureList } from '../repository-rules/repo-rules-fai
 import { formatCommitMessage } from '../../lib/format-commit-message'
 import { useRepoRulesLogic } from '../../lib/helpers/repo-rules'
 import { isDotCom } from '../../lib/endpoint-capabilities'
-import { WorkingDirectoryFileChange } from '../../models/status'
-import {
-  getAccountForCopilot,
-  getAccountForCopilotAssistedCommits,
-} from '../../lib/get-account-for-repository'
-import { AriaLiveContainer } from '../accessibility/aria-live-container'
 import { HookProgress } from '../../lib/git'
 import { assertNever } from '../../lib/fatal-error'
-import {
-  DropdownSelectButton,
-  IDropdownSelectButtonOption,
-} from '../dropdown-select-button'
-import { CSSTransition } from 'react-transition-group'
-import { CopilotCommitPanel } from './copilot-commit-panel'
 import { CommitIdentityMode } from '../../lib/managed-commit-identity'
 import { getRepositoryAccountIdentity } from '../../models/repository'
-
-/** Duration (in milliseconds) of the transition between commit modes */
-const CommitModeTransitionDuration = 300
-
-const commitModeOptions: ReadonlyArray<
-  IDropdownSelectButtonOption & { readonly id: CommitMode }
-> = [
-  {
-    id: 'manual',
-    label: 'Commit',
-    description: 'Write the commit summary and description yourself.',
-  },
-  {
-    id: 'copilot',
-    label: 'Commit with Copilot',
-    description:
-      'Copilot groups the selected changes into one or more commits and writes a message for each.',
-  },
-]
-
-const addAuthorIcon: OcticonSymbolVariant = {
-  w: 18,
-  h: 13,
-  p: [
-    'M14 6V4.25a.75.75 0 0 1 1.5 0V6h1.75a.75.75 0 1 1 0 1.5H15.5v1.75a.75.75 0 0 ' +
-      '1-1.5 0V7.5h-1.75a.75.75 0 1 1 0-1.5H14zM8.5 4a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 ' +
-      '0zm.063 3.064a3.995 3.995 0 0 0 1.2-4.429A3.996 3.996 0 0 0 8.298.725a4.01 4.01 0 0 ' +
-      '0-6.064 1.91 3.987 3.987 0 0 0 1.2 4.43A5.988 5.988 0 0 0 0 12.2a.748.748 0 0 0 ' +
-      '.716.766.751.751 0 0 0 .784-.697 4.49 4.49 0 0 1 1.39-3.04 4.51 4.51 0 0 1 6.218 ' +
-      '0 4.49 4.49 0 0 1 1.39 3.04.748.748 0 0 0 .786.73.75.75 0 0 0 .714-.8 5.989 5.989 0 0 0-3.435-5.136z',
-  ],
-}
 
 interface ICreateCommitOptions {
   warnUnknownAuthors: boolean
@@ -143,13 +93,8 @@ interface ICommitMessageProps {
    * when commit button is disabled
    */
   readonly anyFilesAvailable: boolean
-  readonly filesSelected: ReadonlyArray<WorkingDirectoryFileChange>
   readonly focusCommitMessage: boolean
   readonly commitMessage: ICommitMessage | null
-  /** Repository-owned preference. Omitted in manual-only contexts. */
-  readonly commitMode?: CommitMode
-  readonly onCommitModeChanged?: (mode: CommitMode) => void
-  readonly onCommitModeDropdownOpened?: () => void
   readonly pushAfterCommit?: boolean
   readonly canPushAfterCommit?: boolean
   readonly onPushAfterCommitChanged?: (enabled: boolean) => void
@@ -159,19 +104,8 @@ interface ICommitMessageProps {
   readonly isCommitting?: boolean
   readonly hookProgress: HookProgress | null
   readonly onShowCommitProgress: (() => void) | undefined
-  readonly isGeneratingCommitMessage?: boolean
-  /** Progress of the assisted operation, not manual commit-message generation. */
-  readonly isCreatingCopilotAssistedCommits?: boolean
   readonly repositoryMutationBlocked?: boolean
   readonly assistedCommitState?: AssistedCommitRunState
-  readonly onPrepareCopilotAssistedCommitRequest?: (
-    request: ICopilotAssistedCommitRequest
-  ) => Promise<ICopilotAssistedCommitRequest>
-  readonly onCancelCopilotAssistedCommits?: () => void
-  readonly onRetryCopilotAssistedCommitRecovery?: () => void
-  readonly onDismissCopilotAssistedCommitError?: () => void
-  readonly onAssistedCommitErrorDetails?: () => void
-  readonly shouldShowGenerateCommitMessageCallOut?: boolean
   readonly commitToAmend: Commit | null
   readonly placeholder: string
   readonly prepopulateCommitSummary: boolean
@@ -181,23 +115,14 @@ interface ICommitMessageProps {
   readonly showNoWriteAccess: boolean
 
   /**
-   * Whether or not to show a field for adding co-authors to
-   * a commit (currently only supported for GH/GHE repositories)
-   */
-  readonly showCoAuthoredBy: boolean
-
-  /**
    * Whether or not to show a input labels (Default: false)
    */
   readonly showInputLabels?: boolean
 
-  /**
-   * A list of authors (name, email pairs) which have been
-   * entered into the co-authors input box in the commit form
-   * and which _may_ be used in the subsequent commit to add
-   * Co-Authored-By commit message trailers depending on whether
-   * the user has chosen to do so.
-   */
+  /** Show only the summary inline in the changes sidebar. */
+  readonly summaryOnly?: boolean
+
+  /** Existing attribution restored from the original commits. */
   readonly coAuthors: ReadonlyArray<Author>
 
   /** Whether this component should show its onboarding tutorial nudge arrow */
@@ -212,9 +137,6 @@ interface ICommitMessageProps {
 
   readonly mostRecentLocalCommit: Commit | null
 
-  /** Whether or not to remember the coauthors in the changes state */
-  readonly onCoAuthorsUpdated: (coAuthors: ReadonlyArray<Author>) => void
-  readonly onShowCoAuthoredByChanged: (showCoAuthoredBy: boolean) => void
   readonly onConfirmCommitWithUnknownCoAuthors: (
     coAuthors: ReadonlyArray<UnknownAuthor>,
     onCommitAnyway: () => void
@@ -226,13 +148,6 @@ interface ICommitMessageProps {
    * and history view).
    */
   readonly onPersistCommitMessage?: (message: ICommitMessage) => void
-
-  readonly onGenerateCommitMessage?: (
-    filesSelected: ReadonlyArray<WorkingDirectoryFileChange>,
-    mustOverrideExistingMessage: boolean
-  ) => void
-
-  readonly onCancelGenerateCommitMessage?: () => void
 
   /**
    * Called when the component has given the commit message focus due to
@@ -293,26 +208,10 @@ interface ICommitMessageProps {
     repository: Repository,
     options: Partial<CommitOptions>
   ) => void
-
-  /**
-   * Dispatch a real Desktop-owned assisted commit operation.
-   *
-   * Only provide this callback when the planning/execution integration and
-   * its SDK/runtime and consent checks are available. The UI does not stage
-   * files, create commits, or interpret invoking this callback as success.
-   */
-  readonly onCreateCopilotAssistedCommits?: (
-    request: ICopilotAssistedCommitRequest
-  ) => void
 }
 
 interface ICommitMessageState {
   readonly commitMessage: ICommitMessage
-
-  readonly commitMessageAutocompletionProviders: ReadonlyArray<
-    IAutocompletionProvider<any>
-  >
-  readonly coAuthorAutocompletionProvider: CoAuthorAutocompletionProvider | null
 
   /**
    * Whether or not the description text area has more text that's
@@ -320,6 +219,7 @@ interface ICommitMessageState {
    * false when there's no action bar.
    */
   readonly descriptionObscured: boolean
+  readonly isDescriptionOpen: boolean
 
   readonly isCommittingStatusMessage: string
 
@@ -332,43 +232,6 @@ interface ICommitMessageState {
   readonly repoRuleBranchNameFailures: RepoRulesMetadataFailures
 }
 
-function isCopilotAssistedCommitAvailable(props: ICommitMessageProps) {
-  const account = getAccountForCopilotAssistedCommits(
-    props.accounts,
-    props.repository
-  )
-
-  return (
-    props.onCreateCopilotAssistedCommits !== undefined &&
-    props.onCommitModeChanged !== undefined &&
-    props.commitMode !== undefined &&
-    props.commitToAmend === null &&
-    !props.repository.isTutorialRepository &&
-    account !== undefined &&
-    account.token.length > 0
-  )
-}
-
-function findCommitMessageAutoCompleteProvider(
-  providers: ReadonlyArray<IAutocompletionProvider<any>>
-): ReadonlyArray<IAutocompletionProvider<any>> {
-  return providers.filter(
-    provider => !(provider instanceof CoAuthorAutocompletionProvider)
-  )
-}
-
-function findCoAuthorAutoCompleteProvider(
-  providers: ReadonlyArray<IAutocompletionProvider<any>>
-): CoAuthorAutocompletionProvider | null {
-  for (const provider of providers) {
-    if (provider instanceof CoAuthorAutocompletionProvider) {
-      return provider
-    }
-  }
-
-  return null
-}
-
 export class CommitMessage extends React.Component<
   ICommitMessageProps,
   ICommitMessageState
@@ -376,18 +239,11 @@ export class CommitMessage extends React.Component<
   private descriptionComponent: AutocompletingTextArea | null = null
 
   private wrapperRef = React.createRef<HTMLDivElement>()
-  private manualFieldsRef = React.createRef<HTMLDivElement>()
-  private assistedOptionsRef = React.createRef<HTMLDivElement>()
-  private commitModeButtonRef = React.createRef<DropdownSelectButton>()
   private summaryGroupRef = React.createRef<HTMLDivElement>()
   private summaryTextInput: HTMLInputElement | null = null
 
   private descriptionTextArea: HTMLTextAreaElement | null = null
   private descriptionTextAreaScrollDebounceId: number | null = null
-
-  private coAuthorInputRef = React.createRef<AuthorInput>()
-  private shouldRestoreCommitModeFocus = false
-  private mounted = false
 
   private readonly COMMIT_MSG_ERROR_BTN_ID = 'commit-message-failure-hint'
 
@@ -397,12 +253,8 @@ export class CommitMessage extends React.Component<
 
     this.state = {
       commitMessage: commitMessage ?? DefaultCommitMessage,
-      commitMessageAutocompletionProviders:
-        findCommitMessageAutoCompleteProvider(props.autocompletionProviders),
-      coAuthorAutocompletionProvider: findCoAuthorAutoCompleteProvider(
-        props.autocompletionProviders
-      ),
       descriptionObscured: false,
+      isDescriptionOpen: false,
       isCommittingStatusMessage: '',
       repoRulesEnabled: false,
       isRuleFailurePopoverOpen: false,
@@ -414,7 +266,6 @@ export class CommitMessage extends React.Component<
 
   // Persist our current commit message if the caller wants to
   public componentWillUnmount() {
-    this.mounted = false
     const { props, state } = this
     props.onPersistCommitMessage?.(state.commitMessage)
     window.removeEventListener('keydown', this.onKeyDown)
@@ -422,7 +273,6 @@ export class CommitMessage extends React.Component<
   }
 
   public async componentDidMount() {
-    this.mounted = true
     window.addEventListener('keydown', this.onKeyDown)
     if (this.props.focusCommitMessage) {
       this.focusSummary()
@@ -440,20 +290,6 @@ export class CommitMessage extends React.Component<
    * https://reactjs.org/docs/react-component.html#unsafe_componentwillreceiveprops
    */
   public componentWillReceiveProps(nextProps: ICommitMessageProps) {
-    const wasCopilotMode =
-      this.wrapperRef.current?.classList.contains('copilot-commit-mode') ===
-      true
-    const nextCopilotMode =
-      nextProps.commitMode === 'copilot' &&
-      isCopilotAssistedCommitAvailable(nextProps)
-    const hiddenFields = nextCopilotMode
-      ? this.manualFieldsRef.current
-      : this.assistedOptionsRef.current
-    this.shouldRestoreCommitModeFocus =
-      wasCopilotMode !== nextCopilotMode &&
-      document.activeElement !== null &&
-      hiddenFields?.contains(document.activeElement) === true
-
     const { commitMessage } = nextProps
 
     if (!commitMessage || commitMessage === this.props.commitMessage) {
@@ -463,6 +299,7 @@ export class CommitMessage extends React.Component<
     if (commitMessage.timestamp > this.state.commitMessage.timestamp) {
       this.setState({
         commitMessage,
+        isDescriptionOpen: false,
       })
     }
   }
@@ -471,38 +308,11 @@ export class CommitMessage extends React.Component<
     prevProps: ICommitMessageProps,
     prevState: ICommitMessageState
   ) {
-    const shouldRestoreFocus = this.shouldRestoreCommitModeFocus
-    this.shouldRestoreCommitModeFocus = false
-
     if (
-      this.props.autocompletionProviders !== prevProps.autocompletionProviders
-    ) {
-      this.setState({
-        commitMessageAutocompletionProviders:
-          findCommitMessageAutoCompleteProvider(
-            this.props.autocompletionProviders
-          ),
-        coAuthorAutocompletionProvider: findCoAuthorAutoCompleteProvider(
-          this.props.autocompletionProviders
-        ),
-      })
-    }
-
-    if (
-      shouldRestoreFocus ||
-      (this.props.focusCommitMessage &&
-        this.props.focusCommitMessage !== prevProps.focusCommitMessage)
+      this.props.focusCommitMessage &&
+      this.props.focusCommitMessage !== prevProps.focusCommitMessage
     ) {
       this.focusSummary()
-    } else if (
-      prevProps.showCoAuthoredBy === false &&
-      this.isCoAuthorInputVisible &&
-      // The co-author input could be also shown when switching between repos,
-      // but in that case we don't want to give the focus to the input.
-      prevProps.repository.id === this.props.repository.id &&
-      !!prevProps.commitToAmend === !!this.props.commitToAmend
-    ) {
-      this.coAuthorInputRef.current?.focus()
     }
 
     if (
@@ -514,7 +324,8 @@ export class CommitMessage extends React.Component<
     }
 
     if (
-      !this.isCopilotCommitMode &&
+      (this.props.assistedCommitState === undefined ||
+        !isAssistedCommitRepositoryLocked(this.props.assistedCommitState)) &&
       (prevProps.assistedCommitState === undefined ||
         !isAssistedCommitRepositoryLocked(prevProps.assistedCommitState)) &&
       prevProps.mostRecentLocalCommit?.sha !==
@@ -522,7 +333,7 @@ export class CommitMessage extends React.Component<
       this.props.mostRecentLocalCommit !== null
     ) {
       this.setState({
-        isCommittingStatusMessage: `Committed Just now - ${this.props.mostRecentLocalCommit.summary} (Sha: ${this.props.mostRecentLocalCommit.shortSha})`,
+        isCommittingStatusMessage: `刚刚提交了“${this.props.mostRecentLocalCommit.summary}”（SHA ${this.props.mostRecentLocalCommit.shortSha}）`,
       })
     }
 
@@ -649,21 +460,21 @@ export class CommitMessage extends React.Component<
   }
 
   private clearCommitMessage() {
-    this.setState({ commitMessage: DefaultCommitMessage })
+    this.setState({
+      commitMessage: DefaultCommitMessage,
+      isDescriptionOpen: false,
+    })
   }
 
   private focusSummary() {
-    if (this.isCopilotCommitMode) {
-      this.commitModeButtonRef.current?.focus()
-      this.props.onCommitMessageFocusSet()
-    } else if (this.summaryTextInput !== null) {
+    if (this.summaryTextInput !== null) {
       this.summaryTextInput.focus()
       this.props.onCommitMessageFocusSet()
     }
   }
 
   private onSummaryChanged = (summary: string) => {
-    if (this.isBusy || this.isCopilotCommitMode) {
+    if (this.isBusy) {
       return
     }
 
@@ -680,7 +491,7 @@ export class CommitMessage extends React.Component<
   }
 
   private onDescriptionChanged = (description: string) => {
-    if (this.isBusy || this.isCopilotCommitMode) {
+    if (this.isBusy) {
       return
     }
 
@@ -697,204 +508,22 @@ export class CommitMessage extends React.Component<
   }
 
   private onSubmit = () => {
-    if (this.isCopilotCommitMode) {
-      this.createCopilotAssistedCommits()
-    } else {
-      this.createCommit()
-    }
-  }
-
-  private onCommitModeChanged = (option: IDropdownSelectButtonOption) => {
-    if (this.isBusy || !this.isCopilotAssistedCommitAvailable) {
-      return
-    }
-
-    const commitMode: CommitMode =
-      option.id === 'copilot' ? 'copilot' : 'manual'
-    if (
-      this.props.onCommitModeChanged === undefined ||
-      commitMode === (this.isCopilotCommitMode ? 'copilot' : 'manual')
-    ) {
-      return
-    }
-    this.props.onCommitModeChanged(commitMode)
-  }
-
-  private onCommitModeDropdownOpened = () => {
-    if (this.isCopilotAssistedCommitAvailable && !this.isBusy) {
-      this.props.onCommitModeDropdownOpened?.()
-    }
-  }
-
-  /**
-   * Whether the user can choose to let Copilot split their changes into
-   * commits and write the commit messages.
-   */
-  private get isCopilotAssistedCommitAvailable() {
-    return isCopilotAssistedCommitAvailable(this.props)
-  }
-
-  /** Whether Copilot will be creating the commits. */
-  private get isCopilotCommitMode() {
-    if (
-      this.props.assistedCommitState !== undefined &&
-      isAssistedCommitRepositoryLocked(this.props.assistedCommitState)
-    ) {
-      return true
-    }
-    return (
-      (this.isCopilotAssistedCommitAvailable ||
-        (this.props.assistedCommitState !== undefined &&
-          this.props.assistedCommitState.kind !== 'idle' &&
-          this.props.onCreateCopilotAssistedCommits !== undefined)) &&
-      this.props.commitMode === 'copilot'
-    )
+    this.createCommit()
   }
 
   private get isBusy() {
     return (
       this.props.isCommitting === true ||
-      this.props.isGeneratingCommitMessage === true ||
-      this.props.isCreatingCopilotAssistedCommits === true ||
       (this.props.assistedCommitState !== undefined &&
         isAssistedCommitRepositoryLocked(this.props.assistedCommitState)) ||
       isRepositoryAffectedByAssistedCommit(this.props.repository.path)
     )
   }
 
-  private canCreateCopilotAssistedCommits() {
-    return (
-      this.isCopilotCommitMode &&
-      this.isCopilotAssistedCommitAvailable &&
-      this.props.repositoryMutationBlocked !== true &&
-      (this.props.anyFilesSelected || this.props.allowEmptyCommit) &&
-      !this.isBusy &&
-      !this.hasRepoRuleFailure(false)
-    )
-  }
-
-  private async createCopilotAssistedCommits(
-    options?: ICreateCommitOptions,
-    pending?: {
-      readonly request: ICopilotAssistedCommitRequest
-      readonly repository: Repository
-      readonly authors: string
-      readonly pushAfterCommit: boolean
-    }
-  ) {
-    const currentRequest: ICopilotAssistedCommitRequest = {
-      files: this.props.filesSelected,
-      trailers: this.getCoAuthorTrailers(),
-      skipCommitHooks: this.props.skipCommitHooks,
-      signOffCommits: this.props.signOffCommits,
-      allowEmptyCommit: this.props.allowEmptyCommit,
-    }
-    if (
-      pending !== undefined &&
-      (!this.mounted ||
-        this.props.repository.id !== pending.repository.id ||
-        this.props.repository.path !== pending.repository.path ||
-        (this.props.pushAfterCommit === true) !== pending.pushAfterCommit ||
-        !assistedCommitRequestsEqual(pending.request, currentRequest) ||
-        JSON.stringify(this.props.coAuthors) !== pending.authors)
-    ) {
-      this.props.onShowPopup({
-        type: PopupType.Error,
-        error: new Error(
-          'The selected changes or commit options changed. Review your selection and try again.'
-        ),
-      })
-      return
-    }
-    if (!this.canCreateCopilotAssistedCommits()) {
-      return
-    }
-    const original = pending ?? {
-      request: freezeAssistedCommitRequest(currentRequest),
-      repository: this.props.repository,
-      authors: JSON.stringify(this.props.coAuthors),
-      pushAfterCommit: this.props.pushAfterCommit === true,
-    }
-    let preflight = original
-    if (
-      pending === undefined &&
-      this.props.onPrepareCopilotAssistedCommitRequest !== undefined
-    ) {
-      try {
-        preflight = {
-          ...original,
-          request: await this.props.onPrepareCopilotAssistedCommitRequest(
-            original.request
-          ),
-        }
-      } catch (error) {
-        this.props.onShowPopup({ type: PopupType.Error, error })
-        return
-      }
-      if (
-        !this.mounted ||
-        this.props.repository.id !== original.repository.id ||
-        (this.props.pushAfterCommit === true) !== original.pushAfterCommit ||
-        !assistedCommitRequestsEqual(currentRequest, {
-          files: this.props.filesSelected,
-          trailers: this.getCoAuthorTrailers(),
-          skipCommitHooks: this.props.skipCommitHooks,
-          signOffCommits: this.props.signOffCommits,
-          allowEmptyCommit: this.props.allowEmptyCommit,
-        })
-      ) {
-        this.props.onShowPopup({
-          type: PopupType.Error,
-          error: new Error(
-            'The selected changes or commit options changed. Review your selection and try again.'
-          ),
-        })
-        return
-      }
-    }
-
-    if (options?.warnUnknownAuthors !== false) {
-      const unknownAuthors = this.props.coAuthors.filter(
-        (author): author is UnknownAuthor => !isKnownAuthor(author)
-      )
-      if (unknownAuthors.length > 0) {
-        this.props.onConfirmCommitWithUnknownCoAuthors(unknownAuthors, () =>
-          this.createCopilotAssistedCommits(
-            {
-              warnUnknownAuthors: false,
-              warnFilesNotVisible: options?.warnFilesNotVisible ?? true,
-            },
-            preflight
-          )
-        )
-        return
-      }
-    }
-
-    if (
-      options?.warnFilesNotVisible !== false &&
-      this.props.showPromptForCommittingFileHiddenByFilter === true &&
-      this.props.onFilesToCommitNotVisible !== undefined
-    ) {
-      this.props.onFilesToCommitNotVisible(() =>
-        this.createCopilotAssistedCommits(
-          {
-            warnUnknownAuthors: options?.warnUnknownAuthors ?? true,
-            warnFilesNotVisible: false,
-          },
-          preflight
-        )
-      )
-      return
-    }
-
-    await this.props.onCreateCopilotAssistedCommits?.(preflight.request)
-  }
-
   private getCoAuthorTrailers() {
     const { coAuthors } = this.props
     const token = 'Co-Authored-By'
-    return this.isCoAuthorInputEnabled
+    return this.props.repository.gitHubRepository !== null
       ? coAuthors
           .filter(isKnownAuthor)
           .map(a => ({ token, value: `${a.name} <${a.email}>` }))
@@ -924,7 +553,7 @@ export class CommitMessage extends React.Component<
         this.props.onConfirmCommitWithUnknownCoAuthors(unknownAuthors, () =>
           this.createCommit({
             warnUnknownAuthors: false,
-            warnFilesNotVisible: options?.warnFilesNotVisible === true,
+            warnFilesNotVisible: options?.warnFilesNotVisible !== false,
           })
         )
         return
@@ -1008,58 +637,6 @@ export class CommitMessage extends React.Component<
     )
   }
 
-  private get hasCommitAuthorRuleFailure() {
-    return (
-      this.state.repoRulesEnabled &&
-      this.state.repoRuleCommitAuthorFailures.status === 'fail'
-    )
-  }
-
-  private get assistedAuthorWarningID() {
-    return `assisted-author-rule-warning-${this.props.repository.id}`
-  }
-
-  private renderAssistedAuthorRuleWarning() {
-    const { repoRulesEnabled, repoRuleCommitAuthorFailures } = this.state
-    if (
-      !this.isCopilotCommitMode ||
-      !repoRulesEnabled ||
-      repoRuleCommitAuthorFailures.status === 'pass'
-    ) {
-      return null
-    }
-
-    const { repository, branch } = this.props
-    const canBypass = repoRuleCommitAuthorFailures.status === 'bypass'
-    return (
-      <CommitWarning
-        icon={canBypass ? CommitWarningIcon.Warning : CommitWarningIcon.Error}
-      >
-        <div id={this.assistedAuthorWarningID} role="alert">
-          <p>
-            Your commit author email does not meet this repository's rules.
-            {canBypass && ' You can bypass these rules.'}
-          </p>
-          {repository.gitHubRepository !== null && branch !== null && (
-            <RepoRulesMetadataFailureList
-              repository={repository.gitHubRepository}
-              branch={branch}
-              failures={repoRuleCommitAuthorFailures}
-              leadingText="The commit author email"
-            />
-          )}
-        </div>
-        <Button
-          size="small"
-          onClick={this.onOpenRepositorySettings}
-          disabled={this.isBusy}
-        >
-          Update author email
-        </Button>
-      </CommitWarning>
-    )
-  }
-
   private canExcecuteCommitShortcut(event: KeyboardEvent) {
     // Once upon a time the CommitMessage component was only ever used in the
     // changes view so it was safe to bind to the keyDown event of the Window in
@@ -1092,12 +669,7 @@ export class CommitMessage extends React.Component<
       return
     }
 
-    if (this.isCopilotCommitMode) {
-      if (this.canCreateCopilotAssistedCommits()) {
-        this.createCopilotAssistedCommits()
-        event.preventDefault()
-      }
-    } else if (this.isManualCommitButtonEnabled()) {
+    if (this.isManualCommitButtonEnabled()) {
       this.createCommit()
       event.preventDefault()
     }
@@ -1148,13 +720,13 @@ export class CommitMessage extends React.Component<
 
     return (
       <CommitMessageAvatar
+        isActive={!this.isBusy}
         managedAccount={
           this.props.commitIdentityMode === 'desktop'
             ? getRepositoryAccountIdentity(repository) ?? undefined
             : undefined
         }
         managedAccountSignedOut={repositoryAccount == null}
-        isActive={!this.isCopilotCommitMode}
         user={avatarUser}
         email={commitAuthor?.email}
         isEnterpriseAccount={
@@ -1198,287 +770,48 @@ export class CommitMessage extends React.Component<
     })
   }
 
-  private get isCoAuthorInputEnabled() {
-    return this.props.repository.gitHubRepository !== null
-  }
-
-  private get isCoAuthorInputVisible() {
-    return (
-      this.props.showCoAuthoredBy &&
-      this.isCoAuthorInputEnabled &&
-      this.state.coAuthorAutocompletionProvider !== null
-    )
-  }
-
-  private onCoAuthorsUpdated = (coAuthors: ReadonlyArray<Author>) => {
-    if (!this.isBusy) {
-      this.props.onCoAuthorsUpdated(coAuthors)
-    }
-  }
-
-  private renderCoAuthorInput() {
-    if (!this.isCoAuthorInputVisible) {
-      return null
-    }
-
-    const autocompletionProvider = this.state.coAuthorAutocompletionProvider
-
-    if (!autocompletionProvider) {
-      return null
-    }
-
-    return (
-      <AuthorInput
-        authorLookupContext={`${this.props.repository.id}:${
-          this.props.repository.gitHubRepository?.endpoint ?? ''
-        }`}
-        ref={this.coAuthorInputRef}
-        onAuthorsUpdated={this.onCoAuthorsUpdated}
-        authors={this.props.coAuthors}
-        autoCompleteProvider={autocompletionProvider}
-        readOnly={this.isBusy}
-      />
-    )
-  }
-
-  private onToggleCoAuthors = () => {
-    if (!this.isBusy) {
-      this.props.onShowCoAuthoredByChanged(!this.props.showCoAuthoredBy)
-    }
-  }
-
-  private get toggleCoAuthorsText(): string {
-    return this.props.showCoAuthoredBy
-      ? __DARWIN__
-        ? 'Remove Co-Authors'
-        : 'Remove co-authors'
-      : __DARWIN__
-      ? 'Add Co-Authors'
-      : 'Add co-authors'
-  }
-
-  private getAddRemoveCoAuthorsMenuItem(): IMenuItem {
-    return {
-      label: this.toggleCoAuthorsText,
-      action: this.onToggleCoAuthors,
-      enabled: this.props.repository.gitHubRepository !== null && !this.isBusy,
-    }
-  }
-
-  private getGenerateCommitMessageMenuItem(): IMenuItem | null {
-    const { accounts, onGenerateCommitMessage, filesSelected, commitToAmend } =
-      this.props
-
-    if (
-      !accounts.some(account => account.isCopilotDesktopEnabled === true) ||
-      onGenerateCommitMessage === undefined
-    ) {
-      return null
-    }
-
-    const noFilesSelected = filesSelected.length === 0
-    const noChangesAvailable = !commitToAmend && noFilesSelected
-
-    return {
-      label: __DARWIN__
-        ? 'Generate Commit Message with Copilot'
-        : 'Generate commit message with Copilot',
-      action: () => {
-        if (this.isBusy) {
-          return
-        }
-        const { commitMessage } = this.state
-        onGenerateCommitMessage(
-          filesSelected,
-          !!commitMessage.summary || !!commitMessage.description
-        )
-      },
-      enabled: !this.isBusy && !noChangesAvailable,
-    }
-  }
-
-  private onContextMenu = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (
-      event.target instanceof HTMLTextAreaElement ||
-      event.target instanceof HTMLInputElement ||
-      this.isCopilotCommitMode
-    ) {
-      return
-    }
-
-    const items: IMenuItem[] = [this.getAddRemoveCoAuthorsMenuItem()]
-
-    const generateMenuItem = this.getGenerateCommitMessageMenuItem()
-    if (generateMenuItem) {
-      items.push(generateMenuItem)
-    }
-
-    showContextualMenu(items)
-  }
-
   private onAutocompletingInputContextMenu = () => {
-    const items: IMenuItem[] = [this.getAddRemoveCoAuthorsMenuItem()]
-
-    const generateMenuItem = this.getGenerateCommitMessageMenuItem()
-    if (generateMenuItem) {
-      items.push(generateMenuItem)
-    }
-
-    items.push(
-      { type: 'separator' },
-      { role: 'editMenu' },
-      { type: 'separator' }
+    showContextualMenu(
+      [
+        { role: 'editMenu' },
+        { type: 'separator' },
+        this.getCommitSpellcheckEnabilityMenuItem(
+          this.props.commitSpellcheckEnabled
+        ),
+      ],
+      true
     )
-
-    items.push(
-      this.getCommitSpellcheckEnabilityMenuItem(
-        this.props.commitSpellcheckEnabled
-      )
-    )
-
-    showContextualMenu(items, true)
   }
 
   private getCommitSpellcheckEnabilityMenuItem(isEnabled: boolean): IMenuItem {
-    const enableLabel = __DARWIN__
-      ? 'Enable Commit Spellcheck'
-      : 'Enable commit spellcheck'
-    const disableLabel = __DARWIN__
-      ? 'Disable Commit Spellcheck'
-      : 'Disable commit spellcheck'
+    const enableLabel = '启用提交拼写检查'
+    const disableLabel = '关闭提交拼写检查'
     return {
       label: isEnabled ? disableLabel : enableLabel,
       action: () => this.props.onCommitSpellcheckEnabledChanged(!isEnabled),
     }
   }
 
-  private onCopilotButtonClick = async (
-    e: React.MouseEvent<HTMLButtonElement>
-  ) => {
-    e.preventDefault()
-
-    if (
-      this.props.isCommitting ||
-      this.props.isCreatingCopilotAssistedCommits
-    ) {
-      return
-    }
-
-    if (this.props.isGeneratingCommitMessage) {
-      if (this.canCancelGenerateCommitMessage) {
-        this.props.onCancelGenerateCommitMessage?.()
-      }
-      return
-    }
-
-    const { commitMessage } = this.state
-
-    this.props.onGenerateCommitMessage?.(
-      this.props.filesSelected,
-      !!commitMessage.summary || !!commitMessage.description
-    )
-  }
-
-  private onCoAuthorToggleButtonClick = async (
-    e: React.MouseEvent<HTMLButtonElement>
-  ) => {
-    e.preventDefault()
-
-    this.onToggleCoAuthors()
-  }
-
-  private renderCopilotButton() {
-    if (!this.isCopilotButtonEnabled) {
-      return null
-    }
-
-    const {
-      filesSelected,
-      isCommitting,
-      isGeneratingCommitMessage,
-      isCreatingCopilotAssistedCommits,
-      commitToAmend,
-      shouldShowGenerateCommitMessageCallOut,
-    } = this.props
-
-    const noFilesSelected = filesSelected.length === 0
-    const noChangesAvailable = !commitToAmend && noFilesSelected
-
-    let ariaLabel = 'Generate commit message with Copilot'
-    const canCancelGenerateCommitMessage = this.canCancelGenerateCommitMessage
-    const showCancelGenerateCommitMessage =
-      isGeneratingCommitMessage === true && canCancelGenerateCommitMessage
-
-    if (!isGeneratingCommitMessage && noChangesAvailable) {
-      ariaLabel += '. Files must be selected to generate a commit message.'
-    } else if (showCancelGenerateCommitMessage) {
-      ariaLabel = 'Cancel generating commit details'
-    } else if (isGeneratingCommitMessage) {
-      ariaLabel = 'Generating commit details…'
-    }
-
-    return (
-      <>
-        {this.isCoAuthorInputEnabled && <div className="separator" />}
-        <Button
-          className="copilot-button"
-          onClick={this.onCopilotButtonClick}
-          ariaLabel={ariaLabel}
-          tooltip={ariaLabel}
-          disabled={
-            isCommitting === true ||
-            isCreatingCopilotAssistedCommits === true ||
-            (isGeneratingCommitMessage === true &&
-              !canCancelGenerateCommitMessage) ||
-            (!isGeneratingCommitMessage && noChangesAvailable)
-          }
-        >
-          <AriaLiveContainer
-            message={
-              isGeneratingCommitMessage ? 'Generating commit details…' : ''
-            }
-          />
-          <Octicon
-            symbol={
-              showCancelGenerateCommitMessage
-                ? octicons.squareCircle
-                : octicons.copilot
-            }
-          />
-          {shouldShowGenerateCommitMessageCallOut && (
-            <span className="call-to-action-bubble">New</span>
-          )}
-        </Button>
-      </>
-    )
-  }
-
   private renderCommitOptionsButton() {
-    const ariaLabel = 'Configure commit options'
+    const ariaLabel = '配置提交选项'
 
     return (
-      <>
-        {!this.isCopilotCommitMode &&
-          (this.isCoAuthorInputEnabled || this.isCopilotButtonEnabled) && (
-            <div className="separator" />
-          )}
-        <Button
-          className={classNames('commit-options-button', {
-            'default-options':
-              !this.props.skipCommitHooks &&
-              !this.props.signOffCommits &&
-              !this.props.allowEmptyCommit &&
-              this.props.pushAfterCommit !== true,
-          })}
-          onClick={this.onCommitOptionsButtonClick}
-          ariaLabel={ariaLabel}
-          ariaHaspopup="menu"
-          tooltip={ariaLabel}
-          disabled={this.isBusy}
-        >
-          <Octicon symbol={octicons.gear} />
-        </Button>
-      </>
+      <Button
+        className={classNames('commit-options-button', {
+          'default-options':
+            !this.props.skipCommitHooks &&
+            !this.props.signOffCommits &&
+            !this.props.allowEmptyCommit &&
+            this.props.pushAfterCommit !== true,
+        })}
+        onClick={this.onCommitOptionsButtonClick}
+        ariaLabel={ariaLabel}
+        ariaHaspopup="menu"
+        tooltip={ariaLabel}
+        disabled={this.isBusy}
+      >
+        <Octicon symbol={octicons.gear} />
+      </Button>
     )
   }
 
@@ -1492,9 +825,6 @@ export class CommitMessage extends React.Component<
 
     const items: IMenuItem[] = []
 
-    if (this.isCopilotCommitMode) {
-      items.push(this.getAddRemoveCoAuthorsMenuItem(), { type: 'separator' })
-    }
     if (this.props.onPushAfterCommitChanged !== undefined) {
       items.push({
         type: 'checkbox',
@@ -1504,7 +834,7 @@ export class CommitMessage extends React.Component<
           this.props.canPushAfterCommit !== false &&
           this.props.commitToAmend === null &&
           !this.props.repository.isTutorialRepository,
-        label: 'Push after committing',
+        label: '提交后推送',
         action: this.onPushAfterCommitChanged,
       })
     }
@@ -1513,7 +843,7 @@ export class CommitMessage extends React.Component<
       type: 'checkbox',
       checked: this.props.skipCommitHooks,
       enabled: !this.isBusy,
-      label: __DARWIN__ ? 'Bypass Commit Hooks' : 'Bypass Commit hooks',
+      label: '跳过 Git 钩子',
       action: () => {
         this.updateCommitOptions({
           skipCommitHooks: !this.props.skipCommitHooks,
@@ -1525,9 +855,7 @@ export class CommitMessage extends React.Component<
       type: 'checkbox',
       checked: this.props.signOffCommits,
       enabled: !this.isBusy,
-      label: __DARWIN__
-        ? 'Add Signed-off-by Trailer'
-        : 'Add Signed-off-by trailer',
+      label: '添加 Signed-off-by 签署行',
       action: () => {
         this.updateCommitOptions({
           signOffCommits: !this.props.signOffCommits,
@@ -1540,7 +868,7 @@ export class CommitMessage extends React.Component<
         type: 'checkbox',
         checked: this.props.allowEmptyCommit,
         enabled: !this.isBusy,
-        label: __DARWIN__ ? 'Allow Empty Commit' : 'Allow empty commit',
+        label: '允许空提交',
         action: () => {
           this.updateCommitOptions({
             allowEmptyCommit: !this.props.allowEmptyCommit,
@@ -1567,24 +895,6 @@ export class CommitMessage extends React.Component<
     if (!this.isBusy) {
       this.props.onUpdateCommitOptions(this.props.repository, options)
     }
-  }
-
-  private renderCoAuthorToggleButton() {
-    if (this.props.repository.gitHubRepository === null) {
-      return null
-    }
-
-    return (
-      <Button
-        className="co-authors-toggle"
-        onClick={this.onCoAuthorToggleButtonClick}
-        ariaLabel={this.toggleCoAuthorsText}
-        tooltip={this.toggleCoAuthorsText}
-        disabled={this.isBusy}
-      >
-        <Octicon symbol={addAuthorIcon} />
-      </Button>
-    )
   }
 
   private onDescriptionFieldRef = (
@@ -1652,29 +962,40 @@ export class CommitMessage extends React.Component<
     }
   }
 
-  /**
-   * Whether the Copilot button should be available
-   */
-  private get isCopilotButtonEnabled() {
-    const { accounts, onGenerateCommitMessage } = this.props
-    return (
-      accounts.some(account => account.isCopilotDesktopEnabled === true) &&
-      onGenerateCommitMessage !== undefined
-    )
+  private toggleDescription = () => {
+    this.setState(state => ({ isDescriptionOpen: !state.isDescriptionOpen }))
   }
 
-  /**
-   * Whether an in-flight commit message generation can be cancelled.
-   */
-  private get canCancelGenerateCommitMessage() {
-    const account = getAccountForCopilot(
-      this.props.accounts,
-      this.props.repository
-    )
+  private closeDescription = () => {
+    this.setState({ isDescriptionOpen: false })
+  }
+
+  /** Keep restored, generated, and amended commit bodies available for review. */
+  private renderExistingDescription() {
+    const { commitMessage, isDescriptionOpen } = this.state
+    if (!commitMessage.description && !isDescriptionOpen) {
+      return null
+    }
 
     return (
-      account !== undefined &&
-      this.props.onCancelGenerateCommitMessage !== undefined
+      <div className="existing-commit-description">
+        <LinkButton onClick={this.toggleDescription}>查看说明</LinkButton>
+        {isDescriptionOpen && (
+          <Popover
+            anchor={this.summaryGroupRef.current}
+            anchorPosition={PopoverAnchorPosition.Top}
+            decoration={PopoverDecoration.Balloon}
+            onClickOutside={this.closeDescription}
+          >
+            <TextArea
+              label="提交说明"
+              value={commitMessage.description ?? ''}
+              onValueChanged={this.onDescriptionChanged}
+            />
+            <Button onClick={this.closeDescription}>完成</Button>
+          </Popover>
+        )}
+      </div>
     )
   }
 
@@ -1685,9 +1006,8 @@ export class CommitMessage extends React.Component<
 
     return (
       <div className={className}>
-        {this.renderCoAuthorToggleButton()}
-        {this.renderCopilotButton()}
         {this.renderCommitOptionsButton()}
+        {this.props.summaryOnly && this.renderExistingDescription()}
       </div>
     )
   }
@@ -1698,11 +1018,9 @@ export class CommitMessage extends React.Component<
     if (commitToAmend !== null) {
       return (
         <CommitWarning icon={CommitWarningIcon.Information}>
-          Your changes will modify your <strong>most recent commit</strong>.{' '}
-          <LinkButton onClick={this.props.onStopAmending}>
-            Stop amending
-          </LinkButton>{' '}
-          to make these changes as a new commit.
+          这些更改将修改你<strong>最近一次提交</strong>的内容。{' '}
+          <LinkButton onClick={this.props.onStopAmending}>停止修改</LinkButton>{' '}
+          ，将这些更改作为新提交创建。
         </CommitWarning>
       )
     } else {
@@ -1778,12 +1096,11 @@ export class CommitMessage extends React.Component<
     if (showNoWriteAccess) {
       return (
         <CommitWarning icon={CommitWarningIcon.Warning}>
-          You don't have write access to <strong>{repository.name}</strong>.
-          Want to{' '}
+          你没有 <strong>{repository.name}</strong> 的写入权限。要
           <LinkButton onClick={this.props.onShowCreateForkDialog}>
-            create a fork
+            <ForkLabel />
           </LinkButton>
-          ?
+          此仓库吗？
         </CommitWarning>
       )
     } else if (showBranchProtected) {
@@ -1797,9 +1114,9 @@ export class CommitMessage extends React.Component<
 
       return (
         <CommitWarning icon={CommitWarningIcon.Warning}>
-          <strong>{branch}</strong> is a protected branch. Want to{' '}
-          <LinkButton onClick={this.onSwitchBranch}>switch branches</LinkButton>
-          ?
+          <strong>{branch}</strong> 是受保护分支。要
+          <LinkButton onClick={this.onSwitchBranch}>切换分支</LinkButton>
+          吗？
         </CommitWarning>
       )
     } else if (repoRuleWarningToDisplay === 'publish') {
@@ -1809,22 +1126,20 @@ export class CommitMessage extends React.Component<
         <CommitWarning
           icon={canBypass ? CommitWarningIcon.Warning : CommitWarningIcon.Error}
         >
-          The branch name <strong>{branch}</strong> fails{' '}
+          分支名 <strong>{branch}</strong> 不符合
           <RepoRulesetsForBranchLink
             repository={repository.gitHubRepository}
             branch={branch}
           >
-            one or more rules
-          </RepoRulesetsForBranchLink>{' '}
-          that {canBypass ? 'would' : 'will'} prevent it from being published
-          {canBypass && ', but you can bypass them. Proceed with caution!'}
+            一项或多项规则
+          </RepoRulesetsForBranchLink>
+          ，因此{canBypass ? '可能' : '将'}无法发布
+          {canBypass && '，但你可以绕过这些规则。请谨慎操作！'}
           {!canBypass && (
             <>
-              . Want to{' '}
-              <LinkButton onClick={this.onSwitchBranch}>
-                switch branches
-              </LinkButton>
-              ?
+              。要
+              <LinkButton onClick={this.onSwitchBranch}>切换分支</LinkButton>
+              吗？
             </>
           )}
         </CommitWarning>
@@ -1840,14 +1155,13 @@ export class CommitMessage extends React.Component<
             repository={repository.gitHubRepository}
             branch={branch}
           >
-            One or more rules
-          </RepoRulesetsForBranchLink>{' '}
-          apply to the branch <strong>{branch}</strong> that require signed
-          commits
-          {canBypass && ', but you can bypass them. Proceed with caution!'}
-          {!canBypass && '.'}{' '}
+            一项或多项规则
+          </RepoRulesetsForBranchLink>
+          适用于分支 <strong>{branch}</strong>，并要求提交签名
+          {canBypass && '，但你可以绕过这些规则。请谨慎操作！'}
+          {!canBypass && '。'}
           <LinkButton uri="https://docs.github.com/authentication/managing-commit-signature-verification/signing-commits">
-            Learn more about commit signing.
+            详细了解提交签名。
           </LinkButton>
         </CommitWarning>
       )
@@ -1862,18 +1176,16 @@ export class CommitMessage extends React.Component<
             repository={repository.gitHubRepository}
             branch={branch}
           >
-            One or more rules
-          </RepoRulesetsForBranchLink>{' '}
-          apply to the branch <strong>{branch}</strong> that{' '}
-          {canBypass ? 'would' : 'will'} prevent pushing
-          {canBypass && ', but you can bypass them. Proceed with caution!'}
+            一项或多项规则
+          </RepoRulesetsForBranchLink>
+          适用于分支 <strong>{branch}</strong>，并{canBypass ? '可能' : '将'}
+          阻止推送
+          {canBypass && '，但你可以绕过这些规则。请谨慎操作！'}
           {!canBypass && (
             <>
-              . Want to{' '}
-              <LinkButton onClick={this.onSwitchBranch}>
-                switch branches
-              </LinkButton>
-              ?
+              。要
+              <LinkButton onClick={this.onSwitchBranch}>切换分支</LinkButton>
+              吗？
             </>
           )}
         </CommitWarning>
@@ -1899,9 +1211,7 @@ export class CommitMessage extends React.Component<
       return
     }
 
-    const header = __DARWIN__
-      ? 'Commit Message Rule Failures'
-      : 'Commit message rule failures'
+    const header = '提交说明不符合规则'
     return (
       <Popover
         anchor={this.summaryTextInput}
@@ -1917,7 +1227,7 @@ export class CommitMessage extends React.Component<
           repository={repository.gitHubRepository}
           branch={branch}
           failures={this.state.repoRuleCommitMessageFailures}
-          leadingText="This commit message"
+          leadingText="此提交说明"
         />
       </Popover>
     )
@@ -1938,15 +1248,15 @@ export class CommitMessage extends React.Component<
   }
 
   private getButtonVerb() {
-    const { commitToAmend } = this.props
-    const isCommitting =
-      this.props.isCommitting || this.props.isCreatingCopilotAssistedCommits
+    const { commitToAmend, isCommitting } = this.props
 
-    const amendVerb = isCommitting ? 'Amending' : 'Amend'
-    const commitVerb = isCommitting ? 'Committing' : 'Commit'
     const isAmending = commitToAmend !== null
 
-    return isAmending ? amendVerb : commitVerb
+    if (isCommitting) {
+      return isAmending ? '正在修改' : '正在提交'
+    }
+
+    return isAmending ? '修改' : '提交'
   }
 
   private getCommittingButtonText() {
@@ -1962,7 +1272,7 @@ export class CommitMessage extends React.Component<
      * as three separate strings "Verb" and "Count" and "to" and even tho
      * visually it was correctly adding spacings, for screen reader users it was
      * not and putting them all to together as one word. */
-    const action = `${verb} ${this.getFilesToBeCommittedButtonText()}to `
+    const action = `${verb}${this.getFilesToBeCommittedButtonText()}到 `
 
     return (
       <>
@@ -1982,9 +1292,7 @@ export class CommitMessage extends React.Component<
       return ''
     }
 
-    const pluralizedFile = filesToBeCommittedCount > 1 ? 'files' : 'file'
-
-    return `${filesToBeCommittedCount} ${pluralizedFile} `
+    return ` ${filesToBeCommittedCount} 个文件`
   }
 
   private getCommittingButtonTitle() {
@@ -1995,7 +1303,7 @@ export class CommitMessage extends React.Component<
       return verb
     }
 
-    return `${verb} to ${branch}`
+    return `${verb}到 ${branch}`
   }
 
   private getButtonText() {
@@ -2018,7 +1326,7 @@ export class CommitMessage extends React.Component<
 
     const isAmending = commitToAmend !== null
     return isAmending
-      ? `${this.getButtonVerb()} last commit`
+      ? `${this.getButtonVerb()}上次提交`
       : this.getCommittingButtonTitle()
   }
 
@@ -2029,101 +1337,26 @@ export class CommitMessage extends React.Component<
 
     const isSummaryBlank = isEmptyOrWhitespace(this.summaryOrPlaceholder)
     if (isSummaryBlank) {
-      return `A commit summary is required to commit`
+      return '必须填写提交摘要才能提交'
     } else if (
       !this.props.anyFilesSelected &&
       this.props.anyFilesAvailable &&
       !this.props.allowEmptyCommit
     ) {
-      return `Select one or more files to commit`
+      return '选择一个或多个文件以进行提交'
     } else if (this.props.isCommitting) {
-      return `Committing changes…`
+      return '正在提交更改…'
     }
 
     return undefined
   }
 
-  private renderCopilotCommitButtonContent = () => {
-    const isCommitting = this.props.isCreatingCopilotAssistedCommits === true
-
-    return (
-      <>
-        {isCommitting ? (
-          <Loading />
-        ) : (
-          <Octicon className="copilot-icon" symbol={octicons.copilot} />
-        )}
-        {this.getCommittingButtonText()}
-        <span className="sr-only"> with Copilot</span>
-      </>
-    )
-  }
-
   private renderManualCommitButtonContent = () => {
-    const { isCommitting, isGeneratingCommitMessage } = this.props
-    const loading =
-      isCommitting || isGeneratingCommitMessage ? <Loading /> : undefined
-
     return (
       <>
-        {loading}
-        {isGeneratingCommitMessage
-          ? 'Generating commit details…'
-          : this.getButtonText()}
+        {this.props.isCommitting && <Loading />}
+        {this.getButtonText()}
       </>
-    )
-  }
-
-  private renderCommitModeButton() {
-    const { isGeneratingCommitMessage, anyFilesSelected, allowEmptyCommit } =
-      this.props
-    const isCopilotCommitMode = this.isCopilotCommitMode
-
-    const buttonEnabled = isCopilotCommitMode
-      ? this.canCreateCopilotAssistedCommits()
-      : this.isManualCommitButtonEnabled()
-
-    const tooltip = isCopilotCommitMode
-      ? buttonEnabled
-        ? `${this.getButtonTitle()} with Copilot`
-        : this.hasCommitAuthorRuleFailure
-        ? "Your commit author email does not meet this repository's rules."
-        : anyFilesSelected || allowEmptyCommit
-        ? undefined
-        : 'Select one or more files to commit'
-      : isGeneratingCommitMessage
-      ? 'Generating commit details…'
-      : this.getButtonTooltip(buttonEnabled)
-
-    const ariaDescribedBy =
-      isCopilotCommitMode && this.hasCommitAuthorRuleFailure
-        ? this.props.submitButtonAriaDescribedBy === undefined
-          ? this.assistedAuthorWarningID
-          : `${this.props.submitButtonAriaDescribedBy} ${this.assistedAuthorWarningID}`
-        : this.props.submitButtonAriaDescribedBy
-
-    return (
-      <DropdownSelectButton
-        ref={this.commitModeButtonRef}
-        className="commit-button-dropdown"
-        options={commitModeOptions}
-        checkedOption={isCopilotCommitMode ? 'copilot' : 'manual'}
-        disabled={!buttonEnabled}
-        dropdownDisabled={this.isBusy}
-        tooltip={tooltip}
-        tooltipDismissable={false}
-        onlyShowTooltipWhenOverflowed={buttonEnabled}
-        ariaDescribedBy={ariaDescribedBy}
-        dropdownAriaLabel="Choose how to commit"
-        onCheckedOptionChange={this.onCommitModeChanged}
-        onDropdownOpened={this.onCommitModeDropdownOpened}
-        onSubmit={this.onSubmit}
-        renderInvokeButtonContent={
-          isCopilotCommitMode
-            ? this.renderCopilotCommitButtonContent
-            : this.renderManualCommitButtonContent
-        }
-      />
     )
   }
 
@@ -2138,15 +1371,8 @@ export class CommitMessage extends React.Component<
   }
 
   private renderSubmitButton() {
-    if (this.isCopilotAssistedCommitAvailable || this.isCopilotCommitMode) {
-      return this.renderCommitModeButton()
-    }
-
-    const { isGeneratingCommitMessage } = this.props
     const buttonEnabled = this.isManualCommitButtonEnabled()
-    const tooltip = isGeneratingCommitMessage
-      ? 'Generating commit details…'
-      : this.getButtonTooltip(buttonEnabled)
+    const tooltip = this.getButtonTooltip(buttonEnabled)
 
     return (
       <Button
@@ -2165,26 +1391,23 @@ export class CommitMessage extends React.Component<
   }
 
   private renderSummaryLengthHint(): JSX.Element | null {
+    const hint = this.props.summaryOnly
+      ? '请用一句话概括这次更改。'
+      : '请将其他信息填写在说明字段中。'
     return (
       <ToggledtippedContent
         delay={0}
         tooltip={
           <>
-            <div className="title">
-              Great commit summaries contain fewer than 50 characters
-            </div>
-            <div className="description">
-              Place extra information in the description field.
-            </div>
+            <div className="title">好的提交摘要应少于 50 个字符</div>
+            <div className="description">{hint}</div>
           </>
         }
-        ariaLiveMessage={
-          'Great commit summaries contain fewer than 50 characters. Place extra information in the description field.'
-        }
+        ariaLiveMessage={`好的提交摘要应少于 50 个字符。${hint}`}
         direction={TooltipDirection.NORTH}
         className="length-hint"
         tooltipClassName="length-hint-tooltip"
-        ariaLabel="Open Summary Length Info"
+        ariaLabel="查看摘要长度提示"
       >
         <Octicon symbol={octicons.lightBulb} />
       </ToggledtippedContent>
@@ -2237,13 +1460,13 @@ export class CommitMessage extends React.Component<
 
     const text =
       hookName === 'pre-auto-gc' && status === 'finished'
-        ? 'Optimizing repository…'
+        ? '正在优化仓库…'
         : status === 'started'
-        ? `${hookName} hook running…`
+        ? `正在运行 ${hookName} 钩子…`
         : status === 'finished'
-        ? `${hookName} hook finished`
+        ? `${hookName} 钩子已运行完毕`
         : status === 'failed'
-        ? `${hookName} hook failed`
+        ? `${hookName} 钩子运行失败`
         : assertNever(status, `Unknown hook status: ${status}`)
 
     const cn = classNames('commit-progress', {
@@ -2253,7 +1476,7 @@ export class CommitMessage extends React.Component<
       <div className={cn}>
         <div className="description">{text}</div>
         {onShowCommitProgress && (
-          <Button tooltip="Show commit progress" onClick={onShowCommitProgress}>
+          <Button tooltip="查看提交进度" onClick={onShowCommitProgress}>
             <Octicon symbol={octicons.terminal} />
           </Button>
         )}
@@ -2261,56 +1484,7 @@ export class CommitMessage extends React.Component<
     )
   }
 
-  private renderCopilotCommitPanel(isCopilotCommitMode: boolean) {
-    const {
-      filesSelected,
-      isCreatingCopilotAssistedCommits,
-      allowEmptyCommit,
-    } = this.props
-
-    return (
-      <CSSTransition
-        in={isCopilotCommitMode}
-        timeout={CommitModeTransitionDuration}
-        classNames="copilot-commit-panel-transition"
-        mountOnEnter={true}
-        unmountOnExit={true}
-      >
-        <div
-          className="copilot-commit-panel-container"
-          aria-hidden={isCopilotCommitMode ? undefined : true}
-          {...{ inert: isCopilotCommitMode ? undefined : '' }}
-        >
-          <CopilotCommitPanel
-            filesSelectedCount={filesSelected.length}
-            isWorking={isCreatingCopilotAssistedCommits === true}
-            allowEmptyCommit={allowEmptyCommit}
-            runState={this.props.assistedCommitState}
-            onCancel={this.props.onCancelCopilotAssistedCommits}
-            onRetryRecovery={this.props.onRetryCopilotAssistedCommitRecovery}
-            onDismissError={this.props.onDismissCopilotAssistedCommitError}
-            onErrorDetails={this.props.onAssistedCommitErrorDetails}
-          >
-            <div
-              className="assisted-commit-options"
-              ref={this.assistedOptionsRef}
-            >
-              {this.renderCommitOptionsButton()}
-            </div>
-          </CopilotCommitPanel>
-        </div>
-      </CSSTransition>
-    )
-  }
-
   public render() {
-    const isCopilotCommitMode = this.isCopilotCommitMode
-    const className = classNames('commit-message-component', {
-      'with-action-bar': true,
-      'with-co-authors': this.isCoAuthorInputVisible,
-      'copilot-commit-mode': isCopilotCommitMode,
-    })
-
     const descriptionClassName = classNames('description-field', {
       'with-overflow': this.state.descriptionObscured,
     })
@@ -2341,94 +1515,80 @@ export class CommitMessage extends React.Component<
     return (
       <div
         role="group"
-        aria-label="Create commit"
-        className={className}
-        onContextMenu={this.onContextMenu}
+        aria-label="创建提交"
+        className="commit-message-component with-action-bar"
         ref={this.wrapperRef}
       >
-        <div className="commit-mode-stage">
-          <div
-            className="manual-commit-fields"
-            ref={this.manualFieldsRef}
-            aria-hidden={isCopilotCommitMode ? true : undefined}
-            {...{ inert: isCopilotCommitMode ? '' : undefined }}
-          >
-            <div className={summaryClassName} ref={this.summaryGroupRef}>
-              {this.renderAvatar()}
+        <div className="manual-commit-fields">
+          <div className={summaryClassName} ref={this.summaryGroupRef}>
+            {this.renderAvatar()}
 
-              <AutocompletingInput
-                required={true}
-                label={
-                  this.props.showInputLabels === true ? 'Summary' : undefined
-                }
-                screenReaderLabel="Commit summary"
-                className={summaryInputClassName}
-                placeholder={placeholder}
-                value={this.state.commitMessage.summary}
-                onValueChanged={this.onSummaryChanged}
-                onElementRef={this.onSummaryInputRef}
-                autocompletionProviders={
-                  this.state.commitMessageAutocompletionProviders
-                }
-                aria-describedby={ariaDescribedBy}
-                onContextMenu={this.onAutocompletingInputContextMenu}
-                readOnly={this.isBusy || isCopilotCommitMode}
-                spellcheck={commitSpellcheckEnabled}
-              />
-              {showRepoRuleCommitMessageFailureHint &&
-                this.renderRepoRuleCommitMessageFailureHint()}
-              {showSummaryLengthHint && this.renderSummaryLengthHint()}
-            </div>
-
-            {this.state.isRuleFailurePopoverOpen &&
-              !isCopilotCommitMode &&
-              this.renderRuleFailurePopover()}
-
-            {this.props.showInputLabels === true && (
-              <label htmlFor="commit-message-description">Description</label>
-            )}
-            <FocusContainer
-              className="description-focus-container"
-              onClick={this.onFocusContainerClick}
-            >
-              <AutocompletingTextArea
-                inputId="commit-message-description"
-                className={descriptionClassName}
-                screenReaderLabel={
-                  this.props.showInputLabels !== true
-                    ? 'Commit description'
-                    : undefined
-                }
-                placeholder="Description"
-                value={this.state.commitMessage.description || ''}
-                onValueChanged={this.onDescriptionChanged}
-                autocompletionProviders={
-                  this.state.commitMessageAutocompletionProviders
-                }
-                aria-describedby={ariaDescribedBy}
-                ref={this.onDescriptionFieldRef}
-                onElementRef={this.onDescriptionTextAreaRef}
-                onContextMenu={this.onAutocompletingInputContextMenu}
-                readOnly={this.isBusy || isCopilotCommitMode}
-                spellcheck={commitSpellcheckEnabled}
-              />
-              {this.renderActionBar()}
-            </FocusContainer>
+            <AutocompletingInput
+              required={true}
+              label={this.props.showInputLabels === true ? '摘要' : undefined}
+              screenReaderLabel="提交摘要"
+              className={summaryInputClassName}
+              placeholder={placeholder}
+              value={this.state.commitMessage.summary}
+              onValueChanged={this.onSummaryChanged}
+              onElementRef={this.onSummaryInputRef}
+              autocompletionProviders={this.props.autocompletionProviders}
+              aria-describedby={ariaDescribedBy}
+              onContextMenu={this.onAutocompletingInputContextMenu}
+              readOnly={this.isBusy}
+              spellcheck={commitSpellcheckEnabled}
+            />
+            {showRepoRuleCommitMessageFailureHint &&
+              this.renderRepoRuleCommitMessageFailureHint()}
+            {showSummaryLengthHint && this.renderSummaryLengthHint()}
           </div>
-          {this.renderCopilotCommitPanel(isCopilotCommitMode)}
-        </div>
-        {this.renderCoAuthorInput()}
 
-        {this.renderAssistedAuthorRuleWarning()}
+          {this.state.isRuleFailurePopoverOpen &&
+            this.renderRuleFailurePopover()}
+
+          {this.props.summaryOnly ? (
+            <div className="compact-commit-actions">
+              {this.renderActionBar()}
+            </div>
+          ) : (
+            <>
+              {this.props.showInputLabels === true && (
+                <label htmlFor="commit-message-description">说明</label>
+              )}
+              <FocusContainer
+                className="description-focus-container"
+                onClick={this.onFocusContainerClick}
+              >
+                <AutocompletingTextArea
+                  inputId="commit-message-description"
+                  className={descriptionClassName}
+                  screenReaderLabel={
+                    this.props.showInputLabels !== true ? '提交说明' : undefined
+                  }
+                  placeholder="说明"
+                  value={this.state.commitMessage.description || ''}
+                  onValueChanged={this.onDescriptionChanged}
+                  autocompletionProviders={this.props.autocompletionProviders}
+                  aria-describedby={ariaDescribedBy}
+                  ref={this.onDescriptionFieldRef}
+                  onElementRef={this.onDescriptionTextAreaRef}
+                  onContextMenu={this.onAutocompletingInputContextMenu}
+                  readOnly={this.isBusy}
+                  spellcheck={commitSpellcheckEnabled}
+                />
+                {this.renderActionBar()}
+              </FocusContainer>
+            </>
+          )}
+        </div>
+
         {this.renderAmendCommitNotice()}
         {this.renderBranchProtectionsRepoRulesCommitWarning()}
 
         {this.renderSubmitButton()}
         {this.renderCommitProgress()}
         <span className="sr-only" aria-live="polite" aria-atomic="true">
-          {this.isCopilotCommitMode
-            ? null
-            : this.state.isCommittingStatusMessage}
+          {this.state.isCommittingStatusMessage}
         </span>
       </div>
     )

@@ -3,6 +3,7 @@ import { Repository } from '../models/repository'
 import { Commit, CommitOneLine } from '../models/commit'
 import { TipState } from '../models/tip'
 import { UiView } from './ui-view'
+import { BranchSidebar } from './branches/branch-sidebar'
 import { Changes, ChangesSidebar } from './changes'
 import { NoChanges } from './changes/no-changes'
 import { MultipleSelection } from './changes/multiple-selection'
@@ -46,6 +47,7 @@ interface IRepositoryViewProps {
   readonly dispatcher: Dispatcher
   readonly emoji: Map<string, Emoji>
   readonly sidebarWidth: IConstrainedValue
+  readonly branchSidebarWidth: IConstrainedValue
   readonly commitSummaryWidth: IConstrainedValue
   readonly stashedFilesWidth: IConstrainedValue
   readonly issuesStore: IssuesStore
@@ -65,7 +67,6 @@ interface IRepositoryViewProps {
   readonly commitSpellcheckEnabled: boolean
   readonly showCommitLengthWarning: boolean
   readonly accounts: ReadonlyArray<Account>
-  readonly shouldShowGenerateCommitMessageCallOut: boolean
 
   /**
    * A value indicating whether or not the application is currently presenting
@@ -226,12 +227,12 @@ export class RepositoryView extends React.Component<
     return (
       <TabBar selectedIndex={selectedTab} onTabClicked={this.onTabClicked}>
         <span className="with-indicator" id="changes-tab">
-          <span>Changes</span>
+          <span>更改</span>
           {this.renderChangesBadge()}
         </span>
 
         <div className="with-indicator" id="history-tab">
-          <span>History</span>
+          <span>历史记录</span>
         </div>
       </TabBar>
     )
@@ -304,10 +305,6 @@ export class RepositoryView extends React.Component<
             ? this.onShowCommitProgress
             : undefined
         }
-        isGeneratingCommitMessage={this.props.state.isGeneratingCommitMessage}
-        shouldShowGenerateCommitMessageCallOut={
-          this.props.shouldShowGenerateCommitMessageCallOut
-        }
         commitToAmend={this.props.state.commitToAmend}
         isPushPullFetchInProgress={this.props.state.isPushPullFetchInProgress}
         focusCommitMessage={this.props.focusCommitMessage}
@@ -371,6 +368,9 @@ export class RepositoryView extends React.Component<
         selectedCommitShas={shas}
         shasToHighlight={compareState.shasToHighlight}
         currentBranch={currentBranch}
+        historyBranches={
+          branchesState.historyBranches ?? branchesState.allBranches
+        }
         emoji={emoji}
         commitLookup={commitLookup}
         localCommitSHAs={localCommitSHAs}
@@ -430,7 +430,7 @@ export class RepositoryView extends React.Component<
           minimumWidth={this.props.sidebarWidth.min}
           onReset={this.handleSidebarWidthReset}
           onResize={this.handleSidebarResize}
-          description="Repository sidebar"
+          description="仓库侧边栏"
         >
           {this.renderTabs()}
           {this.renderSidebarContents()}
@@ -660,6 +660,12 @@ export class RepositoryView extends React.Component<
   public render() {
     return (
       <UiView id="repository">
+        <BranchSidebar
+          repository={this.props.repository}
+          repositoryState={this.props.state}
+          dispatcher={this.props.dispatcher}
+          width={this.props.branchSidebarWidth}
+        />
         {this.renderSidebar()}
         {this.renderContent()}
         {this.maybeRenderTutorialPanel()}

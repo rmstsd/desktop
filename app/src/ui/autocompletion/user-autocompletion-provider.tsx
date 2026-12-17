@@ -8,9 +8,6 @@ import { IMentionableUser } from '../../lib/databases/index'
 import { Avatar } from '../lib/avatar'
 import { IAvatarUser } from '../../models/avatar'
 import memoizeOne from 'memoize-one'
-import { copilotSweAgentBot } from '../../models/dot-com-bots'
-import { getStealthEmailForUser } from '../../lib/email'
-import { isDotCom } from '../../lib/endpoint-capabilities'
 
 /** An autocompletion hit for a user. */
 export type KnownUserHit = {
@@ -88,9 +85,8 @@ export class UserAutocompletionProvider
     return /(?:^|\n| )(?:@)([a-z\d\\+-][a-z\d_-]*)?/g
   }
 
-  protected async getUserAutocompletionItems(
-    text: string,
-    includeUnknownUser: boolean
+  public async getAutocompletionItems(
+    text: string
   ): Promise<ReadonlyArray<UserHit>> {
     const users = await this.gitHubUserStore.getMentionableUsersMatching(
       this.repository,
@@ -103,28 +99,7 @@ export class UserAutocompletionProvider
       ? users.filter(x => x.login !== account.login)
       : users
 
-    const hits = filtered.map(x => userToHit(this.repository, x))
-
-    if (includeUnknownUser && text.length > 0) {
-      const exactMatch = hits.some(
-        hit => hit.username.toLowerCase() === text.toLowerCase()
-      )
-
-      if (!exactMatch) {
-        hits.push({
-          kind: 'unknown-user',
-          username: text,
-        })
-      }
-    }
-
-    return hits
-  }
-
-  public async getAutocompletionItems(
-    text: string
-  ): Promise<ReadonlyArray<UserHit>> {
-    return this.getUserAutocompletionItems(text, false)
+    return filtered.map(x => userToHit(this.repository, x))
   }
 
   public renderItem(item: UserHit): JSX.Element {
@@ -157,7 +132,7 @@ export class UserAutocompletionProvider
     ) : (
       <div className="user unknown" key={item.username}>
         <span className="username">{item.username}</span>
-        <span className="description">Search for user</span>
+        <span className="description">搜索用户</span>
       </div>
     )
   }
@@ -181,20 +156,6 @@ export class UserAutocompletionProvider
       return null
     }
 
-    if (
-      login.toLowerCase() === 'copilot' &&
-      isDotCom(this.repository.endpoint)
-    ) {
-      const { userId, login, endpoint } = copilotSweAgentBot
-      return {
-        kind: 'known-user',
-        username: login,
-        name: login,
-        email: getStealthEmailForUser(userId, login, endpoint),
-        endpoint,
-      }
-    }
-
     const user = await this.gitHubUserStore.getByLogin(this.account, login)
 
     if (!user) {
@@ -202,17 +163,5 @@ export class UserAutocompletionProvider
     }
 
     return userToHit(this.repository, user)
-  }
-}
-
-export class CoAuthorAutocompletionProvider extends UserAutocompletionProvider {
-  public getRegExp(): RegExp {
-    return /(?:^|\n| )(?:@)?([a-z\d\\+-][a-z\d_-]*)?/g
-  }
-
-  public async getAutocompletionItems(
-    text: string
-  ): Promise<ReadonlyArray<UserHit>> {
-    return super.getUserAutocompletionItems(text, true)
   }
 }

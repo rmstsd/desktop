@@ -201,6 +201,9 @@ export interface IAppState {
    */
   readonly sidebarWidth: IConstrainedValue
 
+  /** The width of the branch sidebar. Zero means there is no room for it. */
+  readonly branchSidebarWidth: IConstrainedValue
+
   /** The width of the commit summary column in the history view */
   readonly commitSummaryWidth: IConstrainedValue
 
@@ -209,9 +212,6 @@ export interface IAppState {
 
   /** The width of the files list in the pull request files changed view */
   readonly pullRequestFilesListWidth: IConstrainedValue
-
-  /** The width of the resizable branch drop down button in the toolbar. */
-  readonly branchDropdownWidth: IConstrainedValue
 
   /** The width of the resizable worktree drop down button in the toolbar. */
   readonly worktreeDropdownWidth: IConstrainedValue
@@ -715,6 +715,9 @@ export interface IBranchesState {
    */
   readonly allBranches: ReadonlyArray<Branch>
 
+  /** Also includes remote branches with local tracking branches. */
+  readonly historyBranches?: ReadonlyArray<Branch>
+
   /**
    * A list of zero to a few (at time of writing 5 but check loadRecentBranches
    * in git-store for definitive answer) branches that have been checked out
@@ -841,19 +844,7 @@ export interface IChangesState {
   /** A real callback may be offered only when the account, SDK, runtime, and preview gates pass. */
   readonly assistedCommitAvailable: boolean
 
-  /**
-   * Whether or not to show a field for adding co-authors to
-   * a commit (currently only supported for GH/GHE repositories)
-   */
-  readonly showCoAuthoredBy: boolean
-
-  /**
-   * A list of authors (name, email pairs) which have been
-   * entered into the co-authors input box in the commit form
-   * and which _may_ be used in the subsequent commit to add
-   * Co-Authored-By commit message trailers depending on whether
-   * the user has chosen to do so.
-   */
+  /** Existing attribution restored when undoing or amending a commit. */
   readonly coAuthors: ReadonlyArray<Author>
 
   /**
@@ -932,12 +923,13 @@ export enum ComparisonMode {
   Behind = 'Behind',
 }
 
-/**
- * The default comparison state is to display the history for the current
- * branch.
- */
+/** A named branch uses its canonical ref to distinguish local and remote names. */
+export type HistoryScope = 'current' | 'all' | { readonly ref: string }
+
+/** History follows the checked-out branch unless the user selects a scope. */
 export interface IDisplayHistory {
   readonly kind: HistoryTabMode.History
+  readonly scope?: HistoryScope
 }
 
 /**
@@ -970,7 +962,7 @@ export interface ICompareState {
   /** The text entered into the compare branch filter text box */
   readonly filterText: string
 
-  /** The SHA associated with the most recent history state */
+  /** Tip SHA, or the set of branch tips for the combined history. */
   readonly tip: string | null
 
   /** The SHAs of commits to render in the compare list */
@@ -1014,10 +1006,6 @@ export interface ICompareFormUpdate {
   readonly showBranchList: boolean
 }
 
-export interface IViewHistory {
-  readonly kind: HistoryTabMode.History
-}
-
 export interface ICompareToBranch {
   readonly kind: HistoryTabMode.Compare
   readonly branch: Branch
@@ -1027,7 +1015,7 @@ export interface ICompareToBranch {
 /**
  * An action to send to the application store to update the compare state
  */
-export type CompareAction = IViewHistory | ICompareToBranch
+export type CompareAction = IDisplayHistory | ICompareToBranch
 
 /**
  * Undo state associated with a multi commit operation being performed on a

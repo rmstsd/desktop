@@ -79,7 +79,7 @@ async function setup(t: TestContext) {
   )
   const view = render(element)
   await mounting.mock.calls[0].result
-  const name = screen.getByLabelText('Name')
+  const name = screen.getByLabelText('姓名')
   assert.ok(name instanceof HTMLInputElement)
   assert.equal(name.value, 'Original User')
   const component = ref.current
@@ -88,7 +88,7 @@ async function setup(t: TestContext) {
   component['onSubmit'] = submitting
   view.rerender(React.cloneElement(element))
   const save = async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Save', hidden: true }))
+    fireEvent.click(screen.getByRole('button', { name: '保存', hidden: true }))
     assert.equal(submitting.mock.callCount(), 1)
     try {
       await submitting.mock.calls[0].result
@@ -128,17 +128,17 @@ describe('repository settings Git identity refresh', () => {
         }
       }
       if (action === 'update-local') {
-        fireEvent.change(screen.getByLabelText('Name'), {
+        fireEvent.change(screen.getByLabelText('姓名'), {
           target: { value: 'Changed User' },
         })
-        fireEvent.change(screen.getByLabelText('Email'), {
+        fireEvent.change(screen.getByLabelText('邮箱'), {
           target: { value: 'changed@example.invalid' },
         })
       } else {
-        fireEvent.click(screen.getByLabelText('Use my global Git config'))
+        fireEvent.click(screen.getByLabelText('使用全局 Git 配置'))
       }
       await h.save()
-      assert.ok(screen.getByText(/Failed updating Git identity:/))
+      assert.ok(screen.getByText(/更新 Git 提交身份失败：/))
       assert.equal(
         blockedEmail,
         true,
@@ -171,7 +171,7 @@ describe('repository settings Git identity refresh', () => {
       assert.equal(h.dismissed.mock.callCount(), 0)
       assert.notEqual(
         screen
-          .getByRole('button', { name: 'Save', hidden: true })
+          .getByRole('button', { name: '保存', hidden: true })
           .getAttribute('aria-disabled'),
         'true'
       )

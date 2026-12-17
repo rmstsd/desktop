@@ -3,6 +3,7 @@ import { DialogContent } from '../dialog'
 import { ForkContributionTarget } from '../../models/workflow-preferences'
 import { RepositoryWithForkedGitHubRepository } from '../../models/repository'
 import { ForkSettingsDescription } from './fork-contribution-target-description'
+import { ForkLabel } from '../forks/fork-label'
 import { RadioGroup } from '../lib/radio-group'
 import { assertNever } from '../../lib/fatal-error'
 
@@ -19,9 +20,9 @@ export class ForkSettings extends React.Component<IForkSettingsProps, {}> {
   private renderForkOptionsLabel = (key: ForkContributionTarget) => {
     switch (key) {
       case ForkContributionTarget.Parent:
-        return 'To contribute to the parent repository'
+        return '向上游仓库贡献代码'
       case ForkContributionTarget.Self:
-        return 'For my own purposes'
+        return '用于个人开发'
       default:
         return assertNever(key, `Unknown fork contribution target: ${key}`)
     }
@@ -35,7 +36,10 @@ export class ForkSettings extends React.Component<IForkSettingsProps, {}> {
 
     return (
       <DialogContent>
-        <h2 id="fork-usage-heading">I'll be using this fork…</h2>
+        <h2 id="fork-usage-heading">
+          你打算如何使用这个
+          <ForkLabel />？
+        </h2>
 
         <RadioGroup<ForkContributionTarget>
           ariaLabelledBy="fork-usage-heading"

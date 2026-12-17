@@ -123,7 +123,7 @@ export class Publish extends React.Component<IPublishProps, IPublishState> {
     return (
       <Dialog
         id="publish-repository"
-        title={__DARWIN__ ? 'Publish Repository' : 'Publish repository'}
+        title="发布仓库"
         onDismissed={this.props.onDismissed}
         onSubmit={this.publishRepository}
         disabled={this.state.publishing}
@@ -210,19 +210,14 @@ export class Publish extends React.Component<IPublishProps, IPublishState> {
   }
 
   private renderSignIn() {
-    const signInTitle = __DARWIN__ ? 'Sign In' : 'Sign in'
     return (
       <>
-        <CallToAction actionTitle={signInTitle} onAction={this.signInDotCom}>
-          <div>
-            Sign in to your GitHub.com account to publish your repository.
-          </div>
+        <CallToAction actionTitle="登录" onAction={this.signInDotCom}>
+          <div>请登录 GitHub.com 账户以发布仓库。</div>
         </CallToAction>
         <Row className="sign-in-enterprise">
           <LinkButton onClick={this.signInEnterprise}>
-            {__DARWIN__
-              ? 'Sign In to GitHub Enterprise'
-              : 'Sign in to GitHub Enterprise'}
+            登录 GitHub Enterprise
           </LinkButton>
         </Row>
       </>
@@ -240,9 +235,7 @@ export class Publish extends React.Component<IPublishProps, IPublishState> {
     return (
       <DialogFooter>
         <OkCancelButtonGroup
-          okButtonText={
-            __DARWIN__ ? 'Publish Repository' : 'Publish repository'
-          }
+          okButtonText="发布仓库"
           okButtonDisabled={disabled}
         />
       </DialogFooter>

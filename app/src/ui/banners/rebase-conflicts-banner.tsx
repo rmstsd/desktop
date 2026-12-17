@@ -41,10 +41,10 @@ export class RebaseConflictsBanner extends React.Component<
         <Octicon className="alert-icon" symbol={octicons.alert} />
         <div className="banner-message">
           <span>
-            Resolve conflicts to continue rebasing{' '}
-            <strong>{this.props.targetBranch}</strong>.
+            解决冲突后，才能继续对 <strong>{this.props.targetBranch}</strong>{' '}
+            变基。
           </span>
-          <LinkButton onClick={this.openDialog}>View conflicts</LinkButton>
+          <LinkButton onClick={this.openDialog}>查看冲突</LinkButton>
         </div>
       </Banner>
     )

@@ -134,7 +134,7 @@ export class StashDiffViewer extends React.PureComponent<IStashDiffViewerProps> 
             maximumWidth={fileListWidth.max}
             onResize={this.onResize}
             onReset={this.onReset}
-            description="Stash file list"
+            description="已贮藏的文件列表"
           >
             <FileList
               files={files}

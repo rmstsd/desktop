@@ -116,7 +116,7 @@ test.describe('GitHub Desktop - App Launch', () => {
     await skipButton.waitFor({ state: 'visible', timeout: 30000 })
     await skipButton.click()
 
-    const nameInput = page.locator('input[placeholder="Your Name"]')
+    const nameInput = page.locator('input[placeholder="你的姓名"]')
     await nameInput.waitFor({ state: 'visible', timeout: 15000 })
     if ((await nameInput.inputValue()) === '') {
       await nameInput.fill('GitHub Desktop E2E')
@@ -129,7 +129,7 @@ test.describe('GitHub Desktop - App Launch', () => {
       await emailInput.fill('desktop-e2e@example.com')
     }
 
-    await page.locator('button:has-text("Finish")').click()
+    await page.locator('button:has-text("完成")').click()
     await page.waitForSelector('#welcome', { state: 'hidden', timeout: 15000 })
 
     await dismissMoveToApplicationsDialog(page)
@@ -138,11 +138,9 @@ test.describe('GitHub Desktop - App Launch', () => {
     const repoFile = page
       .locator(`//*[contains(normalize-space(), "${smokeRepoFileName}")]`)
       .first()
-    const addButton = page
-      .locator(
-        '//*[contains(normalize-space(), "Add an Existing Repository from your Local Drive") or contains(normalize-space(), "Add an Existing Repository from your local drive")]'
-      )
-      .first()
+    const addButton = page.getByRole('button', {
+      name: '添加本地仓库…',
+    })
     const addRepositoryDialog = page.locator('dialog#add-existing-repository')
 
     await Promise.race([
@@ -161,17 +159,13 @@ test.describe('GitHub Desktop - App Launch', () => {
       }
 
       await addRepositoryDialog.waitFor({ state: 'visible', timeout: 15000 })
-      const pathInput = addRepositoryDialog.locator(
-        'input[placeholder="repository path"]'
-      )
+      const pathInput = addRepositoryDialog.getByLabel('本地路径')
       await pathInput.waitFor({ state: 'visible', timeout: 15000 })
       if ((await pathInput.inputValue()) !== smokeRepoPath) {
         await pathInput.fill(smokeRepoPath)
       }
       await addRepositoryDialog
-        .locator(
-          'button:has-text("Add Repository"), button:has-text("Add repository")'
-        )
+        .getByRole('button', { name: '添加仓库' })
         .click()
     }
 
@@ -186,9 +180,7 @@ test.describe('GitHub Desktop - App Launch', () => {
     })
 
     // ── Commit ──────────────────────────────────────────────────────
-    const commitButton = page.locator(
-      '[aria-label="Create commit"] .commit-button'
-    )
+    const commitButton = page.locator('[aria-label="创建提交"] .commit-button')
     await commitButton.waitFor({ state: 'visible', timeout: 15000 })
     await dismissMoveToApplicationsDialog(page)
     await commitButton.click()
@@ -201,13 +193,18 @@ test.describe('GitHub Desktop - App Launch', () => {
     // ── Create branch ───────────────────────────────────────────────
     const initialBranch = getSmokeRepoCurrentBranch()
     const smokeBranch = 'smoke-branch'
+    const sidebar = page.locator('.branch-sidebar')
+    const currentBranch = sidebar.locator('.branch-entry.current .branch-name')
 
     await dismissMoveToApplicationsDialog(page)
-    await page.locator('.branch-button button').click()
-
-    const newBranchBtn = page.locator('.new-branch-button')
-    await newBranchBtn.waitFor({ state: 'visible', timeout: 15000 })
-    await newBranchBtn.click()
+    await expect(currentBranch).toHaveText(initialBranch)
+    await expect(
+      page.locator('#desktop-app-toolbar .branch-button')
+    ).toHaveCount(0)
+    await page
+      .locator('#desktop-app-toolbar')
+      .getByRole('button', { name: '新建分支' })
+      .click()
 
     const createBranchDialog = page.locator('#create-branch')
     await createBranchDialog.waitFor({ state: 'visible', timeout: 15000 })
@@ -222,11 +219,7 @@ test.describe('GitHub Desktop - App Launch', () => {
       input.dispatchEvent(new Event('change', { bubbles: true }))
     }, smokeBranch)
 
-    await createBranchDialog
-      .locator(
-        'button:has-text("Create Branch"), button:has-text("Create branch")'
-      )
-      .click()
+    await createBranchDialog.getByRole('button', { name: '创建分支' }).click()
 
     await expect
       .poll(() => getSmokeRepoCurrentBranch(), { timeout: 15000 })
@@ -234,17 +227,17 @@ test.describe('GitHub Desktop - App Launch', () => {
 
     // ── Switch back ─────────────────────────────────────────────────
     await dismissMoveToApplicationsDialog(page)
-    await page.locator('.branch-button button').click()
-
-    await page
-      .locator(
-        `//div[contains(@class, "branches-list-item")]//div[contains(@class, "name") and normalize-space()="${initialBranch}"]`
-      )
+    await expect(currentBranch).toHaveText(smokeBranch)
+    await sidebar
+      .locator('.branch-entry')
+      .filter({ has: page.getByText(initialBranch, { exact: true }) })
+      .getByRole('button', { name: '切换到此分支' })
       .click()
 
     await expect
       .poll(() => getSmokeRepoCurrentBranch(), { timeout: 15000 })
       .toBe(initialBranch)
+    await expect(currentBranch).toHaveText(initialBranch)
     await expect.poll(() => getSmokeRepoStatus(), { timeout: 15000 }).toBe('')
   })
 })

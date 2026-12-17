@@ -47,10 +47,5 @@ export const CommitWarning: React.FunctionComponent<{
 }
 
 const ignoreContextMenu = (event: React.MouseEvent<any>) => {
-  // this prevents the context menu for the root element of CommitMessage from
-  // firing - it shows 'Add Co-Authors' or 'Remove Co-Authors' based on the
-  // form state, and for now I'm going to leave that behaviour as-is
-
-  // feel free to remove this if that behaviour is revisited
   event.preventDefault()
 }

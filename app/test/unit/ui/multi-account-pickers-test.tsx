@@ -75,7 +75,7 @@ function selectedLogin(container: HTMLElement) {
 
 /** Pick an account in the account picker, then wait for it to be shown. */
 async function selectAccount(container: HTMLElement, account: Account) {
-  fireEvent.click(screen.getByRole('button', { name: 'Account', hidden: true }))
+  fireEvent.click(screen.getByRole('button', { name: '账户', hidden: true }))
   const item = await waitFor(() =>
     screen.getByRole('option', {
       name: new RegExp(`@${account.login}`),
@@ -285,13 +285,11 @@ describe('Clone Repository across accounts', () => {
     const tabs = screen
       .getAllByRole('tab', { hidden: true })
       .map(tab => tab.textContent)
-    assert.deepStrictEqual(tabs, ['GitHub', 'URL'])
+    assert.deepStrictEqual(tabs, ['GitHub', '仓库 URL'])
     // GitHub.com accounts come first in the picker, so they're the default.
     assert.strictEqual(selectedLogin(view.container), '@alice')
 
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Account', hidden: true })
-    )
+    fireEvent.click(screen.getByRole('button', { name: '账户', hidden: true }))
     const headers = await waitFor(() => {
       const headers = [
         ...document.querySelectorAll('.account-list .filter-list-group-header'),
@@ -326,9 +324,9 @@ describe('Clone Repository across accounts', () => {
       apiRepositories: new Map(),
     })
     assert.strictEqual(view.container.querySelector('.account-picker'), null)
-    screen.getByRole('button', { name: /^Sign in$/i, hidden: true })
+    screen.getByRole('button', { name: '登录', hidden: true })
     screen.getByRole('button', {
-      name: /Sign in to GitHub Enterprise/i,
+      name: '登录 GitHub Enterprise',
       hidden: true,
     })
   })
@@ -349,7 +347,7 @@ describe('Clone Repository across accounts', () => {
 
     clickRepository(item)
     const cloneButton = screen.getByRole('button', {
-      name: 'Clone',
+      name: '克隆',
       hidden: true,
     })
     await waitFor(() =>
@@ -404,7 +402,7 @@ describe('Clone Repository across accounts', () => {
     )
     clickRepository(item)
     const cloneButton = screen.getByRole('button', {
-      name: 'Clone',
+      name: '克隆',
       hidden: true,
     })
     await waitFor(() =>
@@ -439,7 +437,7 @@ describe('Clone Repository across accounts', () => {
     )
     clickRepository(item)
     const cloneButton = screen.getByRole('button', {
-      name: 'Clone',
+      name: '克隆',
       hidden: true,
     })
     await waitFor(() =>

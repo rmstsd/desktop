@@ -40,6 +40,119 @@ describe('GitStore', () => {
       assert.equal(commits.length, 100)
       assert.equal(commits[0], '708a46eac512c7b2486da2247f116d11a100b611')
     })
+
+    it('keeps parents below their children across pages despite clock skew', async t => {
+      const repo = await setupEmptyRepository(t)
+      await makeCommit(repo, {
+        entries: [{ path: 'README.md', contents: 'base' }],
+      })
+      const base = await getCommit(repo, 'HEAD')
+      assert(base !== null)
+
+      const commit = async (
+        message: string,
+        parents: string[],
+        date: string
+      ) => {
+        const result = await exec(
+          [
+            'commit-tree',
+            'HEAD^{tree}',
+            ...parents.flatMap(parent => ['-p', parent]),
+            '-m',
+            message,
+          ],
+          repo.path,
+          { env: { GIT_COMMITTER_DATE: date } }
+        )
+        assert.strictEqual(result.exitCode, 0, result.stderr)
+        return result.stdout.trim()
+      }
+      const first = await commit('first', [base.sha], '2002-01-01T00:00:00Z')
+      const side = await commit('side', [base.sha], '2001-01-01T00:00:00Z')
+      const tip = await commit('tip', [first, side], '2003-01-01T00:00:00Z')
+      const gitStore = new GitStore(repo, shell, new TestStatsStore())
+      const shas = await gitStore.loadCommitBatch(tip, 0)
+      assert(shas !== null)
+      assert.strictEqual(shas[0], tip)
+      assert.strictEqual(shas[3], base.sha)
+      assert.deepStrictEqual(gitStore.commitLookup.get(tip)?.parentSHAs, [
+        first,
+        side,
+      ])
+      assert.deepStrictEqual(
+        await gitStore.loadCommitBatch(tip, 2),
+        shas.slice(2)
+      )
+    })
+
+    it('shares pending requests for the same history page and reloads completed pages', async t => {
+      const path = await setupFixtureRepository(
+        t,
+        'repository-with-105-commits'
+      )
+      const repo = new Repository(path, -1, null, false)
+      const gitStore = new GitStore(repo, shell, new TestStatsStore())
+      const operation = t.mock.method(gitStore, 'performFailableOperation')
+
+      const [first, duplicate, second] = await Promise.all([
+        gitStore.loadCommitBatch(undefined, 0),
+        gitStore.loadCommitBatch(undefined, 0),
+        gitStore.loadCommitBatch(undefined, 100),
+      ])
+
+      assert(first !== null && second !== null)
+      assert.strictEqual(duplicate, first)
+      assert.strictEqual(operation.mock.callCount(), 2)
+      assert.strictEqual(first.length, 100)
+      assert.strictEqual(second.length, 5)
+      assert.strictEqual(new Set([...first, ...second]).size, 105)
+
+      assert.deepStrictEqual(
+        await gitStore.loadCommitBatch(undefined, 0),
+        first
+      )
+      assert.strictEqual(operation.mock.callCount(), 3)
+    })
+
+    it('loads local and remote history without commits reachable only from tags or stashes', async t => {
+      const repo = await setupEmptyRepository(t)
+      await makeCommit(repo, {
+        entries: [{ path: 'README.md', contents: 'initial' }],
+      })
+      const head = await getCommit(repo, 'HEAD')
+      assert(head !== null)
+
+      // Give each ref a distinct commit on top of the same parent.
+      const addCommitToRef = async (ref: string) => {
+        const commit = await exec(
+          ['commit-tree', 'HEAD^{tree}', '-p', 'HEAD', '-m', ref],
+          repo.path
+        )
+        assert.strictEqual(commit.exitCode, 0, commit.stderr)
+        const sha = commit.stdout.trim()
+        const update = await exec(['update-ref', ref, sha], repo.path)
+        assert.strictEqual(update.exitCode, 0, update.stderr)
+        return sha
+      }
+      const local = await addCommitToRef('refs/heads/topic')
+      const remoteRef = 'refs/remotes/origin/topic'
+      const remote = await addCommitToRef(remoteRef)
+      await addCommitToRef('refs/tags/isolated')
+      await addCommitToRef('refs/stash')
+
+      const gitStore = new GitStore(repo, shell, new TestStatsStore())
+      const [all, upstream, current] = await Promise.all([
+        gitStore.loadCommitBatch(undefined, 0),
+        gitStore.loadCommitBatch(remoteRef, 0),
+        gitStore.loadCommitBatch('HEAD', 0),
+      ])
+
+      assert(all !== null)
+      assert.deepStrictEqual([...all].sort(), [local, remote, head.sha].sort())
+      assert.deepStrictEqual(upstream, [remote, head.sha])
+      assert.deepStrictEqual(current, [head.sha])
+    })
   })
 
   it('can discard changes from a repository', async t => {
@@ -304,6 +417,27 @@ describe('GitStore', () => {
       )
       assert(remoteBranch !== undefined)
       assert.equal(remoteBranch.type, BranchType.Remote)
+    })
+
+    it('keeps every remote tip used by the combined history including tracked remotes', async t => {
+      const { repository } = await setupRepositories(t)
+      const fork = 'refs/remotes/github-desktop-someuser/topic'
+      const result = await exec(['update-ref', fork, 'HEAD'], repository.path)
+      assert.strictEqual(result.exitCode, 0, result.stderr)
+
+      const gitStore = new GitStore(repository, shell, new TestStatsStore())
+      await gitStore.loadBranches()
+
+      assert(gitStore.allBranches.some(branch => branch.ref === fork))
+      assert.deepStrictEqual(
+        gitStore.historyBranches.map(branch => branch.ref).sort(),
+        [
+          'refs/heads/master',
+          fork,
+          'refs/remotes/origin/master',
+          'refs/remotes/origin/some-other-branch',
+        ]
+      )
     })
 
     it('the tracking branch is not cleared when the remote branch is removed', async t => {

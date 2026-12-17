@@ -1,4 +1,5 @@
 import * as React from 'react'
+import classNames from 'classnames'
 import { clamp } from '../../lib/clamp'
 import { AriaLiveContainer } from '../accessibility/aria-live-container'
 
@@ -37,6 +38,10 @@ export class Resizable extends React.Component<
   public constructor(props: IResizableProps) {
     super(props)
     this.state = { resizeMessage: '' }
+  }
+
+  public componentWillUnmount() {
+    this.unsubscribeFromGlobalEvents()
   }
 
   /**
@@ -196,7 +201,7 @@ export class Resizable extends React.Component<
     return (
       <div
         id={this.props.id}
-        className={resizableComponentClass}
+        className={classNames(resizableComponentClass, this.props.className)}
         style={style}
         ref={this.onResizableRef}
       >
@@ -237,6 +242,9 @@ export interface IResizableProps {
 
   /** The optional ID for the root element. */
   readonly id?: string
+
+  /** Optional class for the panel. */
+  readonly className?: string
 
   /** Used to describe which resizable was updated to screen reader users */
   readonly description: string

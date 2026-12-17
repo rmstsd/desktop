@@ -94,13 +94,13 @@ function selectedLogin(container: HTMLElement) {
 
 function publishButton() {
   return screen.getByRole('button', {
-    name: /publish repository/i,
+    name: '发布仓库',
     hidden: true,
   })
 }
 
 function openAccountPicker() {
-  fireEvent.click(screen.getByRole('button', { name: 'Account', hidden: true }))
+  fireEvent.click(screen.getByRole('button', { name: '账户', hidden: true }))
 }
 
 async function selectAccount(container: HTMLElement, account: Account) {
@@ -151,7 +151,7 @@ describe('Publish repository', () => {
     )
     assert.strictEqual(
       screen.queryByRole('button', {
-        name: /sign in to another account/i,
+        name: '登录其他账户',
         hidden: true,
       }),
       null
@@ -207,7 +207,7 @@ describe('Publish repository', () => {
     assert.match(
       view.container.querySelector('.account-picker .placeholder')
         ?.textContent ?? '',
-      /choose an account/i
+      /选择账户/
     )
     assert.strictEqual(publishButton().getAttribute('aria-disabled'), 'true')
     assert.strictEqual(fromAccount.mock.callCount(), 0)
@@ -240,7 +240,7 @@ describe('Publish repository', () => {
     await selectAccount(view.container, alice)
     const orgSelect = await waitFor(() =>
       screen.getByRole<HTMLSelectElement>('combobox', {
-        name: 'Organization',
+        name: '组织',
         hidden: true,
       })
     )
@@ -288,7 +288,7 @@ describe('Publish repository', () => {
     assert.strictEqual(view.container.querySelector('.account-picker'), null)
     assert.strictEqual(
       screen.queryByRole('button', {
-        name: /publish repository/i,
+        name: '发布仓库',
         hidden: true,
       }),
       null
@@ -296,7 +296,7 @@ describe('Publish repository', () => {
 
     fireEvent.click(
       screen.getByRole('button', {
-        name: /sign in to github enterprise/i,
+        name: '登录 GitHub Enterprise',
         hidden: true,
       })
     )
@@ -306,9 +306,7 @@ describe('Publish repository', () => {
       'function'
     )
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /^sign in$/i, hidden: true })
-    )
+    fireEvent.click(screen.getByRole('button', { name: '登录', hidden: true }))
     assert.strictEqual(showDotComSignInDialog.mock.callCount(), 1)
     assert.ok(onSignIn)
 

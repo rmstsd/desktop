@@ -54,10 +54,9 @@ export class Accounts extends React.Component<IAccountsProps, {}> {
       <DialogContent className="accounts-tab">
         <div className="accounts-header">
           <div className="accounts-header-text">
-            <h2 id="accounts-heading">Accounts</h2>
+            <h2 id="accounts-heading">账户</h2>
             <p className="accounts-description">
-              Sign in to GitHub.com or GitHub Enterprise to access your
-              repositories.
+              登录 GitHub.com 或 GitHub Enterprise 以访问你的仓库。
             </p>
           </div>
           <Button
@@ -66,13 +65,13 @@ export class Accounts extends React.Component<IAccountsProps, {}> {
             ariaHaspopup="menu"
           >
             <Octicon symbol={octicons.plus} />
-            {__DARWIN__ ? 'Add Account' : 'Add account'}
+            添加账户
             <Octicon symbol={octicons.triangleDown} />
           </Button>
         </div>
         {accounts.length === 0 ? (
           <div className="accounts-list accounts-empty">
-            You are not signed in to any accounts.
+            你尚未登录任何账户。
           </div>
         ) : (
           <ul className="accounts-list" aria-labelledby="accounts-heading">
@@ -110,9 +109,9 @@ export class Accounts extends React.Component<IAccountsProps, {}> {
         <Button
           className="account-actions-button"
           onClick={this.showAccountMenu(account)}
-          ariaLabel={`Actions for @${account.login}`}
+          ariaLabel={`@${account.login} 的账户操作`}
           ariaHaspopup="menu"
-          tooltip={`Actions for @${account.login}`}
+          tooltip={`@${account.login} 的账户操作`}
           applyTooltipAriaDescribedBy={false}
         >
           <Octicon symbol={octicons.kebabHorizontal} />
@@ -139,12 +138,12 @@ export class Accounts extends React.Component<IAccountsProps, {}> {
     return () => {
       const items: ReadonlyArray<IMenuItem> = [
         {
-          label: __DARWIN__ ? 'Manage Repositories…' : 'Manage repositories…',
+          label: '管理仓库',
           action: () => this.props.onManageRepositories(account),
         },
         { type: 'separator' },
         {
-          label: __DARWIN__ ? 'Sign Out' : 'Sign out',
+          label: '退出登录',
           action: () => this.props.onLogout(account),
         },
       ]

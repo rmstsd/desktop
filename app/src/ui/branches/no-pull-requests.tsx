@@ -42,15 +42,15 @@ export class NoPullRequests extends React.Component<INoPullRequestsProps, {}> {
 
   private renderTitle() {
     if (this.props.isSearch) {
-      return <div className="title">Sorry, I can't find that pull request!</div>
+      return <div className="title">未找到匹配的拉取请求</div>
     } else if (this.props.isLoadingPullRequests) {
-      return <div className="title">Hang tight</div>
+      return <div className="title">请稍候</div>
     } else {
       return (
         <div>
-          <div className="title">You're all set!</div>
+          <div className="title">暂无拉取请求</div>
           <div className="no-prs">
-            No open pull requests in <Ref>{this.props.repositoryName}</Ref>
+            <Ref>{this.props.repositoryName}</Ref> 当前没有开放的拉取请求。
           </div>
         </div>
       )
@@ -59,31 +59,25 @@ export class NoPullRequests extends React.Component<INoPullRequestsProps, {}> {
 
   private renderCallToAction() {
     if (this.props.isLoadingPullRequests) {
-      return (
-        <div className="call-to-action">
-          Loading pull requests as fast as I can!
-        </div>
-      )
+      return <div className="call-to-action">正在加载拉取请求…</div>
     }
 
     if (this.props.isOnDefaultBranch) {
       return (
         <div className="call-to-action">
-          Would you like to{' '}
-          <LinkButton onClick={this.props.onCreateBranch}>
-            create a new branch
-          </LinkButton>{' '}
-          and get going on your next project?
+          你可以
+          <LinkButton onClick={this.props.onCreateBranch}>新建分支</LinkButton>
+          开始新的工作。
         </div>
       )
     } else {
       return (
         <div className="call-to-action">
-          Would you like to{' '}
+          要从当前分支
           <LinkButton onClick={this.props.onCreatePullRequest}>
-            create a pull request
-          </LinkButton>{' '}
-          from the current branch?
+            创建拉取请求
+          </LinkButton>
+          吗？
         </div>
       )
     }

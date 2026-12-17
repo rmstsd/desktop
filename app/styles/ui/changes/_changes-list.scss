@@ -154,6 +154,7 @@
 
       .changes-list-check-all {
         flex-grow: 1;
+        min-width: 0;
 
         input {
           margin-right: 7px;
@@ -163,6 +164,7 @@
           position: static;
           padding: 0;
           text-align: left;
+          margin-right: var(--spacing-half);
         }
       }
     }

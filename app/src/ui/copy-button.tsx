@@ -1,7 +1,6 @@
 import React from 'react'
 import * as octicons from './octicons/octicons.generated'
 import { Octicon } from './octicons'
-import { sleep } from '../lib/promise'
 import { Button } from './lib/button'
 import { AriaLiveContainer } from './accessibility/aria-live-container'
 import { writeClipboardText } from './main-process-proxy'
@@ -19,6 +18,8 @@ export class CopyButton extends React.Component<
   ICopyButtonProps,
   ICopyButtonState
 > {
+  private resetTimer?: number
+
   public constructor(props: ICopyButtonProps) {
     super(props)
 
@@ -27,17 +28,25 @@ export class CopyButton extends React.Component<
     }
   }
 
+  public componentWillUnmount() {
+    window.clearTimeout(this.resetTimer)
+  }
+
   private onCopy = async (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault()
-    if (!(await writeClipboardText(this.props.copyContent))) {
+    const button = e.currentTarget
+    if (
+      !(await writeClipboardText(this.props.copyContent)) ||
+      !button.isConnected
+    ) {
       return
     }
 
+    window.clearTimeout(this.resetTimer)
     this.setState({ showCopied: true })
-
-    await sleep(2000)
-
-    this.setState({ showCopied: false })
+    this.resetTimer = window.setTimeout(() => {
+      this.setState({ showCopied: false })
+    }, 2000)
   }
 
   public renderSymbol() {
@@ -52,7 +61,7 @@ export class CopyButton extends React.Component<
     const { ariaLabel } = this.props
     const { showCopied } = this.state
 
-    const copiedMessage = 'Copied!'
+    const copiedMessage = '已复制'
     const ariaMessage = showCopied ? copiedMessage : ''
     return (
       <Button

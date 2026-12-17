@@ -42,16 +42,6 @@ import { Prompts } from './prompts'
 import { Repository } from '../../models/repository'
 import { Notifications } from './notifications'
 import { Accessibility } from './accessibility'
-import { CopilotPreferences } from './copilot'
-import type {
-  CopilotFeature,
-  CopilotModelsByAccount,
-  CopilotModelSelectionsByAccount,
-  CopilotQuotaSnapshotsByAccount,
-} from '../../lib/stores/copilot-store'
-import { getCopilotAccountCacheKey } from '../../lib/stores/copilot-store'
-import type { IBYOKProvider } from '../../lib/copilot/byok'
-import { PopupType } from '../../models/popup'
 import {
   ICustomIntegration,
   TargetPathArgument,
@@ -79,7 +69,6 @@ import {
   setTimeFormatPreference,
   setNumberFormatPreference,
 } from '../../models/formatting-preferences'
-import { validateCopilotAppPath } from '../../lib/copilot-app'
 import {
   CommitIdentityMode,
   ICommitIdentityEdit,
@@ -107,7 +96,6 @@ interface IPreferencesProps {
   readonly confirmForcePush: boolean
   readonly confirmUndoCommit: boolean
   readonly askForConfirmationOnCommitFilteredChanges: boolean
-  readonly confirmCommitMessageOverride: boolean
   readonly confirmWorktreeRemoval: boolean
   readonly uncommittedChangesStrategy: UncommittedChangesStrategy
   readonly selectedExternalEditor: string | null
@@ -119,16 +107,10 @@ interface IPreferencesProps {
   readonly customEditor: ICustomIntegration | null
   readonly useCustomShell: boolean
   readonly customShell: ICustomIntegration | null
-  readonly copilotAppPath: string | null
   readonly repositoryIndicatorsEnabled: boolean
   readonly onEditGlobalGitConfig: () => void
   readonly underlineLinks: boolean
   readonly showDiffCheckMarks: boolean
-  readonly selectedCopilotModelsByAccount: CopilotModelSelectionsByAccount
-  readonly copilotModelsByAccount: CopilotModelsByAccount
-  readonly copilotQuotaSnapshotsByAccount: CopilotQuotaSnapshotsByAccount
-  readonly byokProviders: ReadonlyArray<IBYOKProvider>
-  readonly alwaysUseCopilotForConflictResolution: boolean
 }
 
 interface IPreferencesState {
@@ -156,7 +138,6 @@ interface IPreferencesState {
   readonly confirmForcePush: boolean
   readonly confirmUndoCommit: boolean
   readonly askForConfirmationOnCommitFilteredChanges: boolean
-  readonly confirmCommitMessageOverride: boolean
   readonly confirmWorktreeRemoval: boolean
   readonly uncommittedChangesStrategy: UncommittedChangesStrategy
   readonly availableEditors: ReadonlyArray<string>
@@ -164,8 +145,6 @@ interface IPreferencesState {
   readonly customEditor: ICustomIntegration
   readonly useCustomShell: boolean
   readonly customShell: ICustomIntegration
-  readonly copilotAppPath: string
-  readonly copilotAppPathError?: string
   readonly selectedExternalEditor: string | null
   readonly availableShells: ReadonlyArray<Shell>
   readonly selectedShell: Shell
@@ -197,8 +176,6 @@ interface IPreferencesState {
   // Whether the preferences related to Git hooks environment have been changed
   readonly hooksPreferencesDirty: boolean
 
-  readonly selectedCopilotModelsByAccount: CopilotModelSelectionsByAccount
-  readonly alwaysUseCopilotForConflictResolution: boolean
   readonly selectedDateFormat?: DateFormat
   readonly selectedTimeFormat?: TimeFormat
   readonly selectedNumberFormat?: INumberFormat
@@ -228,7 +205,7 @@ export class Preferences extends React.Component<
       manageExternalApplications:
         props.commitIdentitySettings.manageExternalApplications ?? false,
       commitIdentityEdits: [],
-      selectedIndex: this.props.initialSelectedTab || PreferencesTab.Accounts,
+      selectedIndex: this.props.initialSelectedTab ?? PreferencesTab.Accounts,
       committerName: '',
       committerEmail: '',
       defaultBranch: '',
@@ -241,7 +218,6 @@ export class Preferences extends React.Component<
       customEditor: this.props.customEditor ?? DefaultCustomIntegration,
       useCustomShell: this.props.useCustomShell,
       customShell: this.props.customShell ?? DefaultCustomIntegration,
-      copilotAppPath: this.props.copilotAppPath ?? '',
       useWindowsOpenSSH: false,
       showCommitLengthWarning: false,
       notificationsEnabled: true,
@@ -255,7 +231,6 @@ export class Preferences extends React.Component<
       confirmForcePush: false,
       confirmUndoCommit: false,
       askForConfirmationOnCommitFilteredChanges: false,
-      confirmCommitMessageOverride: true,
       confirmWorktreeRemoval: true,
       uncommittedChangesStrategy: defaultUncommittedChangesStrategy,
       selectedExternalEditor: this.props.selectedExternalEditor,
@@ -272,9 +247,6 @@ export class Preferences extends React.Component<
       cacheGitHookEnv: getCacheHooksEnv(),
       selectedGitHookEnvShell: getGitHookEnvShell(),
       hooksPreferencesDirty: false,
-      selectedCopilotModelsByAccount: this.props.selectedCopilotModelsByAccount,
-      alwaysUseCopilotForConflictResolution:
-        this.props.alwaysUseCopilotForConflictResolution,
       selectedDateFormat: getDateFormatPreference(),
       selectedTimeFormat: getTimeFormatPreference(),
       selectedNumberFormat: getNumberFormatPreference(),
@@ -313,10 +285,6 @@ export class Preferences extends React.Component<
       getAvailableShells(),
     ])
 
-    // Kick off Copilot model list fetch (non-blocking)
-    this.props.dispatcher.fetchCopilotModels()
-    this.props.dispatcher.fetchCopilotQuotaSnapshots()
-
     const availableEditors = editors.map(e => e.editor) ?? null
     const availableShells = shells.map(e => e.shell) ?? null
 
@@ -342,7 +310,6 @@ export class Preferences extends React.Component<
       confirmUndoCommit: this.props.confirmUndoCommit,
       askForConfirmationOnCommitFilteredChanges:
         this.props.askForConfirmationOnCommitFilteredChanges,
-      confirmCommitMessageOverride: this.props.confirmCommitMessageOverride,
       confirmWorktreeRemoval: this.props.confirmWorktreeRemoval,
       uncommittedChangesStrategy: this.props.uncommittedChangesStrategy,
       availableShells,
@@ -351,31 +318,8 @@ export class Preferences extends React.Component<
       customEditor: this.props.customEditor ?? DefaultCustomIntegration,
       useCustomShell: this.props.useCustomShell,
       customShell: this.props.customShell ?? DefaultCustomIntegration,
-      copilotAppPath: this.props.copilotAppPath ?? '',
       isLoadingGitConfig: false,
     })
-  }
-
-  public componentDidUpdate(prevProps: IPreferencesProps) {
-    if (
-      prevProps.selectedCopilotModelsByAccount !==
-      this.props.selectedCopilotModelsByAccount
-    ) {
-      this.setState({
-        selectedCopilotModelsByAccount:
-          this.props.selectedCopilotModelsByAccount,
-      })
-    }
-
-    if (
-      prevProps.alwaysUseCopilotForConflictResolution !==
-      this.props.alwaysUseCopilotForConflictResolution
-    ) {
-      this.setState({
-        alwaysUseCopilotForConflictResolution:
-          this.props.alwaysUseCopilotForConflictResolution,
-      })
-    }
   }
 
   private onCancel = () => {
@@ -393,7 +337,7 @@ export class Preferences extends React.Component<
     return (
       <Dialog
         id="preferences"
-        title={__DARWIN__ ? 'Settings' : 'Options'}
+        title="设置"
         onDismissed={this.onCancel}
         onSubmit={this.onSave}
       >
@@ -406,15 +350,11 @@ export class Preferences extends React.Component<
           >
             <span id={this.getTabId(PreferencesTab.Accounts)}>
               <Octicon className="icon" symbol={octicons.home} />
-              Accounts
+              账户
             </span>
             <span id={this.getTabId(PreferencesTab.Integrations)}>
               <Octicon className="icon" symbol={octicons.person} />
-              Integrations
-            </span>
-            <span id={this.getTabId(PreferencesTab.Copilot)}>
-              <Octicon className="icon" symbol={octicons.copilot} />
-              Copilot
+              集成
             </span>
             <span id={this.getTabId(PreferencesTab.Git)}>
               <Octicon className="icon" symbol={octicons.gitCommit} />
@@ -422,23 +362,23 @@ export class Preferences extends React.Component<
             </span>
             <span id={this.getTabId(PreferencesTab.Appearance)}>
               <Octicon className="icon" symbol={octicons.paintbrush} />
-              Appearance
+              外观
             </span>
             <span id={this.getTabId(PreferencesTab.Notifications)}>
               <Octicon className="icon" symbol={octicons.bell} />
-              Notifications
+              通知
             </span>
             <span id={this.getTabId(PreferencesTab.Prompts)}>
               <Octicon className="icon" symbol={octicons.question} />
-              Prompts
+              提示
             </span>
             <span id={this.getTabId(PreferencesTab.Advanced)}>
               <Octicon className="icon" symbol={octicons.gear} />
-              Advanced
+              高级
             </span>
             <span id={this.getTabId(PreferencesTab.Accessibility)}>
               <Octicon className="icon" symbol={octicons.accessibility} />
-              Accessibility
+              辅助功能
             </span>
           </TabBar>
 
@@ -457,9 +397,6 @@ export class Preferences extends React.Component<
         break
       case PreferencesTab.Integrations:
         suffix = 'integrations'
-        break
-      case PreferencesTab.Copilot:
-        suffix = 'copilot'
         break
       case PreferencesTab.Git:
         suffix = 'git'
@@ -498,22 +435,6 @@ export class Preferences extends React.Component<
 
   private onManageRepositories = (account: Account) => {
     this.props.dispatcher.showManageAccountRepositories(account)
-  }
-
-  private onCopilotSignIn = () => {
-    this.setState({ selectedIndex: PreferencesTab.Accounts })
-  }
-
-  private onOpenCopilotPlans = () => {
-    this.props.dispatcher.openInBrowser(
-      'https://github.com/features/copilot/plans'
-    )
-  }
-
-  private onOpenCopilotFeatureSettings = () => {
-    this.props.dispatcher.openInBrowser(
-      'https://github.com/settings/copilot/features'
-    )
   }
 
   private onLogout = (account: Account) => {
@@ -575,46 +496,15 @@ export class Preferences extends React.Component<
             customEditor={this.state.customEditor}
             useCustomShell={this.state.useCustomShell}
             customShell={this.state.customShell}
-            copilotAppPath={this.state.copilotAppPath}
-            copilotAppPathError={this.state.copilotAppPathError}
             onSelectedShellChanged={this.onSelectedShellChanged}
             onUseCustomEditorChanged={this.onUseCustomEditorChanged}
             onCustomEditorChanged={this.onCustomEditorChanged}
             onUseCustomShellChanged={this.onUseCustomShellChanged}
             onCustomShellChanged={this.onCustomShellChanged}
-            onCopilotAppPathChanged={this.onCopilotAppPathChanged}
           />
         )
         break
       }
-      case PreferencesTab.Copilot:
-        View = (
-          <CopilotPreferences
-            selectedCopilotModelsByAccount={
-              this.state.selectedCopilotModelsByAccount
-            }
-            copilotModelsByAccount={this.props.copilotModelsByAccount}
-            copilotQuotaSnapshotsByAccount={
-              this.props.copilotQuotaSnapshotsByAccount
-            }
-            accounts={this.props.accounts}
-            byokProviders={this.props.byokProviders}
-            showBYOKSettings={true}
-            onSignIn={this.onCopilotSignIn}
-            onOpenCopilotPlans={this.onOpenCopilotPlans}
-            onOpenCopilotFeatureSettings={this.onOpenCopilotFeatureSettings}
-            alwaysUseCopilotForConflictResolution={
-              this.state.alwaysUseCopilotForConflictResolution
-            }
-            onSelectedCopilotModelChanged={this.onSelectedCopilotModelChanged}
-            onAlwaysUseCopilotForConflictResolutionChanged={
-              this.onAlwaysUseCopilotForConflictResolutionChanged
-            }
-            onConfigureCustomProviders={this.onConfigureCustomProviders}
-            onConfigureModels={this.onConfigureCopilotModels}
-          />
-        )
-        break
       case PreferencesTab.Git: {
         const { existingLockFilePath } = this.state
         const error =
@@ -719,9 +609,6 @@ export class Preferences extends React.Component<
             askForConfirmationOnCommitFilteredChanges={
               this.state.askForConfirmationOnCommitFilteredChanges
             }
-            confirmCommitMessageOverride={
-              this.state.confirmCommitMessageOverride
-            }
             confirmWorktreeRemoval={this.state.confirmWorktreeRemoval}
             onConfirmRepositoryRemovalChanged={
               this.onConfirmRepositoryRemovalChanged
@@ -736,9 +623,6 @@ export class Preferences extends React.Component<
             onConfirmUndoCommitChanged={this.onConfirmUndoCommitChanged}
             onAskForConfirmationOnCommitFilteredChanges={
               this.onAskForConfirmationOnCommitFilteredChanges
-            }
-            onConfirmCommitMessageOverrideChanged={
-              this.onConfirmCommitMessageOverrideChanged
             }
             onConfirmWorktreeRemovalChanged={
               this.onConfirmWorktreeRemovalChanged
@@ -867,10 +751,6 @@ export class Preferences extends React.Component<
     this.setState({ askForConfirmationOnCommitFilteredChanges: value })
   }
 
-  private onConfirmCommitMessageOverrideChanged = (value: boolean) => {
-    this.setState({ confirmCommitMessageOverride: value })
-  }
-
   private onConfirmWorktreeRemovalChanged = (value: boolean) => {
     this.setState({ confirmWorktreeRemoval: value })
   }
@@ -940,10 +820,6 @@ export class Preferences extends React.Component<
     this.setState({ customShell })
   }
 
-  private onCopilotAppPathChanged = (copilotAppPath: string) => {
-    this.setState({ copilotAppPath, copilotAppPathError: undefined })
-  }
-
   private onSelectedThemeChanged = (theme: ApplicationTheme) => {
     this.props.dispatcher.setSelectedTheme(theme)
   }
@@ -954,54 +830,6 @@ export class Preferences extends React.Component<
 
   private onShowDiffCheckMarksChanged = (showDiffCheckMarks: boolean) => {
     this.setState({ showDiffCheckMarks })
-  }
-
-  private onSelectedCopilotModelChanged = (
-    account: Account,
-    feature: CopilotFeature,
-    model: string | null
-  ) => {
-    this.setState(state => {
-      const accountKey = getCopilotAccountCacheKey(account)
-      const selections = {
-        ...state.selectedCopilotModelsByAccount.get(accountKey),
-      }
-      if (model === null) {
-        delete selections[feature]
-      } else {
-        selections[feature] = model
-      }
-
-      const selectedCopilotModelsByAccount = new Map(
-        state.selectedCopilotModelsByAccount
-      )
-      if (Object.keys(selections).length === 0) {
-        selectedCopilotModelsByAccount.delete(accountKey)
-      } else {
-        selectedCopilotModelsByAccount.set(accountKey, selections)
-      }
-
-      return { selectedCopilotModelsByAccount }
-    })
-  }
-
-  private onAlwaysUseCopilotForConflictResolutionChanged = (
-    checked: boolean
-  ) => {
-    this.setState({ alwaysUseCopilotForConflictResolution: checked })
-  }
-
-  private onConfigureCustomProviders = () => {
-    this.props.dispatcher.showPopup({
-      type: PopupType.CopilotCustomProviders,
-    })
-  }
-
-  private onConfigureCopilotModels = (account: Account) => {
-    this.props.dispatcher.showPopup({
-      type: PopupType.CopilotUserSettings,
-      account,
-    })
   }
 
   private onSelectedTabSizeChanged = (tabSize: number) => {
@@ -1025,7 +853,7 @@ export class Preferences extends React.Component<
     return (
       <DialogFooter>
         <OkCancelButtonGroup
-          okButtonText="Save"
+          okButtonText="保存"
           okButtonDisabled={hasDisabledError}
         />
       </DialogFooter>
@@ -1073,23 +901,6 @@ export class Preferences extends React.Component<
 
   private onSave = async () => {
     const { dispatcher } = this.props
-    const copilotAppPath = this.state.copilotAppPath.trim()
-    const initialCopilotAppPath = this.props.copilotAppPath?.trim() ?? ''
-    const copilotAppPathChanged = copilotAppPath !== initialCopilotAppPath
-
-    if (
-      copilotAppPathChanged &&
-      copilotAppPath.length > 0 &&
-      !(await validateCopilotAppPath(copilotAppPath))
-    ) {
-      this.setState({
-        selectedIndex: PreferencesTab.Integrations,
-        copilotAppPathError: __DARWIN__
-          ? 'Choose the GitHub Copilot application (.app).'
-          : 'Choose the GitHub Copilot executable (github.exe).',
-      })
-      return
-    }
 
     try {
       let shouldRefreshAuthor = false
@@ -1199,12 +1010,6 @@ export class Preferences extends React.Component<
       dispatcher.setCustomShell(customShell)
     }
 
-    if (copilotAppPathChanged) {
-      await dispatcher.setCopilotAppPath(
-        copilotAppPath.length === 0 ? null : copilotAppPath
-      )
-    }
-
     if (
       this.props.useExternalCredentialHelper !==
       this.state.useExternalCredentialHelper
@@ -1232,9 +1037,6 @@ export class Preferences extends React.Component<
     await dispatcher.setConfirmCommitFilteredChanges(
       this.state.askForConfirmationOnCommitFilteredChanges
     )
-    await dispatcher.setConfirmCommitMessageOverrideSetting(
-      this.state.confirmCommitMessageOverride
-    )
     await dispatcher.setConfirmWorktreeRemovalSetting(
       this.state.confirmWorktreeRemoval
     )
@@ -1258,14 +1060,6 @@ export class Preferences extends React.Component<
 
     dispatcher.setDiffCheckMarksSetting(this.state.showDiffCheckMarks)
     dispatcher.setAlwaysShowWorktreeList(this.state.alwaysShowWorktreeList)
-
-    dispatcher.setSelectedCopilotModelsByAccount(
-      this.state.selectedCopilotModelsByAccount
-    )
-
-    dispatcher.setAlwaysUseCopilotForConflictResolution(
-      this.state.alwaysUseCopilotForConflictResolution
-    )
 
     if (this.state.selectedDateFormat !== undefined) {
       setDateFormatPreference(this.state.selectedDateFormat)

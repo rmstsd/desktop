@@ -12,6 +12,31 @@
     height: 100%;
   }
 
+  .commit-graph {
+    --commit-graph-main: #3373b8;
+    flex: none;
+    align-self: flex-start;
+    max-width: 36%;
+    overflow: visible;
+    margin-left: calc(-1 * var(--spacing-half));
+    margin-right: var(--spacing-half);
+    pointer-events: none;
+    user-select: none;
+
+    line {
+      stroke-width: 3px;
+    }
+
+    circle {
+      stroke: var(--background-color);
+      stroke-width: 2px;
+    }
+  }
+
+  .focus-within .list-item.selected .commit-graph {
+    --commit-graph-main: #bde3ff;
+  }
+
   .list-item.selected:not(.in-keyboard-insertion-mode) {
     .commit {
       .unpushed-indicator {
@@ -133,6 +158,26 @@
 
     .summary,
     .byline {
+      @include ellipsis;
+    }
+  }
+
+  .branch-tip {
+    display: flex;
+    flex: none;
+    align-items: center;
+    max-width: 50%;
+    margin-left: auto;
+    padding-left: var(--spacing-half);
+    gap: var(--spacing-third);
+    font-size: var(--font-size-sm);
+
+    .octicon {
+      height: 12px;
+      flex: none;
+    }
+
+    .branch-tip-name {
       @include ellipsis;
     }
   }

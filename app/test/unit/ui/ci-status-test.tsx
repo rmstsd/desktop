@@ -9,6 +9,7 @@ import { GitHubRepository } from '../../../src/models/github-repository'
 import { Owner } from '../../../src/models/owner'
 import { Repository } from '../../../src/models/repository'
 import { CIStatus } from '../../../src/ui/branches/ci-status'
+import { getCombinedStatusSummary } from '../../../src/ui/check-runs/ci-check-run-popover'
 import { Dispatcher } from '../../../src/ui/dispatcher'
 import { fireEvent, render, screen } from '../../helpers/ui/render'
 import {
@@ -47,16 +48,33 @@ describe('CIStatus', () => {
   beforeEach(() => enableTestTimers(['setTimeout']))
   afterEach(() => resetTestTimers())
 
+  it('groups checks and job steps using the same labels as the status icon', () => {
+    const checks = [
+      { conclusion: APICheckConclusion.Success },
+      { conclusion: APICheckConclusion.Failure },
+      { conclusion: APICheckConclusion.Success },
+      { conclusion: null },
+    ]
+    assert.strictEqual(
+      getCombinedStatusSummary(checks),
+      '2 项检查通过，1 项检查失败，1 项检查进行中'
+    )
+    assert.strictEqual(
+      getCombinedStatusSummary(checks, 'step'),
+      '2 个步骤通过，1 个步骤失败，1 个步骤进行中'
+    )
+  })
+
   const cases: ReadonlyArray<readonly [APICheckConclusion | null, string]> = [
-    [APICheckConclusion.Success, 'Successful'],
-    [APICheckConclusion.Failure, 'Failed'],
-    [APICheckConclusion.Neutral, 'Neutral'],
-    [APICheckConclusion.Canceled, 'Canceled'],
-    [APICheckConclusion.TimedOut, 'Timed out'],
-    [APICheckConclusion.ActionRequired, 'Action required'],
-    [APICheckConclusion.Skipped, 'Skipped'],
-    [APICheckConclusion.Stale, 'Marked as stale'],
-    [null, 'In progress'],
+    [APICheckConclusion.Success, '通过'],
+    [APICheckConclusion.Failure, '失败'],
+    [APICheckConclusion.Neutral, '中性'],
+    [APICheckConclusion.Canceled, '已取消'],
+    [APICheckConclusion.TimedOut, '已超时'],
+    [APICheckConclusion.ActionRequired, '需要处理'],
+    [APICheckConclusion.Skipped, '已跳过'],
+    [APICheckConclusion.Stale, '已过期'],
+    [null, '进行中'],
   ]
 
   for (const [conclusion, description] of cases) {
@@ -85,7 +103,7 @@ describe('CIStatus', () => {
       assert.ok(icon)
       assert.strictEqual(
         icon.getAttribute('aria-label'),
-        `Checks: ${description}`
+        `检查状态 · ${description}`
       )
       assert.strictEqual(icon.getAttribute('aria-hidden'), null)
       assert.strictEqual(icon.getAttribute('tabindex'), '-1')
@@ -94,7 +112,7 @@ describe('CIStatus', () => {
       advanceTimersBy(400)
 
       const tooltip = screen.getByRole('tooltip', { hidden: true })
-      assert.strictEqual(tooltip.textContent, `Checks: ${description}`)
+      assert.strictEqual(tooltip.textContent, `检查状态 · ${description}`)
       assert.notStrictEqual(tooltip.style.visibility, 'hidden')
       assert.strictEqual(icon.getAttribute('aria-describedby'), null)
     })

@@ -54,7 +54,7 @@ describe('add worktree dialog settlement', () => {
     assert.equal(component.state.creating, true)
     assert.equal(
       screen
-        .getByRole('button', { name: /Create worktree/i, hidden: true })
+        .getByRole('button', { name: '创建工作树', hidden: true })
         .getAttribute('aria-disabled'),
       'true'
     )
@@ -103,7 +103,7 @@ describe('add worktree dialog settlement', () => {
     assert.ok(component)
     const creating = component['onSubmit']()
     const button = screen.getByRole('button', {
-      name: /Create worktree/i,
+      name: '创建工作树',
       hidden: true,
     })
     assert.equal(button.getAttribute('aria-disabled'), 'true')

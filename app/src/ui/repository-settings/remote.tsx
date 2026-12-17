@@ -16,12 +16,8 @@ export class Remote extends React.Component<IRemoteProps, {}> {
     const remote = this.props.remote
     return (
       <TextBox
-        placeholder="Remote URL"
-        label={
-          __DARWIN__
-            ? `Primary Remote Repository (${remote.name}) URL`
-            : `Primary remote repository (${remote.name}) URL`
-        }
+        placeholder="远程仓库 URL"
+        label={`主远程仓库（${remote.name}）的 URL`}
         value={remote.url}
         onValueChanged={this.props.onRemoteUrlChanged}
       />

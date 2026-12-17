@@ -783,6 +783,13 @@ export class SectionList extends React.Component<
     if (!focusWithin) {
       this.focusRow = InvalidRowIndexPath
     } else if (this.props.selectedRows.length === 0) {
+      // A control in a non-selectable row (e.g. a folder) owns its focus.
+      if (
+        isValidRow(this.focusRow, this.props.rowCount) &&
+        !this.canSelectRow(this.focusRow)
+      ) {
+        return
+      }
       const firstSelectableRowIndexPath = this.getFirstSelectableRowIndexPath()
       if (firstSelectableRowIndexPath !== null) {
         this.moveSelectionTo(firstSelectableRowIndexPath, { kind: 'focus' })
@@ -1013,7 +1020,13 @@ export class SectionList extends React.Component<
 
     const minCellOffset =
       sectionOffset + rowOffsetInSection + rowHeight - gridHeight
-    const maxCellOffset = sectionOffset + rowOffsetInSection
+    // Keep the leading folders or group header visible when returning to
+    // the first selectable row. The minimum offset still keeps the file in view.
+    const first = this.getFirstSelectableRowIndexPath()
+    const maxCellOffset =
+      first !== null && rowIndexPathEquals(first, indexPath)
+        ? 0
+        : sectionOffset + rowOffsetInSection
 
     const newScrollTop = Math.max(
       minCellOffset,

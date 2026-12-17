@@ -4,19 +4,18 @@ import {
 } from '../../models/repository'
 import { Account, isSameAccount } from '../../models/account'
 import { IMenuItem } from '../../lib/menu-item'
+import { getOpenInShellLabel } from '../../lib/shells/labels'
 import { Repositoryish } from './group-repositories'
 import { writeClipboardText } from '../main-process-proxy'
 import {
   RevealInFileManagerLabel,
   DefaultEditorLabel,
-  DefaultShellLabel,
 } from '../lib/context-menu'
 
 interface IRepositoryListItemContextMenuConfig {
   repository: Repositoryish
   shellLabel: string | undefined
   externalEditorLabel: string | undefined
-  askForConfirmationOnRemoveRepository: boolean
   /** The signed-in accounts. */
   accounts: ReadonlyArray<Account>
   onViewOnGitHub: (repository: Repositoryish) => void
@@ -40,11 +39,8 @@ export const generateRepositoryListContextMenu = (
   const github =
     repository instanceof Repository && repository.gitHubRepository != null
   const openInExternalEditor = config.externalEditorLabel
-    ? `Open in ${config.externalEditorLabel}`
+    ? `在 ${config.externalEditorLabel} 中打开`
     : DefaultEditorLabel
-  const openInShell = config.shellLabel
-    ? `Open in ${config.shellLabel}`
-    : DefaultShellLabel
 
   const items: ReadonlyArray<IMenuItem> = [
     ...buildAliasMenuItems(config),
@@ -52,21 +48,21 @@ export const generateRepositoryListContextMenu = (
     ...buildAccountMenuItems(config),
     ...buildRepositorySettingsMenuItems(config),
     {
-      label: __DARWIN__ ? 'Copy Repo Name' : 'Copy repo name',
+      label: '复制仓库名称',
       action: () => writeClipboardText(repository.name),
     },
     {
-      label: __DARWIN__ ? 'Copy Repo Path' : 'Copy repo path',
+      label: '复制仓库路径',
       action: () => writeClipboardText(repository.path),
     },
     { type: 'separator' },
     {
-      label: 'View on GitHub',
+      label: '在 GitHub 上查看',
       action: () => config.onViewOnGitHub(repository),
       enabled: github,
     },
     {
-      label: openInShell,
+      label: getOpenInShellLabel(config.shellLabel),
       action: () => config.onOpenInShell(repository),
       enabled: !missing,
     },
@@ -82,7 +78,7 @@ export const generateRepositoryListContextMenu = (
     },
     { type: 'separator' },
     {
-      label: config.askForConfirmationOnRemoveRepository ? 'Remove…' : 'Remove',
+      label: '移除',
       action: () => config.onRemoveRepository(repository),
     },
   ]
@@ -99,17 +95,16 @@ const buildAliasMenuItems = (
     return []
   }
 
-  const verb = repository.alias == null ? 'Create' : 'Change'
   const items: Array<IMenuItem> = [
     {
-      label: __DARWIN__ ? `${verb} Alias` : `${verb} alias`,
+      label: repository.alias == null ? '创建别名' : '更改别名',
       action: () => config.onChangeRepositoryAlias(repository),
     },
   ]
 
   if (repository.alias !== null) {
     items.push({
-      label: __DARWIN__ ? 'Remove Alias' : 'Remove alias',
+      label: '移除别名',
       action: () => config.onRemoveRepositoryAlias(repository),
     })
   }
@@ -134,14 +129,14 @@ const buildWorktreeMenuItems = (
 
   if (onShowWorktrees !== undefined) {
     items.push({
-      label: __DARWIN__ ? 'Show Worktrees' : 'Show worktrees',
+      label: '显示工作树',
       action: () => onShowWorktrees(repository),
     })
   }
 
   if (onCreateWorktree !== undefined) {
     items.push({
-      label: __DARWIN__ ? 'New Worktree…' : 'New worktree…',
+      label: '新建工作树',
       action: () => onCreateWorktree(repository),
     })
   }
@@ -186,7 +181,7 @@ const buildAccountMenuItems = (
 
   if (signedOut) {
     submenu.push({
-      label: `@${assigned.login} (Signed out)`,
+      label: `@${assigned.login}（已退出登录）`,
       type: 'checkbox',
       checked: true,
       enabled: false,
@@ -205,7 +200,7 @@ const buildAccountMenuItems = (
     })
   }
 
-  return [{ label: 'Account', submenu }]
+  return [{ label: '账户', submenu }]
 }
 
 const buildRepositorySettingsMenuItems = (
@@ -219,7 +214,7 @@ const buildRepositorySettingsMenuItems = (
 
   return [
     {
-      label: __DARWIN__ ? 'Repository Settings…' : 'Repository settings…',
+      label: '仓库设置',
       action: () => config.onShowRepositorySettings(repository),
     },
   ]

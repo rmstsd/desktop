@@ -26,6 +26,8 @@ import { Resizable } from '../resizable'
 import { showContextualMenu } from '../../lib/menu-item'
 
 import { FileList } from './file-list'
+import { FileTreeToggle, getTreeView, setTreeView } from '../lib/file-tree'
+import { TooltippedContent } from '../lib/tooltipped-content'
 import { SeamlessDiffSwitcher } from '../diff/seamless-diff-switcher'
 import { getDotComAPIEndpoint } from '../../lib/api'
 import { IMenuItem } from '../../lib/menu-item'
@@ -89,6 +91,7 @@ interface ISelectedCommitsProps {
 
 interface ISelectedCommitsState {
   readonly isExpanded: boolean
+  readonly treeView: boolean
 }
 
 /** The History component. Contains the commit list, commit summary, and diff. */
@@ -103,6 +106,7 @@ export class SelectedCommits extends React.Component<
 
     this.state = {
       isExpanded: false,
+      treeView: getTreeView(),
     }
   }
 
@@ -140,7 +144,7 @@ export class SelectedCommits extends React.Component<
     if (file == null) {
       // don't show both 'empty' messages
       const message =
-        this.props.changesetData.files.length === 0 ? '' : 'No file selected'
+        this.props.changesetData.files.length === 0 ? '' : '未选择文件'
 
       return (
         <div className="panel blankslate" id="diff">
@@ -243,10 +247,16 @@ export class SelectedCommits extends React.Component<
     this.props.dispatcher.setCommitSummaryWidth(width)
   }
 
+  private onToggleTreeView = () => {
+    const treeView = !this.state.treeView
+    setTreeView(treeView)
+    this.setState({ treeView })
+  }
+
   private renderFileList() {
     const files = this.props.changesetData.files
     if (files.length === 0) {
-      return <div className="fill-window">No files in commit</div>
+      return <div className="fill-window">此提交未更改任何文件</div>
     }
 
     // -1 for right hand side border
@@ -254,8 +264,14 @@ export class SelectedCommits extends React.Component<
 
     return (
       <>
-        {this.renderFileHeader()}
+        {this.renderFileHeader(availableWidth)}
         <FileList
+          key={
+            this.state.treeView
+              ? this.props.selectedCommits.map(c => c.sha).join(',')
+              : undefined
+          }
+          treeView={this.state.treeView}
           files={files}
           onSelectedFileChanged={this.onFileSelected}
           selectedFile={this.props.selectedFile}
@@ -267,12 +283,24 @@ export class SelectedCommits extends React.Component<
     )
   }
 
-  private renderFileHeader() {
+  private renderFileHeader(availableWidth: number) {
     const fileCount = this.props.changesetData.files.length
-    const filesPlural = fileCount === 1 ? 'file' : 'files'
+    const label = `共 ${fileCount} 个已更改文件`
+    const compact = availableWidth < 215
     return (
       <div className="file-list-header">
-        {fileCount} changed {filesPlural}
+        {availableWidth >= 130 && (
+          <TooltippedContent
+            className="file-count"
+            tooltip={compact ? label : undefined}
+          >
+            {compact ? fileCount : label}
+          </TooltippedContent>
+        )}
+        <FileTreeToggle
+          treeView={this.state.treeView}
+          onToggle={this.onToggleTreeView}
+        />
       </div>
     )
   }
@@ -311,7 +339,7 @@ export class SelectedCommits extends React.Component<
             maximumWidth={commitSummaryWidth.max}
             onResize={this.onCommitSummaryResize}
             onReset={this.onCommitSummaryReset}
-            description="Selected commit file list"
+            description="所选提交的文件列表"
           >
             {this.renderFileList()}
           </Resizable>
@@ -341,18 +369,13 @@ export class SelectedCommits extends React.Component<
         <div className="panel blankslate">
           <img src={BlankSlateImage} className="blankslate-image" alt="" />
           <div>
-            <p>
-              Unable to display diff when multiple non-consecutive selected.
-            </p>
-            <div>You can:</div>
+            <p>所选的提交不连续，无法显示差异。</p>
+            <div>你可以尝试以下操作。</div>
             <ul>
-              <li>
-                Select a single commit or a range of consecutive commits to view
-                a diff.
-              </li>
-              <li>Drag the commits to the branch menu to cherry-pick them.</li>
-              <li>Drag the commits to squash or reorder them.</li>
-              <li>Right click on multiple commits to see options.</li>
+              <li>选择单个提交或一组连续的提交来查看差异。</li>
+              <li>将提交拖到分支菜单中，拣选到目标分支。</li>
+              <li>拖动提交以压缩或重新排序。</li>
+              <li>右键单击所选提交以查看更多选项。</li>
             </ul>
           </div>
         </div>
@@ -379,9 +402,7 @@ export class SelectedCommits extends React.Component<
     if (!fileExistsOnDisk) {
       showContextualMenu([
         {
-          label: __DARWIN__
-            ? 'File Does Not Exist on Disk'
-            : 'File does not exist on disk',
+          label: '磁盘上不存在此文件',
           enabled: false,
         },
       ])
@@ -390,7 +411,7 @@ export class SelectedCommits extends React.Component<
 
     const canOpenWithDefaultProgram = getDefaultFileAction(fullPath) === 'open'
     const openInExternalEditor = externalEditorLabel
-      ? `Open in ${externalEditorLabel}`
+      ? `在 ${externalEditorLabel} 中打开`
       : DefaultEditorLabel
 
     const items: IMenuItem[] = [
@@ -421,14 +442,14 @@ export class SelectedCommits extends React.Component<
       { type: 'separator' },
     ]
 
-    let viewOnGitHubLabel = 'View on GitHub'
+    let viewOnGitHubLabel = '在 GitHub 上查看'
     const gitHubRepository = repository.gitHubRepository
 
     if (
       gitHubRepository &&
       gitHubRepository.endpoint !== getDotComAPIEndpoint()
     ) {
-      viewOnGitHubLabel = 'View on GitHub Enterprise'
+      viewOnGitHubLabel = '在 GitHub Enterprise 上查看'
     }
 
     items.push({
@@ -458,7 +479,7 @@ function NoCommitSelected() {
   return (
     <div className="panel blankslate">
       <img src={BlankSlateImage} className="blankslate-image" alt="" />
-      No commit selected
+      未选择提交
     </div>
   )
 }

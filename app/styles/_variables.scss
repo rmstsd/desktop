@@ -59,10 +59,6 @@ $overlay-background-color: rgba(0, 0, 0, 0.4);
   --commit-message-icon-warning-color: var(--input-icon-warning-color);
   --commit-message-icon-error-color: var(--input-icon-error-color);
 
-  // Colors used for the separator of commit message action buttons
-  // (e.g. co-authors and Copilot buttons)
-  --commit-message-action-button-separator-color: var(--box-border-color);
-
   // Colors used by the Copilot-assisted commit panel
   --copilot-commit-glow-color: #{rgba($blue, 0.14)};
   --copilot-commit-accent-color: #{$blue};
@@ -232,7 +228,6 @@ $overlay-background-color: rgba(0, 0, 0, 0.4);
    * If changed, update titleBarHeight in 'app/src/ui/dialog/dialog.tsx'
   */
   --win32-title-bar-height: 28px;
-  --win32-title-bar-background-color: #{$gray-900};
 
   /**
    * The height of the title bar area on darwin platforms
@@ -259,31 +254,31 @@ $overlay-background-color: rgba(0, 0, 0, 0.4);
   --shadow-color: rgba(71, 83, 95, 0.19);
   --base-box-shadow: 0 2px 7px var(--shadow-color);
 
-  --toolbar-height: 50px;
+  --toolbar-height: 36px;
 
-  --toolbar-background-color: #{$gray-900};
-  --toolbar-border-color: #{$gray-900};
-  --toolbar-text-color: #{$white};
-  --toolbar-text-secondary-color: #{$gray-300};
+  --toolbar-background-color: var(--background-color);
+  --toolbar-border-color: var(--box-border-color);
+  --toolbar-text-color: var(--text-color);
+  --toolbar-text-secondary-color: #{$gray-600};
 
   --toolbar-button-color: var(--toolbar-text-color);
   --toolbar-button-background-color: transparent;
-  --toolbar-button-border-color: black;
+  --toolbar-button-border-color: var(--toolbar-border-color);
   --toolbar-button-secondary-color: var(--toolbar-text-secondary-color);
 
-  --toolbar-button-hover-color: #{$white};
-  --toolbar-button-hover-background-color: #{$gray-800};
+  --toolbar-button-hover-color: var(--toolbar-text-color);
+  --toolbar-button-hover-background-color: var(--box-selected-background-color);
   --toolbar-button-hover-border-color: var(--toolbar-button-border-color);
 
-  --toolbar-button-focus-background-color: #{$gray-800};
+  --toolbar-button-focus-background-color: #{$blue-000};
 
   --toolbar-button-active-color: var(--text-color);
   --toolbar-button-active-background-color: var(--background-color);
   --toolbar-button-active-border-color: var(--background-color);
 
-  --toolbar-button-progress-color: #{$gray-800};
-  --toolbar-button-focus-progress-color: #{$gray-700};
-  --toolbar-button-hover-progress-color: #{$gray-700};
+  --toolbar-button-progress-color: #{$blue-000};
+  --toolbar-button-focus-progress-color: #{$blue-100};
+  --toolbar-button-hover-progress-color: #{$blue-100};
   --toolbar-dropdown-open-progress-color: #{$gray-200};
   --toolbar-dropdown-text-warning-color: #{$orange-800};
   --toolbar-dropdown-text-hover-color: var(--box-hover-text-color);
@@ -310,7 +305,7 @@ $overlay-background-color: rgba(0, 0, 0, 0.4);
     * push/pull button and the PR badge in the branch drop
     * down button.
     */
-  --toolbar-badge-background-color: #{$gray-600};
+  --toolbar-badge-background-color: #{$blue-100};
   --toolbar-badge-active-background-color: #{$gray-200};
 
   --tab-bar-height: 29px;

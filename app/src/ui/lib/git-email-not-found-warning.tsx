@@ -30,10 +30,10 @@ export class GitEmailNotFoundWarning extends React.Component<IGitEmailNotFoundWa
 
     const learnMore = !isAttributableEmail ? (
       <LinkButton
-        ariaLabel="Learn more about commit attribution"
+        ariaLabel="详细了解提交归属"
         uri="https://docs.github.com/en/github/committing-changes-to-your-project/why-are-my-commits-linked-to-the-wrong-user"
       >
-        Learn more.
+        了解详情
       </LinkButton>
     ) : null
 
@@ -47,11 +47,10 @@ export class GitEmailNotFoundWarning extends React.Component<IGitEmailNotFoundWa
   }
 
   private buildScreenReaderMessage(isAttributableEmail: boolean) {
-    const verb = !isAttributableEmail ? 'does not match' : 'matches'
-    const info = !isAttributableEmail
-      ? 'Your commits will be wrongly attributed. '
-      : ''
-    return `This email address ${verb} ${this.getAccountTypeDescription()}. ${info}`
+    const account = this.getAccountTypeDescription()
+    return isAttributableEmail
+      ? `此邮箱与${account}匹配。`
+      : `此邮箱与${account}不匹配。你的提交将无法正确关联到账户。`
   }
 
   public render() {
@@ -91,9 +90,9 @@ export class GitEmailNotFoundWarning extends React.Component<IGitEmailNotFoundWa
         ? 'GitHub'
         : 'GitHub Enterprise'
 
-      return `your ${accountType} account`
+      return `你的 ${accountType} 账户`
     }
 
-    return 'either of your GitHub.com nor GitHub Enterprise accounts'
+    return '已登录的账户'
   }
 }

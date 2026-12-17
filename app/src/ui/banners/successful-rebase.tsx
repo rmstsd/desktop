@@ -13,15 +13,12 @@ export function SuccessfulRebase({
   const message =
     baseBranch !== undefined ? (
       <span>
-        {'Successfully rebased '}
-        <strong>{targetBranch}</strong>
-        {' onto '}
-        <strong>{baseBranch}</strong>
+        已将 <strong>{targetBranch}</strong> 变基到{' '}
+        <strong>{baseBranch}</strong>。
       </span>
     ) : (
       <span>
-        {'Successfully rebased '}
-        <strong>{targetBranch}</strong>
+        <strong>{targetBranch}</strong> 已完成变基。
       </span>
     )
 

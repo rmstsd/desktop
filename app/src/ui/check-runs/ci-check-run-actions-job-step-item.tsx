@@ -8,6 +8,7 @@ import {
 } from '../branches/ci-status'
 import { IAPIWorkflowJobStep } from '../../lib/api'
 import {
+  getCheckRunConclusionAdjective,
   getFormattedCheckRunDuration,
   getFormattedCheckRunLongDuration,
 } from '../../lib/ci-checks/ci-checks'
@@ -46,9 +47,9 @@ export class CICheckRunActionsJobStepListItem extends React.PureComponent<ICIChe
       <li
         className="ci-check-run-job-step"
         ref={this.onStepHeaderRef(step)}
-        aria-label={`${step.name}, ${getFormattedCheckRunLongDuration(
+        aria-label={`${step.name}，${getFormattedCheckRunLongDuration(
           step
-        )}, ${getClassNameForCheck(step)}`}
+        )}，${getCheckRunConclusionAdjective(step.conclusion)}`}
       >
         <div className="job-step-status-symbol">
           <Octicon
@@ -77,8 +78,8 @@ export class CICheckRunActionsJobStepListItem extends React.PureComponent<ICIChe
           role="link"
           className="view-check-externally"
           onClick={this.onViewJobStepExternally}
-          tooltip={`View ${step.name} on GitHub`}
-          ariaLabel={`View ${step.name} on GitHub`}
+          tooltip={`在 GitHub 上查看 ${step.name}`}
+          ariaLabel={`在 GitHub 上查看 ${step.name}`}
         >
           <Octicon symbol={octicons.linkExternal} />
         </Button>

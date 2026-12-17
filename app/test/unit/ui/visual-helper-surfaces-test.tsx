@@ -120,10 +120,15 @@ describe('visual helper surfaces', () => {
     )
 
     assert.equal(warnings.length, 2)
-    assert.ok(view.container.textContent?.includes('This branch is tracking'))
-    assert.ok(view.container.textContent?.includes('origin/main'))
-    assert.ok(view.container.textContent?.includes('A branch named'))
-    assert.ok(view.container.textContent?.includes('feature'))
+    assert.equal(
+      warnings[0].textContent,
+      '此分支正在跟踪 origin/main。重命名本地分支不会更改远程分支的名称。'
+    )
+    assert.ok(
+      view.container.textContent?.includes(
+        '远程仓库中已存在名为 feature 的分支。'
+      )
+    )
   })
 
   it('returns no branch warning markup when warning conditions are absent', () => {
@@ -148,6 +153,6 @@ describe('visual helper surfaces', () => {
     )
 
     assert.equal(view.container.textContent, '')
-    assert.equal(screen.queryByText(/branch named/i), null)
+    assert.equal(screen.queryByText(/远程仓库中已存在/), null)
   })
 })

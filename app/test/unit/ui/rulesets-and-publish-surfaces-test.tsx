@@ -70,13 +70,13 @@ describe('rulesets and publish surfaces', () => {
 
     render(<NoRemote onPublish={onPublish} />)
 
-    const publishButton = screen.getByRole('button', { name: 'Publish' })
+    const publishButton = screen.getByRole('button', { name: '发布' })
     const helpLink = screen.getByRole('link', {
-      name: 'Learn more about remote repositories.',
+      name: '了解远程仓库',
     })
 
     assert.ok(
-      screen.getByText('Publish your repository to GitHub. Need help?', {
+      screen.getByText('将此仓库发布到 GitHub。需要帮助？', {
         exact: false,
       })
     )

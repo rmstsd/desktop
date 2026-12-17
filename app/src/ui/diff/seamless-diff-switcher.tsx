@@ -89,9 +89,6 @@ interface ISeamlessDiffSwitcherProps {
   // eslint-disable-next-line react/no-unused-prop-types
   readonly showDiffCheckMarks: boolean
 
-  /** Whether we should show a confirmation dialog when the user discards changes */
-  readonly askForConfirmationOnDiscardChanges?: boolean
-
   /** Called when the user requests to open a submodule. */
   // Used in getDerivedStateFromProps, no-unused-prop-types doesn't know that
   // eslint-disable-next-line react/no-unused-prop-types
@@ -395,9 +392,6 @@ export class SeamlessDiffSwitcher extends React.Component<
             readOnly={readOnly}
             hideWhitespaceInDiff={hideWhitespaceInDiff}
             showSideBySideDiff={showSideBySideDiff}
-            askForConfirmationOnDiscardChanges={
-              this.props.askForConfirmationOnDiscardChanges
-            }
             showDiffCheckMarks={showDiffCheckMarks}
             onIncludeChanged={isLoadingDiff ? noop : onIncludeChanged}
             onDiscardChanges={isLoadingDiff ? noop : onDiscardChanges}

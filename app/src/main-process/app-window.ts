@@ -84,6 +84,22 @@ export class AppWindow {
     this.window = new BrowserWindow(windowOptions)
     addTrustedIPCSender(this.window.webContents)
 
+    this.window.webContents.on('before-input-event', (event, input) => {
+      if (
+        input.type === 'keyDown' &&
+        input.key === 'F12' &&
+        !input.control &&
+        !input.alt &&
+        !input.shift &&
+        !input.meta
+      ) {
+        event.preventDefault()
+        if (!input.isAutoRepeat) {
+          this.window.webContents.toggleDevTools()
+        }
+      }
+    })
+
     installNotificationCallback(this.window)
 
     savedWindowState.manage(this.window)
@@ -174,10 +190,6 @@ export class AppWindow {
     })
 
     this.window.webContents.once('did-finish-load', () => {
-      if (process.env.NODE_ENV === 'development') {
-        this.window.webContents.openDevTools()
-      }
-
       this._loadTime = now() - startLoad
 
       this.maybeEmitDidLoad()

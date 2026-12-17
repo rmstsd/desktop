@@ -85,7 +85,7 @@ import {
   UpstreamRemoteName,
 } from './helpers/find-upstream-remote'
 import { findDefaultRemote } from './helpers/find-default-remote'
-import { Author, isKnownAuthor } from '../../models/author'
+import { Author } from '../../models/author'
 import { formatCommitMessage } from '../format-commit-message'
 import { GitAuthor } from '../../models/git-author'
 import { BaseStore } from './base-store'
@@ -108,6 +108,9 @@ import {
 /** The number of commits to load from history per batch. */
 const CommitBatchSize = 100
 
+/** Keep children above their parents in the graph, even with clock skew. */
+const HistoryOrder = '--date-order'
+
 const LoadingHistoryRequestKey = 'history'
 let nextCommitInputsRevision = 0
 
@@ -125,6 +128,11 @@ export class GitStore extends BaseStore {
 
   private readonly requestsInFight = new Set<string>()
 
+  private readonly pendingCommitBatches = new Map<
+    string,
+    Promise<string[] | null>
+  >()
+
   private _tip: Tip = { kind: TipState.Unknown }
 
   private _defaultBranch: Branch | null = null
@@ -135,13 +143,13 @@ export class GitStore extends BaseStore {
 
   private _allBranches: ReadonlyArray<Branch> = []
 
+  private _historyBranches: ReadonlyArray<Branch> = []
+
   private _recentBranches: ReadonlyArray<Branch> = []
 
   private _localCommitSHAs: ReadonlyArray<string> = []
 
   private _commitMessage: ICommitMessage = DefaultCommitMessage
-
-  private _showCoAuthoredBy: boolean = false
 
   private _coAuthors: ReadonlyArray<Author> = []
   private _commitInputsRevision = 0
@@ -219,7 +227,6 @@ export class GitStore extends BaseStore {
     this._commitInputsRevision = source._commitInputsRevision
     this._commitMessage = source._commitMessage
     this._coAuthors = source._coAuthors
-    this._showCoAuthoredBy = source._showCoAuthoredBy
   }
 
   /**
@@ -267,34 +274,49 @@ export class GitStore extends BaseStore {
     this.emitUpdate()
   }
 
-  /** Load a batch of commits from the repository, using a given commitish object as the starting point */
-  public async loadCommitBatch(commitish: string, skip: number) {
+  /** Load commits from a given revision, or from all local and remote branches when omitted. */
+  public async loadCommitBatch(commitish: string | undefined, skip: number) {
     return withRepositoryGitOperation(this.repository.path, 'read', () =>
       this.loadCommitBatchReadCore(commitish, skip)
     )
   }
 
-  private async loadCommitBatchReadCore(commitish: string, skip: number) {
+  private async loadCommitBatchReadCore(
+    commitish: string | undefined,
+    skip: number
+  ) {
     if (this.requestsInFight.has(LoadingHistoryRequestKey)) {
       return null
     }
 
-    const requestKey = `history/compare/${commitish}/skip/${skip}`
-    if (this.requestsInFight.has(requestKey)) {
-      return null
+    // A strict reader must never inherit a best-effort reader's error handling.
+    const requestKey = JSON.stringify([
+      commitish,
+      skip,
+      getRepositoryGitErrorPropagation(),
+    ])
+    const pending = this.pendingCommitBatches.get(requestKey)
+    if (pending !== undefined) {
+      return pending
     }
 
-    this.requestsInFight.add(requestKey)
+    const request = this.readCommitBatch(commitish, skip)
+    this.pendingCommitBatches.set(requestKey, request)
+    try {
+      return await request
+    } finally {
+      this.pendingCommitBatches.delete(requestKey)
+    }
+  }
 
-    const commits = await (async () => {
-      try {
-        return await this.performFailableOperation(() =>
-          getCommits(this.repository, commitish, CommitBatchSize, skip)
-        )
-      } finally {
-        this.requestsInFight.delete(requestKey)
-      }
-    })()
+  private async readCommitBatch(commitish: string | undefined, skip: number) {
+    const args =
+      commitish === undefined
+        ? ['--branches', '--remotes', HistoryOrder]
+        : [HistoryOrder]
+    const commits = await this.performFailableOperation(() =>
+      getCommits(this.repository, commitish, CommitBatchSize, skip, args)
+    )
     if (!commits) {
       return null
     }
@@ -474,6 +496,8 @@ export class GitStore extends BaseStore {
       return
     }
 
+    // Keep all tips used by --branches --remotes, even those hidden from checkout.
+    this._historyBranches = localAndRemoteBranches
     this._allBranches = this.mergeRemoteAndLocalBranches(localAndRemoteBranches)
 
     // refreshRecentBranches is dependent on having a default branch
@@ -670,6 +694,11 @@ export class GitStore extends BaseStore {
     return this._allBranches
   }
 
+  /** History can be viewed separately for a local branch and its upstream. */
+  public get historyBranches(): ReadonlyArray<Branch> {
+    return this._historyBranches
+  }
+
   /** The most recently checked out branches. */
   public get recentBranches(): ReadonlyArray<Branch> {
     return this._recentBranches
@@ -710,11 +739,14 @@ export class GitStore extends BaseStore {
     if (branch.upstream) {
       const range = revRange(branch.upstream, branch.name)
       localCommits = await this.performFailableOperation(() =>
-        getCommits(this.repository, range, CommitBatchSize, skip)
+        getCommits(this.repository, range, CommitBatchSize, skip, [
+          HistoryOrder,
+        ])
       )
     } else {
       localCommits = await this.performFailableOperation(() =>
         getCommits(this.repository, 'HEAD', CommitBatchSize, skip, [
+          HistoryOrder,
           '--not',
           '--remotes',
         ])
@@ -820,53 +852,34 @@ export class GitStore extends BaseStore {
       return
     }
 
-    const coAuthorsRestored = await this.restoreCoAuthorsFromCommit(commit)
-    if (coAuthorsRestored) {
-      return
-    }
-
-    this._commitInputsRevision = ++nextCommitInputsRevision
-    this._commitMessage = {
-      summary: commit.summary,
-      description: commit.body,
-      timestamp: Date.now(),
-    }
-    this.emitUpdate()
+    await this.restoreCommitMessage(commit)
   }
 
   public async prepareToAmendCommit(commit: Commit) {
-    const coAuthorsRestored = await this.restoreCoAuthorsFromCommit(commit)
-    if (coAuthorsRestored) {
-      return
-    }
-
-    this._commitInputsRevision = ++nextCommitInputsRevision
-    this._commitMessage = {
-      summary: commit.summary,
-      description: commit.body,
-      timestamp: Date.now(),
-    }
-    this.emitUpdate()
+    await this.restoreCommitMessage(commit)
   }
 
-  private async restoreCoAuthorsFromCommit(commit: Commit) {
-    // Let's be safe about this since it's untried waters.
-    // If we can restore co-authors then that's fantastic
-    // but if we can't we shouldn't be throwing an error,
-    // let's just fall back to the old way of restoring the
-    // entire message
+  private async restoreCommitMessage(commit: Commit) {
+    let description = commit.body
+    let coAuthors: ReadonlyArray<Author> = []
     if (this.repository.gitHubRepository) {
       try {
-        await this.loadCommitAndCoAuthors(commit)
-        this.emitUpdate()
-
-        return true
+        const restored = await this.loadCommitAndCoAuthors(commit)
+        description = restored.description
+        coAuthors = restored.coAuthors
       } catch (e) {
         log.error('Failed to restore commit and co-authors, falling back', e)
       }
     }
 
-    return false
+    this._commitInputsRevision = ++nextCommitInputsRevision
+    this._commitMessage = {
+      summary: commit.summary,
+      description,
+      timestamp: Date.now(),
+    }
+    this._coAuthors = coAuthors
+    this.emitUpdate()
   }
 
   /**
@@ -894,14 +907,7 @@ export class GitStore extends BaseStore {
 
     // This is the happy path, nothing more for us to do
     if (coAuthorTrailers.length === 0) {
-      this._commitInputsRevision = ++nextCommitInputsRevision
-      this._commitMessage = {
-        summary: commit.summary,
-        description: commit.body,
-        timestamp: Date.now(),
-      }
-
-      return
+      return { description: commit.body, coAuthors: [] }
     }
 
     // call interpret-trailers --unfold so that we can be sure each
@@ -917,7 +923,7 @@ export class GitStore extends BaseStore {
     // token, followed by the separator char and a single space, followed by the
     // value
     const coAuthorRe = /^co-authored-by(.)\s(.*)/i
-    const extractedTrailers = []
+    const coAuthors = new Array<Author>()
 
     // Iterate backwards from the unfolded message and look for trailers that we've
     // already seen when calling parseTrailers earlier.
@@ -956,8 +962,17 @@ export class GitStore extends BaseStore {
         continue
       }
 
-      // We're running backwards
-      extractedTrailers.unshift(coAuthorTrailers[foundTrailerIx])
+      // Keep unparseable trailers in the message so attribution is not lost.
+      const author = GitAuthor.parse(trailer.value)
+      if (author === null) {
+        continue
+      }
+      coAuthors.unshift({
+        kind: 'known',
+        name: author.name,
+        email: author.email,
+        username: null,
+      })
 
       // Remove the trailer that matched so that we can be sure
       // we're not picking it up again
@@ -971,49 +986,7 @@ export class GitStore extends BaseStore {
     // Get rid of the summary/title
     lines.splice(0, 2)
 
-    const newBody = lines.join('\n').trim()
-
-    this._commitInputsRevision = ++nextCommitInputsRevision
-    this._commitMessage = {
-      summary: commit.summary,
-      description: newBody,
-      timestamp: Date.now(),
-    }
-
-    const extractedAuthors = extractedTrailers.map(t =>
-      GitAuthor.parse(t.value)
-    )
-    const newAuthors = new Array<Author>()
-
-    // Last step, phew! The most likely scenario where we
-    // get called is when someone has just made a commit and
-    // either forgot to add a co-author or forgot to remove
-    // someone so chances are high that we already have a
-    // co-author which includes a username. If we don't we'll
-    // add it without a username which is fine as well
-    for (let i = 0; i < extractedAuthors.length; i++) {
-      const extractedAuthor = extractedAuthors[i]
-
-      // If GitAuthor failed to parse
-      if (extractedAuthor === null) {
-        continue
-      }
-
-      const { name, email } = extractedAuthor
-      const existing = this.coAuthors
-        .filter(isKnownAuthor)
-        .find(a => a.name === name && a.email === email && a.username !== null)
-      newAuthors.push(
-        existing || { kind: 'known', name, email, username: null }
-      )
-    }
-
-    this._commitInputsRevision = ++nextCommitInputsRevision
-    this._coAuthors = newAuthors
-
-    if (this._coAuthors.length > 0 && this._showCoAuthoredBy === false) {
-      this._showCoAuthoredBy = true
-    }
+    return { description: lines.join('\n').trim(), coAuthors }
   }
 
   /**
@@ -1051,15 +1024,6 @@ export class GitStore extends BaseStore {
   /** The commit message for a work-in-progress commit in the changes view. */
   public get commitMessage(): ICommitMessage {
     return this._commitMessage
-  }
-
-  /**
-   * Gets a value indicating whether the user has chosen to
-   * hide or show the co-authors field in the commit message
-   * component
-   */
-  public get showCoAuthoredBy(): boolean {
-    return this._showCoAuthoredBy
   }
 
   /**
@@ -1558,28 +1522,13 @@ export class GitStore extends BaseStore {
     return this._upstreamRemote
   }
 
-  /**
-   * Set whether the user has chosen to hide or show the
-   * co-authors field in the commit message component
-   */
-  public setShowCoAuthoredBy(showCoAuthoredBy: boolean) {
-    this._commitInputsRevision = ++nextCommitInputsRevision
-    this._showCoAuthoredBy = showCoAuthoredBy
-    // Clear co-authors when hiding
-    if (!showCoAuthoredBy) {
-      this._coAuthors = []
+  /** Keep the draft but drop attribution when the user stops amending. */
+  public clearRestoredCoAuthors() {
+    if (this._coAuthors.length === 0) {
+      return
     }
-    this.emitUpdate()
-  }
-
-  /**
-   * Update co-authors list
-   *
-   * @param coAuthors  Zero or more authors
-   */
-  public setCoAuthors(coAuthors: ReadonlyArray<Author>) {
     this._commitInputsRevision = ++nextCommitInputsRevision
-    this._coAuthors = coAuthors
+    this._coAuthors = []
     this.emitUpdate()
   }
 
@@ -1592,6 +1541,9 @@ export class GitStore extends BaseStore {
     }
     this._commitInputsRevision = ++nextCommitInputsRevision
     this._commitMessage = message
+    if (message === DefaultCommitMessage) {
+      this._coAuthors = []
+    }
 
     this.emitUpdate()
     return Promise.resolve()
@@ -1649,7 +1601,7 @@ export class GitStore extends BaseStore {
 
     return this.performFailableOperation(
       () =>
-        merge(this.repository, branch.name, {
+        merge(this.repository, branch.ref, {
           ...options,
           onHookFailure:
             onHookFailure === undefined
@@ -1863,7 +1815,7 @@ export class GitStore extends BaseStore {
     const base = this.tip.branch
     const aheadBehind = await getAheadBehind(
       this.repository,
-      revSymmetricDifference(base.name, branch.name)
+      revSymmetricDifference(base.ref, branch.ref)
     )
 
     if (aheadBehind == null) {
@@ -1872,8 +1824,8 @@ export class GitStore extends BaseStore {
 
     const revisionRange =
       comparisonMode === ComparisonMode.Ahead
-        ? revRange(branch.name, base.name)
-        : revRange(base.name, branch.name)
+        ? revRange(branch.ref, base.ref)
+        : revRange(base.ref, branch.ref)
     const commitsToLoad =
       comparisonMode === ComparisonMode.Ahead
         ? aheadBehind.ahead
@@ -1881,7 +1833,9 @@ export class GitStore extends BaseStore {
     const commits = await getCommits(
       this.repository,
       revisionRange,
-      commitsToLoad
+      commitsToLoad,
+      undefined,
+      [HistoryOrder]
     )
 
     if (commits.length > 0) {

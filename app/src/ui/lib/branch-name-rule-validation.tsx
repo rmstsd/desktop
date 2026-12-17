@@ -97,16 +97,14 @@ export async function checkBranchNameRules(
 
   if (cannotBypass) {
     return {
-      error: new Error(
-        `Branch name '${branchName}' is restricted by repo rules.`
-      ),
+      error: new Error(`仓库规则不允许使用分支名称「${branchName}」。`),
       isWarning: false,
     }
   }
 
   return {
     error: new Error(
-      `Branch name '${branchName}' is restricted by repo rules, but you can bypass them. Proceed with caution!`
+      `分支名称「${branchName}」不符合仓库规则。你有权绕过这些规则，请谨慎操作。`
     ),
     isWarning: true,
   }

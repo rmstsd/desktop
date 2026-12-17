@@ -195,9 +195,15 @@ export class CICheckRunList extends React.PureComponent<
     })
 
     const groups = checkRunGroupNames.map((groupName, i) => {
+      const title =
+        groupName === 'Other'
+          ? '其他'
+          : groupName === 'Code scanning results'
+          ? '代码扫描结果'
+          : groupName
       return (
         <div className="ci-check-run-list-group" key={i}>
-          <h2 className={groupHeaderClasses}>{groupName}</h2>
+          <h2 className={groupHeaderClasses}>{title}</h2>
           {this.renderListItems(checkRunGroups.get(groupName))}
         </div>
       )

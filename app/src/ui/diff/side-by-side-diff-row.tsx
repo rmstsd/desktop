@@ -455,7 +455,7 @@ export class SideBySideDiffRow extends React.Component<
           {data.noNewLineIndicator && (
             <span className="no-newline-indicator">
               <Octicon symbol={narrowNoNewlineSymbol} />
-              <span> No newline at end of file</span>
+              <span> 文件末尾没有换行符</span>
             </span>
           )}
         </div>
@@ -645,12 +645,12 @@ export class SideBySideDiffRow extends React.Component<
           {!isOnlyOneCheckInRow && (
             <span className="sr-only">
               {' '}
-              Lines {lineNumbers.at(0)} to {lineNumbers.at(-1)}{' '}
+              第 {lineNumbers.at(0)} 至 {lineNumbers.at(-1)} 行，
               {diffType === DiffRowType.Added
-                ? 'added'
+                ? '已添加'
                 : diffType === DiffRowType.Deleted
-                ? 'deleted'
-                : 'modified'}
+                ? '已删除'
+                : '已修改'}
             </span>
           )}
         </span>
@@ -785,11 +785,13 @@ export class SideBySideDiffRow extends React.Component<
           {this.renderLineNumberCheck(isSelected)}
           {lineNumbers.map((lineNumber, index) => (
             <span key={index}>
-              {lineNumber && <span className="sr-only">Line </span>}
+              {lineNumber && <span className="sr-only">第 </span>}
               {lineNumber}
-              {lineNumber && isSelected !== undefined && (
+              {lineNumber && (
                 <span className="sr-only">
-                  {column === DiffColumn.After ? ' added' : ' deleted'}
+                  行
+                  {isSelected !== undefined &&
+                    (column === DiffColumn.After ? '，已添加' : '，已删除')}
                 </span>
               )}
             </span>

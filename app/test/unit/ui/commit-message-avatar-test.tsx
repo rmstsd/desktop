@@ -8,9 +8,7 @@ import { setupEmptyRepository } from '../../helpers/repositories'
 import { git } from '../../../src/lib/git'
 
 const account = { login: 'alice', endpoint: 'https://api.github.com' }
-const EditIdentityLabel = __DARWIN__
-  ? 'Edit Account Identity'
-  : 'Edit account identity'
+const EditIdentityLabel = '编辑账户的提交身份'
 
 function props(): React.ComponentProps<typeof CommitMessageAvatar> {
   return {
@@ -58,11 +56,9 @@ describe('managed commit author popover', () => {
     const view = render(
       <CommitMessageAvatar {...initial} managedAccount={undefined} />
     )
-    fireEvent.click(
-      screen.getByRole('button', { name: 'View commit author information' })
-    )
+    fireEvent.click(screen.getByRole('button', { name: '查看提交作者信息' }))
     await waitFor(() =>
-      assert.ok(screen.getByText(/update your local git configuration/))
+      assert.ok(screen.getByText(/修改此仓库的本地 Git 配置/))
     )
     view.rerender(<CommitMessageAvatar {...initial} />)
     fireEvent.click(screen.getByRole('button', { name: EditIdentityLabel }))
@@ -79,16 +75,11 @@ describe('managed commit author popover', () => {
         }}
       />
     )
-    fireEvent.click(
-      screen.getByRole('button', { name: 'View commit author information' })
-    )
-    assert.ok(screen.getByText(/assigned account @alice on GitHub.com/))
-    assert.ok(screen.getByText(/other repositories assigned to this account/))
-    assert.equal(screen.queryByText(/local git configuration/), null)
-    assert.equal(
-      screen.queryByRole('button', { name: 'repository settings' }),
-      null
-    )
+    fireEvent.click(screen.getByRole('button', { name: '查看提交作者信息' }))
+    assert.ok(screen.getByText(/此仓库关联的账户是 GitHub\.com 上的 @alice/))
+    assert.ok(screen.getByText(/关联此账户的其他仓库/))
+    assert.equal(screen.queryByText(/本地 Git 配置/), null)
+    assert.equal(screen.queryByRole('button', { name: '仓库设置' }), null)
     fireEvent.click(screen.getByRole('button', { name: EditIdentityLabel }))
     assert.equal(opened, true)
   })
@@ -106,14 +97,14 @@ describe('managed commit author popover', () => {
     )
     fireEvent.click(
       screen.getByRole('button', {
-        name: 'Commit may be misattributed. View warning.',
+        name: '提交可能无法正确关联到你的账户。查看警告。',
       })
     )
-    assert.ok(screen.getByText(/account's managed commit identity/))
-    assert.ok(screen.getByText(/other repositories assigned to this account/))
-    assert.equal(screen.queryByText(/global Git config/), null)
-    assert.equal(screen.queryByText(/choose an email local/), null)
-    fireEvent.click(screen.getByRole('button', { name: /Update [Ee]mail/ }))
+    assert.ok(screen.getByText(/此账户提交身份中的邮箱/))
+    assert.ok(screen.getByText(/关联此账户的其他仓库/))
+    assert.equal(screen.queryByText(/全局 Git 配置/), null)
+    assert.equal(screen.queryByText(/为此仓库单独设置邮箱/), null)
+    fireEvent.click(screen.getByRole('button', { name: '更新邮箱' }))
     assert.equal(email, '1+alice@users.noreply.github.com')
   })
 
@@ -126,11 +117,9 @@ describe('managed commit author popover', () => {
         managedAccountSignedOut={true}
       />
     )
-    fireEvent.click(
-      screen.getByRole('button', { name: 'View commit author information' })
-    )
-    assert.ok(screen.getByText(/Sign in to check whether this email/))
-    assert.ok(screen.getByText(/continues using the saved identity/))
+    fireEvent.click(screen.getByRole('button', { name: '查看提交作者信息' }))
+    assert.ok(screen.getByText(/请登录以确认此邮箱/))
+    assert.ok(screen.getByText(/仍会使用已保存的提交身份/))
     assert.equal(screen.queryByRole('combobox'), null)
   })
 
@@ -148,15 +137,12 @@ describe('managed commit author popover', () => {
     const view = render(<CommitMessageAvatar {...initial} />)
     fireEvent.click(
       screen.getByRole('button', {
-        name: 'Commit may be misattributed. View warning.',
+        name: '提交可能无法正确关联到你的账户。查看警告。',
       })
     )
-    fireEvent.change(
-      screen.getByRole('combobox', { name: 'Your Account Emails' }),
-      {
-        target: { value: 'other-alice@example.com' },
-      }
-    )
+    fireEvent.change(screen.getByRole('combobox', { name: '账户邮箱' }), {
+      target: { value: 'other-alice@example.com' },
+    })
     view.rerender(
       <CommitMessageAvatar
         {...initial}
@@ -165,7 +151,7 @@ describe('managed commit author popover', () => {
         preferredAccountEmail="bob@example.com"
       />
     )
-    fireEvent.click(screen.getByRole('button', { name: /Update [Ee]mail/ }))
+    fireEvent.click(screen.getByRole('button', { name: '更新邮箱' }))
     assert.equal(email, 'bob@example.com')
   })
 })

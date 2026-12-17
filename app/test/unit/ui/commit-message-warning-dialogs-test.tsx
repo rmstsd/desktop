@@ -111,7 +111,7 @@ describe('commit message warning dialogs', () => {
 
     const view = render(
       <CopilotDisclaimer onAccepted={onAccepted} onDismissed={onDismissed}>
-        Review and edit the generated message carefully before use.
+        使用前，请仔细检查生成的提交信息，必要时进行修改。
       </CopilotDisclaimer>
     )
 
@@ -121,7 +121,7 @@ describe('commit message warning dialogs', () => {
     )
     const submitButton = Array.from(
       view.container.querySelectorAll('button')
-    ).find(button => button.textContent?.includes('I understand'))
+    ).find(button => button.textContent?.includes('我已了解'))
 
     assert.notEqual(dialog, null)
     assert.notEqual(learnMore, null)
@@ -178,14 +178,14 @@ describe('commit message warning dialogs', () => {
     )
     const overrideButton = Array.from(
       view.container.querySelectorAll('button')
-    ).find(button => button.textContent?.includes('Override'))
+    ).find(button => button.textContent?.includes('覆盖'))
 
     assert.notEqual(dialog, null)
     assert.notEqual(checkbox, null)
     assert.notEqual(tipLink, null)
     assert.notEqual(overrideButton, null)
     assert.equal(dialog?.getAttribute('role'), 'alertdialog')
-    assert.ok(screen.getByText('Commit message override'))
+    assert.ok(screen.getByText('覆盖提交信息'))
     assertAnnouncementIncludes(
       dialog!,
       'generate-commit-message-override-warning-body'

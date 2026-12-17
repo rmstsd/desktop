@@ -95,7 +95,7 @@ export class RepositoryListItem extends React.Component<
       <>
         <div>
           <strong>{realName}</strong>
-          {alias && <> ({alias})</>}
+          {alias && <>（{alias}）</>}
         </div>
         <div>{repo.path}</div>
       </>
@@ -129,19 +129,33 @@ const renderRepoIndicators: React.FunctionComponent<{
   )
 }
 
-const renderAheadBehindIndicator = (aheadBehind: IAheadBehind) => {
+/** Describe the branch's divergence from its upstream for both list tooltips. */
+export function getAheadBehindTooltip(aheadBehind: IAheadBehind | null) {
+  if (aheadBehind === null) {
+    return null
+  }
+
   const { ahead, behind } = aheadBehind
   if (ahead === 0 && behind === 0) {
     return null
   }
 
-  const aheadBehindTooltip =
-    'The currently checked out branch is' +
-    (behind ? ` ${commitGrammar(behind)} behind ` : '') +
-    (behind && ahead ? 'and' : '') +
-    (ahead ? ` ${commitGrammar(ahead)} ahead of ` : '') +
-    'its tracked branch.'
+  const difference = [
+    behind ? `落后 ${behind} 个提交` : '',
+    ahead ? `领先 ${ahead} 个提交` : '',
+  ]
+    .filter(Boolean)
+    .join('，')
+  return `与上游分支相比，当前分支${difference}。`
+}
 
+const renderAheadBehindIndicator = (aheadBehind: IAheadBehind) => {
+  const aheadBehindTooltip = getAheadBehindTooltip(aheadBehind)
+  if (aheadBehindTooltip === null) {
+    return null
+  }
+
+  const { ahead, behind } = aheadBehind
   return (
     <TooltippedContent
       className="ahead-behind"
@@ -159,13 +173,10 @@ const renderChangesIndicator = () => {
   return (
     <TooltippedContent
       className="change-indicator-wrapper"
-      tooltip="There are uncommitted changes in this repository"
+      tooltip="此仓库有未提交的更改。"
       disabled={enableAccessibleListToolTips()}
     >
       <Octicon symbol={octicons.dotFill} />
     </TooltippedContent>
   )
 }
-
-export const commitGrammar = (commitNum: number) =>
-  `${commitNum} commit${commitNum > 1 ? 's' : ''}` // english is hard

@@ -1,4 +1,6 @@
-.toolbar-dropdown .pr-badge {
+#desktop-app-toolbar > .pr-badge {
+  align-self: center;
+  margin-left: var(--spacing);
   border: 1px solid var(--toolbar-badge-background-color);
   background: var(--toolbar-background-color);
 

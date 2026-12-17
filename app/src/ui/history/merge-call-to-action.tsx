@@ -38,7 +38,7 @@ export class MergeCallToAction extends React.Component<
           disabled={count <= 0}
           onClick={this.onMergeClicked}
         >
-          Merge into <strong>{this.props.currentBranch.name}</strong>
+          合并到 <strong>{this.props.currentBranch.name}</strong>
         </Button>
       </div>
     )
@@ -49,19 +49,11 @@ export class MergeCallToAction extends React.Component<
     const count = formState.aheadBehind.behind
 
     if (count > 0) {
-      const pluralized = count === 1 ? 'commit' : 'commits'
       return (
         <div className="merge-message merge-message-legacy">
-          This will merge
-          <strong>{` ${formatNumber(count)} ${pluralized}`}</strong>
-          {` `}
-          from
-          {` `}
-          <strong>{branch.name}</strong>
-          {` `}
-          into
-          {` `}
-          <strong>{currentBranch.name}</strong>
+          将 <strong>{branch.name}</strong> 的{' '}
+          <strong>{formatNumber(count)} 个提交</strong>合并到{' '}
+          <strong>{currentBranch.name}</strong>。
         </div>
       )
     }

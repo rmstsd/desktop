@@ -3,7 +3,6 @@
 /** A React component holding the main application toolbar component. */
 #desktop-app-toolbar {
   height: var(--toolbar-height);
-  border-bottom: 1px solid var(--toolbar-border-color);
 
   display: flex;
   flex-direction: row;
@@ -21,10 +20,16 @@
   color: var(--toolbar-text-color);
   background-color: var(--toolbar-background-color);
 
-  .sidebar-section {
-    display: flex;
-    flex-direction: row;
-    flex-shrink: 0;
+  // Keep the quick actions reachable when DevTools is docked to the side.
+  @media (max-width: 620px) {
+    .toolbar-button > button {
+      padding-inline: var(--spacing-half);
+
+      .icon,
+      .text {
+        margin-right: var(--spacing-half);
+      }
+    }
   }
 
   .toolbar-button {
@@ -32,18 +37,54 @@
     flex-grow: 1;
     max-height: var(--toolbar-height);
 
-    &.push-pull-button {
-      width: 100%;
-    }
-    &.branch-toolbar-button {
-      width: 100%;
-    }
     &.revert-progress {
       width: 100%;
     }
     &.toolbar-dropdown-arrow-button {
       width: 39px;
       flex-shrink: 0;
+    }
+  }
+
+  // Let the worktree picker shrink before it crowds the shortcuts on the right.
+  > .resizable-component {
+    flex-shrink: 1;
+  }
+
+  .repository-toolbar-actions {
+    display: flex;
+    flex: none;
+
+    .toolbar-button,
+    .toolbar-dropdown {
+      flex: none;
+      width: auto;
+    }
+
+    .toolbar-button > button {
+      gap: var(--spacing-half);
+      padding-inline: calc(var(--spacing) + var(--spacing-half));
+
+      .icon,
+      .text {
+        margin-right: 0;
+      }
+    }
+
+    .toolbar-dropdown-arrow-button > button {
+      padding-inline: var(--spacing-third);
+    }
+
+    @media (max-width: 850px) {
+      .toolbar-button > button {
+        padding-inline: var(--spacing-half);
+      }
+    }
+
+    @media (max-width: 720px) {
+      .toolbar-button > button > .icon:not(.spin) {
+        display: none;
+      }
     }
   }
 }

@@ -798,6 +798,14 @@ export class List extends React.Component<IListProps, IListState> {
         this.props.onCancelKeyboardInsertion?.()
       }
     } else if (this.props.selectedRows.length === 0) {
+      // A control in a non-selectable row (e.g. a folder) owns its focus.
+      if (
+        this.focusRow >= 0 &&
+        this.focusRow < this.props.rowCount &&
+        !this.canSelectRow(this.focusRow)
+      ) {
+        return
+      }
       const firstSelectableRowIndexPath = this.getFirstSelectableRowIndexPath()
       if (firstSelectableRowIndexPath !== null) {
         this.moveSelectionTo(firstSelectableRowIndexPath, { kind: 'focus' })
@@ -986,7 +994,17 @@ export class List extends React.Component<IListProps, IListState> {
 
   private scrollRowToVisible(row: number, moveFocus = true) {
     if (this.grid !== null) {
-      this.grid.scrollToCell({ rowIndex: row, columnIndex: 0 })
+      // Include leading folder rows when the first file and its parents fit.
+      const { rowHeight } = this.props
+      const showParents =
+        row > 0 &&
+        typeof rowHeight === 'number' &&
+        (row + 1) * rowHeight <= (this.state.height ?? 0) &&
+        this.getFirstSelectableRowIndexPath() === row
+      this.grid.scrollToCell({
+        rowIndex: showParents ? 0 : row,
+        columnIndex: 0,
+      })
 
       if (moveFocus) {
         this.focusRow = row

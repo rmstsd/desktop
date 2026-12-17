@@ -51,9 +51,9 @@ export class Notifications extends React.Component<
     return (
       <DialogContent>
         <div className="advanced-section">
-          <h2>Notifications</h2>
+          <h2>通知</h2>
           <Checkbox
-            label="Enable notifications"
+            label="启用通知"
             value={
               this.props.notificationsEnabled
                 ? CheckboxValue.On
@@ -62,8 +62,7 @@ export class Notifications extends React.Component<
             onChange={this.onNotificationsEnabledChanged}
           />
           <p className="settings-description">
-            Allows the display of notifications when high-signal events take
-            place in the current repository.{this.renderNotificationHint()}
+            在当前仓库发生重要事件时显示通知。{this.renderNotificationHint()}
           </p>
         </div>
       </DialogContent>
@@ -103,11 +102,11 @@ export class Notifications extends React.Component<
       return (
         <>
           {' '}
-          You need to{' '}
+          你需要{' '}
           <LinkButton onClick={this.onGrantNotificationPermission}>
-            grant permission
+            授予权限
           </LinkButton>{' '}
-          to display these notifications from GitHub Desktop.
+          才能显示来自 GitHub Desktop 的通知。
         </>
       )
     }
@@ -124,7 +123,7 @@ export class Notifications extends React.Component<
           <span className="warning-icon">⚠️</span> GitHub Desktop has no
           permission to display notifications. Please, enable them in the{' '}
           <LinkButton uri={notificationSettingsURL}>
-            Notifications Settings
+            通知设置
           </LinkButton>
           .
         </div>
@@ -132,15 +131,15 @@ export class Notifications extends React.Component<
     }
 
     const verb = suggestConfigureNotifications
-      ? 'properly configured'
-      : 'enabled'
+      ? '已正确配置'
+      : '已启用'
 
     return (
       <>
         {' '}
-        Make sure notifications are {verb} for GitHub Desktop in the{' '}
+        请确认 GitHub Desktop 的通知{verb}，设置位置：{' '}
         <LinkButton uri={notificationSettingsURL}>
-          Notifications Settings
+          通知设置
         </LinkButton>
         .
       </>

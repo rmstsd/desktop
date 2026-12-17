@@ -38,10 +38,7 @@ interface IRefNameProps {
   readonly onValueChange?: (sanitizedValue: string) => void
 
   /**
-   * Optional verb for the warning message.
-   *
-   * Warning message: Will be {this.props.warningMessageVerb ?? 'saved '} as{'
-   * '} <Ref>{sanitizedValue}</Ref>.
+   * Optional verb for the warning message when the name is sanitized.
    */
   readonly warningMessageVerb?: string
 
@@ -213,9 +210,9 @@ export class RefNameTextBox extends React.Component<
           id="branch-name-error"
           className="warning-helper-text"
           trackedUserInput={proposedValue}
-          ariaLiveMessage={`Error: ${proposedValue} is not a valid name.`}
+          ariaLiveMessage={`名称无效。请更改 ${proposedValue}。`}
         >
-          <Ref>{proposedValue}</Ref> is not a valid name.
+          名称 <Ref>{proposedValue}</Ref> 无效。
         </InputError>
       )
     }
@@ -233,19 +230,17 @@ export class RefNameTextBox extends React.Component<
   }
 
   private getWarningMessageAsString(sanitizedValue: string): string {
-    return `Warning: Will be ${
-      this.props.warningMessageVerb ?? 'created '
-    } as ${sanitizedValue}. Spaces and invalid characters have been replaced by hyphens.`
+    return `空格和无效字符已替换为连字符。将${
+      this.props.warningMessageVerb ?? '创建'
+    }为 ${sanitizedValue}。`
   }
 
   private renderWarningMessage(sanitizedValue: string) {
     return (
       <>
-        Will be {this.props.warningMessageVerb ?? 'created'} as{' '}
-        <Ref>{sanitizedValue}</Ref>.{' '}
-        <span className="sr-only">
-          Spaces and invalid characters have been replaced by hyphens.
-        </span>
+        将{this.props.warningMessageVerb ?? '创建'}为{' '}
+        <Ref>{sanitizedValue}</Ref>。
+        <span className="sr-only">空格和无效字符已替换为连字符。</span>
       </>
     )
   }

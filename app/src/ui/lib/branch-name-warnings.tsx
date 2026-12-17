@@ -12,8 +12,8 @@ export function renderBranchHasRemoteWarning(branch: Branch) {
       <Row className="warning-helper-text">
         <Octicon symbol={octicons.alert} />
         <p>
-          This branch is tracking <Ref>{branch.upstream}</Ref> and renaming this
-          branch will not change the branch name on the remote.
+          此分支正在跟踪 <Ref>{branch.upstream}</Ref>
+          。重命名本地分支不会更改远程分支的名称。
         </p>
       </Row>
     )
@@ -39,7 +39,7 @@ export function renderBranchNameExistsOnRemoteWarning(
     <Row className="warning-helper-text">
       <Octicon symbol={octicons.alert} />
       <p>
-        A branch named <Ref>{sanitizedName}</Ref> already exists on the remote.
+        远程仓库中已存在名为 <Ref>{sanitizedName}</Ref> 的分支。
       </p>
     </Row>
   )

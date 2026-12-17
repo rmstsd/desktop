@@ -159,11 +159,11 @@ export class ChangesListFilterOptions extends React.Component<
         onClickOutside={this.closeFilterOptions}
       >
         <div className="filter-popover-header">
-          <h3 id="filter-options-header">Filter Options</h3>
+          <h3 id="filter-options-header">筛选选项</h3>
           <button
             className="close"
             onClick={this.closeFilterOptions}
-            aria-label="Close"
+            aria-label="关闭"
           >
             <Octicon symbol={octicons.x} />
           </button>
@@ -176,7 +176,7 @@ export class ChangesListFilterOptions extends React.Component<
                 : CheckboxValue.Off
             }
             onChange={this.onFilterToIncludedInCommit}
-            label={`Included in commit (${includedFilesCount})`}
+            label={`将提交的文件（${includedFilesCount}）`}
           />
           <Checkbox
             value={
@@ -185,7 +185,7 @@ export class ChangesListFilterOptions extends React.Component<
                 : CheckboxValue.Off
             }
             onChange={this.onFilterExcludedFiles}
-            label={`Excluded from commit (${excludedFilesCount})`}
+            label={`排除提交的文件（${excludedFilesCount}）`}
           />
           <Checkbox
             value={
@@ -194,7 +194,7 @@ export class ChangesListFilterOptions extends React.Component<
                 : CheckboxValue.Off
             }
             onChange={this.onFilterNewFiles}
-            label={`New files (${newFilesCount})`}
+            label={`新增文件（${newFilesCount}）`}
           />
           <Checkbox
             value={
@@ -203,7 +203,7 @@ export class ChangesListFilterOptions extends React.Component<
                 : CheckboxValue.Off
             }
             onChange={this.onFilterModifiedFiles}
-            label={`Modified files (${modifiedFilesCount})`}
+            label={`已修改文件（${modifiedFilesCount}）`}
           />
           <Checkbox
             value={
@@ -212,12 +212,12 @@ export class ChangesListFilterOptions extends React.Component<
                 : CheckboxValue.Off
             }
             onChange={this.onFilterDeletedFiles}
-            label={`Deleted files (${deletedFilesCount})`}
+            label={`已删除文件（${deletedFilesCount}）`}
           />
         </div>
         {filtersActive && (
           <div className="filter-options-footer">
-            <Button onClick={this.onClearAllFilters}>Clear filters</Button>
+            <Button onClick={this.onClearAllFilters}>清除筛选条件</Button>
           </div>
         )}
       </Popover>
@@ -233,8 +233,8 @@ export class ChangesListFilterOptions extends React.Component<
       this.props.fileListFilter
     )
     const hasActiveFilters = activeFiltersCount > 0
-    const buttonTextLabel = `Filter Options ${
-      hasActiveFilters ? `(${activeFiltersCount} applied)` : ''
+    const buttonTextLabel = `筛选选项 ${
+      hasActiveFilters ? `（已应用 ${activeFiltersCount} 项）` : ''
     }`
 
     return (

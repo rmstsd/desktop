@@ -191,7 +191,7 @@ export class MergeCallToActionWithConflicts extends React.Component<
         <DropdownSelectButton
           checkedOption={this.state.selectedOperation}
           options={getMergeOptions()}
-          dropdownAriaLabel="Merge options"
+          dropdownAriaLabel="合并方式"
           disabled={disabled}
           onCheckedOptionChange={this.onOperationChange}
           onSubmit={this.onOperationInvoked}
@@ -247,10 +247,14 @@ export class MergeCallToActionWithConflicts extends React.Component<
   }
 
   private renderLoadingMessage() {
+    const { selectedOperation } = this.state
     return (
       <div className="merge-message merge-message-loading">
-        Checking for ability to {this.state.selectedOperation.toLowerCase()}{' '}
-        automatically…
+        {selectedOperation === MultiCommitOperationKind.Rebase
+          ? '正在检查能否自动变基…'
+          : selectedOperation === MultiCommitOperationKind.Squash
+          ? '正在检查能否自动压缩合并…'
+          : '正在检查能否自动合并…'}
       </div>
     )
   }
@@ -260,28 +264,24 @@ export class MergeCallToActionWithConflicts extends React.Component<
       return null
     }
 
-    const pluralized = this.commitCount === 1 ? 'commit' : 'commits'
-
     if (this.state.selectedOperation === MultiCommitOperationKind.Rebase) {
       return (
         <div className="merge-message">
-          This will update <strong>{currentBranch.name}</strong>
-          {` by applying its `}
-          <strong>{`${this.commitCount} ${pluralized}`}</strong>
-          {` on top of `}
-          <strong>{branch.name}</strong>
+          将 <strong>{currentBranch.name}</strong> 的{' '}
+          <strong>{this.commitCount} 个提交</strong>重新应用到{' '}
+          <strong>{branch.name}</strong> 之上。
         </div>
       )
     }
 
+    const isSquash =
+      this.state.selectedOperation === MultiCommitOperationKind.Squash
     return (
       <div className="merge-message">
-        This will merge
-        <strong>{` ${this.commitCount} ${pluralized}`}</strong>
-        {` from `}
-        <strong>{branch.name}</strong>
-        {` into `}
-        <strong>{currentBranch.name}</strong>
+        将 <strong>{branch.name}</strong> 的{' '}
+        <strong>{this.commitCount} 个提交</strong>
+        {isSquash ? '压缩为一次提交，再合并到 ' : '合并到 '}
+        <strong>{currentBranch.name}</strong>。
       </div>
     )
   }
@@ -290,14 +290,14 @@ export class MergeCallToActionWithConflicts extends React.Component<
     if (this.state.selectedOperation === MultiCommitOperationKind.Rebase) {
       return (
         <div className="merge-message">
-          Unable to start rebase. Check you have chosen a valid branch.
+          无法开始变基，请检查所选分支是否有效。
         </div>
       )
     }
 
     return (
       <div className="merge-message">
-        Unable to merge unrelated histories in this repository
+        这两个分支没有共同的提交历史，无法合并。
       </div>
     )
   }
@@ -307,15 +307,11 @@ export class MergeCallToActionWithConflicts extends React.Component<
     branch: Branch,
     count: number
   ) {
-    const pluralized = count === 1 ? 'file' : 'files'
     return (
       <div className="merge-message">
-        There will be
-        <strong>{` ${count} conflicted ${pluralized}`}</strong>
-        {` when merging `}
-        <strong>{branch.name}</strong>
-        {` into `}
-        <strong>{currentBranch.name}</strong>
+        将 <strong>{branch.name}</strong> 合并到{' '}
+        <strong>{currentBranch.name}</strong> 时，预计有{' '}
+        <strong>{count} 个文件</strong>会发生冲突。
       </div>
     )
   }

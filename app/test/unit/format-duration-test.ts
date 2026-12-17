@@ -1,6 +1,16 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
-import { formatPreciseDuration } from '../../src/lib/format-duration'
+import {
+  formatLongPreciseDuration,
+  formatPreciseDuration,
+} from '../../src/lib/format-duration'
+
+describe('formatLongPreciseDuration', () => {
+  it('uses Chinese time units for check run descriptions', () => {
+    assert.equal(formatLongPreciseDuration(1), '0 秒')
+    assert.equal(formatLongPreciseDuration(90062000), '1 天 1 小时 1 分钟 2 秒')
+  })
+})
 
 describe('formatPreciseDuration', () => {
   it('returns 0s for ms less than 1000', () => {

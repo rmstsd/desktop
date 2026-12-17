@@ -32,6 +32,9 @@ export enum ToolbarDropdownStyle {
    * When expanded, it only takes the height of the content.
    */
   MultiOption,
+
+  /** A foldout invoked by a menu or keyboard shortcut, without a toolbar button. */
+  FoldoutOnly,
 }
 
 export interface IToolbarDropdownProps {
@@ -395,10 +398,13 @@ export class ToolbarDropdown extends React.Component<
 
     const overrides: React.CSSProperties =
       this.props.foldoutStyleOverrides ?? {}
+    // The worktree list can be wider than the space to the right of its button.
+    const width =
+      typeof overrides.width === 'number' ? overrides.width : rect.width
 
     return {
       position: 'absolute',
-      marginLeft: rect.left,
+      marginLeft: Math.max(0, Math.min(rect.left, window.innerWidth - width)),
       top: 0,
       ...heightStyle,
       ...overrides,
@@ -455,6 +461,14 @@ export class ToolbarDropdown extends React.Component<
   }
 
   public render() {
+    if (this.props.dropdownStyle === ToolbarDropdownStyle.FoldoutOnly) {
+      return (
+        <div ref={this.rootDiv} className={this.props.className}>
+          {this.renderDropdownContents()}
+        </div>
+      )
+    }
+
     const className = classNames(
       'toolbar-dropdown',
       this.props.dropdownStyle === ToolbarDropdownStyle.MultiOption

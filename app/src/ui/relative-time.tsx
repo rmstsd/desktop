@@ -11,9 +11,8 @@ interface IRelativeTimeProps {
   readonly date: Date
 
   /**
-   * By default the RelativeTime component will start displaying a compact
-   * absolute date if the date is more than one week ago. Setting `onlyRelative`
-   * to true overrides this behavior and forces relative times for all dates.
+   * Set to false to display a compact absolute date for timestamps at least
+   * one week in the past.
    */
   readonly onlyRelative?: boolean
 
@@ -53,23 +52,24 @@ export function getRelativeTimeInfoFromDate(
 
   const absoluteText = formatDate(then)
 
-  const relativeText = formatRelative(diff)
-
   // Future date, let's just show as absolute and reschedule. If it's less
   // than a minute into the future we'll treat it as 'just now'.
   if (diff > 0 && duration > MINUTE) {
     return {
       absoluteText,
-      relativeText: formatDate(then),
+      relativeText: absoluteText,
       duration,
     }
   } else if (duration < MINUTE) {
     return {
       absoluteText,
-      relativeText: 'just now',
+      relativeText: '刚刚',
       duration: MINUTE - duration,
     }
-  } else if (duration < HOUR) {
+  }
+
+  const relativeText = formatRelative(diff, 'zh-CN').replace(/^(\d+)/, '$1 ')
+  if (duration < HOUR) {
     return { absoluteText, relativeText, duration: MINUTE }
   } else if (duration < DAY) {
     return { absoluteText, relativeText, duration: HOUR }
@@ -91,11 +91,7 @@ export function getRelativeTimeInfoFromDate(
 /**
  * An auto-updating component rendering a relative time in human readable form.
  *
- * Example: 'just now', '4 minutes ago', '3 days ago'.
- * or if abbreviated: 'just now', '4m', '3d'.
- *
- * For timestamps that are more than 7 days in the past the absolute
- * date is rendered instead.
+ * Examples include '刚刚', '4 分钟前', and '3 天前'.
  *
  * This component will automatically re-render when the relative time
  * changes by scheduling state changes at reasonable intervals.

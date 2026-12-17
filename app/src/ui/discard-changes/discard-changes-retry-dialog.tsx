@@ -32,11 +32,7 @@ export class DiscardChangesRetryDialog extends React.Component<
 
     return (
       <Dialog
-        title={
-          __DARWIN__
-            ? 'Discarded Changes Will Be Unrecoverable'
-            : 'Discarded changes will be unrecoverable'
-        }
+        title="丢弃后将无法恢复这些更改"
         id="discard-changes-retry"
         loading={retrying}
         disabled={retrying}
@@ -45,17 +41,17 @@ export class DiscardChangesRetryDialog extends React.Component<
         type="error"
       >
         <DialogContent>
-          <p>Failed to discard changes to {TrashNameLabel}.</p>
+          <p>无法将更改过的文件移至{TrashNameLabel}。</p>
           <div>
-            Common reasons are:
+            可能的原因如下
             <ul>
               <li>
-                The {TrashNameLabel} is configured to delete items immediately.
+                {TrashNameLabel}已设置为立即删除文件。
               </li>
-              <li>Restricted access to move the file(s).</li>
+              <li>没有移动文件的权限。</li>
             </ul>
           </div>
-          <p>These changes will be unrecoverable from the {TrashNameLabel}.</p>
+          <p>如果继续，你将无法从{TrashNameLabel}中恢复这些更改。</p>
           {this.renderConfirmDiscardChanges()}
         </DialogContent>
         {this.renderFooter()}
@@ -66,7 +62,7 @@ export class DiscardChangesRetryDialog extends React.Component<
   private renderConfirmDiscardChanges() {
     return (
       <Checkbox
-        label="Do not show this message again"
+        label="不再显示此提示"
         value={
           this.state.confirmDiscardChanges
             ? CheckboxValue.Off
@@ -81,13 +77,8 @@ export class DiscardChangesRetryDialog extends React.Component<
     return (
       <DialogFooter>
         <OkCancelButtonGroup
-          okButtonText={
-            __DARWIN__
-              ? 'Permanently Discard Changes'
-              : 'Permanently discard changes'
-          }
-          okButtonTitle={`This will discard changes and they will be unrecoverable.`}
-          cancelButtonText="Cancel"
+          okButtonText="永久丢弃更改"
+          okButtonTitle="此操作将永久丢弃更改，无法恢复。"
           destructive={true}
         />
       </DialogFooter>

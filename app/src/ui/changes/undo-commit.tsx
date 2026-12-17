@@ -28,16 +28,15 @@ export class UndoCommit extends React.Component<IUndoCommitProps, {}> {
   public render() {
     const disabled =
       this.props.isPushPullFetchInProgress || this.props.isCommitting
-    const title = disabled
-      ? 'Undo is disabled while the repository is being updated'
-      : undefined
+    const title = disabled ? '仓库正在更新，暂时无法撤销' : undefined
 
     const authorDate = this.props.commit.author.date
     return (
-      <div id="undo-commit" role="group" aria-label="Undo commit">
+      <div id="undo-commit" role="group" aria-label="撤销提交">
         <div className="commit-info">
           <div className="ago">
-            Committed <RelativeTime date={authorDate} />
+            <RelativeTime date={authorDate} />
+            提交
           </div>
           <RichText
             emoji={this.props.emoji}
@@ -53,7 +52,7 @@ export class UndoCommit extends React.Component<IUndoCommitProps, {}> {
             onClick={this.props.onUndo}
             tooltip={title}
           >
-            Undo
+            撤销
           </Button>
         </div>
       </div>

@@ -8,7 +8,7 @@ import {
 } from 'registry-js'
 import { assertNever } from '../fatal-error'
 import { enableWSLDetection } from '../feature-flag'
-import { findGitOnPath } from '../is-git-on-path'
+import { findExecutableOnPath, findGitOnPath } from '../is-git-on-path'
 import { parseEnumValue } from '../enum'
 import { pathExists } from '../path-exists'
 import { FoundShell } from './shared'
@@ -182,12 +182,8 @@ async function findPowerShellCore(): Promise<string | null> {
     'Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\pwsh.exe'
   )
 
-  if (powerShellCore.length === 0) {
-    return null
-  }
-
   const first = powerShellCore[0]
-  if (first.type === RegistryValueType.REG_SZ) {
+  if (first?.type === RegistryValueType.REG_SZ) {
     const path = first.data
 
     if (await pathExists(path)) {
@@ -199,7 +195,8 @@ async function findPowerShellCore(): Promise<string | null> {
     }
   }
 
-  return null
+  // Microsoft Store installs expose pwsh.exe as an app execution alias.
+  return findExecutableOnPath('pwsh.exe').catch(() => null)
 }
 
 async function findHyper(): Promise<string | null> {

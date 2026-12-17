@@ -60,14 +60,14 @@ export function describeRepositoryAccount(
 ): string {
   const identity = getRepositoryAccountIdentity(repository)
   if (identity === null) {
-    return 'Unassigned'
+    return '未关联账户'
   }
   if (isSameAccount(account, identity)) {
-    return `@${identity.login} (this account)`
+    return `@${identity.login}（当前账户）`
   }
   return accounts.some(a => isSameAccount(a, identity))
     ? `@${identity.login}`
-    : `@${identity.login} (signed out)`
+    : `@${identity.login}（已退出登录）`
 }
 
 function matchesFilter(
@@ -302,8 +302,8 @@ export class ManageAccountRepositoriesDialog extends React.Component<
   private renderEmpty() {
     return (
       <p>
-        There are no repositories on {this.props.account.friendlyEndpoint} to
-        assign to @{this.props.account.login}.
+        {this.props.account.friendlyEndpoint} 上没有可与 @
+        {this.props.account.login} 关联的仓库。
       </p>
     )
   }
@@ -318,18 +318,16 @@ export class ManageAccountRepositoriesDialog extends React.Component<
     return (
       <>
         <p>
-          Choose the repositories on {account.friendlyEndpoint} that should use
-          @{account.login} for GitHub API requests and HTTPS authentication.
-          This does not change your Git remotes. If you&apos;ve configured a
-          separate commit name and email for each account in Git settings, this
-          also determines the name and email used for commits in these
-          repositories.
+          请选择 {account.friendlyEndpoint} 上的仓库。所选仓库将使用 @
+          {account.login} 发送 GitHub API 请求并进行 HTTPS 身份验证。这不会更改
+          Git 远程仓库配置。如果你在 Git
+          设置中为每个账户单独配置了提交者姓名和邮箱，所选仓库也会使用此账户的姓名和邮箱提交更改。
         </p>
         <TextBox
           className="account-repositories-filter"
           type="search"
-          placeholder="Filter repositories"
-          ariaLabel="Filter repositories"
+          placeholder="筛选仓库"
+          ariaLabel="筛选仓库"
           prefixedIcon={octicons.search}
           value={this.state.filterText}
           onValueChanged={this.onFilterTextChanged}
@@ -338,31 +336,31 @@ export class ManageAccountRepositoriesDialog extends React.Component<
         <div className="account-repositories-box">
           <div className="account-repositories-header">
             <span className="account-repositories-count">
-              {selectedCount} of {total} selected
+              已选择 {selectedCount} 个，共 {total} 个
             </span>
             <Button size="small" onClick={this.onSelectAll}>
-              Select all
+              全选
             </Button>
             <Button size="small" onClick={this.onSelectNone}>
-              Select none
+              全不选
             </Button>
           </div>
           {repositories.length === 0 ? (
             <p className="account-repositories-no-matches">
-              No repositories match your filter.
+              没有符合筛选条件的仓库。
             </p>
           ) : (
             <ul
               className="account-repositories-list"
-              aria-label={`Repositories on ${account.friendlyEndpoint}`}
+              aria-label={`${account.friendlyEndpoint} 上的仓库`}
             >
               {repositories.map(this.renderRepository)}
             </ul>
           )}
         </div>
         <p className="account-repositories-note">
-          Unselecting a repository assigned to @{account.login} leaves it
-          unassigned; other unselected repositories keep their current account.
+          取消勾选已关联 @{account.login}{' '}
+          的仓库会解除关联。其他未勾选的仓库会保留原有的账户关联。
         </p>
       </>
     )
@@ -374,7 +372,7 @@ export class ManageAccountRepositoriesDialog extends React.Component<
     return (
       <Dialog
         id="manage-account-repositories"
-        title={`Manage repositories for @${this.props.account.login}`}
+        title={`管理 @${this.props.account.login} 的仓库`}
         onDismissed={this.props.onDismissed}
         onSubmit={isEmpty ? this.props.onDismissed : this.onSubmit}
         loading={isSubmitting}
@@ -389,7 +387,7 @@ export class ManageAccountRepositoriesDialog extends React.Component<
         ) : (
           <DialogFooter>
             <OkCancelButtonGroup
-              okButtonText="Assign selected"
+              okButtonText="关联所选仓库"
               okButtonDisabled={!this.hasChanges}
             />
           </DialogFooter>

@@ -1,0 +1,148 @@
+import * as React from 'react'
+import { basename } from 'path'
+import { IFileTreeDirectory } from '../../lib/file-tree'
+import { getBoolean, setBoolean } from '../../lib/local-storage'
+import { IMatches } from '../../lib/fuzzy-find'
+import { AppFileStatus, AppFileStatusKind } from '../../models/status'
+import { Octicon } from '../octicons'
+import * as octicons from '../octicons/octicons.generated'
+import { Button } from './button'
+import { HighlightText } from './highlight-text'
+import { TooltippedContent } from './tooltipped-content'
+
+export {
+  FileTreeRow,
+  getFileTreeRows,
+  toggleDirectory,
+} from '../../lib/file-tree'
+
+const treeViewKey = 'show-file-tree'
+
+export function getTreeView() {
+  return getBoolean(treeViewKey, false)
+}
+
+export function setTreeView(enabled: boolean) {
+  setBoolean(treeViewKey, enabled)
+}
+
+interface IFileTreeToggleProps {
+  readonly treeView: boolean
+  readonly onToggle: () => void
+}
+
+export function FileTreeToggle({ treeView, onToggle }: IFileTreeToggleProps) {
+  return (
+    <div className="file-tree-toggle">
+      <Button
+        size="small"
+        className={!treeView ? 'selected' : undefined}
+        tooltip="按完整路径列出文件"
+        onClick={treeView ? onToggle : undefined}
+      >
+        列表
+      </Button>
+      <Button
+        size="small"
+        className={treeView ? 'selected' : undefined}
+        tooltip="按目录层级显示文件"
+        onClick={!treeView ? onToggle : undefined}
+      >
+        树形
+      </Button>
+    </div>
+  )
+}
+
+// Reserve room for the name and status even in deeply nested directories.
+export function fileTreeIndent(
+  depth?: number
+): React.CSSProperties | undefined {
+  return depth === undefined
+    ? undefined
+    : { paddingLeft: `min(${24 + depth * 14}px, 45%)` }
+}
+
+interface IFileTreeDirectoryProps {
+  readonly row: IFileTreeDirectory
+  readonly onToggle: (path: string) => void
+}
+
+export function FileTreeDirectory({ row, onToggle }: IFileTreeDirectoryProps) {
+  const { collapsed, path, name, depth, count } = row
+  const toggle = React.useCallback(() => onToggle(path), [onToggle, path])
+  const onKeyDown = React.useCallback(
+    (event: React.KeyboardEvent<HTMLButtonElement>) => {
+      // Don't let the parent list apply Space or Enter to the selected file.
+      event.stopPropagation()
+      if (event.key === (collapsed ? 'ArrowRight' : 'ArrowLeft')) {
+        event.preventDefault()
+        toggle()
+      }
+    },
+    [collapsed, toggle]
+  )
+
+  return (
+    <button
+      type="button"
+      className="file-tree-directory"
+      style={{ paddingLeft: `min(${6 + depth * 14}px, 40%)` }}
+      onClick={toggle}
+      onKeyDown={onKeyDown}
+    >
+      <Octicon
+        symbol={collapsed ? octicons.chevronRight : octicons.chevronDown}
+      />
+      <Octicon
+        className="folder-icon"
+        symbol={
+          collapsed
+            ? octicons.fileDirectoryFill
+            : octicons.fileDirectoryOpenFill
+        }
+      />
+      <TooltippedContent className="folder-name" tooltip={path}>
+        {name}
+      </TooltippedContent>
+      <span className="folder-count">{count}</span>
+    </button>
+  )
+}
+
+interface IFileTreeLabelProps {
+  readonly path: string
+  readonly status: AppFileStatus
+  readonly matches?: IMatches
+}
+
+export function FileTreeLabel({ path, status, matches }: IFileTreeLabelProps) {
+  const name = basename(path)
+  const start = path.lastIndexOf(name)
+  const highlight = matches?.title.filter(i => i >= start).map(i => i - start)
+  const oldPath =
+    status.kind === AppFileStatusKind.Renamed ||
+    status.kind === AppFileStatusKind.Copied
+      ? status.oldPath
+      : undefined
+  const oldName = oldPath && basename(oldPath)
+  return (
+    <TooltippedContent
+      className="file-tree-label"
+      tooltip={oldPath ? `${oldPath} → ${path}` : path}
+    >
+      <Octicon className="file-tree-icon" symbol={octicons.file} />
+      {oldName && oldName !== name && (
+        <>
+          <span className="old-name">{oldName}</span>
+          <Octicon symbol={octicons.arrowRight} />
+        </>
+      )}
+      {highlight?.length ? (
+        <HighlightText text={name} highlight={highlight} />
+      ) : (
+        <span>{name}</span>
+      )}
+    </TooltippedContent>
+  )
+}

@@ -58,7 +58,6 @@ import {
   isSameAccount,
 } from '../../models/account'
 import { AppMenu, IMenu } from '../../models/app-menu'
-import { Author } from '../../models/author'
 import { Branch, BranchType, IAheadBehind } from '../../models/branch'
 import { BranchesTab } from '../../models/branches-tab'
 import { CloneRepositoryTab } from '../../models/clone-repository-tab'
@@ -182,6 +181,7 @@ import {
 import { shell } from '../app-shell'
 import {
   CompareAction,
+  HistoryScope,
   HistoryTabMode,
   Foldout,
   FoldoutType,
@@ -493,6 +493,7 @@ import {
   WorktreeEntry,
 } from '../../models/worktree'
 import { shouldShowWorktreeDropdown } from '../worktree-dropdown'
+import { getBranchSidebarWidth } from '../repository-layout'
 import type { Model } from '../copilot/types'
 
 const LastSelectedRepositoryIDKey = 'last-selected-repository-id'
@@ -513,6 +514,7 @@ const RecentRepositoriesLength = 3
 
 const defaultSidebarWidth: number = 250
 const sidebarWidthConfigKey: string = 'sidebar-width'
+const branchSidebarWidthConfigKey = 'branch-sidebar-width'
 
 const defaultCommitSummaryWidth: number = 250
 const commitSummaryWidthConfigKey: string = 'commit-summary-width'
@@ -522,9 +524,6 @@ const stashedFilesWidthConfigKey: string = 'stashed-files-width'
 
 const defaultPullRequestFileListWidth: number = 250
 const pullRequestFileListConfigKey: string = 'pull-request-files-width'
-
-const defaultBranchDropdownWidth: number = 230
-const branchDropdownWidthConfigKey: string = 'branch-dropdown-width'
 
 const defaultWorktreeDropdownWidth: number = 230
 const worktreeDropdownWidthConfigKey: string = 'worktree-dropdown-width'
@@ -701,10 +700,11 @@ export class AppStore extends TypedBaseStore<IAppState> {
   private appIsFocused: boolean = false
 
   private sidebarWidth = constrain(defaultSidebarWidth)
+  private preferredBranchSidebarWidth: number | undefined
+  private branchSidebarWidth = constrain(0, 0, 0)
   private commitSummaryWidth = constrain(defaultCommitSummaryWidth)
   private stashedFilesWidth = constrain(defaultStashedFilesWidth)
   private pullRequestFileListWidth = constrain(defaultPullRequestFileListWidth)
-  private branchDropdownWidth = constrain(defaultBranchDropdownWidth)
   private worktreeDropdownWidth = constrain(defaultWorktreeDropdownWidth)
   private pushPullButtonWidth = constrain(defaultPushPullButtonWidth)
 
@@ -755,7 +755,8 @@ export class AppStore extends TypedBaseStore<IAppState> {
   /** The current repository filter text */
   private repositoryFilterText: string = ''
 
-  private currentMergeTreePromise: Promise<void> | null = null
+  /** A slower log request must not replace a newer branch selection. */
+  private readonly pendingComparisons = new WeakMap<GitStore, CompareAction>()
 
   /** The function to resolve the current Open in Desktop flow. */
   private resolveOpenInDesktop:
@@ -1437,7 +1438,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
       focusCommitMessage: this.focusCommitMessage,
       emoji: this.emoji,
       sidebarWidth: this.sidebarWidth,
-      branchDropdownWidth: this.branchDropdownWidth,
+      branchSidebarWidth: this.branchSidebarWidth,
       worktreeDropdownWidth: this.worktreeDropdownWidth,
       pushPullButtonWidth: this.pushPullButtonWidth,
       commitSummaryWidth: this.commitSummaryWidth,
@@ -1577,6 +1578,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
         defaultBranch: gitStore.defaultBranch,
         upstreamDefaultBranch: gitStore.upstreamDefaultBranch,
         allBranches: gitStore.allBranches,
+        historyBranches: gitStore.historyBranches,
         recentBranches: gitStore.recentBranches,
         pullWithRebase: gitStore.pullWithRebase,
         currentPullRequest,
@@ -1607,7 +1609,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
 
       return {
         commitMessage: gitStore.commitMessage,
-        showCoAuthoredBy: gitStore.showCoAuthoredBy,
         coAuthors: gitStore.coAuthors,
         stashEntry,
       }
@@ -1757,6 +1758,8 @@ export class AppStore extends TypedBaseStore<IAppState> {
   private clearSelectedCommit(repository: Repository) {
     this.repositoryStateCache.updateCommitSelection(repository, () => ({
       shas: [],
+      shasInDiff: [],
+      isContiguous: true,
       file: null,
       changesetData: { files: [], linesAdded: 0, linesDeleted: 0 },
       diff: null,
@@ -1949,10 +1952,37 @@ export class AppStore extends TypedBaseStore<IAppState> {
       defaultBranch,
     }))
 
+    // Mounting the history tab can race the navigation which opened it.
+    if (
+      !initialAction &&
+      this.pendingComparisons.has(this.gitStoreCache.get(repository))
+    ) {
+      return
+    }
     const cachedState = compareState.formState
     const action =
       initialAction != null ? initialAction : getInitialAction(cachedState)
     await this._executeCompare(repository, action)
+  }
+
+  /** This shouldn't be called directly. See 'Dispatcher'. */
+  public async _showHistory(repository: Repository, action: CompareAction) {
+    const { selectedSection, compareState } =
+      this.repositoryStateCache.get(repository)
+    if (compareState.showBranchList) {
+      this._updateCompareForm(repository, {
+        showBranchList: false,
+        filterText: '',
+      })
+    }
+    const history = this._executeCompare(repository, action)
+    if (selectedSection === RepositorySectionTab.History) {
+      return history
+    }
+    await Promise.all([
+      history,
+      this._changeRepositorySection(repository, RepositorySectionTab.History),
+    ])
   }
 
   /** This shouldn't be called directly. See `Dispatcher`. */
@@ -1960,9 +1990,17 @@ export class AppStore extends TypedBaseStore<IAppState> {
     repository: Repository,
     action: CompareAction
   ): Promise<void> {
-    return withRepositoryGitOperation(repository.path, 'read', () =>
-      this.executeCompareReadCore(repository, action)
-    )
+    const gitStore = this.gitStoreCache.get(repository)
+    this.pendingComparisons.set(gitStore, action)
+    try {
+      await withRepositoryGitOperation(repository.path, 'read', () =>
+        this.executeCompareReadCore(repository, action)
+      )
+    } finally {
+      if (this.pendingComparisons.get(gitStore) === action) {
+        this.pendingComparisons.delete(gitStore)
+      }
+    }
   }
 
   private async executeCompareReadCore(
@@ -1971,52 +2009,47 @@ export class AppStore extends TypedBaseStore<IAppState> {
   ): Promise<void> {
     const gitStore = this.gitStoreCache.get(repository)
     const kind = action.kind
+    if (this.pendingComparisons.get(gitStore) !== action) {
+      return
+    }
 
     if (action.kind === HistoryTabMode.History) {
-      const { tip } = gitStore
-
-      let currentSha: string | null = null
-
-      if (tip.kind === TipState.Valid) {
-        currentSha = tip.branch.tip.sha
-      } else if (tip.kind === TipState.Detached) {
-        currentSha = tip.currentSha
-      }
-
-      const { compareState } = this.repositoryStateCache.get(repository)
+      const { compareState, branchesState } =
+        this.repositoryStateCache.get(repository)
       const { formState, commitSHAs } = compareState
-      const previousTip = compareState.tip
-
-      const tipIsUnchanged =
-        currentSha !== null &&
-        previousTip !== null &&
-        currentSha === previousTip
+      const { scope, tip } = resolveHistoryScope(action.scope, branchesState)
+      const revision = getHistoryRevision(scope)
+      const scopeChanged =
+        formState.kind !== HistoryTabMode.History ||
+        getHistoryRevision(formState.scope) !== revision
 
       if (
-        tipIsUnchanged &&
-        formState.kind === HistoryTabMode.History &&
+        !scopeChanged &&
+        tip !== null &&
+        tip === compareState.tip &&
         commitSHAs.length > 0
       ) {
-        // don't refresh the history view here because we know nothing important
-        // has changed and we don't want to rebuild this state
         return
       }
 
-      // load initial group of commits for current branch
-      const commits = await gitStore.loadCommitBatch('HEAD', 0)
-
-      if (commits === null) {
+      const commits = await gitStore.loadCommitBatch(revision, 0)
+      if (
+        commits === null ||
+        this.pendingComparisons.get(gitStore) !== action
+      ) {
         return
       }
 
-      const newState: IDisplayHistory = {
-        kind: HistoryTabMode.History,
+      if (scopeChanged) {
+        this.clearSelectedCommit(repository)
       }
 
       this.repositoryStateCache.updateCompareState(repository, () => ({
-        tip: currentSha,
-        formState: newState,
+        tip,
+        formState: { kind: HistoryTabMode.History, scope },
         commitSHAs: commits,
+        shasToHighlight: [],
+        mergeStatus: null,
         filterText: '',
         showBranchList: false,
       }))
@@ -2043,6 +2076,9 @@ export class AppStore extends TypedBaseStore<IAppState> {
       comparisonBranch,
       action.comparisonMode
     )
+    if (this.pendingComparisons.get(gitStore) !== action) {
+      return
+    }
 
     this.statsStore.increment('branchComparisons')
     const { branchesState } = this.repositoryStateCache.get(repository)
@@ -2070,55 +2106,39 @@ export class AppStore extends TypedBaseStore<IAppState> {
       aheadBehind,
     }
 
+    const tip = gitStore.tip
+    const base = tip.kind === TipState.Valid && behind > 0 ? tip.branch : null
     this.repositoryStateCache.updateCompareState(repository, () => ({
       formState: newState,
       filterText: comparisonBranch.name,
       commitSHAs,
-    }))
-
-    const tip = gitStore.tip
-
-    const loadingMerge: MergeTreeResult = {
-      kind: ComputedAction.Loading,
-    }
-
-    this.repositoryStateCache.updateCompareState(repository, () => ({
-      mergeStatus: loadingMerge,
+      mergeStatus: base ? { kind: ComputedAction.Loading } : null,
     }))
 
     this.emitUpdate()
 
     await this.updateOrSelectFirstCommit(repository, commitSHAs)
 
-    if (this.currentMergeTreePromise != null) {
-      return this.currentMergeTreePromise
+    if (base === null || this.pendingComparisons.get(gitStore) !== action) {
+      return
     }
 
-    if (tip.kind === TipState.Valid && aheadBehind.behind > 0) {
-      this.currentMergeTreePromise = this.setupMergabilityPromise(
-        repository,
-        tip.branch,
-        action.branch
-      )
-        .then(mergeStatus => {
-          this.repositoryStateCache.updateCompareState(repository, () => ({
-            mergeStatus,
-          }))
-
-          this.emitUpdate()
-        })
-        .finally(() => {
-          this.currentMergeTreePromise = null
-        })
-
-      return this.currentMergeTreePromise
-    } else {
-      this.repositoryStateCache.updateCompareState(repository, () => ({
-        mergeStatus: null,
-      }))
-
-      return this.emitUpdate()
+    // Each comparison needs its own preview, even while the previous one loads.
+    const mergeStatus = await this.setupMergabilityPromise(
+      repository,
+      base,
+      comparisonBranch
+    )
+    if (
+      this.repositoryStateCache.get(repository).compareState.formState !==
+      newState
+    ) {
+      return
     }
+    this.repositoryStateCache.updateCompareState(repository, () => ({
+      mergeStatus,
+    }))
+    this.emitUpdate()
   }
 
   private setupMergabilityPromise(
@@ -2166,25 +2186,34 @@ export class AppStore extends TypedBaseStore<IAppState> {
     const { formState } = state.compareState
     if (formState.kind === HistoryTabMode.History) {
       const commits = state.compareState.commitSHAs
-
+      const revision = getHistoryRevision(formState.scope)
       const tip = state.branchesState.tip
 
-      let newCommits: string[] | null = null
-
-      // Prioritize pulling from the local commits if the last one we pulled is local
+      // Local commits can interleave with published commits in a merge.
+      // Refresh the indicators separately and page through the original graph.
       if (
+        revision === 'HEAD' &&
         commits.length > 0 &&
         tip.kind === TipState.Valid &&
         gitStore.localCommitSHAs.includes(commits[commits.length - 1])
       ) {
-        newCommits = await gitStore.loadLocalCommits(tip.branch, commits.length)
+        await gitStore.loadLocalCommits(
+          tip.branch,
+          gitStore.localCommitSHAs.length
+        )
+        if (
+          this.repositoryStateCache.get(repository).compareState.commitSHAs !==
+          commits
+        ) {
+          return
+        }
       }
 
+      const newCommits = await gitStore.loadCommitBatch(
+        revision,
+        commits.length
+      )
       if (!newCommits || newCommits.length === 0) {
-        newCommits = await gitStore.loadCommitBatch('HEAD', commits.length)
-      }
-
-      if (!newCommits) {
         return
       }
 
@@ -2236,10 +2265,8 @@ export class AppStore extends TypedBaseStore<IAppState> {
     // The selection could have changed between when we started loading the
     // changed files and we finished. We might wanna store the changed files per
     // SHA/path.
-    if (
-      commitSelection.shas.length !== currentSHAs.length ||
-      !commitSelection.shas.every((sha, i) => sha === currentSHAs[i])
-    ) {
+    const latest = this.repositoryStateCache.get(repository).commitSelection
+    if (latest.shas !== currentSHAs || latest.file !== commitSelection.file) {
       return
     }
 
@@ -2727,6 +2754,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
     this.sidebarWidth = constrain(
       getNumber(sidebarWidthConfigKey, defaultSidebarWidth)
     )
+    this.preferredBranchSidebarWidth = getNumber(branchSidebarWidthConfigKey)
     this.commitSummaryWidth = constrain(
       getNumber(commitSummaryWidthConfigKey, defaultCommitSummaryWidth)
     )
@@ -2735,9 +2763,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
     )
     this.pullRequestFileListWidth = constrain(
       getNumber(pullRequestFileListConfigKey, defaultPullRequestFileListWidth)
-    )
-    this.branchDropdownWidth = constrain(
-      getNumber(branchDropdownWidthConfigKey, defaultBranchDropdownWidth)
     )
     this.worktreeDropdownWidth = constrain(
       getNumber(worktreeDropdownWidthConfigKey, defaultWorktreeDropdownWidth)
@@ -2979,38 +3004,23 @@ export class AppStore extends TypedBaseStore<IAppState> {
   private updateResizableConstraints() {
     const showWorktreeDropdown = this.isWorktreeDropdownVisible()
 
-    // The combined width of the toolbar buttons (worktree, branch, push/pull).
-    // Since the repository list toolbar button width is tied to the width of
-    // the sidebar we can't let it push these buttons off screen.
-    const toolbarButtonsMinWidth =
-      defaultPushPullButtonWidth +
-      defaultBranchDropdownWidth +
-      (showWorktreeDropdown ? defaultWorktreeDropdownWidth : 0)
-    const numButtons = 2 + (showWorktreeDropdown ? 1 : 0)
-
-    // Start with all the available width
-    let available = window.innerWidth
-
-    // // The tutorial currently has a fixed-width sidebar which we have to account
-    // // for so it makes sense to limit the width of the file list in order to
-    // // give the tutorial enough space to show its content.
-    const tutorialMinWidth =
+    // Keep room for the history file list and diff, or the tutorial panel.
+    const contentMinWidth =
       this.currentOnboardingTutorialStep === TutorialStep.NotApplicable
-        ? 0
+        ? 300
         : 650
-
-    // Working our way from left to right (i.e. giving priority to the leftmost
-    // pane when we need to constrain the width)
-    //
-    // 220 was determined as the minimum value since it is the smallest width
-    // that will still fit the placeholder text in the branch selector textbox
-    // of the history tab
-    const maxSidebarWidth =
-      available - Math.max(toolbarButtonsMinWidth, tutorialMinWidth)
-    this.sidebarWidth = constrain(this.sidebarWidth, 220, maxSidebarWidth)
-
-    // Now calculate the width we have left to distribute for the other panes
-    available -= clamp(this.sidebarWidth)
+    const sidebarMinWidth = 220
+    this.branchSidebarWidth = getBranchSidebarWidth(
+      window.innerWidth,
+      sidebarMinWidth + contentMinWidth,
+      this.preferredBranchSidebarWidth
+    )
+    const paneWidth = window.innerWidth - clamp(this.branchSidebarWidth)
+    this.sidebarWidth = constrain(
+      this.sidebarWidth,
+      sidebarMinWidth,
+      paneWidth - contentMinWidth
+    )
 
     // This is a pretty silly width for a diff but it will fit ~9 chars per line
     // in unified mode after subtracting the width of the unified gutter and ~4
@@ -3018,50 +3028,27 @@ export class AppStore extends TypedBaseStore<IAppState> {
     // but it doesn't break the layout and it allows users to temporarily
     // maximize the width of the file list to see long path names.
     const diffPaneMinWidth = 150
-    const filesMax = available - diffPaneMinWidth
+    const filesMax = paneWidth - clamp(this.sidebarWidth) - diffPaneMinWidth
 
     this.commitSummaryWidth = constrain(this.commitSummaryWidth, 100, filesMax)
     this.stashedFilesWidth = constrain(this.stashedFilesWidth, 100, filesMax)
 
-    // Allocate worktree first (highest priority), then branch, then
-    // push-pull. The foldouts are laid out in this order, so the width
-    // constraints should follow the same order. Each subsequent allocation
-    // uses the clamped value of the previous to prevent the total from
-    // exceeding the available space.
-    const worktreeDropdownMax =
-      available - defaultBranchDropdownWidth - defaultPushPullButtonWidth
+    // The toolbar spans the window independently of the two sidebars.
+    const repositoryActionsWidth = 180
+    const available = Math.max(0, window.innerWidth - repositoryActionsWidth)
+    const minimumPushPullWidth = Math.min(
+      defaultPushPullButtonWidth,
+      showWorktreeDropdown ? available / 2 : available
+    )
     this.worktreeDropdownWidth = constrain(
       this.worktreeDropdownWidth,
-      Math.min(available / numButtons - 10, 170),
-      worktreeDropdownMax
+      Math.min(available / 2, 170),
+      available - minimumPushPullWidth
     )
-
-    const branchDropdownMax =
-      available -
-      (showWorktreeDropdown ? clamp(this.worktreeDropdownWidth) : 0) -
-      defaultPushPullButtonWidth
-    const minimumBranchDropdownWidth =
-      defaultBranchDropdownWidth > available / numButtons
-        ? available / numButtons - 10
-        : defaultBranchDropdownWidth
-    this.branchDropdownWidth = constrain(
-      this.branchDropdownWidth,
-      minimumBranchDropdownWidth,
-      branchDropdownMax
-    )
-
-    const pushPullButtonMaxWidth =
-      available -
-      clamp(this.branchDropdownWidth) -
-      (showWorktreeDropdown ? clamp(this.worktreeDropdownWidth) : 0)
-    const minimumPushPullToolBarWidth =
-      defaultPushPullButtonWidth > available / numButtons
-        ? available / numButtons
-        : defaultPushPullButtonWidth
     this.pushPullButtonWidth = constrain(
       this.pushPullButtonWidth,
-      minimumPushPullToolBarWidth,
-      pushPullButtonMaxWidth
+      minimumPushPullWidth,
+      available - (showWorktreeDropdown ? clamp(this.worktreeDropdownWidth) : 0)
     )
   }
 
@@ -3162,15 +3149,11 @@ export class AppStore extends TypedBaseStore<IAppState> {
       selectedRepository,
       useCustomEditor,
       selectedExternalEditor,
-      askForConfirmationOnRepositoryRemoval,
-      askForConfirmationOnForcePush,
     } = this
 
     const labels: MenuLabelsEvent = {
       selectedShell: useCustomShell ? null : selectedShell,
       selectedExternalEditor: useCustomEditor ? null : selectedExternalEditor,
-      askForConfirmationOnRepositoryRemoval,
-      askForConfirmationOnForcePush,
     }
 
     if (state === null) {
@@ -3198,16 +3181,12 @@ export class AppStore extends TypedBaseStore<IAppState> {
     const isStashedChangesVisible =
       changesState.selection.kind === ChangesSelectionKind.Stash
 
-    const askForConfirmationWhenStashingAllChanges =
-      changesState.stashEntry !== null
-
     updatePreferredAppMenuItemLabels({
       ...labels,
       contributionTargetDefaultBranch,
       isForcePushForCurrentRepository,
       isStashedChangesVisible,
       hasCurrentPullRequest: currentPullRequest !== null,
-      askForConfirmationWhenStashingAllChanges,
       isChangesFilterVisible: this.showChangesFilter,
     })
   }
@@ -3527,58 +3506,15 @@ export class AppStore extends TypedBaseStore<IAppState> {
       theirBranch,
     }
 
-    const useCopilot = multiCommitOperationState.useCopilotConflictResolution
-    const autoRoute =
-      !useCopilot && this.shouldAutoRouteToCopilotConflictResolution(repository)
+    this._setMultiCommitOperationStep(repository, {
+      kind: MultiCommitOperationStepKind.ShowConflicts,
+      conflictState: mcoConflictState,
+    })
 
-    if (autoRoute && this.isCopilotConflictDisclaimerFresh()) {
-      // Global pref is on and disclaimer is fresh — go straight to Copilot.
-      this._setMultiCommitOperationStepWithCopilotResolution(
-        repository,
-        {
-          kind: MultiCommitOperationStepKind.ShowCopilotConflictsLoading,
-          conflictState: mcoConflictState,
-        },
-        true
-      )
-
-      this._showPopup({
-        type: PopupType.MultiCommitOperation,
-        repository,
-      })
-
-      await this._startCopilotConflictResolution(repository)
-    } else if (useCopilot) {
-      this._setMultiCommitOperationStep(repository, {
-        kind: MultiCommitOperationStepKind.ShowCopilotConflictsLoading,
-        conflictState: mcoConflictState,
-      })
-
-      this._showPopup({
-        type: PopupType.MultiCommitOperation,
-        repository,
-      })
-
-      // Auto-route to Copilot: the user previously opted into Copilot
-      // resolution during this operation, so skip the manual dialog.
-      await this._startCopilotConflictResolution(repository)
-    } else {
-      this._setMultiCommitOperationStep(repository, {
-        kind: MultiCommitOperationStepKind.ShowConflicts,
-        conflictState: mcoConflictState,
-      })
-
-      this._showPopup({
-        type: PopupType.MultiCommitOperation,
-        repository,
-      })
-
-      if (autoRoute) {
-        // Global pref is on but disclaimer is stale — show conflicts first
-        // and then trigger the attempt which will show the disclaimer popup.
-        await this._attemptCopilotConflictResolution(repository)
-      }
-    }
+    this._showPopup({
+      type: PopupType.MultiCommitOperation,
+      repository,
+    })
   }
 
   private async getMergeConflictsTheirBranch(
@@ -4790,7 +4726,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
 
     return this.updateOrSelectFirstCommit(
       repository,
-      state.compareState.commitSHAs
+      this.repositoryStateCache.get(repository).compareState.commitSHAs
     )
   }
 
@@ -7007,6 +6943,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
   }
 
   private async stopAmendingRepositoryCore(repository: Repository) {
+    this.gitStoreCache.get(repository).clearRestoredCoAuthors()
     this.setRepositoryCommitToAmend(repository, null)
   }
 
@@ -7297,25 +7234,20 @@ export class AppStore extends TypedBaseStore<IAppState> {
     return Promise.resolve()
   }
 
-  public _setBranchDropdownWidth(width: number): Promise<void> {
-    this.branchDropdownWidth = { ...this.branchDropdownWidth, value: width }
-    setNumber(branchDropdownWidthConfigKey, width)
+  /** This shouldn't be called directly. See `Dispatcher`. */
+  public _setBranchSidebarWidth(width: number) {
+    this.preferredBranchSidebarWidth = width
+    setNumber(branchSidebarWidthConfigKey, width)
     this.updateResizableConstraints()
     this.emitUpdate()
-
-    return Promise.resolve()
   }
 
-  public _resetBranchDropdownWidth(): Promise<void> {
-    this.branchDropdownWidth = {
-      ...this.branchDropdownWidth,
-      value: defaultBranchDropdownWidth,
-    }
-    localStorage.removeItem(branchDropdownWidthConfigKey)
+  /** This shouldn't be called directly. See `Dispatcher`. */
+  public _resetBranchSidebarWidth() {
+    this.preferredBranchSidebarWidth = undefined
+    localStorage.removeItem(branchSidebarWidthConfigKey)
     this.updateResizableConstraints()
     this.emitUpdate()
-
-    return Promise.resolve()
   }
 
   /**
@@ -7773,23 +7705,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
     this.alwaysUseCopilotForConflictResolution = value
     setBoolean(alwaysUseCopilotForConflictResolutionKey, value)
     this.emitUpdate()
-  }
-
-  private shouldAutoRouteToCopilotConflictResolution(
-    repository: Repository
-  ): boolean {
-    return (
-      this.alwaysUseCopilotForConflictResolution &&
-      getAccountForCopilot(this.accounts, repository) !== undefined
-    )
-  }
-
-  private isCopilotConflictDisclaimerFresh(): boolean {
-    return (
-      this.copilotConflictResolutionDisclaimerLastSeen !== null &&
-      offsetFromNow(-30, 'days') <=
-        this.copilotConflictResolutionDisclaimerLastSeen
-    )
   }
 
   public async _generateCommitMessage(
@@ -10915,32 +10830,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
   }
 
   /**
-   * Set whether the user has chosen to hide or show the
-   * co-authors field in the commit message component
-   */
-  public async _setShowCoAuthoredBy(
-    repository: Repository,
-    showCoAuthoredBy: boolean
-  ): Promise<void> {
-    this.assistedCommits.state.assertAvailable(repository)
-    this.gitStoreCache.get(repository).setShowCoAuthoredBy(showCoAuthoredBy)
-  }
-
-  /**
-   * Update the per-repository co-authors list
-   *
-   * @param repository Co-author settings are per-repository
-   * @param coAuthors  Zero or more authors
-   */
-  public async _setCoAuthors(
-    repository: Repository,
-    coAuthors: ReadonlyArray<Author>
-  ): Promise<void> {
-    this.assistedCommits.state.assertAvailable(repository)
-    this.gitStoreCache.get(repository).setCoAuthors(coAuthors)
-  }
-
-  /**
    * Set the application-wide theme
    */
   public _setSelectedTheme(theme: ApplicationTheme) {
@@ -13117,6 +13006,40 @@ export class AppStore extends TypedBaseStore<IAppState> {
   }
 }
 
+/** Git's branch selectors must be passed as options, not as a revision. */
+function getHistoryRevision(scope: HistoryScope = 'current') {
+  return scope === 'current' ? 'HEAD' : scope === 'all' ? undefined : scope.ref
+}
+
+function resolveHistoryScope(
+  requested: HistoryScope = 'current',
+  branches: IRepositoryState['branchesState']
+): { scope: HistoryScope; tip: string | null } {
+  const { tip, historyBranches = branches.allBranches } = branches
+  if (requested === 'all') {
+    return {
+      scope: requested,
+      tip: historyBranches.map(b => b.tip.sha).join(','),
+    }
+  }
+  if (typeof requested === 'object') {
+    const branch = historyBranches.find(b => b.ref === requested.ref)
+    if (branch) {
+      return { scope: requested, tip: branch.tip.sha }
+    }
+    // A branch selected earlier may have disappeared during a refresh.
+  }
+  return {
+    scope: 'current',
+    tip:
+      tip.kind === TipState.Valid
+        ? tip.branch.tip.sha
+        : tip.kind === TipState.Detached
+        ? tip.currentSha
+        : null,
+  }
+}
+
 /**
  * Map the cached state of the compare view to an action
  * to perform which is then used to compute the compare
@@ -13126,9 +13049,7 @@ function getInitialAction(
   cachedState: IDisplayHistory | ICompareBranch
 ): CompareAction {
   if (cachedState.kind === HistoryTabMode.History) {
-    return {
-      kind: HistoryTabMode.History,
-    }
+    return { ...cachedState }
   }
 
   const { comparisonMode, comparisonBranch } = cachedState

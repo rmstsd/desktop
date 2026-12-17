@@ -18,16 +18,6 @@ export type MenuLabelsEvent = {
   readonly selectedExternalEditor: string | null
 
   /**
-   * Has the use enabled "Show confirmation dialog before force pushing"?
-   */
-  readonly askForConfirmationOnForcePush: boolean
-
-  /**
-   * Has the use enabled "Show confirmation dialog before removing repositories"?
-   */
-  readonly askForConfirmationOnRepositoryRemoval: boolean
-
-  /**
    * Specify the default branch of the user's contribution target.
    *
    * This value should be the fork's upstream default branch, if the user
@@ -53,13 +43,6 @@ export type MenuLabelsEvent = {
    * Specify whether a stashed change is accessible in the current branch.
    */
   readonly isStashedChangesVisible?: boolean
-
-  /**
-   * Whether or not attempting to stash working directory changes will result
-   * in a confirmation dialog asking the user whether they want to override
-   * their existing stash or not.
-   */
-  readonly askForConfirmationWhenStashingAllChanges?: boolean
 
   /**
    * Whether or not the changes filter is visible in the current view.

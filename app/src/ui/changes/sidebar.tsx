@@ -33,7 +33,6 @@ import { IAheadBehind } from '../../models/branch'
 import { Emoji } from '../../lib/emoji'
 import { FilterChangesList } from './filter-changes-list'
 import { HookProgress } from '../../lib/git'
-import { ICopilotAssistedCommitRequest } from '../../models/copilot-assisted-commit'
 import {
   isAssistedCommitRepositoryLocked,
   isAssistedCommitRunBusy,
@@ -66,8 +65,6 @@ interface IChangesSidebarProps {
   readonly isCommitting: boolean
   readonly hookProgress: HookProgress | null
   readonly onShowCommitProgress: (() => void) | undefined
-  readonly isGeneratingCommitMessage: boolean
-  readonly shouldShowGenerateCommitMessageCallOut: boolean
   readonly commitToAmend: Commit | null
   readonly isPushPullFetchInProgress: boolean
   // Used in receiveProps, no-unused-prop-types doesn't know that
@@ -227,22 +224,6 @@ export class ChangesSidebar extends React.Component<IChangesSidebarProps, {}> {
       context
     )
   }
-
-  private onCreateCopilotAssistedCommits = (
-    request: ICopilotAssistedCommitRequest
-  ) =>
-    this.props.dispatcher.createCopilotAssistedCommits(
-      this.props.repository,
-      request
-    )
-
-  private onPrepareCopilotAssistedCommitRequest = (
-    request: ICopilotAssistedCommitRequest
-  ) =>
-    this.props.dispatcher.prepareCopilotAssistedCommitRequest(
-      this.props.repository,
-      request
-    )
 
   private onFileSelectionChanged = (rows: ReadonlyArray<number>) => {
     const files = rows.map(i => this.props.changes.workingDirectory.files[i])
@@ -445,11 +426,8 @@ export class ChangesSidebar extends React.Component<IChangesSidebarProps, {}> {
     const {
       workingDirectory,
       commitMessage,
-      commitMode,
       pushAfterCommit,
       assistedCommit,
-      assistedCommitAvailable,
-      showCoAuthoredBy,
       coAuthors,
       conflictState,
       selection,
@@ -491,9 +469,6 @@ export class ChangesSidebar extends React.Component<IChangesSidebarProps, {}> {
           onCreateCommit={this.onCreateCommit}
           onIncludeChanged={this.onIncludeChanged}
           onDiscardChanges={this.onDiscardChanges}
-          askForConfirmationOnDiscardChanges={
-            this.props.askForConfirmationOnDiscardChanges
-          }
           askForConfirmationOnCommitFilteredChanges={
             this.props.askForConfirmationOnCommitFilteredChanges
           }
@@ -503,24 +478,12 @@ export class ChangesSidebar extends React.Component<IChangesSidebarProps, {}> {
           commitAuthor={this.props.commitAuthor}
           branch={this.props.branch}
           commitMessage={commitMessage}
-          commitMode={commitMode}
           pushAfterCommit={pushAfterCommit}
           assistedCommitState={assistedCommit}
           repositoryMutationBlocked={
             isRepositoryAffectedByAssistedCommit(this.props.repository.path) &&
             !isAssistedCommitRunBusy(assistedCommit)
           }
-          onPrepareCopilotAssistedCommitRequest={
-            this.onPrepareCopilotAssistedCommitRequest
-          }
-          onCreateCopilotAssistedCommits={
-            assistedCommitAvailable || assistedCommit.kind !== 'idle'
-              ? this.onCreateCopilotAssistedCommits
-              : undefined
-          }
-          isCreatingCopilotAssistedCommits={isAssistedCommitRunBusy(
-            assistedCommit
-          )}
           focusCommitMessage={this.props.focusCommitMessage}
           isShowingModal={this.props.isShowingModal}
           isShowingFoldout={this.props.isShowingFoldout}
@@ -531,12 +494,7 @@ export class ChangesSidebar extends React.Component<IChangesSidebarProps, {}> {
           isCommitting={this.props.isCommitting}
           hookProgress={this.props.hookProgress}
           onShowCommitProgress={this.props.onShowCommitProgress}
-          isGeneratingCommitMessage={this.props.isGeneratingCommitMessage}
-          shouldShowGenerateCommitMessageCallOut={
-            this.props.shouldShowGenerateCommitMessageCallOut
-          }
           commitToAmend={this.props.commitToAmend}
-          showCoAuthoredBy={showCoAuthoredBy}
           coAuthors={coAuthors}
           externalEditorLabel={this.props.externalEditorLabel}
           onOpenItemInExternalEditor={this.onOpenItemInExternalEditor}

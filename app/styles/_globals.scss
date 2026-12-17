@@ -63,7 +63,6 @@ body {
   &,
   &::after,
   &::before {
-    user-select: none;
     cursor: default;
   }
 }

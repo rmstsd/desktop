@@ -8,6 +8,7 @@ import { PullRequest } from '../../models/pull-request'
 
 import { Dialog, DialogContent, DialogFooter } from '../dialog'
 import { LinkButton } from '../lib/link-button'
+import { Ref } from '../lib/ref'
 import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
 
 interface IDeleteBranchProps {
@@ -23,24 +24,30 @@ export class DeletePullRequest extends React.Component<IDeleteBranchProps, {}> {
     return (
       <Dialog
         id="delete-branch"
-        title={__DARWIN__ ? 'Delete Branch' : 'Delete branch'}
+        title="删除分支"
         type="warning"
         onDismissed={this.props.onDismissed}
         onSubmit={this.deleteBranch}
       >
         <DialogContent>
-          <p>This branch may have an open pull request associated with it.</p>
           <p>
-            If{' '}
+            确定要删除本地分支 <Ref>{this.props.branch.name}</Ref> 吗？
+          </p>
+          <p>此操作无法撤销。</p>
+          <p>
+            此分支关联的拉取请求{' '}
             <LinkButton onClick={this.openPullRequest}>
               #{this.props.pullRequest.pullRequestNumber}
             </LinkButton>{' '}
-            has been merged, you can also go to GitHub to delete the remote
-            branch.
+            可能仍处于打开状态。若已合并，你也可以在 GitHub 上删除远程分支。
           </p>
         </DialogContent>
         <DialogFooter>
-          <OkCancelButtonGroup destructive={true} okButtonText="Delete" />
+          <OkCancelButtonGroup
+            destructive={true}
+            cancelFirst={true}
+            okButtonText="删除"
+          />
         </DialogFooter>
       </Dialog>
     )

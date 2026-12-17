@@ -47,7 +47,7 @@ export class GenerateCommitMessageOverrideWarning extends React.Component<
 
     return (
       <Dialog
-        title="Commit message override"
+        title="覆盖提交信息"
         id="generate-commit-message-override-warning"
         type="warning"
         onDismissed={this.props.onDismissed}
@@ -57,23 +57,22 @@ export class GenerateCommitMessageOverrideWarning extends React.Component<
       >
         <DialogContent>
           <Row id="generate-commit-message-override-warning-body">
-            The commit message you have entered will be overridden by the
-            generated commit message.
+            生成的提交信息将覆盖你已输入的内容。
           </Row>
           {this.props.showCopilotInstructionsTip ? (
             <Row>
               <p id="generate-commit-message-override-warning-tip">
-                Tip: You can use{' '}
+                你可以使用{' '}
                 <LinkButton uri="https://gh.io/desktop-copilot-custom-instructions">
-                  Copilot Instructions
+                  Copilot 自定义指令
                 </LinkButton>{' '}
-                to customize how commit messages are generated.
+                来调整提交信息的生成方式。
               </p>
             </Row>
           ) : null}
           <Row>
             <Checkbox
-              label="Do not show this message again"
+              label="不再显示此提示"
               value={
                 this.state.confirmCommitMessageOverride
                   ? CheckboxValue.Off
@@ -84,7 +83,7 @@ export class GenerateCommitMessageOverrideWarning extends React.Component<
           </Row>
         </DialogContent>
         <DialogFooter>
-          <OkCancelButtonGroup destructive={true} okButtonText="Override" />
+          <OkCancelButtonGroup destructive={true} okButtonText="覆盖" />
         </DialogFooter>
       </Dialog>
     )

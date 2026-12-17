@@ -5,7 +5,7 @@ import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 import { RichText } from '../lib/rich-text'
 import { Repository } from '../../models/repository'
-import { Commit } from '../../models/commit'
+import { Commit, getCommitMessage } from '../../models/commit'
 import { getAvatarUsersForCommit, IAvatarUser } from '../../models/avatar'
 import { AvatarStack } from '../lib/avatar-stack'
 import { CommitAttribution } from '../lib/commit-attribution'
@@ -125,7 +125,7 @@ function createState(
 
 function getCommitSummary(selectedCommits: ReadonlyArray<Commit>) {
   return selectedCommits[0].summary.length === 0
-    ? 'Empty commit message'
+    ? '空提交信息'
     : selectedCommits[0].summary
 }
 
@@ -220,12 +220,10 @@ export class ExpandableCommitSummary extends React.Component<
       <Button
         onClick={isExpanded ? this.onCollapse : this.onExpand}
         className="expander"
-        tooltip={isExpanded ? 'Collapse' : 'Expand'}
+        tooltip={isExpanded ? '收起提交详情' : '展开提交详情'}
         applyTooltipAriaDescribedBy={false}
         ariaExpanded={isExpanded}
-        ariaLabel={
-          isExpanded ? 'Collapse commit details' : 'Expand commit details'
-        }
+        ariaLabel={isExpanded ? '收起提交详情' : '展开提交详情'}
         ariaControls="expandable-commit-summary"
       >
         <Octicon symbol={isExpanded ? octicons.fold : octicons.unfold} />
@@ -359,26 +357,24 @@ export class ExpandableCommitSummary extends React.Component<
       return
     }
 
-    const commitsPluralized = excludedCommitsCount > 1 ? 'commits' : 'commit'
-
     return (
       <div className="commit-unreachable-info">
         <Octicon symbol={octicons.info} />
+        未包含{' '}
         <LinkButton
           onClick={this.showUnreachableCommits}
           onMouseOver={this.onHighlightShasNotInDiff}
           onMouseOut={this.onRemoveHighlightOfShas}
         >
-          {excludedCommitsCount} unreachable {commitsPluralized}
-        </LinkButton>{' '}
-        not included.
+          {excludedCommitsCount} 个不可达的提交
+        </LinkButton>
       </div>
     )
   }
 
   private renderExpandedAuthor(user: IAvatarUser): string | JSX.Element {
     if (!user) {
-      return 'Unknown user'
+      return '未知用户'
     }
 
     if (user.name) {
@@ -443,7 +439,7 @@ export class ExpandableCommitSummary extends React.Component<
       <div className="ecs-meta-item commit-ref">
         <Octicon symbol={octicons.gitCommit} />
         <div className="ref selectable">{isExpanded ? sha : shortSha}</div>
-        <CopyButton ariaLabel="Copy the full SHA" copyContent={sha} />
+        <CopyButton key={sha} ariaLabel="复制完整 SHA" copyContent={sha} />
       </div>
     )
   }
@@ -468,11 +464,11 @@ export class ExpandableCommitSummary extends React.Component<
       shasInDiff
     )
     const numInDiff = selectedCommits.length - commitsNotInDiff
-    const commitsPluralized = numInDiff > 1 ? 'commits' : 'commit'
+    const commitCount = `${numInDiff} 个提交`
 
     return (
       <>
-        Showing changes from{' '}
+        显示{' '}
         {commitsNotInDiff > 0 ? (
           <LinkButton
             className="commits-in-diff"
@@ -480,20 +476,21 @@ export class ExpandableCommitSummary extends React.Component<
             onMouseOut={this.onRemoveHighlightOfShas}
             onClick={this.showReachableCommits}
           >
-            {numInDiff} {commitsPluralized}
+            {commitCount}
           </LinkButton>
         ) : (
-          <>
-            {' '}
-            {numInDiff} {commitsPluralized}
-          </>
+          commitCount
         )}
+        的更改
       </>
     )
   }
 
   private renderSummary = () => {
     const { hasEmptySummary } = this.state
+    const { selectedCommits } = this.props
+    const message =
+      selectedCommits.length === 1 ? getCommitMessage(selectedCommits[0]) : ''
     const summaryClassNames = classNames('ecs-title', {
       'empty-summary': hasEmptySummary,
     })
@@ -501,6 +498,13 @@ export class ExpandableCommitSummary extends React.Component<
     return (
       <div className={summaryClassNames}>
         {this.renderSummaryText()}
+        {message && (
+          <CopyButton
+            key={selectedCommits[0].sha}
+            ariaLabel="复制提交信息"
+            copyContent={message}
+          />
+        )}
         {this.renderExpander()}
       </div>
     )
@@ -553,14 +557,10 @@ export class ExpandableCommitSummary extends React.Component<
       <div className="ecs-meta-item lines-added-deleted">
         {isExpanded ? <Octicon symbol={octicons.diff} /> : null}
         <div className="lines-added">
-          {!isExpanded ? <>+{linesAdded}</> : <>{linesAdded} added lines</>}
+          {!isExpanded ? <>+{linesAdded}</> : <>新增 {linesAdded} 行</>}
         </div>
         <div className="lines-deleted">
-          {!isExpanded ? (
-            <>-{linesDeleted}</>
-          ) : (
-            <>{linesDeleted} removed lines</>
-          )}
+          {!isExpanded ? <>-{linesDeleted}</> : <>删除 {linesDeleted} 行</>}
         </div>
       </div>
     )

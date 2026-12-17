@@ -167,13 +167,13 @@ export class PullRequestQuickView extends React.Component<
     return (
       <header className="header">
         <Octicon symbol={octicons.listUnordered} />
-        <div className="action-needed">Review requested</div>
+        <div className="action-needed">已请求审阅</div>
         <Button
           className="button-with-icon"
           onClick={this.onViewOnGitHub}
           role="link"
         >
-          View on GitHub
+          在 GitHub 上查看
           <Octicon symbol={octicons.linkExternal} />
         </Button>
       </header>
@@ -189,7 +189,7 @@ export class PullRequestQuickView extends React.Component<
             isDraft ? octicons.gitPullRequestDraft : octicons.gitPullRequest
           }
         />
-        <span className="state">{isDraft ? 'Draft' : 'Open'}</span>
+        <span className="state">{isDraft ? '草稿' : '开放中'}</span>
       </div>
     )
   }
@@ -200,7 +200,7 @@ export class PullRequestQuickView extends React.Component<
     const displayBody =
       body !== undefined && body !== null && body.trim() !== ''
         ? body
-        : '_No description provided._'
+        : '_暂无说明。_'
 
     return (
       <div className="pull-request">
@@ -223,7 +223,7 @@ export class PullRequestQuickView extends React.Component<
           onMarkdownLinkClicked={this.onMarkdownLinkClicked}
           onMarkdownParsed={this.onMarkdownParsed}
           underlineLinks={this.props.underlineLinks}
-          title="Pull request markdown body"
+          title="拉取请求正文"
         />
       </div>
     )

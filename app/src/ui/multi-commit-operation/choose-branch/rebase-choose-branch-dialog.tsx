@@ -87,7 +87,7 @@ export class RebaseChooseBranchDialog extends React.Component<
     const selectedBranchIsCurrentBranch =
       selectedBranch !== null &&
       currentBranch !== null &&
-      selectedBranch.name === currentBranch.name
+      selectedBranch.ref === currentBranch.ref
 
     const currentBranchIsBehindSelectedBranch =
       rebasePreview?.kind === ComputedAction.Clean
@@ -95,9 +95,9 @@ export class RebaseChooseBranchDialog extends React.Component<
         : false
 
     return selectedBranchIsCurrentBranch
-      ? 'You are not able to rebase this branch onto itself.'
+      ? '无法将分支变基到自身。'
       : !currentBranchIsBehindSelectedBranch
-      ? 'The current branch is already up to date with the selected branch.'
+      ? '当前分支已包含所选分支的所有提交。'
       : undefined
   }
 
@@ -108,7 +108,7 @@ export class RebaseChooseBranchDialog extends React.Component<
     )
     return (
       <>
-        Rebase <strong>{truncatedName}</strong>
+        将 <strong>{truncatedName}</strong> 变基到所选分支
       </>
     )
   }
@@ -116,7 +116,9 @@ export class RebaseChooseBranchDialog extends React.Component<
   private updateStatus = async (baseBranch: Branch) => {
     const { currentBranch: targetBranch, repository } = this.props
     updateRebasePreview(baseBranch, targetBranch, repository, rebasePreview => {
-      this.setState({ rebasePreview })
+      this.setState(state =>
+        state.selectedBranch === baseBranch ? { rebasePreview } : null
+      )
     })
   }
 
@@ -148,11 +150,11 @@ export class RebaseChooseBranchDialog extends React.Component<
   }
 
   private renderLoadingRebaseMessage() {
-    return <>Checking for ability to rebase automatically…</>
+    return <>正在检查能否自动变基…</>
   }
 
   private renderInvalidRebaseMessage() {
-    return <>Unable to start rebase. Check you have chosen a valid branch.</>
+    return <>无法开始变基，请检查所选分支是否有效。</>
   }
 
   private renderCleanRebaseMessage(
@@ -163,27 +165,22 @@ export class RebaseChooseBranchDialog extends React.Component<
   ) {
     // The current branch is behind the base branch
     if (commitsBehindCount > 0 && commitsAheadCount <= 0) {
-      const pluralized = commitsBehindCount === 1 ? 'commit' : 'commits'
       return (
         <>
-          This will fast-forward <strong>{currentBranch.name}</strong> by
-          <strong>{` ${commitsBehindCount} ${pluralized}`}</strong>
-          {` to match `}
-          <strong>{baseBranch.name}</strong>
+          将 <strong>{currentBranch.name}</strong> 快进{' '}
+          <strong>{commitsBehindCount} 个提交</strong>，与{' '}
+          <strong>{baseBranch.name}</strong> 保持一致。
         </>
       )
     }
 
     // The current branch is behind and ahead of the base branch
     if (commitsBehindCount > 0 && commitsAheadCount > 0) {
-      const pluralized = commitsAheadCount === 1 ? 'commit' : 'commits'
       return (
         <>
-          This will update <strong>{currentBranch.name}</strong>
-          {` by applying its `}
-          <strong>{` ${commitsAheadCount} ${pluralized}`}</strong>
-          {` on top of `}
-          <strong>{baseBranch.name}</strong>
+          将 <strong>{currentBranch.name}</strong> 的{' '}
+          <strong>{commitsAheadCount} 个提交</strong>重新应用到{' '}
+          <strong>{baseBranch.name}</strong> 之上。
         </>
       )
     }
@@ -192,9 +189,8 @@ export class RebaseChooseBranchDialog extends React.Component<
     // Condition: commitsBehindCount <= 0 && commitsAheadCount >= 0
     return (
       <>
-        <strong>{currentBranch.name}</strong>
-        {` `}
-        is already up to date with <strong>{baseBranch.name}</strong>
+        <strong>{currentBranch.name}</strong> 已包含{' '}
+        <strong>{baseBranch.name}</strong> 的所有提交。
       </>
     )
   }

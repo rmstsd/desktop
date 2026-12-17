@@ -1,12 +1,20 @@
 import * as React from 'react'
+import memoizeOne from 'memoize-one'
 import { mapStatus } from '../../lib/status'
 
 import { CommittedFileChange } from '../../models/status'
+import {
+  FileTreeDirectory,
+  FileTreeRow,
+  getFileTreeRows,
+  toggleDirectory,
+} from '../lib/file-tree'
 import { ClickSource, List } from '../lib/list'
 import { CommittedFileItem } from './committed-file-item'
 
 interface IFileListProps {
   readonly files: ReadonlyArray<CommittedFileChange>
+  readonly treeView?: boolean
   readonly selectedFile: CommittedFileChange | null
   readonly onSelectedFileChanged: (file: CommittedFileChange) => void
   readonly onRowDoubleClick: (row: number, source: ClickSource) => void
@@ -19,29 +27,74 @@ interface IFileListProps {
 
 interface IFileListState {
   readonly focusedRow: number | null
+  readonly collapsed: ReadonlySet<string>
 }
 
 /**
  * Display a list of changed files as part of a commit or stash
  */
 export class FileList extends React.Component<IFileListProps, IFileListState> {
+  private readonly getRows = memoizeOne(
+    (
+      files: ReadonlyArray<CommittedFileChange>,
+      treeView: boolean,
+      collapsed: ReadonlySet<string>
+    ): ReadonlyArray<FileTreeRow<CommittedFileChange>> =>
+      treeView
+        ? getFileTreeRows(files, file => file.path, collapsed)
+        : files.map((item, index) => ({ kind: 'file', item, index, depth: 0 }))
+  )
+
   public constructor(props: IFileListProps) {
     super(props)
 
     this.state = {
       focusedRow: null,
+      collapsed: new Set<string>(),
     }
   }
 
+  private get rows() {
+    return this.getRows(
+      this.props.files,
+      this.props.treeView === true,
+      this.state.collapsed
+    )
+  }
+
+  private onToggleDirectory = (path: string) => {
+    this.setState(state => ({
+      collapsed: toggleDirectory(state.collapsed, path),
+      focusedRow: null,
+    }))
+  }
+
+  private canSelectRow = (row: number) => this.rows[row]?.kind === 'file'
+
   private onSelectedRowChanged = (row: number) => {
-    const file = this.props.files[row]
-    this.props.onSelectedFileChanged(file)
+    const entry = this.rows[row]
+    if (entry?.kind === 'file') {
+      this.props.onSelectedFileChanged(entry.item)
+    }
+  }
+
+  private onRowDoubleClick = (row: number, source: ClickSource) => {
+    const entry = this.rows[row]
+    if (entry?.kind === 'file') {
+      this.props.onRowDoubleClick(entry.index, source)
+    }
   }
 
   private renderFile = (row: number) => {
+    const entry = this.rows[row]
+    if (entry.kind === 'directory') {
+      return <FileTreeDirectory row={entry} onToggle={this.onToggleDirectory} />
+    }
+
     return (
       <CommittedFileItem
-        file={this.props.files[row]}
+        file={entry.item}
+        treeDepth={this.props.treeView ? entry.depth : undefined}
         availableWidth={this.props.availableWidth}
         focused={this.state.focusedRow === row}
       />
@@ -49,8 +102,12 @@ export class FileList extends React.Component<IFileListProps, IFileListState> {
   }
 
   private selectedRowsForFile(): ReadonlyArray<number> {
-    const { selectedFile: file, files } = this.props
-    const fileIndex = file ? files.findIndex(f => f.path === file.path) : -1
+    const { selectedFile } = this.props
+    const fileIndex = selectedFile
+      ? this.rows.findIndex(
+          row => row.kind === 'file' && row.item.path === selectedFile.path
+        )
+      : -1
     return fileIndex >= 0 ? [fileIndex] : []
   }
 
@@ -58,12 +115,18 @@ export class FileList extends React.Component<IFileListProps, IFileListState> {
     row: number,
     event: React.MouseEvent<HTMLDivElement>
   ) => {
-    this.props.onContextMenu?.(this.props.files[row], event)
+    const entry = this.rows[row]
+    if (entry?.kind === 'file') {
+      this.props.onContextMenu?.(entry.item, event)
+    }
   }
 
   private getFileAriaLabel = (row: number) => {
-    const file = this.props.files[row]
-    const { path, status } = file
+    const entry = this.rows[row]
+    if (entry.kind === 'directory') {
+      return undefined
+    }
+    const { path, status } = entry.item
     const fileStatus = mapStatus(status)
     return `${path} ${fileStatus}`
   }
@@ -73,16 +136,20 @@ export class FileList extends React.Component<IFileListProps, IFileListState> {
       <div className="file-list">
         <List
           rowRenderer={this.renderFile}
-          rowCount={this.props.files.length}
+          rowCount={this.rows.length}
           rowHeight={29}
+          canSelectRow={this.canSelectRow}
           selectedRows={this.selectedRowsForFile()}
           onSelectedRowChanged={this.onSelectedRowChanged}
-          onRowDoubleClick={this.props.onRowDoubleClick}
+          onRowDoubleClick={this.onRowDoubleClick}
           onRowContextMenu={this.onRowContextMenu}
           onRowKeyboardFocus={this.onRowFocus}
           onRowBlur={this.onRowBlur}
           getRowAriaLabel={this.getFileAriaLabel}
-          invalidationProps={{ focusedRow: this.state.focusedRow }}
+          invalidationProps={{
+            focusedRow: this.state.focusedRow,
+            rows: this.rows,
+          }}
         />
       </div>
     )

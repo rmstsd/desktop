@@ -35,7 +35,7 @@ export function canStartOperation(
   }
 
   // Is the selected branch the current branch?
-  if (selectedBranch.name === currentBranch?.name) {
+  if (selectedBranch.ref === currentBranch?.ref) {
     return false
   }
 
@@ -147,7 +147,7 @@ export class ChooseBranchDialog extends React.Component<
       return initialBranch
     }
 
-    return currentBranch === defaultBranch ? null : defaultBranch
+    return currentBranch.ref === defaultBranch?.ref ? null : defaultBranch
   }
 
   private onFilterTextChanged = (filterText: string) => {
@@ -162,7 +162,7 @@ export class ChooseBranchDialog extends React.Component<
     source.event.preventDefault()
 
     const { selectedBranch } = this.props
-    if (selectedBranch !== null && selectedBranch.name === branch.name) {
+    if (selectedBranch !== null && selectedBranch.ref === branch.ref) {
       this.props.start()
     }
   }
@@ -195,7 +195,7 @@ export class ChooseBranchDialog extends React.Component<
   private renderStatusPreview() {
     const { currentBranch, selectedBranch, children } = this.props
 
-    if (selectedBranch == null || currentBranch.name === selectedBranch.name) {
+    if (selectedBranch == null || currentBranch.ref === selectedBranch.ref) {
       return null
     }
 
@@ -265,7 +265,7 @@ export class ChooseBranchDialog extends React.Component<
             options={getMergeOptions()}
             disabled={!canStartOperation}
             ariaDescribedBy="merge-status-preview"
-            dropdownAriaLabel="Merge options"
+            dropdownAriaLabel="合并方式"
             tooltip={submitButtonTooltip}
             onCheckedOptionChange={this.onOperationChange}
           />

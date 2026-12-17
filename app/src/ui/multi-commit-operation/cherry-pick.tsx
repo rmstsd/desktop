@@ -62,7 +62,7 @@ export abstract class CherryPick extends BaseMultiCommitOperation {
   }
 
   protected onConflictsDialogDismissed = () => {
-    this.onInvokeConflictsDialogDismissed('cherry-picking onto')
+    this.onInvokeConflictsDialogDismissed('拣选提交')
   }
 
   protected renderChooseBranch = (): JSX.Element | null => {
@@ -121,14 +121,6 @@ export abstract class CherryPick extends BaseMultiCommitOperation {
       targetBranchName,
     } = step
 
-    const okButtonText = __DARWIN__
-      ? 'Create Branch and Cherry-pick'
-      : 'Create branch and cherry-pick'
-
-    const headerText = __DARWIN__
-      ? 'Cherry-pick to New Branch'
-      : 'Cherry-pick to new branch'
-
     return (
       <CreateBranch
         key="create-branch"
@@ -144,8 +136,8 @@ export abstract class CherryPick extends BaseMultiCommitOperation {
         dispatcher={dispatcher}
         initialName={targetBranchName}
         createBranch={this.onCreateBranchAndCherryPick}
-        okButtonText={okButtonText}
-        headerText={headerText}
+        okButtonText="创建分支并拣选提交"
+        headerText="将提交拣选到新分支"
       />
     )
   }

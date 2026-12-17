@@ -20,7 +20,6 @@ export function createState<K extends keyof IChangesState>(
     pushAfterCommit: false,
     assistedCommit: { kind: 'idle' },
     assistedCommitAvailable: false,
-    showCoAuthoredBy: false,
     coAuthors: [],
     conflictState: null,
     stashEntry: null,

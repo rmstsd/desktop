@@ -4,14 +4,10 @@ import { LinkButton } from '../lib/link-button'
 import { Row } from '../../ui/lib/row'
 import { Select } from '../lib/select'
 import { Shell, parse as parseShell } from '../../lib/shells'
+import { getShellDisplayName } from '../../lib/shells/labels'
 import { suggestedExternalEditor } from '../../lib/editors/shared'
 import { CustomIntegrationForm } from './custom-integration-form'
 import { ICustomIntegration } from '../../lib/custom-integration'
-import { TextBox } from '../lib/text-box'
-import { Button } from '../lib/button'
-import { InputError } from '../lib/input-description/input-error'
-import { showOpenDialog } from '../main-process-proxy'
-import { copilotAppMarketingUrl } from '../../lib/copilot-app'
 
 const CustomIntegrationValue = 'other'
 
@@ -24,15 +20,12 @@ interface IIntegrationsPreferencesProps {
   readonly customEditor: ICustomIntegration
   readonly useCustomShell: boolean
   readonly customShell: ICustomIntegration
-  readonly copilotAppPath: string
-  readonly copilotAppPathError?: string
   readonly onSelectedEditorChanged: (editor: string) => void
   readonly onSelectedShellChanged: (shell: Shell) => void
   readonly onUseCustomEditorChanged: (useCustomEditor: boolean) => void
   readonly onCustomEditorChanged: (customEditor: ICustomIntegration) => void
   readonly onUseCustomShellChanged: (useCustomShell: boolean) => void
   readonly onCustomShellChanged: (customShell: ICustomIntegration) => void
-  readonly onCopilotAppPathChanged: (path: string) => void
 }
 
 interface IIntegrationsPreferencesState {
@@ -42,7 +35,6 @@ interface IIntegrationsPreferencesState {
   readonly customEditor: ICustomIntegration
   readonly useCustomShell: boolean
   readonly customShell: ICustomIntegration
-  readonly copilotAppPath: string
 }
 
 export class Integrations extends React.Component<
@@ -62,7 +54,6 @@ export class Integrations extends React.Component<
       customEditor: this.props.customEditor,
       useCustomShell: this.props.useCustomShell,
       customShell: this.props.customShell,
-      copilotAppPath: this.props.copilotAppPath,
     }
   }
 
@@ -97,7 +88,6 @@ export class Integrations extends React.Component<
       useCustomShell: nextProps.useCustomShell,
       customShell: nextProps.customShell,
       customEditor: nextProps.customEditor,
-      copilotAppPath: nextProps.copilotAppPath,
     })
   }
 
@@ -195,7 +185,6 @@ export class Integrations extends React.Component<
 
     return (
       <Select
-        aria-label="External editor"
         value={
           useCustomEditor
             ? CustomIntegrationValue
@@ -209,7 +198,7 @@ export class Integrations extends React.Component<
           </option>
         ))}
         <option key={CustomIntegrationValue} value={CustomIntegrationValue}>
-          {__DARWIN__ ? 'Configure Custom Editor…' : 'Configure custom editor…'}
+          配置自定义编辑器…
         </option>
       </Select>
     )
@@ -225,9 +214,9 @@ export class Integrations extends React.Component<
       <Row>
         <div className="no-options-found">
           <span>
-            No other editors found.{' '}
+            未检测到其他编辑器。
             <LinkButton uri={suggestedExternalEditor.url}>
-              Install {suggestedExternalEditor.name}?
+              安装 {suggestedExternalEditor.name}
             </LinkButton>
           </span>
         </div>
@@ -278,17 +267,16 @@ export class Integrations extends React.Component<
 
     return (
       <Select
-        aria-label="Shell"
         value={useCustomShell ? CustomIntegrationValue : selectedShell}
         onChange={this.onSelectedShellChanged}
       >
         {options.map(n => (
           <option key={n} value={n}>
-            {n}
+            {getShellDisplayName(n)}
           </option>
         ))}
         <option key={CustomIntegrationValue} value={CustomIntegrationValue}>
-          {__DARWIN__ ? 'Configure Custom Shell…' : 'Configure custom shell…'}
+          配置自定义终端…
         </option>
       </Select>
     )
@@ -331,81 +319,12 @@ export class Integrations extends React.Component<
     this.props.onCustomShellChanged(customShell)
   }
 
-  private onCopilotAppPathChanged = (path: string) => {
-    this.setState({ copilotAppPath: path })
-    this.props.onCopilotAppPathChanged(path)
-  }
-
-  private onChooseCopilotAppPath = async () => {
-    const path = await showOpenDialog({
-      title: 'Choose GitHub Copilot',
-      properties: __DARWIN__ ? ['openFile', 'openDirectory'] : ['openFile'],
-      filters: [
-        { name: 'GitHub Copilot', extensions: [__DARWIN__ ? 'app' : 'exe'] },
-      ],
-    })
-
-    if (path !== null) {
-      this.onCopilotAppPathChanged(path)
-    }
-  }
-
-  private renderCopilotApp() {
-    return (
-      <fieldset>
-        <legend>
-          <h2>GitHub Copilot</h2>
-        </legend>
-        <p>
-          Experience agent-driven development built natively on GitHub.{' '}
-          <LinkButton uri={copilotAppMarketingUrl}>
-            Learn more about GitHub Copilot
-          </LinkButton>
-          .
-        </p>
-        <Row>
-          <div className="custom-integration-form-container">
-            <div className="custom-integration-form-path-container">
-              <TextBox
-                label="App location"
-                value={this.state.copilotAppPath}
-                placeholder={
-                  __DARWIN__
-                    ? 'path to GitHub Copilot.app'
-                    : 'path to github.exe'
-                }
-                onValueChanged={this.onCopilotAppPathChanged}
-                ariaDescribedBy={
-                  this.props.copilotAppPathError === undefined
-                    ? undefined
-                    : 'copilot-app-path-error'
-                }
-              />
-              <Button onClick={this.onChooseCopilotAppPath}>Choose…</Button>
-            </div>
-            {this.props.copilotAppPathError !== undefined && (
-              <div className="custom-integration-form-error">
-                <InputError
-                  id="copilot-app-path-error"
-                  trackedUserInput={this.state.copilotAppPath}
-                  ariaLiveMessage={this.props.copilotAppPathError}
-                >
-                  {this.props.copilotAppPathError}
-                </InputError>
-              </div>
-            )}
-          </div>
-        </Row>
-      </fieldset>
-    )
-  }
-
   public render() {
     return (
       <DialogContent>
         <fieldset>
           <legend>
-            <h2>{__DARWIN__ ? 'External Editor' : 'External editor'}</h2>
+            <h2>外部编辑器</h2>
           </legend>
           <Row>{this.renderExternalEditor()}</Row>
           {this.state.useCustomEditor && this.renderCustomExternalEditor()}
@@ -413,12 +332,11 @@ export class Integrations extends React.Component<
         </fieldset>
         <fieldset>
           <legend>
-            <h2>Shell</h2>
+            <h2>终端</h2>
           </legend>
           <Row>{this.renderSelectedShell()}</Row>
           {this.state.useCustomShell && this.renderCustomShell()}
         </fieldset>
-        {this.renderCopilotApp()}
       </DialogContent>
     )
   }

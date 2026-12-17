@@ -397,7 +397,7 @@ export async function rebase(
       ...gitRebaseArguments(),
       'rebase',
       '--',
-      baseBranch.name,
+      baseBranch.ref,
       targetBranch.name,
     ],
     repository.path,

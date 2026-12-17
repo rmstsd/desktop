@@ -18,80 +18,11 @@ export class MultiCommitOperation extends React.Component<IMultiCommitOperationP
       case MultiCommitOperationKind.Rebase:
         return <Rebase {...this.props} />
       case MultiCommitOperationKind.Merge:
-        return (
-          <Merge
-            repository={this.props.repository}
-            dispatcher={this.props.dispatcher}
-            state={this.props.state}
-            conflictState={this.props.conflictState}
-            emoji={this.props.emoji}
-            workingDirectory={this.props.workingDirectory}
-            askForConfirmationOnForcePush={
-              this.props.askForConfirmationOnForcePush
-            }
-            accounts={this.props.accounts}
-            cachedRepoRulesets={this.props.cachedRepoRulesets}
-            shouldShowCopilotConflictResolutionCallOut={
-              this.props.shouldShowCopilotConflictResolutionCallOut
-            }
-            copilotConflictResolutionModel={
-              this.props.copilotConflictResolutionModel
-            }
-            openFileInExternalEditor={this.props.openFileInExternalEditor}
-            resolvedExternalEditor={this.props.resolvedExternalEditor}
-            openRepositoryInShell={this.props.openRepositoryInShell}
-          />
-        )
+        return <Merge {...this.props} />
       case MultiCommitOperationKind.Squash:
-        return (
-          <Squash
-            repository={this.props.repository}
-            dispatcher={this.props.dispatcher}
-            state={this.props.state}
-            conflictState={this.props.conflictState}
-            emoji={this.props.emoji}
-            workingDirectory={this.props.workingDirectory}
-            askForConfirmationOnForcePush={
-              this.props.askForConfirmationOnForcePush
-            }
-            accounts={this.props.accounts}
-            cachedRepoRulesets={this.props.cachedRepoRulesets}
-            shouldShowCopilotConflictResolutionCallOut={
-              this.props.shouldShowCopilotConflictResolutionCallOut
-            }
-            copilotConflictResolutionModel={
-              this.props.copilotConflictResolutionModel
-            }
-            openFileInExternalEditor={this.props.openFileInExternalEditor}
-            resolvedExternalEditor={this.props.resolvedExternalEditor}
-            openRepositoryInShell={this.props.openRepositoryInShell}
-          />
-        )
+        return <Squash {...this.props} />
       case MultiCommitOperationKind.Reorder:
-        return (
-          <Reorder
-            repository={this.props.repository}
-            dispatcher={this.props.dispatcher}
-            state={this.props.state}
-            conflictState={this.props.conflictState}
-            emoji={this.props.emoji}
-            workingDirectory={this.props.workingDirectory}
-            askForConfirmationOnForcePush={
-              this.props.askForConfirmationOnForcePush
-            }
-            accounts={this.props.accounts}
-            cachedRepoRulesets={this.props.cachedRepoRulesets}
-            shouldShowCopilotConflictResolutionCallOut={
-              this.props.shouldShowCopilotConflictResolutionCallOut
-            }
-            copilotConflictResolutionModel={
-              this.props.copilotConflictResolutionModel
-            }
-            openFileInExternalEditor={this.props.openFileInExternalEditor}
-            resolvedExternalEditor={this.props.resolvedExternalEditor}
-            openRepositoryInShell={this.props.openRepositoryInShell}
-          />
-        )
+        return <Reorder {...this.props} />
       default:
         return assertNever(
           kind,

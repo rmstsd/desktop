@@ -62,7 +62,7 @@ describe('Accounts preferences', () => {
     renderAccounts(accounts)
 
     assert.strictEqual(screen.queryAllByRole('heading', { level: 3 }).length, 0)
-    const list = screen.getByRole('list', { name: 'Accounts' })
+    const list = screen.getByRole('list', { name: '账户' })
     const rows = within(list)
       .getAllByRole('listitem')
       .map(row => row.querySelector('.login')?.textContent)
@@ -86,7 +86,7 @@ describe('Accounts preferences', () => {
       onEnterpriseSignIn: () => enterprise++,
     })
 
-    const add = screen.getByRole('button', { name: /add account/i })
+    const add = screen.getByRole('button', { name: '添加账户' })
     choice.index = 0
     fireEvent.click(add)
     await waitFor(() => assert.strictEqual(dotCom, 1))
@@ -115,31 +115,31 @@ describe('Accounts preferences', () => {
     })
 
     assert.strictEqual(
-      screen.queryByRole('button', { name: /sign out|manage repositories/i }),
+      screen.queryByRole('button', { name: /退出登录|管理仓库/ }),
       null
     )
 
     choice.index = 2
-    fireEvent.click(screen.getByRole('button', { name: 'Actions for @work' }))
+    fireEvent.click(screen.getByRole('button', { name: '@work 的账户操作' }))
     await waitFor(() => assert.deepStrictEqual(signedOut, [accounts[1]]))
 
     choice.index = 0
     fireEvent.click(
-      screen.getByRole('button', { name: 'Actions for @personal' })
+      screen.getByRole('button', { name: '@personal 的账户操作' })
     )
     await waitFor(() => assert.deepStrictEqual(managed, [accounts[0]]))
 
     assert.deepStrictEqual(signedOut, [accounts[1]])
     assert.deepStrictEqual(menus, [
-      ['manage repositories…', 'separator', 'sign out'],
-      ['manage repositories…', 'separator', 'sign out'],
+      ['管理仓库', 'separator', '退出登录'],
+      ['管理仓库', 'separator', '退出登录'],
     ])
   })
 
   it('shows an empty state and the Add account action when there are no accounts', () => {
     renderAccounts([])
-    assert.ok(screen.getByText(/not signed in to any accounts/i))
+    assert.ok(screen.getByText('你尚未登录任何账户。'))
     assert.strictEqual(screen.queryByRole('list'), null)
-    assert.ok(screen.getByRole('button', { name: /add account/i }))
+    assert.ok(screen.getByRole('button', { name: '添加账户' }))
   })
 })

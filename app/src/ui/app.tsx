@@ -44,6 +44,8 @@ import { CloningRepository } from '../models/cloning-repository'
 import { TitleBar, ZoomInfo, FullScreenInfo } from './window'
 
 import { RepositoriesList } from './repositories-list'
+import { RepositoryTabs } from './repositories-list/repository-tabs'
+import { showAddRepositoryMenu } from './repositories-list/add-repository-menu'
 import { RepositoryView } from './repository'
 import { RenameBranch } from './rename-branch'
 import { DeleteBranch, DeleteRemoteBranch } from './delete-branch'
@@ -52,12 +54,12 @@ import {
   Toolbar,
   ToolbarDropdown,
   DropdownState,
-  PushPullButton,
+  RepositoryToolbarActions,
   BranchDropdown,
   WorktreeDropdown,
   RevertProgress,
 } from './toolbar'
-import { iconForRepository, OcticonSymbol } from './octicons'
+import { RepositoryActions } from './toolbar/repository-actions'
 import * as octicons from './octicons/octicons.generated'
 import {
   showCertificateTrustDialog,
@@ -78,7 +80,6 @@ import { EditCopilotBYOKProviderDialog } from './copilot/edit-byok-provider-dial
 import { EditCopilotBYOKModelDialog } from './copilot/edit-byok-model-dialog'
 import { ConfirmDeleteCopilotBYOKProviderDialog } from './copilot/confirm-delete-byok-provider-dialog'
 import type { IBYOKProvider } from '../lib/copilot/byok'
-import { getConflictResolutionModelDisplay } from '../lib/copilot/conflict-resolution-model'
 import { OpenWithExternalEditor } from './open-with-external-editor/open-with-external-editor'
 import { RepositorySettings } from './repository-settings'
 import { RepositoryAccountDialog } from './repository-account/repository-account-dialog'
@@ -115,7 +116,6 @@ import { RepositoryStateCache } from '../lib/stores/repository-state-cache'
 import { PopupType, Popup } from '../models/popup'
 import { OversizedFiles } from './changes/oversized-files-warning'
 import { PushNeedsPullWarning } from './push-needs-pull'
-import { getCurrentBranchForcePushState } from '../lib/rebase'
 import { Banner, BannerType } from '../models/banner'
 import { StashAndSwitchBranch } from './stash-changes/stash-and-switch-branch-dialog'
 import { OverwriteStash } from './stash-changes/overwrite-stashed-changes-dialog'
@@ -547,13 +547,6 @@ export class App extends React.Component<IAppProps, IAppState> {
         return uninstallWindowsCLI()
       case 'open-external-editor':
         return this.openCurrentRepositoryInExternalEditor()
-      case 'open-in-copilot-app':
-        if (this.state.selectedState?.type === SelectionType.Repository) {
-          return this.props.dispatcher.openInCopilotApp(
-            this.state.selectedState.repository.path
-          )
-        }
-        return
       case 'open-with-external-editor':
         return this.showOpenWithExternalEditor()
       case 'select-all':
@@ -1749,9 +1742,6 @@ export class App extends React.Component<IAppProps, IAppState> {
             askForConfirmationOnCommitFilteredChanges={
               this.state.askForConfirmationOnCommitFilteredChanges
             }
-            confirmCommitMessageOverride={
-              this.state.askForConfirmationOnCommitMessageOverride
-            }
             confirmWorktreeRemoval={
               this.state.askForConfirmationOnWorktreeRemoval
             }
@@ -1771,23 +1761,11 @@ export class App extends React.Component<IAppProps, IAppState> {
             customEditor={this.state.customEditor}
             useCustomShell={this.state.useCustomShell}
             customShell={this.state.customShell}
-            copilotAppPath={this.state.copilotAppPath}
             repositoryIndicatorsEnabled={this.state.repositoryIndicatorsEnabled}
             onEditGlobalGitConfig={this.editGlobalGitConfig}
             underlineLinks={this.state.underlineLinks}
             showDiffCheckMarks={this.state.showDiffCheckMarks}
             alwaysShowWorktreeList={this.state.alwaysShowWorktreeList}
-            selectedCopilotModelsByAccount={
-              this.state.selectedCopilotModelsByAccount
-            }
-            copilotModelsByAccount={this.state.copilotModelsByAccount}
-            copilotQuotaSnapshotsByAccount={
-              this.state.copilotQuotaSnapshotsByAccount
-            }
-            byokProviders={this.state.byokProviders}
-            alwaysUseCopilotForConflictResolution={
-              this.state.alwaysUseCopilotForConflictResolution
-            }
           />
         )
       case PopupType.CopilotUserSettings:
@@ -2471,7 +2449,6 @@ export class App extends React.Component<IAppProps, IAppState> {
             }
             repoRulesInfo={repositoryState.changesState.currentRepoRulesInfo}
             aheadBehind={repositoryState.aheadBehind}
-            showCoAuthoredBy={popup.showCoAuthoredBy}
             showNoWriteAccess={!hasWritePermissionForRepository}
             onDismissed={onPopupDismissedFn}
             onSubmitCommitMessage={popup.onSubmitCommitMessage}
@@ -2502,19 +2479,6 @@ export class App extends React.Component<IAppProps, IAppState> {
           return null
         }
 
-        const account = getAccountForCopilot(
-          this.state.accounts,
-          popup.repository
-        )
-        const selectedCopilotModels =
-          account === undefined
-            ? {}
-            : this.getSelectedCopilotModelsForAccount(account)
-        const copilotModels =
-          account === undefined
-            ? null
-            : this.getCopilotModelsForAccount(account)
-
         return (
           <MultiCommitOperation
             key="multi-commit-operation"
@@ -2529,14 +2493,6 @@ export class App extends React.Component<IAppProps, IAppState> {
             }
             accounts={this.state.accounts}
             cachedRepoRulesets={this.state.cachedRepoRulesets}
-            shouldShowCopilotConflictResolutionCallOut={
-              this.state.copilotConflictResolutionClickCount === 0
-            }
-            copilotConflictResolutionModel={getConflictResolutionModelDisplay(
-              selectedCopilotModels['conflict-resolution'] ?? null,
-              copilotModels,
-              this.state.byokProviders
-            )}
             openFileInExternalEditor={this.openFileInExternalEditor}
             resolvedExternalEditor={this.state.resolvedExternalEditor}
             openRepositoryInShell={this.openCurrentRepositoryInShell}
@@ -2937,7 +2893,7 @@ export class App extends React.Component<IAppProps, IAppState> {
             onAccepted={onAccepted}
             onDismissed={onPopupDismissedFn}
           >
-            Review and edit the generated message carefully before use.
+            使用前，请仔细检查生成的提交信息，必要时进行修改。
           </CopilotDisclaimer>
         )
       }
@@ -2948,12 +2904,9 @@ export class App extends React.Component<IAppProps, IAppState> {
             onAccepted={popup.onAccepted}
             onDismissed={onPopupDismissedFn}
           >
-            Copilot will plan your selected changes, and GitHub Desktop will
-            create one or more local commits with their generated messages.
-            Copilot will not edit your files. You can cancel before local
-            acceptance to undo commits created by this run. If Push after
-            committing is enabled, all local commits are kept once pushing
-            starts, even if the push fails.
+            Copilot 会对所选更改进行分组，GitHub Desktop
+            会使用生成的提交信息创建一个或多个本地提交。Copilot
+            不会修改文件。确认本地提交前，你可以取消操作，撤销本次生成的提交。如果启用了“提交后推送”，一旦开始推送，即使推送失败，也会保留所有本地提交。
           </CopilotDisclaimer>
         )
       }
@@ -3440,9 +3393,6 @@ export class App extends React.Component<IAppProps, IAppState> {
         repositories={repositories}
         recentRepositories={this.state.recentRepositories}
         localRepositoryStateLookup={this.state.localRepositoryStateLookup}
-        askForConfirmationOnRemoveRepository={
-          this.state.askForConfirmationOnRepositoryRemoval
-        }
         onRemoveRepository={this.removeRepository}
         onViewOnGitHub={this.viewOnGitHub}
         onOpenInShell={this.openInShell}
@@ -3584,71 +3534,50 @@ export class App extends React.Component<IAppProps, IAppState> {
     }
   }
 
-  private renderRepositoryToolbarButton() {
-    const selection = this.state.selectedState
-
-    const repository = selection ? selection.repository : null
-
-    let icon: OcticonSymbol
-    let title: string
-    if (repository) {
-      const alias = repository instanceof Repository ? repository.alias : null
-      icon = iconForRepository(repository)
-      title = alias ?? repository.name
-    } else if (this.state.repositories.length > 0) {
-      icon = octicons.repo
-      title = __DARWIN__ ? 'Select a Repository' : 'Select a repository'
-    } else {
-      icon = octicons.repo
-      title = __DARWIN__ ? 'No Repositories' : 'No repositories'
-    }
-
-    const isOpen =
-      this.state.currentFoldout &&
-      this.state.currentFoldout.type === FoldoutType.Repository
-
-    const currentState: DropdownState = isOpen ? 'open' : 'closed'
-
-    const tooltip = repository && !isOpen ? repository.path : undefined
-
-    const foldoutWidth = clamp(this.state.sidebarWidth)
-
-    const foldoutStyle: React.CSSProperties = {
-      position: 'absolute',
-      marginLeft: 0,
-      width: foldoutWidth,
-      minWidth: foldoutWidth,
-      height: '100%',
-      top: 0,
-    }
-
-    /** The dropdown focus trap will stop focus event propagation we made need
-     * in some of our dialogs (noticed with Lists). Disabled this when dialogs
-     * are open */
-    const enableFocusTrap = this.state.currentPopup === null
-
+  private renderRepositoryTabs() {
+    const { selectedState, currentFoldout, repositories } = this.state
     return (
-      <ToolbarDropdown
-        icon={icon}
-        title={title}
-        description={__DARWIN__ ? 'Current Repository' : 'Current repository'}
-        tooltip={tooltip}
-        foldoutStyle={foldoutStyle}
-        onContextMenu={this.onRepositoryToolbarButtonContextMenu}
-        onDropdownStateChanged={this.onRepositoryDropdownStateChanged}
-        dropdownContentRenderer={this.renderRepositoryList}
-        dropdownState={currentState}
-        enableFocusTrap={enableFocusTrap}
-      />
+      <div className="repository-tab-strip">
+        <ToolbarDropdown
+          icon={octicons.listUnordered}
+          title="仓库"
+          tooltip="仓库列表"
+          foldoutStyleOverrides={{ width: clamp(this.state.sidebarWidth) }}
+          onDropdownStateChanged={this.onRepositoryDropdownStateChanged}
+          dropdownContentRenderer={this.renderRepositoryList}
+          dropdownState={
+            currentFoldout?.type === FoldoutType.Repository ? 'open' : 'closed'
+          }
+          enableFocusTrap={this.state.currentPopup === null}
+        />
+        <RepositoryTabs
+          repositories={repositories}
+          selectedRepository={selectedState?.repository ?? null}
+          localRepositoryStateLookup={this.state.localRepositoryStateLookup}
+          onSelect={this.onSelectRepositoryTab}
+          onContextMenu={this.onRepositoryTabContextMenu}
+          onAdd={this.onAddRepositoryTab}
+        />
+      </div>
     )
   }
 
-  private onRepositoryToolbarButtonContextMenu = () => {
-    const repository = this.state.selectedState?.repository
-    if (repository === undefined) {
-      return
+  private onSelectRepositoryTab = (
+    repository: Repository | CloningRepository
+  ) => {
+    if (this.state.currentFoldout !== null) {
+      this.props.dispatcher.closeFoldout(this.state.currentFoldout.type)
     }
+    this.props.dispatcher.selectRepository(repository)
+  }
 
+  private onAddRepositoryTab = () => {
+    showAddRepositoryMenu(this.props.dispatcher)
+  }
+
+  private onRepositoryTabContextMenu = (
+    repository: Repository | CloningRepository
+  ) => {
     const onChangeRepositoryAlias = (repository: Repository) => {
       this.props.dispatcher.showPopup({
         type: PopupType.ChangeRepositoryAlias,
@@ -3667,8 +3596,11 @@ export class App extends React.Component<IAppProps, IAppState> {
       })
     }
 
-    const onShowWorktrees = () => {
-      this.showWorktrees()
+    const onShowWorktrees = (target: Repository) => {
+      if (target.id !== this.state.selectedState?.repository.id) {
+        this.props.dispatcher.selectRepository(target)
+      }
+      this.props.dispatcher.showWorktreesFoldout()
     }
 
     const items = generateRepositoryListContextMenu({
@@ -3676,8 +3608,6 @@ export class App extends React.Component<IAppProps, IAppState> {
       onShowRepository: this.showRepository,
       onOpenInShell: this.openInShell,
       onOpenInExternalEditor: this.openInExternalEditor,
-      askForConfirmationOnRemoveRepository:
-        this.state.askForConfirmationOnRepositoryRemoval,
       accounts: this.state.accounts,
       onChangeRepositoryAccount: this.changeRepositoryAccount,
       onShowRepositorySettings: this.showRepositorySettingsFor,
@@ -3696,7 +3626,7 @@ export class App extends React.Component<IAppProps, IAppState> {
     showContextualMenu(items)
   }
 
-  private renderPushPullToolbarButton() {
+  private renderRepositoryToolbarActions() {
     const selection = this.state.selectedState
     if (!selection || selection.type !== SelectionType.Repository) {
       return null
@@ -3714,66 +3644,21 @@ export class App extends React.Component<IAppProps, IAppState> {
       )
     }
 
-    let remoteName = state.remote ? state.remote.name : null
-    const progress = state.pushPullFetchProgress
-
-    const { conflictState } = state.changesState
-
-    const rebaseInProgress =
-      conflictState !== null && conflictState.kind === 'rebase'
-
-    const { aheadBehind, branchesState } = state
-    const { pullWithRebase, tip } = branchesState
-
-    if (tip.kind === TipState.Valid && tip.branch.upstreamRemoteName !== null) {
-      remoteName = tip.branch.upstreamRemoteName
-
-      if (tip.branch.upstreamWithoutRemote !== tip.branch.name) {
-        remoteName = tip.branch.upstream
-      }
-    }
-
-    const currentFoldout = this.state.currentFoldout
-
-    const isDropdownOpen =
-      currentFoldout !== null && currentFoldout.type === FoldoutType.PushPull
-
-    const forcePushBranchState = getCurrentBranchForcePushState(
-      branchesState,
-      aheadBehind
-    )
-
-    /** The dropdown focus trap will stop focus event propagation we made need
-     * in some of our dialogs (noticed with Lists). Disabled this when dialogs
-     * are open */
-    const enableFocusTrap = this.state.currentPopup === null
-
     return (
-      <PushPullButton
+      <RepositoryToolbarActions
         dispatcher={this.props.dispatcher}
         repository={selection.repository}
-        aheadBehind={state.aheadBehind}
-        numTagsToPush={state.tagsToPush !== null ? state.tagsToPush.length : 0}
-        remoteName={remoteName}
-        lastFetched={state.lastFetched}
-        networkActionInProgress={state.isPushPullFetchInProgress}
-        disabled={
-          isAssistedCommitRepositoryLocked(state.changesState.assistedCommit) ||
-          isRepositoryAffectedByAssistedCommit(selection.repository.path)
-        }
-        progress={progress}
-        tipState={tip.kind}
-        pullWithRebase={pullWithRebase}
-        rebaseInProgress={rebaseInProgress}
-        forcePushBranchState={forcePushBranchState}
+        repositoryState={state}
+        onCreateBranch={this.showCreateBranch}
         shouldNudge={
           this.state.currentOnboardingTutorialStep === TutorialStep.PushBranch
         }
-        isDropdownOpen={isDropdownOpen}
+        isDropdownOpen={
+          this.state.currentFoldout?.type === FoldoutType.PushPull
+        }
         askForConfirmationOnForcePush={this.state.askForConfirmationOnForcePush}
         onDropdownStateChanged={this.onPushPullDropdownStateChanged}
-        enableFocusTrap={enableFocusTrap}
-        pushPullButtonWidth={this.state.pushPullButtonWidth}
+        enableFocusTrap={this.state.currentPopup === null}
       />
     )
   }
@@ -3845,63 +3730,12 @@ export class App extends React.Component<IAppProps, IAppState> {
     }
   }
 
-  private onBranchDropdownStateChanged = (newState: DropdownState) => {
-    if (newState === 'open') {
-      this.props.dispatcher.showFoldout({ type: FoldoutType.Branch })
-    } else {
-      this.props.dispatcher.closeFoldout(FoldoutType.Branch)
-    }
-  }
-
   private onWorktreeDropdownStateChanged = (newState: DropdownState) => {
     if (newState === 'open') {
       this.props.dispatcher.showFoldout({ type: FoldoutType.Worktree })
     } else {
       this.props.dispatcher.closeFoldout(FoldoutType.Worktree)
     }
-  }
-
-  private renderBranchToolbarButton(): JSX.Element | null {
-    const selection = this.state.selectedState
-
-    if (selection == null || selection.type !== SelectionType.Repository) {
-      return null
-    }
-
-    const currentFoldout = this.state.currentFoldout
-
-    const isOpen =
-      currentFoldout !== null && currentFoldout.type === FoldoutType.Branch
-
-    const repository = selection.repository
-    const { branchesState } = selection.state
-
-    /** The dropdown focus trap will stop focus event propagation we made need
-     * in some of our dialogs (noticed with Lists). Disabled this when dialogs
-     * are open */
-    const enableFocusTrap = this.state.currentPopup === null
-
-    return (
-      <BranchDropdown
-        dispatcher={this.props.dispatcher}
-        isOpen={isOpen}
-        branchDropdownWidth={this.state.branchDropdownWidth}
-        onDropDownStateChanged={this.onBranchDropdownStateChanged}
-        repository={repository}
-        repositoryState={selection.state}
-        selectedTab={this.state.selectedBranchesTab}
-        pullRequests={branchesState.openPullRequests}
-        currentPullRequest={branchesState.currentPullRequest}
-        isLoadingPullRequests={branchesState.isLoadingPullRequests}
-        shouldNudge={
-          this.state.currentOnboardingTutorialStep === TutorialStep.CreateBranch
-        }
-        showCIStatusPopover={this.state.showCIStatusPopover}
-        emoji={this.state.emoji}
-        enableFocusTrap={enableFocusTrap}
-        underlineLinks={this.state.underlineLinks}
-      />
-    )
   }
 
   private renderWorktreeToolbarButton(): JSX.Element | null {
@@ -4019,17 +3853,37 @@ export class App extends React.Component<IAppProps, IAppState> {
       return null
     }
 
-    const width = clamp(this.state.sidebarWidth)
+    const { selectedState } = this.state
 
     return (
-      <Toolbar id="desktop-app-toolbar">
-        <div className="sidebar-section" style={{ width }}>
-          {this.renderRepositoryToolbarButton()}
-        </div>
-        {this.renderWorktreeToolbarButton()}
-        {this.renderBranchToolbarButton()}
-        {this.renderPushPullToolbarButton()}
-      </Toolbar>
+      <>
+        {this.renderRepositoryTabs()}
+        {selectedState?.type === SelectionType.Repository && (
+          <Toolbar id="desktop-app-toolbar">
+            {this.renderRepositoryToolbarActions()}
+            {this.renderWorktreeToolbarButton()}
+            <BranchDropdown
+              dispatcher={this.props.dispatcher}
+              isOpen={this.state.currentFoldout?.type === FoldoutType.Branch}
+              repository={selectedState.repository}
+              repositoryState={selectedState.state}
+              selectedTab={this.state.selectedBranchesTab}
+              showCIStatusPopover={this.state.showCIStatusPopover}
+              emoji={this.state.emoji}
+              enableFocusTrap={this.state.currentPopup === null}
+              underlineLinks={this.state.underlineLinks}
+            />
+            <RepositoryActions
+              dispatcher={this.props.dispatcher}
+              repository={selectedState.repository}
+              remote={selectedState.state.remote}
+              shellLabel={
+                this.state.useCustomShell ? undefined : this.state.selectedShell
+              }
+            />
+          </Toolbar>
+        )}
+      </>
     )
   }
 
@@ -4072,6 +3926,7 @@ export class App extends React.Component<IAppProps, IAppState> {
           dispatcher={this.props.dispatcher}
           emoji={state.emoji}
           sidebarWidth={state.sidebarWidth}
+          branchSidebarWidth={state.branchSidebarWidth}
           commitSummaryWidth={state.commitSummaryWidth}
           stashedFilesWidth={state.stashedFilesWidth}
           issuesStore={this.props.issuesStore}
@@ -4114,9 +3969,6 @@ export class App extends React.Component<IAppProps, IAppState> {
           onCherryPick={this.startCherryPickWithoutBranch}
           pullRequestSuggestedNextAction={state.pullRequestSuggestedNextAction}
           showChangesFilter={state.showChangesFilter}
-          shouldShowGenerateCommitMessageCallOut={
-            !this.state.commitMessageGenerationButtonClicked
-          }
           skipCommitHooks={selectedState.state.skipCommitHooks}
           signOffCommits={selectedState.state.signOffCommits}
           allowEmptyCommit={selectedState.state.allowEmptyCommit}
@@ -4380,5 +4232,5 @@ export class App extends React.Component<IAppProps, IAppState> {
 }
 
 function NoRepositorySelected() {
-  return <div className="panel blankslate">No repository selected</div>
+  return <div className="panel blankslate">未选择仓库</div>
 }

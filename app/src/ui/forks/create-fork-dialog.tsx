@@ -16,6 +16,7 @@ import { Account } from '../../models/account'
 import { API } from '../../lib/api'
 import { LinkButton } from '../lib/link-button'
 import { PopupType } from '../../models/popup'
+import { ForkLabel } from './fork-label'
 
 interface ICreateForkDialogProps {
   readonly dispatcher: Dispatcher
@@ -77,7 +78,19 @@ export class CreateForkDialog extends React.Component<
   public render() {
     return (
       <Dialog
-        title="Do you want to fork this repository?"
+        title={
+          this.state.error ? (
+            <>
+              <ForkLabel />
+              失败
+            </>
+          ) : (
+            <>
+              要<ForkLabel />
+              此仓库吗？
+            </>
+          )
+        }
         onDismissed={this.props.onDismissed}
         onSubmit={this.state.error ? undefined : this.onSubmit}
         dismissDisabled={this.state.loading}
@@ -112,24 +125,21 @@ function renderCreateForkDialogContent(
     <>
       <DialogContent>
         <p>
-          {`It looks like you don’t have write access to `}
-          <strong>{repository.gitHubRepository.fullName}</strong>
-          {`. If you should, please check with a repository administrator.`}
+          你似乎没有 <strong>{repository.gitHubRepository.fullName}</strong>{' '}
+          的写入权限。如果你认为自己应有此权限，请联系仓库管理员确认。
         </p>
         <p>
-          {` Do you want to create a fork of this repository at `}
+          继续操作将在你的账户下创建仓库{' '}
           <strong>
             {`${account.login}/${repository.gitHubRepository.name}`}
           </strong>
-          {` to continue?`}
+          。
         </p>
       </DialogContent>
       <DialogFooter>
         <OkCancelButtonGroup
           destructive={true}
-          okButtonText={
-            __DARWIN__ ? 'Fork This Repository' : 'Fork this repository'
-          }
+          okButtonText={<ForkLabel />}
           okButtonDisabled={loading}
           cancelButtonDisabled={loading}
         />
@@ -147,26 +157,26 @@ function renderCreateForkDialogError(
   const suggestion =
     repository.gitHubRepository.htmlURL !== null ? (
       <>
-        {`You can try `}
+        你可以尝试
         <LinkButton uri={repository.gitHubRepository.htmlURL}>
-          creating the fork manually on GitHub
+          在 GitHub 上手动
+          <ForkLabel />
         </LinkButton>
-        .
+        。
       </>
     ) : undefined
   return (
     <>
       <DialogContent>
         <div>
-          {`Creating your fork `}
+          无法在你的账户下创建仓库{' '}
           <strong>
             {`${account.login}/${repository.gitHubRepository.name}`}
           </strong>
-          {` failed. `}
-          {suggestion}
+          。{suggestion}
         </div>
         <details>
-          <summary>Error details</summary>
+          <summary>错误详情</summary>
           <pre className="error">{error.message}</pre>
         </details>
       </DialogContent>

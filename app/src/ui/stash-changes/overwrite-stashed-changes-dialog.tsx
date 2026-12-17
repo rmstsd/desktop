@@ -31,13 +31,11 @@ export class OverwriteStash extends React.Component<
   }
 
   public render() {
-    const title = __DARWIN__ ? 'Overwrite Stash?' : 'Overwrite stash?'
-
     return (
       <Dialog
         id="overwrite-stash"
         type="warning"
-        title={title}
+        title="覆盖现有贮藏？"
         loading={this.state.isLoading}
         disabled={this.state.isLoading}
         onSubmit={this.onSubmit}
@@ -47,12 +45,11 @@ export class OverwriteStash extends React.Component<
       >
         <DialogContent>
           <Row id="overwrite-stash-warning-message">
-            Are you sure you want to proceed? This will overwrite your existing
-            stash with your current changes.
+            当前更改将覆盖此分支上已贮藏的更改。确定要继续吗？
           </Row>
         </DialogContent>
         <DialogFooter>
-          <OkCancelButtonGroup destructive={true} okButtonText="Overwrite" />
+          <OkCancelButtonGroup destructive={true} okButtonText="覆盖" />
         </DialogFooter>
       </Dialog>
     )

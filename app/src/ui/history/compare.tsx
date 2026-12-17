@@ -10,11 +10,12 @@ import {
 } from '../../lib/app-state'
 import { CommitList } from './commit-list'
 import { Repository } from '../../models/repository'
-import { Branch } from '../../models/branch'
+import { Branch, BranchType } from '../../models/branch'
 import { defaultErrorHandler, Dispatcher } from '../dispatcher'
 import { ThrottledScheduler } from '../lib/throttled-scheduler'
 import { BranchList } from '../branches'
 import { TextBox } from '../lib/text-box'
+import { Select } from '../lib/select'
 import { IBranchListItem } from '../branches/group-branches'
 import { TabBar } from '../tab-bar'
 import { CompareBranchListItem } from './compare-branch-list-item'
@@ -45,6 +46,7 @@ interface ICompareSidebarProps {
   readonly askForConfirmationOnCheckoutCommit: boolean
   readonly dispatcher: Dispatcher
   readonly currentBranch: Branch | null
+  readonly historyBranches: ReadonlyArray<Branch>
   readonly selectedCommitShas: ReadonlyArray<string>
   readonly onRevertCommit: (commit: Commit) => void
   readonly onAmendCommit: (commit: Commit, isLocalCommit: boolean) => void
@@ -101,6 +103,12 @@ export class CompareSidebar extends React.Component<
     const newFormState = nextProps.compareState.formState
     const oldFormState = this.props.compareState.formState
 
+    if (historyValue(newFormState) !== historyValue(oldFormState)) {
+      this.setState({ keyboardReorderData: undefined })
+      this.loadingMoreCommitsPromise = null
+      this.loadChangedFilesScheduler.clear()
+    }
+
     if (
       newFormState.kind !== oldFormState.kind &&
       newFormState.kind === HistoryTabMode.History
@@ -118,7 +126,7 @@ export class CompareSidebar extends React.Component<
       const oldBranch = oldFormState.comparisonBranch
       const newBranch = newFormState.comparisonBranch
 
-      if (oldBranch.name !== newBranch.name) {
+      if (oldBranch.ref !== newBranch.ref) {
         // ensure the focused branch is in sync with the chosen branch
         this.setState({
           focusedBranch: newBranch,
@@ -153,6 +161,7 @@ export class CompareSidebar extends React.Component<
 
   public componentWillUnmount() {
     this.textbox = null
+    this.loadChangedFilesScheduler.clear()
 
     // by hiding the branch list here when the component is torn down
     // we ensure any ahead/behind computation work is discarded
@@ -162,29 +171,50 @@ export class CompareSidebar extends React.Component<
   }
 
   public render() {
-    const { branches, filterText, showBranchList } = this.props.compareState
+    const { branches, filterText, showBranchList, formState } =
+      this.props.compareState
+    const value = historyValue(formState)
     const placeholderText = getPlaceholderText(this.props.compareState)
 
     return (
       <div id="compare-view" role="tabpanel" aria-labelledby="history-tab">
         <div className="compare-form">
-          <FancyTextBox
-            ariaLabel="Branch filter"
-            symbol={octicons.gitBranch}
-            displayClearButton={true}
-            placeholder={placeholderText}
-            onFocus={this.onTextBoxFocused}
-            value={filterText}
-            disabled={!branches.some(b => !b.isDesktopForkRemoteBranch)}
-            onRef={this.onTextBoxRef}
-            onValueChanged={this.onBranchFilterTextChanged}
-            onKeyDown={this.onBranchFilterKeyDown}
-            onSearchCleared={this.handleEscape}
+          <HistoryScopePicker
+            value={value}
+            branches={this.props.historyBranches}
+            currentBranch={this.props.currentBranch}
+            onChange={this.onHistoryScopeChanged}
           />
+          {(value === 'current' || value === 'compare') &&
+            (branches.length > 0 || showBranchList) && (
+              <FancyTextBox
+                ariaLabel="选择要比较的分支"
+                symbol={octicons.gitBranch}
+                displayClearButton={true}
+                placeholder={placeholderText}
+                onFocus={this.onTextBoxFocused}
+                value={filterText}
+                disabled={!branches.some(b => !b.isDesktopForkRemoteBranch)}
+                onRef={this.onTextBoxRef}
+                onValueChanged={this.onBranchFilterTextChanged}
+                onKeyDown={this.onBranchFilterKeyDown}
+                onSearchCleared={this.handleEscape}
+              />
+            )}
         </div>
 
         {showBranchList ? this.renderFilterList() : this.renderCommits()}
       </div>
+    )
+  }
+
+  private onHistoryScopeChanged = (
+    event: React.FormEvent<HTMLSelectElement>
+  ) => {
+    const value = event.currentTarget.value
+    this.props.dispatcher.showBranchHistory(
+      this.props.repository,
+      value === 'current' || value === 'all' ? value : { ref: value }
     )
   }
 
@@ -218,48 +248,58 @@ export class CompareSidebar extends React.Component<
   }
 
   private renderCommitList() {
-    const { formState, commitSHAs } = this.props.compareState
+    const { formState, commitSHAs, defaultBranch } = this.props.compareState
+    const value = historyValue(formState)
+    const isCurrent = value === 'current'
 
     let emptyListMessage: string | JSX.Element
     if (formState.kind === HistoryTabMode.History) {
-      emptyListMessage = 'No history'
+      emptyListMessage = '暂无提交记录'
     } else {
       const currentlyComparedBranchName = formState.comparisonBranch.name
 
       emptyListMessage =
         formState.comparisonMode === ComparisonMode.Ahead ? (
           <p>
-            The compared branch (<Ref>{currentlyComparedBranchName}</Ref>) is up
-            to date with your branch
+            <Ref>{currentlyComparedBranchName}</Ref> 已包含当前分支的所有提交
           </p>
         ) : (
           <p>
-            Your branch is up to date with the compared branch (
-            <Ref>{currentlyComparedBranchName}</Ref>)
+            当前分支已包含 <Ref>{currentlyComparedBranchName}</Ref> 的所有提交
           </p>
         )
     }
 
     return (
       <CommitList
+        key={value}
         ref={this.commitListRef}
         gitHubRepository={this.props.repository.gitHubRepository}
         isLocalRepository={this.props.isLocalRepository}
         commitLookup={this.props.commitLookup}
         commitSHAs={commitSHAs}
+        branches={value === 'all' ? this.props.historyBranches : undefined}
+        mainTip={
+          value === 'all'
+            ? (defaultBranch ?? this.props.currentBranch)?.tip.sha
+            : undefined
+        }
+        isComparison={formState.kind === HistoryTabMode.Compare}
         selectedSHAs={this.props.selectedCommitShas}
         shasToHighlight={this.props.shasToHighlight}
         localCommitSHAs={this.props.localCommitSHAs}
-        canResetToCommits={formState.kind === HistoryTabMode.History}
-        canUndoCommits={formState.kind === HistoryTabMode.History}
-        canAmendCommits={formState.kind === HistoryTabMode.History}
+        canResetToCommits={isCurrent}
+        canUndoCommits={isCurrent}
+        canAmendCommits={isCurrent}
         emoji={this.props.emoji}
-        reorderingEnabled={formState.kind === HistoryTabMode.History}
+        reorderingEnabled={isCurrent}
         onViewCommitOnGitHub={this.props.onViewCommitOnGitHub}
         onUndoCommit={this.onUndoCommit}
         onResetToCommit={this.onResetToCommit}
         onRevertCommit={
-          ableToRevertCommit(this.props.compareState.formState)
+          isCurrent ||
+          (formState.kind === HistoryTabMode.Compare &&
+            formState.comparisonMode === ComparisonMode.Ahead)
             ? this.props.onRevertCommit
             : undefined
         }
@@ -281,8 +321,8 @@ export class CompareSidebar extends React.Component<
         tagsToPush={this.props.tagsToPush ?? []}
         onRenderCommitDragElement={this.onRenderCommitDragElement}
         onRemoveCommitDragElement={this.onRemoveCommitDragElement}
-        disableReordering={formState.kind === HistoryTabMode.Compare}
-        disableSquashing={formState.kind === HistoryTabMode.Compare}
+        disableReordering={!isCurrent}
+        disableSquashing={!isCurrent}
         isMultiCommitOperationInProgress={
           this.props.isMultiCommitOperationInProgress
         }
@@ -314,9 +354,7 @@ export class CompareSidebar extends React.Component<
       )
     ) {
       defaultErrorHandler(
-        new Error(
-          `Unable to reorder. Reordering replays all commits up to the last one required for the reorder. A merge commit cannot exist among those commits.`
-        ),
+        new Error('无法调整提交顺序。需要重新应用的提交中包含合并提交。'),
         this.props.dispatcher
       )
       return
@@ -390,6 +428,7 @@ export class CompareSidebar extends React.Component<
 
     return (
       <MergeCallToActionWithConflicts
+        key={formState.comparisonBranch.ref}
         repository={this.props.repository}
         dispatcher={this.props.dispatcher}
         mergeStatus={this.props.compareState.mergeStatus}
@@ -425,10 +464,8 @@ export class CompareSidebar extends React.Component<
     return (
       <div className="compare-content">
         <TabBar selectedIndex={selectedTab} onTabClicked={this.onTabClicked}>
-          <span>{`Behind (${formatNumber(
-            formState.aheadBehind.behind
-          )})`}</span>
-          <span>{`Ahead (${formatNumber(formState.aheadBehind.ahead)})`}</span>
+          <span>{`落后 (${formatNumber(formState.aheadBehind.behind)})`}</span>
+          <span>{`领先 (${formatNumber(formState.aheadBehind.ahead)})`}</span>
         </TabBar>
         {this.renderActiveTab(formState)}
       </div>
@@ -538,16 +575,20 @@ export class CompareSidebar extends React.Component<
         return
       }
 
-      this.loadingMoreCommitsPromise = this.props.dispatcher
-        .loadNextCommitBatch(this.props.repository)
-        .then(() => {
-          // deferring unsetting this flag to some time _after_ the commits
-          // have been appended to prevent eagerly adding more commits due
-          // to scroll events (which fire indiscriminately)
-          window.setTimeout(() => {
+      const request = this.props.dispatcher.loadNextCommitBatch(
+        this.props.repository
+      )
+      this.loadingMoreCommitsPromise = request
+      request.finally(() => {
+        // deferring unsetting this flag to some time _after_ the commits
+        // have been appended to prevent eagerly adding more commits due
+        // to scroll events (which fire indiscriminately)
+        window.setTimeout(() => {
+          if (this.loadingMoreCommitsPromise === request) {
             this.loadingMoreCommitsPromise = null
-          }, 500)
-        })
+          }
+        }, 500)
+      })
     }
   }
 
@@ -694,9 +735,7 @@ export class CompareSidebar extends React.Component<
       )
     ) {
       defaultErrorHandler(
-        new Error(
-          `Unable to squash. Squashing replays all commits up to the last one required for the squash. A merge commit cannot exist among those commits.`
-        ),
+        new Error('无法压缩提交。需要重新应用的提交中包含合并提交。'),
         this.props.dispatcher
       )
       return
@@ -708,14 +747,13 @@ export class CompareSidebar extends React.Component<
       type: PopupType.CommitMessage,
       repository: this.props.repository,
       coAuthors,
-      showCoAuthoredBy: coAuthors.length > 0,
       commitMessage: {
         summary: squashOnto.summary,
         description: squashedDescription,
         timestamp: Date.now(),
       },
-      dialogTitle: `Squash ${allCommitsInSquash.length} Commits`,
-      dialogButtonText: `Squash ${allCommitsInSquash.length} Commits`,
+      dialogTitle: `将 ${allCommitsInSquash.length} 个提交压缩为一个`,
+      dialogButtonText: '压缩提交',
       prepopulateCommitSummary: true,
       onSubmitCommitMessage: async (context: ICommitContext) => {
         this.props.dispatcher.closePopup(PopupType.CommitMessage)
@@ -737,25 +775,65 @@ function getPlaceholderText(state: ICompareState) {
   const { branches, formState } = state
 
   if (!branches.some(b => !b.isDesktopForkRemoteBranch)) {
-    return __DARWIN__ ? 'No Branches to Compare' : 'No branches to compare'
+    return '没有可比较的分支'
   } else if (formState.kind === HistoryTabMode.History) {
-    return __DARWIN__
-      ? 'Select Branch to Compare…'
-      : 'Select branch to compare…'
+    return '选择要比较的分支…'
   } else {
     return undefined
   }
 }
 
-// determine if the `onRevertCommit` function should be exposed to the CommitList/CommitListItem.
-// `onRevertCommit` is only exposed if the form state of the branch compare form is either
-// 1: History mode, 2: Comparison Mode with the 'Ahead' list shown.
-// When not exposed, the context menu item 'Revert this commit' is disabled.
-function ableToRevertCommit(
-  formState: IDisplayHistory | ICompareBranch
-): boolean {
-  return (
-    formState.kind === HistoryTabMode.History ||
-    formState.comparisonMode === ComparisonMode.Ahead
-  )
+function historyValue(formState: IDisplayHistory | ICompareBranch) {
+  if (formState.kind === HistoryTabMode.Compare) {
+    return 'compare'
+  }
+  return typeof formState.scope === 'object'
+    ? formState.scope.ref
+    : formState.scope ?? 'current'
 }
+
+interface IHistoryScopePickerProps {
+  readonly value: string
+  readonly currentBranch: Branch | null
+  readonly branches: ReadonlyArray<Branch>
+  readonly onChange: (event: React.FormEvent<HTMLSelectElement>) => void
+}
+
+/** Also provides branch navigation when the sidebar is collapsed. */
+const HistoryScopePicker = React.memo(function HistoryScopePicker({
+  value,
+  currentBranch,
+  branches,
+  onChange,
+}: IHistoryScopePickerProps) {
+  const local = new Array<JSX.Element>()
+  const remote = new Array<JSX.Element>()
+  for (const branch of branches) {
+    if (branch.ref === currentBranch?.ref && branch.ref !== value) {
+      continue
+    }
+    const group = branch.type === BranchType.Local ? local : remote
+    group.push(
+      <option key={branch.ref} value={branch.ref}>
+        {branch.name}
+      </option>
+    )
+  }
+
+  return (
+    <Select
+      className="history-scope"
+      label="范围"
+      value={value}
+      onChange={onChange}
+    >
+      {value === 'compare' && <option value="compare">分支比较</option>}
+      <option value="current">
+        {currentBranch ? `当前分支 · ${currentBranch.name}` : '当前分支'}
+      </option>
+      <option value="all">所有分支</option>
+      {local.length > 0 && <optgroup label="本地分支">{local}</optgroup>}
+      {remote.length > 0 && <optgroup label="远程分支">{remote}</optgroup>}
+    </Select>
+  )
+})

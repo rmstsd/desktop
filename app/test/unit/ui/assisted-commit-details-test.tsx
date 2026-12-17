@@ -8,17 +8,16 @@ import { CopilotAssistedCommitError } from '../../../src/lib/copilot-assisted-co
 import { AheadBehindStore } from '../../../src/lib/stores/ahead-behind-store'
 import { AssistedCommitRunState } from '../../../src/models/assisted-commit-run'
 import { ImageDiffType } from '../../../src/models/diff'
-import { PopupType } from '../../../src/models/popup'
 import { TutorialStep } from '../../../src/models/tutorial-step'
 import { AppError } from '../../../src/ui/app-error'
 import { RepositoryView } from '../../../src/ui/repository'
 import { createAssistedCommitRunHarness } from '../../helpers/assisted-commit-run'
 import { seed } from '../../helpers/assisted-commit'
-import { fireEvent, render, screen, within } from '../../helpers/ui/render'
+import { render, screen, within } from '../../helpers/ui/render'
 
 describe('assisted commit error details', () => {
   for (const kind of ['error'] as const) {
-    it(`opens the standard dialog with the exact ${kind} and retained causes from the real commit panel`, async t => {
+    it('keeps the manual form locked without showing an assisted panel and preserves error diagnostics', async t => {
       const source = await seed(t, { file: 'unchanged\n' })
       const h = await createAssistedCommitRunHarness(t)
       const repository = await h.register(source)
@@ -63,6 +62,7 @@ describe('assisted commit error details', () => {
           dispatcher={h.dispatcher}
           emoji={new Map()}
           sidebarWidth={width}
+          branchSidebarWidth={{ value: 180, min: 146, max: 480 }}
           commitSummaryWidth={width}
           stashedFilesWidth={width}
           issuesStore={h.stores.issuesStore}
@@ -82,7 +82,6 @@ describe('assisted commit error details', () => {
           commitSpellcheckEnabled={false}
           showCommitLengthWarning={false}
           accounts={h.appStore['accounts']}
-          shouldShowGenerateCommitMessageCallOut={false}
           isShowingModal={false}
           isShowingFoldout={false}
           isExternalEditorAvailable={false}
@@ -101,19 +100,23 @@ describe('assisted commit error details', () => {
         />
       )
       assert.strictEqual(view.container.textContent?.includes(message), false)
-      const details = screen.getByRole('button', { name: 'Details' })
-      details.focus()
-      assert.strictEqual(document.activeElement, details)
-      fireEvent.click(details)
-      const popup = h.appStore.getState().currentPopup
-      assert.ok(popup?.type === PopupType.Error)
-      assert.strictEqual(popup.error, error)
-      assert.strictEqual(popup.showCauses, true)
+      assert.strictEqual(
+        view.container.querySelector('.copilot-commit-panel'),
+        null
+      )
+      assert.strictEqual(
+        screen.queryByRole('button', { name: '选择提交方式' }),
+        null
+      )
+      const submit = view.container.querySelector<HTMLButtonElement>(
+        'button.commit-button'
+      )
+      assert.strictEqual(submit?.getAttribute('aria-disabled'), 'true')
       view.unmount()
       render(
         <AppError
-          error={popup.error}
-          showCauses={popup.showCauses}
+          error={error}
+          showCauses={true}
           onDismissed={() => {}}
           onShowPopup={() => {}}
           onRetryAction={() =>

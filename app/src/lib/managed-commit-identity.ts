@@ -52,13 +52,13 @@ export function refreshManagedCommitIdentities(
 /** Describe why a managed commit name is invalid, if it is. */
 export function getManagedCommitNameError(name: string): string | undefined {
   if (name.trim().length === 0) {
-    return 'Enter a name.'
+    return '请输入姓名。'
   }
   if (!gitAuthorNameIsValid(name)) {
-    return 'Name can’t consist only of punctuation.'
+    return '姓名不能只包含标点符号。'
   }
   if (/[\0\r\n]/.test(name)) {
-    return 'Name can’t contain line breaks.'
+    return '姓名不能包含换行符。'
   }
   return undefined
 }
@@ -66,10 +66,10 @@ export function getManagedCommitNameError(name: string): string | undefined {
 /** Describe why a managed commit email is invalid, if it is. */
 export function getManagedCommitEmailError(email: string): string | undefined {
   if (email.trim().length === 0) {
-    return 'Enter an email.'
+    return '请输入邮箱。'
   }
   if (/[\0\r\n<>]/.test(email)) {
-    return 'Email can’t contain angle brackets or line breaks.'
+    return '邮箱不能包含尖括号或换行符。'
   }
   return undefined
 }
@@ -152,9 +152,7 @@ export function getManagedCommitEnvironment(
     return {}
   }
   if (!isValidManagedCommitIdentity(identity)) {
-    throw new Error(
-      'The managed commit name or email is invalid. Update Git preferences.'
-    )
+    throw new Error('账户的提交姓名或邮箱无效。请在 Git 设置中更新提交身份。')
   }
   return {
     GIT_AUTHOR_NAME: identity.name,

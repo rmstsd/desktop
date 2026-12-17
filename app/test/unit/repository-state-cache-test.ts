@@ -89,14 +89,13 @@ describe('RepositoryStateCache', () => {
           description: null,
           timestamp: Date.now(),
         },
-        showCoAuthoredBy: true,
       }
     })
 
     const { changesState } = cache.get(repository)
     assert(changesState.workingDirectory.includeAll)
     assert.equal(changesState.workingDirectory.files.length, 1)
-    assert(changesState.showCoAuthoredBy)
+    assert.deepStrictEqual(changesState.coAuthors, [])
     assert.equal(changesState.commitMessage.summary, summary)
   })
 
@@ -230,14 +229,11 @@ describe('repository state transfer during assisted runs', () => {
     const source = await seed(t, { file: 'before\n' })
     const h = await createAssistedCommitRunHarness(t)
     const a = await h.register(source)
-    h.dispatcher.setCoAuthors(a, [
-      {
-        kind: 'known',
-        name: 'Old author',
-        email: 'old@example.invalid',
-        username: null,
-      },
-    ])
+    await h.dispatcher.setCommitMessage(a, {
+      summary: 'Older draft',
+      description: null,
+      timestamp: Date.now(),
+    })
     const b = new Repository(
       a.path,
       a.id,
@@ -248,14 +244,15 @@ describe('repository state transfer during assisted runs', () => {
       false,
       a.gitDir
     )
-    h.dispatcher.setCoAuthors(b, [
+    // Simulate attribution restored by undo without mutating the repository.
+    h.appStore['gitStoreCache'].get(b)['_coAuthors'] = [
       {
         kind: 'known',
         name: 'New author',
         email: 'new@example.invalid',
         username: null,
       },
-    ])
+    ]
     await h.dispatcher.setCommitMessage(b, {
       summary: 'Newest manual draft',
       description: 'Keep',

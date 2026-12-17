@@ -76,9 +76,6 @@ interface IDiffProps {
   /** Whether we should display side by side diffs. */
   readonly showSideBySideDiff: boolean
 
-  /** Whether we should show a confirmation dialog when the user discards changes */
-  readonly askForConfirmationOnDiscardChanges?: boolean
-
   /** Whether or not to show the diff check marks indicating inclusion in a commit */
   readonly showDiffCheckMarks: boolean
 
@@ -177,15 +174,10 @@ export class Diff extends React.Component<IDiffProps, IDiffState> {
       <div className="panel empty large-diff">
         <img src={NoDiffImage} className="blankslate-image" alt="" />
         <div className="description">
-          <p>The diff is too large to be displayed by default.</p>
-          <p>
-            You can try to show it anyway, but performance may be negatively
-            impacted.
-          </p>
+          <p>差异内容过多，默认不显示。</p>
+          <p>你可以尝试显示差异，但可能会影响性能。</p>
         </div>
-        <Button onClick={this.showLargeDiff}>
-          {__DARWIN__ ? 'Show Diff' : 'Show diff'}
-        </Button>
+        <Button onClick={this.showLargeDiff}>显示差异</Button>
       </div>
     )
   }
@@ -194,7 +186,7 @@ export class Diff extends React.Component<IDiffProps, IDiffState> {
     return (
       <div className="panel empty large-diff">
         <img src={NoDiffImage} alt="" />
-        <p>The diff is too large to be displayed.</p>
+        <p>差异内容过多，无法显示。</p>
       </div>
     )
   }
@@ -219,7 +211,7 @@ export class Diff extends React.Component<IDiffProps, IDiffState> {
         this.props.file.status.kind === AppFileStatusKind.New ||
         this.props.file.status.kind === AppFileStatusKind.Untracked
       ) {
-        return <div className="panel empty">The file is empty</div>
+        return <div className="panel empty">此文件为空</div>
       }
 
       if (this.props.file.status.kind === AppFileStatusKind.Renamed) {
@@ -228,15 +220,11 @@ export class Diff extends React.Component<IDiffProps, IDiffState> {
           return (
             <div className="panel renamed">
               <Octicon symbol={OcticonSymbol.alert} />
-              The file was renamed and includes changes.
+              此文件已重命名，内容也有更改。
             </div>
           )
         }
-        return (
-          <div className="panel renamed">
-            The file was renamed but not changed
-          </div>
-        )
+        return <div className="panel renamed">此文件已重命名，内容未更改。</div>
       }
 
       if (
@@ -244,17 +232,15 @@ export class Diff extends React.Component<IDiffProps, IDiffState> {
         isManualConflict(this.props.file.status)
       ) {
         return (
-          <div className="panel empty">
-            The file is in conflict and must be resolved via the command line.
-          </div>
+          <div className="panel empty">此文件存在冲突，请在命令行中解决。</div>
         )
       }
 
       if (this.props.hideWhitespaceInDiff) {
-        return <div className="panel empty">Only whitespace changes found</div>
+        return <div className="panel empty">仅空白字符有更改</div>
       }
 
-      return <div className="panel empty">No content changes found</div>
+      return <div className="panel empty">文件内容未更改</div>
     }
 
     return this.renderTextDiff(diff)
@@ -290,9 +276,6 @@ export class Diff extends React.Component<IDiffProps, IDiffState> {
         showSideBySideDiff={this.props.showSideBySideDiff}
         onIncludeChanged={this.props.onIncludeChanged}
         onDiscardChanges={this.props.onDiscardChanges}
-        askForConfirmationOnDiscardChanges={
-          this.props.askForConfirmationOnDiscardChanges
-        }
         onHideWhitespaceInDiffChanged={this.props.onHideWhitespaceInDiffChanged}
         showDiffCheckMarks={this.props.showDiffCheckMarks}
       />

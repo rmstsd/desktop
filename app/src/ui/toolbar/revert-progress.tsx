@@ -41,7 +41,7 @@ export class RevertProgress extends React.Component<IRevertProgressProps, {}> {
 
   public render() {
     const progress = this.props.progress
-    const title = progress.title || 'Hang on…'
+    const title = progress.title || '请稍候…'
 
     return (
       <Resizable
@@ -50,10 +50,10 @@ export class RevertProgress extends React.Component<IRevertProgressProps, {}> {
         onResize={this.onResize}
         maximumWidth={this.props.width.max}
         minimumWidth={this.props.width.min}
-        description="Revert progress button"
+        description="还原进度按钮"
       >
         <ToolbarButton
-          title="Reverting…"
+          title="正在还原更改…"
           description={title}
           progressValue={progress.value}
           className="revert-progress"

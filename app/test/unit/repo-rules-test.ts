@@ -199,7 +199,7 @@ describe('repo metadata rules', () => {
       const failedRules =
         repoRulesInfo.commitMessagePatterns.getFailedRules('def')
       validateMetadataRules(failedRules, 'fail', 0, 1)
-      assert.equal(failedRules.failed[0].description, 'must start with "abc"')
+      assert.equal(failedRules.failed[0].description, '必须以“abc”开头')
     })
 
     it('has correct bypass logic for StartsWith rule', async () => {
@@ -209,7 +209,7 @@ describe('repo metadata rules', () => {
       const failedRules =
         repoRulesInfo.commitMessagePatterns.getFailedRules('def')
       validateMetadataRules(failedRules, 'bypass', 1, 0)
-      assert.equal(failedRules.bypassed[0].description, 'must start with "abc"')
+      assert.equal(failedRules.bypassed[0].description, '必须以“abc”开头')
     })
 
     it('has correct logic when bypassed rule is included with non-bypassed rule', async () => {
@@ -222,8 +222,8 @@ describe('repo metadata rules', () => {
       const failedRules =
         repoRulesInfo.commitMessagePatterns.getFailedRules('def')
       validateMetadataRules(failedRules, 'fail', 1, 1)
-      assert.equal(failedRules.bypassed[0].description, 'must start with "abc"')
-      assert.equal(failedRules.failed[0].description, 'must start with "abc"')
+      assert.equal(failedRules.bypassed[0].description, '必须以“abc”开头')
+      assert.equal(failedRules.failed[0].description, '必须以“abc”开头')
     })
 
     it('escapes special characters and otherwise handles regex properly', async () => {
@@ -252,7 +252,7 @@ describe('repo metadata rules', () => {
       const failedRules =
         repoRulesInfo.commitMessagePatterns.getFailedRules('end')
       validateMetadataRules(failedRules, 'fail', 0, 1)
-      assert.equal(failedRules.failed[0].description, 'must not end with "end"')
+      assert.equal(failedRules.failed[0].description, '不得以“end”结尾')
 
       const passedRules =
         repoRulesInfo.commitMessagePatterns.getFailedRules('abc')
@@ -268,7 +268,7 @@ describe('repo metadata rules', () => {
       const failedRules =
         repoRulesInfo.commitMessagePatterns.getFailedRules('fooconbar')
       validateMetadataRules(failedRules, 'fail', 0, 1)
-      assert.equal(failedRules.failed[0].description, 'must not contain "con"')
+      assert.equal(failedRules.failed[0].description, '不得包含“con”')
 
       const passedRules =
         repoRulesInfo.commitMessagePatterns.getFailedRules('foobar')
@@ -293,7 +293,7 @@ describe('repo metadata rules', () => {
       validateMetadataRules(results2, 'fail', 0, 1)
       assert.equal(
         results2.failed[0].description,
-        'must match the regular expression "^\\A(d|e)oo\\d$"'
+        '必须匹配正则表达式“^\\A(d|e)oo\\d$”'
       )
 
       const results3 =
@@ -301,7 +301,7 @@ describe('repo metadata rules', () => {
       validateMetadataRules(results3, 'fail', 0, 1)
       assert.equal(
         results3.failed[0].description,
-        'must match the regular expression "(a.b.c.)|(d+)"'
+        '必须匹配正则表达式“(a.b.c.)|(d+)”'
       )
 
       const results4 =
@@ -309,11 +309,11 @@ describe('repo metadata rules', () => {
       validateMetadataRules(results4, 'fail', 0, 2)
       assert.equal(
         results4.failed[0].description,
-        'must match the regular expression "(a.b.c.)|(d+)"'
+        '必须匹配正则表达式“(a.b.c.)|(d+)”'
       )
       assert.equal(
         results4.failed[1].description,
-        'must match the regular expression "^\\A(d|e)oo\\d$"'
+        '必须匹配正则表达式“^\\A(d|e)oo\\d$”'
       )
     })
 
@@ -330,7 +330,7 @@ describe('repo metadata rules', () => {
       validateMetadataRules(results2, 'fail', 0, 1)
       assert.equal(
         results2.failed[0].description,
-        'must match the regular expression "(?m)^foo"'
+        '必须匹配正则表达式“(?m)^foo”'
       )
     })
   })

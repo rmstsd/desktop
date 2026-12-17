@@ -58,19 +58,13 @@ export class DiscardSelection extends React.Component<
     }
   }
 
-  private getOkButtonLabel() {
-    return __DARWIN__ ? 'Discard Changes' : 'Discard changes'
-  }
-
   public render() {
     const isDiscardingChanges = this.state.isDiscardingSelection
 
     return (
       <Dialog
         id="discard-changes"
-        title={
-          __DARWIN__ ? 'Confirm Discard changes' : 'Confirm discard changes'
-        }
+        title="确认丢弃更改"
         onDismissed={this.props.onDismissed}
         onSubmit={this.discard}
         dismissDisabled={isDiscardingChanges}
@@ -79,7 +73,7 @@ export class DiscardSelection extends React.Component<
         type="warning"
       >
         <DialogContent>
-          <p>Are you sure you want to discard the selected changes to:</p>
+          <p>确定要丢弃以下文件中选定的更改吗？</p>
 
           <ul>
             <li>
@@ -88,7 +82,7 @@ export class DiscardSelection extends React.Component<
           </ul>
 
           <Checkbox
-            label="Do not show this message again"
+            label="不再显示此提示"
             value={
               this.state.confirmDiscardSelection
                 ? CheckboxValue.Off
@@ -101,7 +95,7 @@ export class DiscardSelection extends React.Component<
         <DialogFooter>
           <OkCancelButtonGroup
             destructive={true}
-            okButtonText={this.getOkButtonLabel()}
+            okButtonText="丢弃更改"
             okButtonDisabled={isDiscardingChanges}
             cancelButtonDisabled={isDiscardingChanges}
           />

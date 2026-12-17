@@ -255,8 +255,6 @@ export class AssistedCommitContext {
       state.changesState.pushAfterCommit !== run.pushAfterCommit ||
       JSON.stringify(state.changesState.coAuthors) !==
         JSON.stringify(run.initialState.changesState.coAuthors) ||
-      state.changesState.showCoAuthoredBy !==
-        run.initialState.changesState.showCoAuthoredBy ||
       headChanged
     ) {
       throw new AssistedCommitError(

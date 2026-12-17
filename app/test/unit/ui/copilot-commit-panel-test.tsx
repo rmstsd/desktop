@@ -8,12 +8,12 @@ import { fireEvent, render, screen } from '../../helpers/ui/render'
 
 describe('Copilot commit run panel', () => {
   for (const [kind, caption] of [
-    ['preparing', 'Preparing selected changes'],
-    ['capturing', 'Freezing selected changes'],
-    ['analyzing', 'Planning selected changes'],
-    ['summarizing-selection', 'Writing one message'],
-    ['validating', 'Checking the complete commit plan'],
-    ['finishing', 'Refreshing local commits'],
+    ['preparing', '正在准备已选更改'],
+    ['capturing', '正在固定已选更改'],
+    ['analyzing', '正在规划已选更改'],
+    ['summarizing-selection', '正在为所有已选更改撰写提交说明'],
+    ['validating', '正在检查完整的提交计划'],
+    ['finishing', '正在刷新本地提交'],
   ] as const) {
     it(`announces ${kind} and exposes keyboard-reachable Cancel`, async () => {
       let cancelled = 0
@@ -26,7 +26,7 @@ describe('Copilot commit run panel', () => {
         />
       )
       assert.ok(screen.getByText(new RegExp(caption), { selector: '.title' }))
-      const button = screen.getByRole('button', { name: 'Cancel' })
+      const button = screen.getByRole('button', { name: '取消' })
       button.focus()
       assert.strictEqual(document.activeElement, button)
       fireEvent.click(button)
@@ -51,13 +51,13 @@ describe('Copilot commit run panel', () => {
       />
     )
     assert.ok(
-      screen.getByText('Creating commit 2 of 3: Exact generated title', {
+      screen.getByText('正在创建第 2/3 个提交：Exact generated title', {
         selector: '.title',
       })
     )
     assert.ok(screen.getByText('Exact generated title'))
-    assert.ok(screen.getByRole('button', { name: 'Cancel' }))
-    assert.strictEqual(screen.queryByText(/Committed/), null)
+    assert.ok(screen.getByRole('button', { name: '取消' }))
+    assert.strictEqual(screen.queryByText(/已提交/), null)
   })
 
   it('shows cancellation without hiding Cancel, and disables it only through verified rollback', async () => {
@@ -69,12 +69,10 @@ describe('Copilot commit run panel', () => {
         onCancel={() => {}}
       />
     )
-    assert.ok(
-      screen.getByText('Cancelling the commit run…', { selector: '.title' })
-    )
+    assert.ok(screen.getByText('正在取消提交流程…', { selector: '.title' }))
     assert.notStrictEqual(
       screen
-        .getByRole('button', { name: 'Cancel' })
+        .getByRole('button', { name: '取消' })
         .getAttribute('aria-disabled'),
       'true'
     )
@@ -87,11 +85,11 @@ describe('Copilot commit run panel', () => {
       />
     )
     assert.ok(
-      screen.getByText('Undoing commits from this run…', { selector: '.title' })
+      screen.getByText('正在撤销本次流程创建的提交…', { selector: '.title' })
     )
     assert.strictEqual(
       screen
-        .getByRole('button', { name: 'Cancel' })
+        .getByRole('button', { name: '取消' })
         .getAttribute('aria-disabled'),
       'true'
     )
@@ -120,14 +118,14 @@ describe('Copilot commit run panel', () => {
     )
     assert.ok(screen.getByRole('alert'))
     assert.strictEqual(screen.queryByText('External HEAD changed'), null)
-    assert.ok(screen.getByText(/Review and reselect/))
-    assert.strictEqual(screen.queryByRole('button', { name: 'Dismiss' }), null)
+    assert.ok(screen.getByText(/检查并重新选择/))
+    assert.strictEqual(screen.queryByRole('button', { name: '忽略' }), null)
     assert.strictEqual(
       view.container.querySelector('.copilot-commit-panel.working'),
       null
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Retry rollback' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Details' }))
+    fireEvent.click(screen.getByRole('button', { name: '重试回滚' }))
+    fireEvent.click(screen.getByRole('button', { name: '详情' }))
     assert.strictEqual(retry, 1)
     assert.strictEqual(details, 1)
   })
@@ -142,7 +140,7 @@ describe('Copilot commit run panel', () => {
     )
     const live = () =>
       view.container.querySelector('[aria-live="polite"]')?.textContent
-    assert.match(live() ?? '', /Planning selected changes/)
+    assert.match(live() ?? '', /正在规划已选更改/)
     view.rerender(
       <CopilotCommitPanel
         filesSelectedCount={1}
@@ -157,7 +155,7 @@ describe('Copilot commit run panel', () => {
         }}
       />
     )
-    assert.match(live() ?? '', /Creating commit 1 of 2: Focused title/)
+    assert.match(live() ?? '', /正在创建第 1\/2 个提交：Focused title/)
     view.rerender(
       <CopilotCommitPanel
         filesSelectedCount={1}
@@ -165,7 +163,7 @@ describe('Copilot commit run panel', () => {
         runState={{ kind: 'rolling-back', runId: 'run' }}
       />
     )
-    assert.match(live() ?? '', /Undoing commits/)
+    assert.match(live() ?? '', /正在撤销本次流程创建的提交/)
   })
 
   for (const retry of [null, 'recovery', 'refresh'] as const) {
@@ -184,7 +182,7 @@ describe('Copilot commit run panel', () => {
         )
         const live = view.container.querySelector('[aria-live="polite"]')
         assert.ok(live)
-        assert.match(live.textContent ?? '', /Planning selected changes/)
+        assert.match(live.textContent ?? '', /正在规划已选更改/)
         view.rerender(
           <CopilotCommitPanel
             filesSelectedCount={1}
@@ -207,7 +205,7 @@ describe('Copilot commit run panel', () => {
         assert.strictEqual(screen.getAllByRole('alert').length, 1)
         assert.match(
           screen.getByRole('alert').textContent ?? '',
-          /Commit run stopped/
+          /提交流程已停止/
         )
         assert.strictEqual(live.textContent, '')
       })
@@ -263,15 +261,15 @@ describe('Copilot commit run panel', () => {
       const button = screen.getByRole('button', {
         name:
           retry === null
-            ? 'Dismiss'
+            ? '忽略'
             : retry === 'recovery'
-            ? 'Retry rollback'
-            : 'Retry refresh',
+            ? '重试回滚'
+            : '重试刷新',
       })
       assert.strictEqual(button.getAttribute('aria-disabled'), 'true')
       fireEvent.click(button)
       assert.strictEqual(acted, 0)
-      assert.ok(screen.getByText('Finishing repository refresh…'))
+      assert.ok(screen.getByText('正在完成仓库刷新…'))
     })
   }
 
@@ -293,14 +291,14 @@ describe('Copilot commit run panel', () => {
         runState={{ kind: 'idle' }}
       />
     )
-    assert.ok(screen.getByText('Create an empty commit'))
-    assert.strictEqual(screen.queryByRole('button', { name: 'Cancel' }), null)
+    assert.ok(screen.getByText('创建空提交'))
+    assert.strictEqual(screen.queryByRole('button', { name: '取消' }), null)
     assert.strictEqual(
       view.container
         .querySelector('.copilot-animation')
         ?.getAttribute('aria-hidden'),
       'true'
     )
-    assert.ok(screen.getByRole('button', { name: 'Animate Copilot' }))
+    assert.ok(screen.getByRole('button', { name: '播放 Copilot 动画' }))
   })
 })

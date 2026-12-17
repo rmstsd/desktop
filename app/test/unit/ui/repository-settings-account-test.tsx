@@ -106,7 +106,7 @@ async function renderSettings(
   }
   const view = render(<RepositorySettings {...props} />)
   await waitFor(() =>
-    assert.ok(screen.getByRole('button', { name: 'Save', hidden: true }))
+    assert.ok(screen.getByRole('button', { name: '保存', hidden: true }))
   )
   return {
     ...view,
@@ -133,7 +133,7 @@ function accountSelect() {
 }
 
 function save() {
-  fireEvent.click(screen.getByRole('button', { name: 'Save', hidden: true }))
+  fireEvent.click(screen.getByRole('button', { name: '保存', hidden: true }))
 }
 
 describe('RepositorySettings account', () => {
@@ -157,7 +157,7 @@ describe('RepositorySettings account', () => {
     assert.strictEqual(accountSelect().value, 'signed-out')
     assert.ok(
       screen.getByRole('option', {
-        name: '@signed-out (signed out)',
+        name: '@signed-out（已退出登录）',
         hidden: true,
       })
     )
@@ -193,7 +193,7 @@ describe('RepositorySettings account', () => {
     assert.strictEqual(accountSelect().value, 'personal')
     assert.strictEqual(
       screen.queryByRole('option', {
-        name: /signed out/,
+        name: /已退出登录/,
         hidden: true,
       }),
       null
@@ -270,9 +270,7 @@ describe('RepositorySettings account', () => {
     })
     fireEvent.change(accountSelect(), { target: { value: 'work' } })
     save()
-    await waitFor(() =>
-      assert.ok(screen.getByText(/Failed saving the repository account/))
-    )
+    await waitFor(() => assert.ok(screen.getByText(/保存仓库账户失败/)))
     assert.strictEqual(view.onDismissed.mock.callCount(), 0)
     assert.strictEqual(accountSelect().value, 'work')
   })
@@ -283,7 +281,7 @@ describe('RepositorySettings account', () => {
     assert.deepStrictEqual(
       Array.from(accountSelect().options).map(option => option.text),
       [
-        'None (unassigned)',
+        '未关联账户',
         '@personal (GitHub.com)',
         '@work (GitHub.com)',
         '@enterprise (enterprise.example.com)',

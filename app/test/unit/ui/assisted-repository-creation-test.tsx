@@ -49,7 +49,7 @@ describe('repository creation during assisted runs', () => {
     await waitFor(() => assert.strictEqual(ref.current?.state.fullPath, root))
     fireEvent.click(
       screen.getByRole('checkbox', {
-        name: 'Initialize this repository with a README',
+        name: '使用 README 文件初始化仓库',
         hidden: true,
       })
     )
@@ -140,7 +140,7 @@ describe('repository creation during assisted runs', () => {
     try {
       await waitFor(() => assert.strictEqual(ref.current?.state.fullPath, root))
       const button = screen.getByRole('button', {
-        name: /Create repository/i,
+        name: '创建仓库',
         hidden: true,
       })
       const disabled = button.getAttribute('aria-disabled')

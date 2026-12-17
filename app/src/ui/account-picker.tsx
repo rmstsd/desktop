@@ -64,7 +64,7 @@ interface IAccountListItem extends IFilterListItem {
 
 const getItemId = (account: Account) => `${account.login}@${account.endpoint}`
 
-const NoAccountLabel = 'No account'
+const NoAccountLabel = '无账户'
 
 const noAccountItem: IAccountListItem = {
   text: [NoAccountLabel],
@@ -240,7 +240,7 @@ export class AccountPicker extends React.Component<
     if (account === null) {
       return (
         <div className="account placeholder">
-          {__DARWIN__ ? 'Choose an Account…' : 'Choose an account…'}
+          选择账户…
         </div>
       )
     }
@@ -260,9 +260,9 @@ export class AccountPicker extends React.Component<
     return (
       <PopoverDropdown
         className="account-picker"
-        contentTitle="Choose an account"
+        contentTitle="选择账户"
         buttonContent={this.renderButtonContent()}
-        label="Account"
+        label="账户"
         ref={this.popoverRef}
         openButtonClassName={this.props.openButtonClassName}
       >

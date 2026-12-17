@@ -6,7 +6,7 @@ import {
 import { BaseMultiCommitOperation } from './base-multi-commit-operation'
 
 export abstract class BaseRebase extends BaseMultiCommitOperation {
-  protected abstract conflictDialogOperationPrefix: string
+  protected abstract conflictDialogOperationName: string
   protected abstract rebaseKind: MultiCommitOperationKind
 
   protected onContinueAfterConflicts = async (): Promise<void> => {
@@ -73,6 +73,6 @@ export abstract class BaseRebase extends BaseMultiCommitOperation {
   }
 
   protected onConflictsDialogDismissed = () => {
-    this.onInvokeConflictsDialogDismissed(this.conflictDialogOperationPrefix)
+    this.onInvokeConflictsDialogDismissed(this.conflictDialogOperationName)
   }
 }

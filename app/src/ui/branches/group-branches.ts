@@ -23,17 +23,16 @@ export function groupBranches(
       items: [
         {
           text: [defaultBranch.name],
-          id: defaultBranch.name,
+          id: defaultBranch.ref,
           branch: defaultBranch,
         },
       ],
     })
   }
 
-  const recentBranchNames = new Set<string>()
-  const defaultBranchName = defaultBranch ? defaultBranch.name : null
+  const recentBranchRefs = new Set<string>()
   const recentBranchesWithoutDefault = recentBranches.filter(
-    b => b.name !== defaultBranchName
+    b => b.ref !== defaultBranch?.ref
   )
   if (recentBranchesWithoutDefault.length > 0) {
     const recentBranches = new Array<IBranchListItem>()
@@ -41,10 +40,10 @@ export function groupBranches(
     for (const branch of recentBranchesWithoutDefault) {
       recentBranches.push({
         text: [branch.name],
-        id: branch.name,
+        id: branch.ref,
         branch,
       })
-      recentBranchNames.add(branch.name)
+      recentBranchRefs.add(branch.ref)
     }
 
     groups.push({
@@ -55,14 +54,14 @@ export function groupBranches(
 
   const remainingBranches = allBranches.filter(
     b =>
-      b.name !== defaultBranchName &&
-      !recentBranchNames.has(b.name) &&
+      b.ref !== defaultBranch?.ref &&
+      !recentBranchRefs.has(b.ref) &&
       !b.isDesktopForkRemoteBranch
   )
 
   const remainingItems = remainingBranches.map(b => ({
     text: [b.name],
-    id: b.name,
+    id: b.ref,
     branch: b,
   }))
   groups.push({

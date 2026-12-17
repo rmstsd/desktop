@@ -141,7 +141,7 @@ describe('openFile', () => {
     assert.deepEqual(postError.mock.calls[0].arguments, [
       {
         name: 'no-external-program',
-        message: `Unable to open file ${fullPath} in an external program. Please check you have a program associated with this file extension`,
+        message: `无法使用外部程序打开文件 ${fullPath}。请检查是否已为此文件类型设置默认应用。`,
       },
     ])
   })

@@ -2,6 +2,7 @@ import * as React from 'react'
 
 import { CommittedFileChange } from '../../models/status'
 import { mapStatus } from '../../lib/status'
+import { fileTreeIndent, FileTreeLabel } from '../lib/file-tree'
 import { PathLabel } from '../lib/path-label'
 import { Octicon, iconForStatus } from '../octicons'
 import { TooltippedContent } from '../lib/tooltipped-content'
@@ -10,12 +11,13 @@ import { TooltipDirection } from '../lib/tooltip'
 interface ICommittedFileItemProps {
   readonly availableWidth: number
   readonly file: CommittedFileChange
+  readonly treeDepth?: number
   readonly focused: boolean
 }
 
 export class CommittedFileItem extends React.Component<ICommittedFileItemProps> {
   public render() {
-    const { file, focused } = this.props
+    const { file, focused, treeDepth } = this.props
     const { status } = file
     const fileStatus = mapStatus(status)
 
@@ -29,13 +31,17 @@ export class CommittedFileItem extends React.Component<ICommittedFileItemProps> 
       statusWidth
 
     return (
-      <div className="file">
-        <PathLabel
-          path={file.path}
-          status={file.status}
-          availableWidth={availablePathWidth}
-          ariaHidden={true}
-        />
+      <div className="file" style={fileTreeIndent(treeDepth)}>
+        {treeDepth !== undefined ? (
+          <FileTreeLabel path={file.path} status={status} />
+        ) : (
+          <PathLabel
+            path={file.path}
+            status={status}
+            availableWidth={availablePathWidth}
+            ariaHidden={true}
+          />
+        )}
         <TooltippedContent
           ancestorFocused={focused}
           openOnFocus={true}

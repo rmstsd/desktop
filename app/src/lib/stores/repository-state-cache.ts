@@ -431,7 +431,6 @@ function getInitialRepositoryState(commitMode: CommitMode): IRepositoryState {
       assistedCommit: { kind: 'idle' },
       assistedCommitAvailable: false,
       coAuthors: [],
-      showCoAuthoredBy: false,
       conflictState: null,
       stashEntry: null,
       currentBranchProtected: false,

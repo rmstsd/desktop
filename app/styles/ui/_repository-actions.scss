@@ -1,0 +1,28 @@
+#desktop-app-toolbar .repository-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: var(--spacing-third);
+  margin-left: auto;
+  padding-inline: var(--spacing);
+
+  .toolbar-button > button {
+    justify-content: center;
+    padding: var(--spacing);
+    border: 0;
+    border-radius: var(--border-radius);
+
+    .icon {
+      margin: 0;
+    }
+  }
+
+  @media (max-width: 720px) {
+    gap: 0;
+    padding-inline: var(--spacing-half);
+
+    .toolbar-button > button {
+      padding-inline: var(--spacing-half);
+    }
+  }
+}

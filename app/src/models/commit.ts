@@ -7,6 +7,11 @@ export function shortenSHA(sha: string) {
   return sha.slice(0, 7)
 }
 
+/** Use the original message, including trailers, before the UI wraps the title. */
+export function getCommitMessage({ summary, body }: Commit) {
+  return [summary, body].filter(Boolean).join('\n\n').trimEnd()
+}
+
 /** Grouping of information required to create a commit */
 export interface ICommitContext {
   /**

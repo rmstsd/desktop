@@ -43,9 +43,9 @@ export class GitConfig extends React.Component<IGitConfigProps> {
   private renderConfigOptionLabel = (key: GitConfigLocation) => {
     switch (key) {
       case GitConfigLocation.Global:
-        return 'Use my global Git config'
+        return '使用全局 Git 配置'
       case GitConfigLocation.Local:
-        return 'Use a local Git config'
+        return '使用此仓库的本地 Git 配置'
       default:
         return assertNever(key, `Unknown git config location: ${key}`)
     }
@@ -56,22 +56,18 @@ export class GitConfig extends React.Component<IGitConfigProps> {
     if (this.props.managedCommitIdentityEnabled) {
       return (
         <DialogContent>
-          <h2>GitHub Desktop manages this repository's commit identity</h2>
+          <h2>GitHub Desktop 负责管理此仓库的提交身份</h2>
           {identity === undefined ? (
-            <p role="alert">
-              Sign in to this repository's account once to initialize its commit
-              identity.
-            </p>
+            <p role="alert">请先登录此仓库关联的账户，以初始化提交身份。</p>
           ) : (
             <p>
               {identity.name} &lt;{identity.email}&gt;
             </p>
           )}
           <p className="settings-description">
-            Edit this account's identity in{' '}
-            {__DARWIN__ ? 'Preferences' : 'Options'} &gt; Git. External
-            applications continue using the repository's existing Git
-            configuration.
+            你可以在“{__DARWIN__ ? '设置' : '选项'}
+            ”的“Git”选项卡中编辑此账户的提交身份。外部应用仍会使用此仓库现有的
+            Git 配置。
           </p>
         </DialogContent>
       )
@@ -84,7 +80,7 @@ export class GitConfig extends React.Component<IGitConfigProps> {
     return (
       <DialogContent>
         <div className="advanced-section">
-          <h2 id="git-config-heading">For this repository I wish to</h2>
+          <h2 id="git-config-heading">此仓库使用的 Git 配置</h2>
           <Row>
             <RadioGroup<GitConfigLocation>
               ariaLabelledBy="git-config-heading"

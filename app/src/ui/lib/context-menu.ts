@@ -1,31 +1,19 @@
-export const CopyFilePathLabel = __DARWIN__
-  ? 'Copy File Path'
-  : 'Copy file path'
+export const CopyFilePathLabel = '复制文件路径'
 
-export const CopyRelativeFilePathLabel = __DARWIN__
-  ? 'Copy Relative File Path'
-  : 'Copy relative file path'
+export const CopyRelativeFilePathLabel = '复制文件相对路径'
 
-export const CopySelectedPathsLabel = __DARWIN__ ? 'Copy Paths' : 'Copy paths'
+export const CopySelectedPathsLabel = '复制路径'
 
-export const CopySelectedRelativePathsLabel = __DARWIN__
-  ? 'Copy Relative Paths'
-  : 'Copy relative paths'
+export const CopySelectedRelativePathsLabel = '复制相对路径'
 
-export const DefaultEditorLabel = __DARWIN__
-  ? 'Open in External Editor'
-  : 'Open in external editor'
-
-export const DefaultShellLabel = __DARWIN__ ? 'Open in Shell' : 'Open in shell'
+export const DefaultEditorLabel = '在外部编辑器中打开'
 
 export const RevealInFileManagerLabel = __DARWIN__
-  ? 'Reveal in Finder'
+  ? '在访达中显示'
   : __WIN32__
-  ? 'Show in Explorer'
-  : 'Show in your File Manager'
+  ? '在文件资源管理器中显示'
+  : '在文件管理器中显示'
 
-export const TrashNameLabel = __WIN32__ ? 'Recycle Bin' : 'Trash'
+export const TrashNameLabel = __WIN32__ ? '回收站' : '废纸篓'
 
-export const OpenWithDefaultProgramLabel = __DARWIN__
-  ? 'Open with Default Program'
-  : 'Open with default program'
+export const OpenWithDefaultProgramLabel = '使用默认程序打开'

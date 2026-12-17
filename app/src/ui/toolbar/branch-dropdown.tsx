@@ -2,34 +2,25 @@ import * as React from 'react'
 import { isAssistedCommitRepositoryLocked } from '../../models/assisted-commit-run'
 import { isRepositoryAffectedByAssistedCommit } from '../../lib/git/repository-operation'
 import { Dispatcher } from '../dispatcher'
-import * as octicons from '../octicons/octicons.generated'
-import { OcticonSymbol, syncClockwise } from '../octicons'
-import {
-  isRepositoryWithGitHubRepository,
-  Repository,
-} from '../../models/repository'
-import { Resizable } from '../resizable'
+import { Repository } from '../../models/repository'
 import { TipState } from '../../models/tip'
-import { ToolbarDropdown, DropdownState } from './dropdown'
+import { ToolbarDropdown, ToolbarDropdownStyle } from './dropdown'
 import {
   FoldoutType,
-  IConstrainedValue,
   IRepositoryState,
   isRebaseConflictState,
 } from '../../lib/app-state'
 import { BranchesContainer, PullRequestBadge } from '../branches'
-import { assertNever } from '../../lib/fatal-error'
 import { BranchesTab } from '../../models/branches-tab'
 import { PullRequest } from '../../models/pull-request'
-import classNames from 'classnames'
-import { dragAndDropManager } from '../../lib/drag-and-drop-manager'
-import { DragType } from '../../models/drag-drop'
 import { CICheckRunPopover } from '../check-runs/ci-check-run-popover'
-import { TooltipTarget } from '../lib/tooltip'
-import { BranchType, Branch } from '../../models/branch'
+import { Branch } from '../../models/branch'
 import { PopupType } from '../../models/popup'
-import { generateBranchContextMenuItems } from '../branches/branch-list-item-context-menu'
-import { showContextualMenu } from '../../lib/menu-item'
+import {
+  areBranchActionsLocked,
+  confirmBranchDeletion,
+  IBranchOperations,
+} from '../branches/branch-list-item-context-menu'
 import { Emoji } from '../../lib/emoji'
 
 interface IBranchDropdownProps {
@@ -41,34 +32,11 @@ interface IBranchDropdownProps {
   /** The current repository state as derived from AppState */
   readonly repositoryState: IRepositoryState
 
-  /** The width of the resizable branch dropdown button, as derived from AppState. */
-  readonly branchDropdownWidth: IConstrainedValue
-
   /** Whether or not the branch dropdown is currently open */
   readonly isOpen: boolean
 
-  /**
-   * An event handler for when the drop down is opened, or closed, by a pointer
-   * event or by pressing the space or enter key while focused.
-   *
-   * @param state    - The new state of the drop down
-   */
-  readonly onDropDownStateChanged: (state: DropdownState) => void
-
   /** The currently selected tab. */
   readonly selectedTab: BranchesTab
-
-  /** The open pull requests in the repository. */
-  readonly pullRequests: ReadonlyArray<PullRequest>
-
-  /** The pull request associated with the current branch. */
-  readonly currentPullRequest: PullRequest | null
-
-  /** Are we currently loading pull requests? */
-  readonly isLoadingPullRequests: boolean
-
-  /** Whether this component should show its onboarding tutorial nudge arrow */
-  readonly shouldNudge: boolean
 
   readonly showCIStatusPopover: boolean
 
@@ -88,37 +56,45 @@ interface IBranchDropdownProps {
 }
 
 /**
- * A drop down for selecting the currently checked out branch.
+ * The branch picker opened by Ctrl+B or the switch-branch command.
  */
 export class BranchDropdown extends React.Component<IBranchDropdownProps> {
   private badgeRef: HTMLElement | null = null
 
-  private renderBranchFoldout = (): JSX.Element | null => {
-    const repositoryState = this.props.repositoryState
+  private getBranchOperations(): IBranchOperations | undefined {
+    const { dispatcher, repository, repositoryState } = this.props
+    const { tip } = repositoryState.branchesState
     if (
-      isAssistedCommitRepositoryLocked(
-        repositoryState.changesState.assistedCommit
-      ) ||
-      isRepositoryAffectedByAssistedCommit(this.props.repository.path)
+      tip.kind !== TipState.Valid ||
+      areBranchActionsLocked(repository, repositoryState)
     ) {
-      return null
+      return undefined
     }
-    const branchesState = repositoryState.branchesState
+    return {
+      currentBranch: tip.branch,
+      dispatcher,
+      repository,
+      onBeforeAction: () => dispatcher.closeFoldout(FoldoutType.Branch),
+    }
+  }
 
-    const tip = repositoryState.branchesState.tip
+  private renderBranchFoldout = (): JSX.Element | null => {
+    const { branchesState } = this.props.repositoryState
+    const { tip } = branchesState
     const currentBranch = tip.kind === TipState.Valid ? tip.branch : null
     return (
       <BranchesContainer
         allBranches={branchesState.allBranches}
         recentBranches={branchesState.recentBranches}
         currentBranch={currentBranch}
+        operations={this.getBranchOperations()}
         defaultBranch={branchesState.defaultBranch}
         dispatcher={this.props.dispatcher}
         repository={this.props.repository}
         selectedTab={this.props.selectedTab}
-        pullRequests={this.props.pullRequests}
-        currentPullRequest={this.props.currentPullRequest}
-        isLoadingPullRequests={this.props.isLoadingPullRequests}
+        pullRequests={branchesState.openPullRequests}
+        currentPullRequest={branchesState.currentPullRequest}
+        isLoadingPullRequests={branchesState.isLoadingPullRequests}
         emoji={this.props.emoji}
         onDeleteBranch={this.onDeleteBranch}
         onRenameBranch={this.onRenameBranch}
@@ -129,195 +105,41 @@ export class BranchDropdown extends React.Component<IBranchDropdownProps> {
     )
   }
 
-  private onDropDownStateChanged = (state: DropdownState) => {
-    // Don't allow opening the drop down when checkout is in progress
-    if (
-      state === 'open' &&
-      (this.props.repositoryState.checkoutProgress ||
-        isAssistedCommitRepositoryLocked(
-          this.props.repositoryState.changesState.assistedCommit
-        ))
-    ) {
-      return
-    }
-
-    if (this.props.showCIStatusPopover) {
-      this.closePopover()
-    }
-
-    this.props.onDropDownStateChanged(state)
+  private closeBranchFoldout = () => {
+    this.props.dispatcher.closeFoldout(FoldoutType.Branch)
   }
 
   public render() {
-    const { repositoryState, enableFocusTrap } = this.props
-    const { branchesState, checkoutProgress, changesState } = repositoryState
-    const { tip } = branchesState
+    const { isOpen, repositoryState, enableFocusTrap } = this.props
+    const { checkoutProgress, changesState, branchesState } = repositoryState
     const { conflictState } = changesState
-
-    const tipKind = tip.kind
-
-    let icon: OcticonSymbol = octicons.gitBranch
-    let iconClassName: string | undefined = undefined
-    let title: string
-    let description = __DARWIN__ ? 'Current Branch' : 'Current branch'
-    let canOpen = true
-    let disabled =
-      isAssistedCommitRepositoryLocked(changesState.assistedCommit) ||
-      isRepositoryAffectedByAssistedCommit(this.props.repository.path)
-    let tooltip: string
-
-    if (this.props.currentPullRequest) {
-      icon = octicons.gitPullRequest
-    }
-
-    if (tip.kind === TipState.Unknown) {
-      // TODO: this is bad and I feel bad
-      return null
-    } else if (tip.kind === TipState.Unborn) {
-      title = tip.ref
-      tooltip = `Current branch is ${tip.ref}`
-      canOpen = branchesState.allBranches.some(
-        b => !b.isDesktopForkRemoteBranch
-      )
-    } else if (tip.kind === TipState.Detached) {
-      title = `On ${tip.currentSha.substring(0, 7)}`
-      tooltip = 'Currently on a detached HEAD'
-      icon = octicons.gitCommit
-      description = 'Detached HEAD'
-    } else if (tip.kind === TipState.Valid) {
-      title = tooltip = tip.branch.name
-    } else {
-      return assertNever(tip, `Unknown tip state: ${tipKind}`)
-    }
-
-    let progressValue: number | undefined = undefined
-
-    if (checkoutProgress) {
-      title = checkoutProgress.target
-      description = checkoutProgress.description
-
-      if (checkoutProgress.value > 0) {
-        const friendlyProgress = Math.round(checkoutProgress.value * 100)
-        description = `${description} (${friendlyProgress}%)`
-      }
-
-      tooltip = `Checking out ${checkoutProgress.target}`
-      progressValue = checkoutProgress.value
-      icon = syncClockwise
-      iconClassName = 'spin'
-      canOpen = false
-    } else if (conflictState !== null && isRebaseConflictState(conflictState)) {
-      title = conflictState.targetBranch
-      description = 'Rebasing branch'
-      icon = octicons.gitBranch
-      canOpen = false
-      disabled = true
-      tooltip = `Rebasing ${conflictState.targetBranch}`
-    }
-
-    const isOpen = this.props.isOpen
-    const currentState: DropdownState = isOpen && canOpen ? 'open' : 'closed'
-    const buttonClassName = classNames('branch-toolbar-button', 'nudge-arrow', {
-      'nudge-arrow-up': this.props.shouldNudge,
-    })
-
-    // Properties to override the default foldout style for the branch dropdown.
-    // The min width of the foldout is different from `branchDropdownWidth.min`
-    // because the branches list foldout min width we want set to 365px instead.
-    const foldoutStyleOverrides: React.CSSProperties = {
-      width: this.props.branchDropdownWidth.value,
-      maxWidth: this.props.branchDropdownWidth.max,
-      minWidth: 365,
-    }
+    const canOpen =
+      branchesState.tip.kind !== TipState.Unknown &&
+      checkoutProgress === null &&
+      !(conflictState && isRebaseConflictState(conflictState)) &&
+      !isAssistedCommitRepositoryLocked(changesState.assistedCommit) &&
+      !isRepositoryAffectedByAssistedCommit(this.props.repository.path)
 
     return (
       <>
-        <Resizable
-          width={this.props.branchDropdownWidth.value}
-          onReset={this.onReset}
-          onResize={this.onResize}
-          maximumWidth={this.props.branchDropdownWidth.max}
-          minimumWidth={this.props.branchDropdownWidth.min}
-          description="Current branch dropdown button"
-        >
+        {isOpen && canOpen && (
           <ToolbarDropdown
-            className="branch-button"
-            icon={icon}
-            iconClassName={iconClassName}
-            title={title}
-            description={description}
-            foldoutStyleOverrides={foldoutStyleOverrides}
-            onContextMenu={this.onBranchToolbarButtonContextMenu}
-            tooltip={isOpen ? undefined : tooltip}
-            onDropdownStateChanged={this.onDropDownStateChanged}
+            className="toolbar-dropdown branch-foldout"
+            dropdownStyle={ToolbarDropdownStyle.FoldoutOnly}
+            dropdownState="open"
+            onDropdownStateChanged={this.closeBranchFoldout}
             dropdownContentRenderer={this.renderBranchFoldout}
-            dropdownState={currentState}
-            disabled={disabled}
-            showDisclosureArrow={canOpen}
-            progressValue={progressValue}
-            buttonClassName={buttonClassName}
-            onMouseEnter={this.onMouseEnter}
-            onlyShowTooltipWhenOverflowed={true}
-            isOverflowed={isDescriptionOverflowed}
+            foldoutStyleOverrides={{
+              marginLeft: 0,
+              width: 'min(365px, 100vw)',
+            }}
             enableFocusTrap={enableFocusTrap}
-          >
-            {this.renderPullRequestInfo()}
-          </ToolbarDropdown>
-          {this.props.showCIStatusPopover && this.renderPopover()}
-        </Resizable>
+          />
+        )}
+        {this.renderPullRequestInfo()}
+        {this.props.showCIStatusPopover && this.renderPopover()}
       </>
     )
-  }
-
-  private onResize = (width: number) => {
-    this.props.dispatcher.setBranchDropdownWidth(width)
-  }
-
-  private onReset = () => {
-    this.props.dispatcher.resetBranchDropdownWidth()
-  }
-
-  /**
-   * Method to capture when the mouse is over the branch dropdown button.
-   *
-   * We currently only use this in conjunction with dragging cherry picks so
-   * that we can open the branch menu when dragging a commit over it.
-   */
-  private onMouseEnter = (): void => {
-    if (dragAndDropManager.isDragOfTypeInProgress(DragType.Commit)) {
-      dragAndDropManager.emitEnterDragZone('branch-button')
-      this.props.dispatcher.showFoldout({ type: FoldoutType.Branch })
-    }
-  }
-
-  private onBranchToolbarButtonContextMenu = (
-    event: React.MouseEvent<HTMLButtonElement>
-  ): void => {
-    event.preventDefault()
-
-    const { tip } = this.props.repositoryState.branchesState
-
-    if (tip.kind !== TipState.Valid) {
-      return
-    }
-
-    const { branch } = tip
-
-    const items = generateBranchContextMenuItems({
-      branch,
-      onRenameBranch: this.onRenameBranch,
-      onViewBranchOnGitHub:
-        isRepositoryWithGitHubRepository(this.props.repository) &&
-        tip.branch.upstreamRemoteName
-          ? this.onViewBranchOnGitHub
-          : undefined,
-      onViewPullRequestOnGitHub: this.props.currentPullRequest
-        ? this.onViewPullRequestOnGithub
-        : undefined,
-      onDeleteBranch: this.onDeleteBranch,
-    })
-
-    showContextualMenu(items)
   }
 
   private getBranchWithName(branchName: string): Branch | undefined {
@@ -340,66 +162,13 @@ export class BranchDropdown extends React.Component<IBranchDropdownProps> {
     })
   }
 
-  private onViewBranchOnGitHub = () => {
-    const tip = this.props.repositoryState.branchesState.tip
-    const gitHubRepository = this.props.repository.gitHubRepository
-
-    if (tip.kind !== TipState.Valid) {
-      return
-    }
-
-    if (!gitHubRepository || gitHubRepository.htmlURL === null) {
-      return
-    }
-
-    if (!tip.branch.upstreamWithoutRemote) {
-      return
-    }
-
-    const url = `${gitHubRepository.htmlURL}/tree/${encodeURIComponent(
-      tip.branch.upstreamWithoutRemote
-    )}`
-
-    this.props.dispatcher.openInBrowser(url)
-  }
-
-  private onViewPullRequestOnGithub = () => {
-    const pr = this.props.currentPullRequest
-
-    if (pr === null) {
-      return
-    }
-
-    this.props.dispatcher.showPullRequestByPR(pr)
-  }
-
   private onDeleteBranch = async (branchName: string) => {
     const branch = this.getBranchWithName(branchName)
     const { dispatcher, repository } = this.props
 
-    if (branch === undefined) {
-      return
+    if (branch !== undefined) {
+      await confirmBranchDeletion(dispatcher, repository, branch)
     }
-
-    if (branch.type === BranchType.Remote) {
-      dispatcher.showPopup({
-        type: PopupType.DeleteRemoteBranch,
-        repository,
-        branch,
-      })
-      return
-    }
-
-    const aheadBehind = await dispatcher.getBranchAheadBehind(
-      repository,
-      branch
-    )
-    dispatcher.showPopup({
-      type: PopupType.DeleteBranch,
-      repository,
-      branch,
-      existsOnRemote: aheadBehind !== null,
-    })
   }
 
   private onCheckoutInNewWorktree = (branch: Branch) => {
@@ -459,7 +228,7 @@ export class BranchDropdown extends React.Component<IBranchDropdownProps> {
   }
 
   private renderPopover() {
-    const pr = this.props.currentPullRequest
+    const pr = this.props.repositoryState.branchesState.currentPullRequest
     const { tip } = this.props.repositoryState.branchesState
     // This is used for retrieving the PR's action check runs (if exist). For
     // forked repo PRs, we must use the upstreamWithoutRemote as we make are own
@@ -496,7 +265,7 @@ export class BranchDropdown extends React.Component<IBranchDropdownProps> {
   }
 
   private renderPullRequestInfo() {
-    const pr = this.props.currentPullRequest
+    const pr = this.props.repositoryState.branchesState.currentPullRequest
 
     if (pr === null) {
       return null
@@ -514,9 +283,4 @@ export class BranchDropdown extends React.Component<IBranchDropdownProps> {
       />
     )
   }
-}
-
-const isDescriptionOverflowed = (target: TooltipTarget) => {
-  const elem = target.querySelector('.title') ?? target
-  return elem.scrollWidth > elem.clientWidth
 }

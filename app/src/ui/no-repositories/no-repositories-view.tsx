@@ -94,10 +94,10 @@ export class NoRepositoriesView extends React.Component<
   public render() {
     return (
       <UiView id="no-repositories">
-        <section aria-label="Let's get started!">
+        <section aria-label="开始使用">
           <header>
-            <h1>Let's get started!</h1>
-            <p>Add a repository to GitHub Desktop to start collaborating</p>
+            <h1>开始使用</h1>
+            <p>向 GitHub Desktop 添加仓库，开始与他人协作</p>
           </header>
 
           <div className="content">
@@ -247,7 +247,7 @@ export class NoRepositoriesView extends React.Component<
         className="clone-selected-repository"
         onClick={this.onCloneSelectedRepository}
       >
-        Clone{' '}
+        克隆{' '}
         <strong>
           {selectedItem.owner.login}/{selectedItem.name}
         </strong>
@@ -303,18 +303,14 @@ export class NoRepositoriesView extends React.Component<
     if (this.props.tutorialPaused) {
       return this.renderButtonGroupButton(
         octicons.mortarBoard,
-        __DARWIN__
-          ? 'Return to In Progress Tutorial'
-          : 'Return to in progress tutorial',
+        '继续入门教程',
         this.props.onResumeTutorialRepository,
         'submit'
       )
     } else {
       return this.renderButtonGroupButton(
         octicons.mortarBoard,
-        __DARWIN__
-          ? 'Create a Tutorial Repository…'
-          : 'Create a tutorial repository…',
+        '创建教程仓库…',
         this.props.onCreateTutorialRepository,
         'submit'
       )
@@ -324,9 +320,7 @@ export class NoRepositoriesView extends React.Component<
   private renderCloneButton() {
     return this.renderButtonGroupButton(
       octicons.repoClone,
-      __DARWIN__
-        ? 'Clone a Repository from the Internet…'
-        : 'Clone a repository from the Internet…',
+      '克隆仓库…',
       this.onShowClone,
       undefined,
       !this.isUserSignedIn()
@@ -336,9 +330,7 @@ export class NoRepositoriesView extends React.Component<
   private renderCreateRepositoryButton() {
     return this.renderButtonGroupButton(
       octicons.plus,
-      __DARWIN__
-        ? 'Create a New Repository on your Local Drive…'
-        : 'Create a New Repository on your local drive…',
+      '新建仓库…',
       this.props.onCreate
     )
   }
@@ -346,9 +338,7 @@ export class NoRepositoriesView extends React.Component<
   private renderAddExistingRepositoryButton() {
     return this.renderButtonGroupButton(
       octicons.fileDirectory,
-      __DARWIN__
-        ? 'Add an Existing Repository from your Local Drive…'
-        : 'Add an Existing Repository from your local drive…',
+      '添加本地仓库…',
       this.props.onAdd
     )
   }
@@ -365,10 +355,7 @@ export class NoRepositoriesView extends React.Component<
 
         <div className="drag-drop-info">
           <Octicon symbol={octicons.lightBulb} />
-          <div>
-            <strong>ProTip!</strong> You can drag &amp; drop an existing
-            repository folder here to add it to Desktop
-          </div>
+          <div>将仓库文件夹拖到此处即可添加。</div>
         </div>
       </div>
     )

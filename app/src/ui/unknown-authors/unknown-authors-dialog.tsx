@@ -26,7 +26,7 @@ export class UnknownAuthors extends React.Component<IUnknownAuthorsProps> {
     return (
       <Dialog
         id="unknown-authors"
-        title={__DARWIN__ ? 'Unknown Co-Authors' : 'Unknown co-authors'}
+        title="未找到共同作者"
         onDismissed={this.props.onDismissed}
         onSubmit={this.commit}
         type="warning"
@@ -34,10 +34,7 @@ export class UnknownAuthors extends React.Component<IUnknownAuthorsProps> {
         <DialogContent>{this.renderAuthorList()}</DialogContent>
 
         <DialogFooter>
-          <OkCancelButtonGroup
-            destructive={true}
-            okButtonText={__DARWIN__ ? 'Commit Anyway' : 'Commit anyway'}
-          />
+          <OkCancelButtonGroup destructive={true} okButtonText="仍然提交" />
         </DialogFooter>
       </Dialog>
     )
@@ -47,16 +44,15 @@ export class UnknownAuthors extends React.Component<IUnknownAuthorsProps> {
     if (this.props.authors.length > MaxAuthorsToList) {
       return (
         <p>
-          {this.props.authors.length} users weren't found and won't be added as
-          co-authors of this commit. Are you sure you want to commit?
+          未找到 {this.props.authors.length}{' '}
+          位用户，无法将他们添加为本次提交的共同作者。仍要提交吗？
         </p>
       )
     } else {
       return (
         <div>
           <p>
-            These users weren't found and won't be added as co-authors of this
-            commit. Are you sure you want to commit?
+            未找到以下用户，无法将他们添加为本次提交的共同作者。仍要提交吗？
           </p>
           <div className="author-list">
             <ul>

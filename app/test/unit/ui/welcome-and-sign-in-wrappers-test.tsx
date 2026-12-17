@@ -187,7 +187,7 @@ describe('welcome and sign-in wrappers', () => {
     )
     assert.ok(screen.getByText('work-account'))
     assert.ok(screen.getByText('github.com'))
-    assert.ok(screen.getByText(/Sign in as/))
+    assert.ok(screen.getByText(/请使用账户/))
   })
 
   let restoreIpcSend: (() => void) | undefined
@@ -256,8 +256,8 @@ describe('welcome and sign-in wrappers', () => {
       </SignIn>
     )
 
-    const input = screen.getByLabelText('Enterprise address')
-    const continueButton = screen.getByRole('button', { name: 'Continue' })
+    const input = screen.getByLabelText('企业服务器地址')
+    const continueButton = screen.getByRole('button', { name: '继续' })
 
     fireEvent.change(input, {
       target: { value: 'https://enterprise.example.com' },
@@ -328,8 +328,8 @@ describe('welcome and sign-in wrappers', () => {
       />
     )
 
-    assert.ok(screen.getByText('Sign in to your GitHub Enterprise'))
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    assert.ok(screen.getByText('登录 GitHub Enterprise'))
+    fireEvent.click(screen.getByRole('button', { name: '取消' }))
 
     assert.deepEqual(advancedSteps, ['Start'])
   })
@@ -356,15 +356,22 @@ describe('welcome and sign-in wrappers', () => {
       />
     )
 
-    assert.ok(screen.getByText('Configure Git'))
+    assert.ok(screen.getByText('配置 Git'))
     assert.ok(
-      screen.getByText('This is used to identify the commits you create.', {
+      screen.getByText('此信息用于标识你创建的提交。', {
         exact: false,
       })
     )
-    assert.ok(screen.getByRole('button', { name: 'Finish' }))
+    assert.equal(
+      screen.getByLabelText('姓名'),
+      screen.getByPlaceholderText('你的姓名')
+    )
+    assert.ok(screen.getByLabelText('邮箱'))
+    assert.ok(screen.getByText('提交示例'))
+    assert.ok(screen.getByText('修复已知问题'))
+    assert.ok(screen.getByRole('button', { name: '完成' }))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: '取消' }))
 
     assert.deepEqual(advancedSteps, ['Start'])
     assert.equal(doneCount, 0)

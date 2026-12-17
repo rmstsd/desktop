@@ -5,6 +5,7 @@ import * as octicons from '../octicons/octicons.generated'
 import { Repository } from '../../models/repository'
 import { ToolbarDropdown, DropdownState } from './dropdown'
 import { FoldoutType, IConstrainedValue } from '../../lib/app-state'
+import { clamp } from '../../lib/clamp'
 import { WorktreeEntry } from '../../models/worktree'
 import { WorktreeList } from '../worktrees/worktree-list'
 import { showContextualMenu, IMenuItem } from '../../lib/menu-item'
@@ -114,7 +115,7 @@ export class WorktreeDropdown extends React.Component<
     })
 
     const newWorktreeItem: IMenuItem = {
-      label: __DARWIN__ ? 'New Worktree…' : 'New worktree…',
+      label: '新建工作树',
       action: this.onCreateNewWorktree,
     }
 
@@ -165,7 +166,7 @@ export class WorktreeDropdown extends React.Component<
     const title = currentWorktree
       ? Path.basename(currentWorktree.path)
       : this.props.repository.name
-    const description = __DARWIN__ ? 'Current Worktree' : 'Current worktree'
+    const description = '当前工作树'
 
     const toolbarDropdown = (
       <ToolbarDropdown
@@ -173,7 +174,7 @@ export class WorktreeDropdown extends React.Component<
         icon={octicons.fileDirectory}
         title={title}
         description={description}
-        tooltip={isOpen ? undefined : `Current worktree is ${title}`}
+        tooltip={isOpen ? undefined : `当前工作树为 ${title}`}
         onDropdownStateChanged={this.props.onDropDownStateChanged}
         onContextMenu={this.onContextMenu}
         dropdownContentRenderer={this.renderWorktreeFoldout}
@@ -182,9 +183,10 @@ export class WorktreeDropdown extends React.Component<
         showDisclosureArrow={true}
         enableFocusTrap={enableFocusTrap}
         foldoutStyleOverrides={{
-          width: this.props.worktreeDropdownWidth.value,
-          maxWidth: this.props.worktreeDropdownWidth.max,
-          minWidth: 365,
+          width: Math.min(
+            window.innerWidth,
+            Math.max(365, clamp(this.props.worktreeDropdownWidth))
+          ),
         }}
       />
     )
@@ -196,7 +198,7 @@ export class WorktreeDropdown extends React.Component<
         onResize={this.onResize}
         maximumWidth={this.props.worktreeDropdownWidth.max}
         minimumWidth={this.props.worktreeDropdownWidth.min}
-        description="Current worktree dropdown button"
+        description="当前工作树下拉按钮"
       >
         {toolbarDropdown}
       </Resizable>

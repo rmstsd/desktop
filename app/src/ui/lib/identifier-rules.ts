@@ -21,4 +21,4 @@ export function gitAuthorNameIsValid(name: string): boolean {
 }
 
 export const InvalidGitAuthorNameMessage =
-  'Name is invalid, it consists only of disallowed characters.'
+  '姓名无效，不能只包含 Git 不允许使用的字符。'

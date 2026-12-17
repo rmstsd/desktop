@@ -367,7 +367,6 @@ export type PopupDetail =
   | {
       type: PopupType.CommitMessage
       coAuthors: ReadonlyArray<Author>
-      showCoAuthoredBy: boolean
       commitMessage: ICommitMessage | null
       dialogTitle: string
       dialogButtonText: string

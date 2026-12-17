@@ -81,13 +81,14 @@ it('preserves the highlighted merge operation when History preview finishes load
     commitsBehind: 2,
   }
   const view = render(<MergeCallToActionWithConflicts {...props} />)
-  fireEvent.keyDown(screen.getByRole('button', { name: 'Merge options' }), {
+  screen.getByText('正在检查能否自动合并…')
+  fireEvent.keyDown(screen.getByRole('button', { name: '合并方式' }), {
     key: 'ArrowDown',
   })
   fireEvent.keyDown(screen.getByRole('menu'), { key: 'ArrowDown' })
   assert.ok(
     screen
-      .getByRole('menuitemradio', { name: /Squash and merge/ })
+      .getByRole('menuitemradio', { name: /压缩合并/ })
       .classList.contains('selected')
   )
 
@@ -98,6 +99,10 @@ it('preserves the highlighted merge operation when History preview finishes load
     />
   )
   fireEvent.keyDown(screen.getByRole('menu'), { key: 'Enter' })
+  assert.strictEqual(
+    view.container.querySelector('.merge-message')?.textContent,
+    '将 topic 的 2 个提交压缩为一次提交，再合并到 main。'
+  )
   const primary = view.container.querySelector('.invoke-button')
   assert.ok(primary instanceof HTMLButtonElement)
   fireEvent.click(primary)

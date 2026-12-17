@@ -18,19 +18,19 @@ describe('dialog composition and toggle components', () => {
 
     const view = render(
       <CallToAction
-        actionTitle="Retry"
+        actionTitle="重试"
         buttonClassName="retry-now"
         onAction={onAction}
       >
-        Unable to reach the remote.
+        无法连接到远程仓库。
       </CallToAction>
     )
 
     const row = view.container.querySelector('.row-component.call-to-action')
-    const button = screen.getByRole('button', { name: 'Retry' })
+    const button = screen.getByRole('button', { name: '重试' })
 
     assert.notEqual(row, null)
-    assert.ok(screen.getByText('Unable to reach the remote.'))
+    assert.ok(screen.getByText('无法连接到远程仓库。'))
     assert.ok(button.classList.contains('action-button'))
     assert.ok(button.classList.contains('button-component-primary'))
     assert.ok(button.classList.contains('retry-now'))
@@ -48,12 +48,12 @@ describe('dialog composition and toggle components', () => {
     }
 
     function renderAccessory() {
-      return <span data-testid="header-accessory">Accessory</span>
+      return <span data-testid="header-accessory">附加内容</span>
     }
 
     const view = render(
       <DialogHeader
-        title="Rename Branch"
+        title="重命名分支"
         titleId="rename-branch-title"
         loading={true}
         onCloseButtonClick={onCloseButtonClick}
@@ -63,9 +63,9 @@ describe('dialog composition and toggle components', () => {
 
     const title = view.container.querySelector('h1#rename-branch-title')
     const spinner = view.container.querySelector('svg.octicon.icon.spin')
-    const closeButton = screen.getByRole('button', { name: 'Close' })
+    const closeButton = screen.getByRole('button', { name: '关闭' })
 
-    assert.equal(title?.textContent, 'Rename Branch')
+    assert.equal(title?.textContent, '重命名分支')
     assert.notEqual(spinner, null)
     assert.ok(screen.getByTestId('header-accessory'))
 
@@ -73,27 +73,25 @@ describe('dialog composition and toggle components', () => {
 
     assert.equal(closed, 1)
 
-    view.rerender(
-      <DialogHeader title="Rename Branch" showCloseButton={false} />
-    )
+    view.rerender(<DialogHeader title="重命名分支" showCloseButton={false} />)
 
-    assert.equal(screen.queryByRole('button', { name: 'Close' }), null)
+    assert.equal(screen.queryByRole('button', { name: '关闭' }), null)
   })
 
   it('renders a default dialog footer with a single submit button', () => {
     const view = render(
-      <DefaultDialogFooter buttonText="Apply" disabled={true} />
+      <DefaultDialogFooter buttonText="应用" disabled={true} />
     )
 
     const footer = view.container.querySelector('.dialog-footer')
     const buttonGroup = view.container.querySelector('.button-group')
-    const button = screen.getByRole('button', { name: 'Apply' })
+    const button = screen.getByRole('button', { name: '应用' })
 
     assert.notEqual(footer, null)
     assert.notEqual(buttonGroup, null)
     assert.equal(button.getAttribute('type'), 'submit')
     assert.equal(button.getAttribute('aria-disabled'), 'true')
-    assert.equal(screen.queryByRole('button', { name: 'Cancel' }), null)
+    assert.equal(screen.queryByRole('button', { name: '取消' }), null)
   })
 
   it('toggles unchecked and checked state for uncontrolled toggle buttons', () => {
@@ -105,13 +103,13 @@ describe('dialog composition and toggle components', () => {
 
     render(
       <>
-        <ToggleButton onClick={onToggle}>Toggle whitespace</ToggleButton>
-        <ToggleButton checked={true}>Keep checked</ToggleButton>
+        <ToggleButton onClick={onToggle}>切换空白字符显示</ToggleButton>
+        <ToggleButton checked={true}>保持选中</ToggleButton>
       </>
     )
 
-    const toggle = screen.getByRole('button', { name: 'Toggle whitespace' })
-    const controlled = screen.getByRole('button', { name: 'Keep checked' })
+    const toggle = screen.getByRole('button', { name: '切换空白字符显示' })
+    const controlled = screen.getByRole('button', { name: '保持选中' })
 
     assert.ok(toggle.classList.contains('unchecked'))
     assert.ok(controlled.classList.contains('checked'))

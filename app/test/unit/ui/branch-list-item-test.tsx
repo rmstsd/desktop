@@ -34,7 +34,7 @@ describe('BranchListItem', () => {
     )
 
     assert.equal(screen.getByText('main').textContent, 'main')
-    assert.equal(screen.getByText('just now').textContent, 'just now')
+    assert.equal(screen.getByText('刚刚').textContent, '刚刚')
   })
 
   it('drops dragged commits onto a non-current branch', () => {

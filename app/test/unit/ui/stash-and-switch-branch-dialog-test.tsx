@@ -47,8 +47,10 @@ it('disables the switch button after clicking it', async t => {
     />
   )
 
+  assert.ok(screen.getByText('将更改保留在 main'))
+  assert.ok(screen.getByText('将更改带到 feature'))
   const button = screen.getByRole('button', {
-    name: /Switch branch/i,
+    name: '切换分支',
     hidden: true,
   })
 

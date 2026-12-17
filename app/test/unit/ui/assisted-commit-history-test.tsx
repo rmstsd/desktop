@@ -1,10 +1,14 @@
 import assert from 'node:assert'
-import { describe, it, TestContext } from 'node:test'
+import { before, describe, it, TestContext } from 'node:test'
 import * as React from 'react'
 import { act } from 'react-dom/test-utils'
 import { ipcRenderer } from 'electron'
 import { join } from 'path'
-import { RepositorySectionTab } from '../../../src/lib/app-state'
+import {
+  HistoryTabMode,
+  RepositorySectionTab,
+} from '../../../src/lib/app-state'
+import { Branch, BranchType } from '../../../src/models/branch'
 import { ErrorWithMetadata } from '../../../src/lib/error-with-metadata'
 import { acquireAssistedCommitGitLease } from '../../../src/lib/git/repository-operation'
 import { ISerializableMenuItem } from '../../../src/lib/menu-item'
@@ -22,18 +26,49 @@ import { TutorialStep } from '../../../src/models/tutorial-step'
 import { RepositoryView } from '../../../src/ui/repository'
 import { createAssistedCommitRunHarness } from '../../helpers/assisted-commit-run'
 import { setupEmptyRepository } from '../../helpers/repositories'
-import { fireEvent, render, screen } from '../../helpers/ui/render'
+import { captureClipboardWrites } from '../../helpers/ui/electron'
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '../../helpers/ui/render'
+
+before(() => {
+  // Menu updates can run on the animation frame after a test unmounts.
+  ipcRenderer.send = () => {}
+})
 
 const identity = new CommitIdentity(
   'History Fixture',
   'history@example.com',
   new Date('2026-01-01T00:00:00Z')
 )
-const commits = ['newer', 'older'].map(
-  sha => new Commit(sha, sha, sha, '', identity, identity, [], [], [])
-)
+const title = '修复历史记录 ' + 'a'.repeat(80)
+const body = '第一行\n第二行\n\nCo-authored-by: Test <test@example.com>'
+const commits = [
+  new Commit(
+    'newer',
+    'newer',
+    title,
+    body + '\n',
+    identity,
+    identity,
+    [],
+    [{ token: 'Co-authored-by', value: 'Test <test@example.com>' }],
+    []
+  ),
+  new Commit('older', 'older', '仅标题', '', identity, identity, [], [], []),
+]
 
-async function renderHistory(t: TestContext) {
+function commitRows() {
+  return within(screen.getByRole('listbox', { name: '提交记录' })).getAllByRole(
+    'option'
+  )
+}
+
+async function renderHistory(t: TestContext, menuLabel?: string) {
   const repository = await setupEmptyRepository(t)
   const h = await createAssistedCommitRunHarness(t)
   t.mock.method(h.dispatcher, 'initializeCompare', async () => {})
@@ -46,7 +81,13 @@ async function renderHistory(t: TestContext) {
     async (channel: string, items: ReadonlyArray<ISerializableMenuItem>) => {
       assert.strictEqual(channel, 'show-contextual-menu')
       menus.push(items)
-      return null
+      if (!menuLabel) {
+        return null
+      }
+      const index = items.findIndex(
+        item => item.label === menuLabel && item.enabled !== false
+      )
+      return index !== -1 ? [index] : null
     }
   )
   h.stores.repositoryStateCache.update(repository, state => ({
@@ -73,6 +114,7 @@ async function renderHistory(t: TestContext) {
       dispatcher={h.dispatcher}
       emoji={new Map()}
       sidebarWidth={width}
+      branchSidebarWidth={{ value: 180, min: 146, max: 480 }}
       commitSummaryWidth={width}
       stashedFilesWidth={width}
       issuesStore={h.stores.issuesStore}
@@ -92,7 +134,6 @@ async function renderHistory(t: TestContext) {
       commitSpellcheckEnabled={false}
       showCommitLengthWarning={false}
       accounts={[]}
-      shouldShowGenerateCommitMessageCallOut={false}
       isShowingModal={false}
       isShowingFoldout={false}
       isExternalEditorAvailable={false}
@@ -148,13 +189,17 @@ async function renderHistory(t: TestContext) {
       view.container.querySelector('.list-item-insertion-overlay') !== null,
       !locked
     )
-    const rows = screen.getAllByRole('option')
+    const rows = commitRows()
     fireEvent.contextMenu(rows[0])
     const menu = menus.at(-1)
     assert.ok(menu)
-    for (const action of ['Cherry-pick', 'Squash', 'Reorder']) {
-      const item: ISerializableMenuItem | undefined = menu.find(candidate =>
-        candidate.label?.startsWith(action)
+    for (const action of [
+      '拣选 2 个提交',
+      '将 2 个提交压缩为一个',
+      '调整 2 个提交的顺序',
+    ]) {
+      const item: ISerializableMenuItem | undefined = menu.find(
+        candidate => candidate.label === action
       )
       assert.ok(item, action)
       assert.strictEqual(item.enabled, !locked, action)
@@ -173,8 +218,116 @@ async function renderHistory(t: TestContext) {
     sidebar,
     commitList,
     assertActionsLocked,
+    menus,
   }
 }
+
+describe('Copy commit messages', () => {
+  it('copies the original message from the details and the menu independently of SHA', async t => {
+    const history = await renderHistory(t, '复制提交信息')
+    const clipboard = captureClipboardWrites()
+    t.after(clipboard.restore)
+
+    const messages = [`${title}\n\n${body}`, '仅标题']
+    for (const [index, expected] of messages.entries()) {
+      history.stores.repositoryStateCache.updateCommitSelection(
+        history.repository,
+        () => ({ shas: [commits[index].sha] })
+      )
+      history.rerender()
+      fireEvent.click(screen.getByRole('button', { name: '复制提交信息' }))
+      fireEvent.contextMenu(commitRows()[index])
+      const labels = history.menus.at(-1)?.map(item => item.label)
+      assert.ok(labels)
+      for (const label of [
+        '重置到此提交',
+        '检出此提交',
+        '调整提交顺序',
+        '还原此提交的更改',
+        '从此提交新建分支',
+        '新建标签',
+        '拣选提交',
+        '复制 SHA',
+        '在 GitHub 上查看',
+      ]) {
+        assert.ok(labels.includes(label), label)
+      }
+      assert.strictEqual(labels.includes('修改提交'), index === 0)
+      assert.strictEqual(labels.includes('撤销提交'), index === 0)
+      await waitFor(() =>
+        assert.deepStrictEqual(clipboard.writes, [expected, expected])
+      )
+      clipboard.writes.length = 0
+    }
+  })
+
+  it('copies multiple messages in list order regardless of selection order', async t => {
+    const history = await renderHistory(t, '复制提交信息')
+    const clipboard = captureClipboardWrites()
+    t.after(clipboard.restore)
+    history.stores.repositoryStateCache.updateCommitSelection(
+      history.repository,
+      () => ({ shas: ['older', 'newer'] })
+    )
+    history.rerender()
+    fireEvent.contextMenu(commitRows()[0])
+    await waitFor(() =>
+      assert.deepStrictEqual(clipboard.writes, [
+        `${title}\n\n${body}\n\n仅标题`,
+      ])
+    )
+  })
+})
+
+describe('Branch history navigation', () => {
+  it('selects scopes without checkout and limits history editing to the current branch', async t => {
+    const history = await renderHistory(t)
+    const { repository, dispatcher, stores } = history
+    const remote = new Branch(
+      'origin/topic',
+      null,
+      { sha: commits[0].sha },
+      BranchType.Remote,
+      'refs/remotes/origin/topic'
+    )
+    stores.repositoryStateCache.updateBranchesState(repository, () => ({
+      historyBranches: [remote],
+    }))
+    const show = t.mock.method(dispatcher, 'showBranchHistory', async () => {})
+    const checkout = t.mock.method(
+      dispatcher,
+      'checkoutBranch',
+      async () => repository
+    )
+    history.rerender()
+    for (const scope of ['all', { ref: remote.ref }, 'current'] as const) {
+      const value = typeof scope === 'string' ? scope : scope.ref
+      const select = screen.getByLabelText('范围')
+      fireEvent.change(select, { target: { value } })
+      assert.deepStrictEqual(show.mock.calls.at(-1)?.arguments, [
+        repository,
+        scope,
+      ])
+      stores.repositoryStateCache.updateCompareState(repository, () => ({
+        formState: { kind: HistoryTabMode.History, scope },
+      }))
+      history.rerender()
+      const props = history.commitList().props
+      const current = scope === 'current'
+      assert.strictEqual(props.canAmendCommits, current)
+      assert.strictEqual(props.canResetToCommits, current)
+      assert.strictEqual(props.canUndoCommits, current)
+      assert.strictEqual(props.reorderingEnabled, current)
+      assert.strictEqual(props.disableSquashing, !current)
+      assert.strictEqual(props.onRevertCommit !== undefined, current)
+      assert.strictEqual(
+        props.branches?.[0],
+        scope === 'all' ? remote : undefined
+      )
+    }
+    assert.strictEqual(checkout.mock.callCount(), 0)
+  })
+})
 
 function errorState(
   retry: 'recovery' | 'refresh' | null,

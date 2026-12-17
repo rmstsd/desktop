@@ -14,6 +14,13 @@ import { AccountRequiresSignInError } from '../../../src/lib/credential-sessions
 import { assistedCommitErrorCauses } from '../../../src/lib/assisted-commit-run'
 import { isRepositoryGitMutationInProgress } from '../../../src/lib/git/repository-operation'
 import { TipState } from '../../../src/models/tip'
+import { Repository } from '../../../src/models/repository'
+import {
+  MultiCommitOperationKind,
+  MultiCommitOperationStepKind,
+} from '../../../src/models/multi-commit-operation'
+import { PopupType } from '../../../src/models/popup'
+import { createStatus } from '../../helpers/changes-state-helper'
 import { Account } from '../../../src/models/account'
 import { createAssistedCommitRunHarness } from '../../helpers/assisted-commit-run'
 import {
@@ -241,20 +248,48 @@ describe('assisted runs with repository-assigned accounts', () => {
       assert.equal(h.propose.mock.callCount(), 0)
     })
 
-    it('auto-routes conflicts only for an eligible account without requiring rollout flags', async t => {
-      const h = await createAssistedCommitRunHarness(t)
-      const repository = await h.register(await seed(t, { file: 'before\n' }))
-      delete process.env.GITHUB_DESKTOP_PREVIEW_FEATURES
-      h.appStore._setAlwaysUseCopilotForConflictResolution(true)
-      assert.equal(
-        h.appStore['shouldAutoRouteToCopilotConflictResolution'](repository),
-        true
+    it('opens manual conflict resolution even when automatic resolution was enabled', async t => {
+      const { appStore, stores, state } = await createAssistedCommitRunHarness(
+        t
       )
-      h.appStore['accounts'] = []
-      assert.equal(
-        h.appStore['shouldAutoRouteToCopilotConflictResolution'](repository),
+      const repository = new Repository('/repo', 1, null, false)
+      appStore._setAlwaysUseCopilotForConflictResolution(true)
+      appStore._updateCopilotConflictResolutionDisclaimerLastSeen()
+      const start = t.mock.method(
+        appStore,
+        '_startCopilotConflictResolution',
+        async () => {}
+      )
+      const popup = t.mock.method(appStore, '_showPopup', async () => {})
+      appStore._initializeMultiCommitOperation(
+        repository,
+        {
+          kind: MultiCommitOperationKind.CherryPick,
+          branchCreated: false,
+          commits: [],
+          sourceBranch: null,
+        },
+        null,
+        [],
+        null,
         false
       )
+      stores.repositoryStateCache.updateChangesState(repository, () => ({
+        conflictState: {
+          kind: 'cherryPick',
+          manualResolutions: new Map(),
+          targetBranchName: 'main',
+        },
+      }))
+      await appStore['_triggerConflictsFlow'](repository, createStatus({}))
+      assert.equal(start.mock.callCount(), 0)
+      assert.equal(
+        state(repository).multiCommitOperationState?.step.kind,
+        MultiCommitOperationStepKind.ShowConflicts
+      )
+      assert.deepEqual(popup.mock.calls[0].arguments, [
+        { type: PopupType.MultiCommitOperation, repository },
+      ])
     })
     it('saves, reloads and resets each feature independently per account, including equal IDs on different hosts', async t => {
       const h = await createAssistedCommitRunHarness(t)

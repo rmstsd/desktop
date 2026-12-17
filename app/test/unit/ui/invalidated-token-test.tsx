@@ -112,7 +112,7 @@ describe('Session recovery dialog', () => {
     const { ipcRenderer } = await import('electron')
     // Pick the first item ("GitHub.com") in the Add account menu.
     t.mock.method(ipcRenderer, 'invoke', async () => [0])
-    fireEvent.click(screen.getByRole('button', { name: /add account/i }))
+    fireEvent.click(screen.getByRole('button', { name: '添加账户' }))
     await waitFor(() => assert.equal(signIns, 1))
   })
 })

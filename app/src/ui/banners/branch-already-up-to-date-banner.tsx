@@ -15,14 +15,12 @@ export function BranchAlreadyUpToDate({
   const message =
     theirBranch !== undefined ? (
       <span>
-        <strong>{ourBranch}</strong>
-        {' is already up to date with '}
-        <strong>{theirBranch}</strong>
+        <strong>{ourBranch}</strong> 已包含 <strong>{theirBranch}</strong>{' '}
+        的所有提交。
       </span>
     ) : (
       <span>
-        <strong>{ourBranch}</strong>
-        {' is already up to date'}
+        <strong>{ourBranch}</strong> 已是最新状态。
       </span>
     )
 

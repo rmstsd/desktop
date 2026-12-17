@@ -1,0 +1,96 @@
+@import '../mixins';
+
+.repository-tab-strip {
+  display: flex;
+  flex: none;
+  min-width: 0;
+  height: var(--tab-bar-height);
+  background: var(--box-alt-background-color);
+  color: var(--toolbar-text-color);
+  border-bottom: 1px solid var(--toolbar-button-border-color);
+
+  > .toolbar-dropdown {
+    flex: none;
+
+    > .toolbar-button > button {
+      padding-block: 0;
+    }
+  }
+
+  .repository-tabs {
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--toolbar-button-secondary-color) transparent;
+  }
+
+  .tab-bar.tabs {
+    height: 100%;
+    width: max-content;
+
+    .tab-bar-item {
+      padding: 0;
+      flex: none;
+      color: var(--toolbar-button-secondary-color);
+      background: transparent;
+      border-bottom: 0;
+      border-right: 1px solid var(--toolbar-button-border-color);
+
+      &:hover {
+        color: var(--toolbar-button-hover-color);
+        background: var(--toolbar-button-hover-background-color);
+      }
+
+      &.selected {
+        color: var(--toolbar-button-color);
+        background: var(--toolbar-button-focus-background-color);
+        box-shadow: inset 0 3px var(--tab-bar-active-color);
+      }
+    }
+  }
+
+  .repository-tab {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-half);
+    padding-inline: var(--spacing-double);
+    max-width: min(22em, 55vw);
+
+    .octicon {
+      flex: none;
+    }
+  }
+
+  .repository-tab-name {
+    @include ellipsis;
+  }
+
+  .repository-tab-modified {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .add-repository-tab.button-component {
+    align-self: center;
+    display: flex;
+    align-items: center;
+    height: 100%;
+    flex: none;
+    min-width: 0;
+    box-shadow: none;
+    padding: var(--spacing-half);
+    margin-inline: var(--spacing-half);
+    color: var(--toolbar-text-color);
+    background: transparent;
+    border: 0;
+    border-radius: var(--border-radius);
+
+    &:hover {
+      background: var(--toolbar-button-hover-background-color);
+    }
+  }
+}

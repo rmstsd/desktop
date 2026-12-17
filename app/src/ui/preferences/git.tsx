@@ -115,7 +115,7 @@ export class Git extends React.Component<IGitProps, IGitState> {
     return (
       <>
         <Checkbox
-          label="Load Git hook environment variables from shell"
+          label="从 Shell 加载 Git 钩子所需的环境变量"
           ariaDescribedBy="git-hooks-env-description"
           value={
             this.props.enableGitHookEnv ? CheckboxValue.On : CheckboxValue.Off
@@ -123,18 +123,16 @@ export class Git extends React.Component<IGitProps, IGitState> {
           onChange={this.onEnableGitHookEnvChanged}
         />
         <p id="git-hooks-env-description" className="settings-description">
-          When enabled, GitHub Desktop will attempt to load environment
-          variables from your shell when executing Git hooks. This is useful if
-          your Git hooks depend on environment variables set in your shell
-          configuration files, a common practice for version managers such as
-          nvm, rbenv, asdf, etc.
+          启用后，GitHub Desktop 会在执行 Git 钩子时尝试从 Shell
+          加载环境变量。如果钩子依赖 Shell 配置文件中的环境变量，例如 nvm、rbenv
+          或 asdf 等版本管理工具设置的变量，可以启用此选项。
         </p>
 
         {this.props.enableGitHookEnv && __WIN32__ && (
           <>
             <Select
               className="git-hook-shell-select"
-              label={'Shell to use when loading environment'}
+              label="加载环境变量时使用的 Shell"
               value={this.props.selectedShell}
               onChange={this.onSelectedShellChanged}
             >
@@ -152,7 +150,7 @@ export class Git extends React.Component<IGitProps, IGitState> {
         {this.props.enableGitHookEnv && (
           <>
             <Checkbox
-              label="Cache Git hook environment variables"
+              label="缓存 Git 钩子的环境变量"
               ariaDescribedBy="git-hooks-cache-description"
               onChange={this.onCacheGitHookEnvChanged}
               value={
@@ -166,8 +164,7 @@ export class Git extends React.Component<IGitProps, IGitState> {
               id="git-hooks-cache-description"
               className="settings-description"
             >
-              Cache hook environment variables to improve performance. Disable
-              if your hooks rely on frequently changing environment variables.
+              缓存环境变量可以提高性能。如果钩子依赖经常变化的环境变量，请关闭此选项。
             </div>
           </>
         )}
@@ -182,9 +179,9 @@ export class Git extends React.Component<IGitProps, IGitState> {
           selectedIndex={this.selectedTabIndex}
           onTabClicked={this.onTabClicked}
         >
-          <span>Author</span>
-          <span>Default branch</span>
-          <span>Hooks</span>
+          <span>作者</span>
+          <span>默认分支</span>
+          <span>钩子</span>
         </TabBar>
         <div className="git-preferences-content">{this.renderCurrentTab()}</div>
       </DialogContent>
@@ -206,7 +203,7 @@ export class Git extends React.Component<IGitProps, IGitState> {
   private renderGitConfigAuthorInfo() {
     return (
       <>
-        <h2 id="commit-identity-management">Commit name and email</h2>
+        <h2 id="commit-identity-management">提交时使用的姓名和邮箱</h2>
         <RadioGroup<CommitIdentityMode>
           ariaLabelledBy="commit-identity-management"
           className="commit-identity-mode"
@@ -224,14 +221,12 @@ export class Git extends React.Component<IGitProps, IGitState> {
   }
 
   private renderIdentityModeLabel = (mode: CommitIdentityMode) =>
-    mode === 'git'
-      ? 'Use Git configuration'
-      : 'Use a separate identity for each account'
+    mode === 'git' ? '使用 Git 配置' : '为每个账户单独设置提交身份'
 
   private renderIdentityModeDescription = (mode: CommitIdentityMode) =>
     mode === 'git'
-      ? 'Commits use your Git name and email, including any repository-specific settings. Changes here update your global Git config, which other apps also use.'
-      : "Commits use the identity configured for the repository's assigned account. Unassigned repositories keep using Git configuration."
+      ? '提交时使用 Git 配置中的姓名和邮箱，优先使用仓库的本地配置。这里的更改会更新全局 Git 配置，其他应用也会使用该配置。'
+      : '提交时使用仓库关联账户的提交身份。未关联账户的仓库仍使用 Git 配置。'
 
   private onManageExternalApplicationsChanged = (
     event: React.FormEvent<HTMLInputElement>
@@ -243,7 +238,7 @@ export class Git extends React.Component<IGitProps, IGitState> {
     return (
       <>
         <Checkbox
-          label="Manage authorship for external applications"
+          label="为外部应用管理提交身份"
           value={
             this.props.manageExternalApplications
               ? CheckboxValue.On
@@ -256,13 +251,12 @@ export class Git extends React.Component<IGitProps, IGitState> {
           id="external-authorship-description"
           className="settings-description"
         >
-          Use these identities as Git defaults for repositories tracked by
-          GitHub Desktop, including linked worktrees. Repository-specific Git
-          settings still take precedence. When off, only GitHub Desktop uses
-          these identities.
+          对于 GitHub Desktop 管理的仓库及其关联工作树，Git
+          将默认使用这些提交身份。仓库的本地 Git 配置仍然优先。关闭后，只有
+          GitHub Desktop 会使用这些提交身份。
         </p>
         {this.props.managedIdentities.length === 0 ? (
-          <p>Sign in to an account to configure its commit identity.</p>
+          <p>请先登录账户，再设置该账户的提交身份。</p>
         ) : (
           <ul
             className="managed-identity-list"
@@ -306,7 +300,7 @@ export class Git extends React.Component<IGitProps, IGitState> {
             <div className="managed-identity-details">
               {this.props.isLoadingGitConfig ? (
                 <div className="managed-identity-primary">
-                  Loading Git configuration...
+                  正在加载 Git 配置…
                 </div>
               ) : (
                 <IdentityNameAndEmail
@@ -318,7 +312,7 @@ export class Git extends React.Component<IGitProps, IGitState> {
                 className="managed-identity-account"
                 id="git-identity-description"
               >
-                Global Git configuration
+                全局 Git 配置
               </div>
             </div>
             <Button
@@ -328,12 +322,10 @@ export class Git extends React.Component<IGitProps, IGitState> {
               ariaExpanded={expanded}
               ariaControls={expanded ? 'git-identity-editor' : undefined}
               ariaLabel={
-                expanded
-                  ? 'Done editing global Git identity'
-                  : 'Edit global Git identity'
+                expanded ? '完成编辑全局 Git 提交身份' : '编辑全局 Git 提交身份'
               }
             >
-              {expanded ? 'Done' : 'Edit'}
+              {expanded ? '完成' : '编辑'}
             </Button>
           </div>
           {expanded && (
@@ -368,22 +360,20 @@ export class Git extends React.Component<IGitProps, IGitState> {
   private renderDefaultBranchSetting() {
     return (
       <div className="default-branch-component">
-        <h2 id="default-branch-heading">
-          Default branch name for new repositories
-        </h2>
+        <h2 id="default-branch-heading">新建仓库的默认分支名称</h2>
 
         <RefNameTextBox
           initialValue={this.props.defaultBranch}
           onValueChange={this.props.onDefaultBranchChanged}
           ariaLabelledBy={'default-branch-heading'}
           ariaDescribedBy="default-branch-description"
-          warningMessageVerb="saved"
+          warningMessageVerb="保存"
         />
 
         <p id="default-branch-description" className="settings-description">
-          GitHub's default branch name is <Ref>main</Ref>. You may want to
-          change it due to different workflows, or because your integrations
-          still require the historical default branch name of <Ref>master</Ref>.
+          GitHub 的默认分支名称是 <Ref>main</Ref>
+          。你可以根据工作流程更改这个名称。如果集成工具仍要求使用原来的默认分支名称，也可以改为{' '}
+          <Ref>master</Ref>。
         </p>
 
         {this.renderEditGlobalGitConfigInfo()}
@@ -394,11 +384,11 @@ export class Git extends React.Component<IGitProps, IGitState> {
   private renderEditGlobalGitConfigInfo() {
     return (
       <p className="settings-description">
-        These preferences will{' '}
+        这些设置会修改你的
         <LinkButton onClick={this.props.onEditGlobalGitConfig}>
-          edit your global Git config file
+          全局 Git 配置文件
         </LinkButton>
-        .
+        。
       </p>
     )
   }
@@ -456,13 +446,13 @@ function ManagedIdentityRow({
             <span className="managed-identity-login">@{login}</span>
             <span className="managed-identity-host">{host}</span>
             {signedOut && (
-              <span className="managed-identity-signed-out">Signed out</span>
+              <span className="managed-identity-signed-out">已退出登录</span>
             )}
           </div>
           {invalid && !expanded && (
             <div className="managed-identity-attention">
               <Octicon symbol={octicons.stop} />
-              Needs a valid name and email
+              请输入有效的姓名和邮箱
             </div>
           )}
         </div>
@@ -472,10 +462,10 @@ function ManagedIdentityRow({
           ariaExpanded={expanded}
           ariaControls={expanded ? editorId : undefined}
           ariaLabel={`${
-            expanded ? 'Done editing' : 'Edit'
-          } @${login} on ${host}`}
+            expanded ? '完成编辑' : '编辑'
+          } ${host} 上 @${login} 的提交身份`}
         >
-          {expanded ? 'Done' : 'Edit'}
+          {expanded ? '完成' : '编辑'}
         </Button>
       </div>
       {expanded && (
@@ -487,7 +477,7 @@ function ManagedIdentityRow({
         >
           <ManagedIdentityField
             id={`${id}-name`}
-            label="Name"
+            label="姓名"
             value={name}
             overridden={identity.nameOverridden}
             error={nameError}
@@ -496,7 +486,7 @@ function ManagedIdentityRow({
           />
           <ManagedIdentityField
             id={`${id}-email`}
-            label="Email"
+            label="邮箱"
             value={email}
             overridden={identity.emailOverridden}
             error={emailError}
@@ -523,7 +513,7 @@ function IdentityNameAndEmail({
         tooltip={name}
         onlyWhenOverflowed={true}
       >
-        {name.trim().length > 0 ? name : 'No name'}
+        {name.trim().length > 0 ? name : '未设置姓名'}
       </TooltippedContent>
       <TooltippedContent
         tagName="span"
@@ -533,7 +523,7 @@ function IdentityNameAndEmail({
         tooltip={email}
         onlyWhenOverflowed={true}
       >
-        {email.trim().length > 0 ? email : 'No email'}
+        {email.trim().length > 0 ? email : '未设置邮箱'}
       </TooltippedContent>
     </div>
   )
@@ -579,7 +569,7 @@ function ManagedIdentityField({
         </InputError>
       ) : (
         <Caption id={descriptionId}>
-          {overridden ? 'Custom' : 'From your profile'}
+          {overridden ? '自定义' : '来自个人资料'}
         </Caption>
       )}
     </div>

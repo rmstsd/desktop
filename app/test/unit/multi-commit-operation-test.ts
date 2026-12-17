@@ -11,6 +11,9 @@ import {
   getMultiCommitOperationChooseBranchStep,
 } from '../../src/lib/multi-commit-operation'
 import { TipState } from '../../src/models/tip'
+import { Branch, BranchType } from '../../src/models/branch'
+import { Repository } from '../../src/models/repository'
+import { createTestRepositoryStateCache } from '../helpers/app-store-test-harness'
 
 describe('multi-commit-operation', () => {
   describe('isIdMultiCommitOperation', () => {
@@ -106,6 +109,39 @@ describe('multi-commit-operation', () => {
   })
 
   describe('getMultiCommitOperationChooseBranchStep', () => {
+    it('includes a preselected tracked remote without changing the checkout list', () => {
+      const repository = new Repository('/unused', 1, null, false)
+      const state = createTestRepositoryStateCache().get(repository)
+      const local = new Branch(
+        'main',
+        'origin/main',
+        { sha: 'abc' },
+        BranchType.Local,
+        'refs/heads/main'
+      )
+      const remote = new Branch(
+        'origin/main',
+        null,
+        { sha: 'def' },
+        BranchType.Remote,
+        'refs/remotes/origin/main'
+      )
+      const branchesState = {
+        ...state.branchesState,
+        allBranches: [local],
+        historyBranches: [local, remote],
+        tip: { kind: TipState.Valid, branch: local } as const,
+      }
+      const step = getMultiCommitOperationChooseBranchStep(
+        { ...state, branchesState },
+        remote
+      )
+      assert.strictEqual(step.initialBranch, remote)
+      assert.strictEqual(step.currentBranch, local)
+      assert.deepStrictEqual(step.allBranches, [local, remote])
+      assert.deepStrictEqual(branchesState.allBranches, [local])
+    })
+
     it('throws when tip is not valid', () => {
       const state = {
         branchesState: {

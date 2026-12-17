@@ -29,8 +29,9 @@ export abstract class Merge extends BaseMultiCommitOperation {
 
     if (
       (state.step.kind !== MultiCommitOperationStepKind.ShowConflicts &&
+        state.step.kind !== MultiCommitOperationStepKind.ShowCopilotConflicts &&
         state.step.kind !==
-          MultiCommitOperationStepKind.ShowCopilotConflicts) ||
+          MultiCommitOperationStepKind.ShowCopilotConflictsLoading) ||
       !isMergeConflictState(conflictState) ||
       operationDetail.kind !== MultiCommitOperationKind.Merge
     ) {
@@ -91,7 +92,7 @@ export abstract class Merge extends BaseMultiCommitOperation {
         'anyConflictsLeftOnMergeConflictsDialogDismissalCount'
       )
     }
-    this.onInvokeConflictsDialogDismissed('merge into')
+    this.onInvokeConflictsDialogDismissed('合并')
   }
 
   protected renderChooseBranch = (): JSX.Element | null => {

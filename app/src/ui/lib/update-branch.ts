@@ -10,21 +10,18 @@ import { IDropdownSelectButtonOption } from '../dropdown-select-button'
 export function getMergeOptions(): ReadonlyArray<IDropdownSelectButtonOption> {
   return [
     {
-      label: 'Create a merge commit',
-      description:
-        'The commits from the selected branch will be added to the current branch via a merge commit.',
+      label: '合并',
+      description: '将所选分支合并到当前分支，保留各次提交。',
       id: MultiCommitOperationKind.Merge,
     },
     {
-      label: 'Squash and merge',
-      description:
-        'The commits in the selected branch will be combined into one commit in the current branch.',
+      label: '压缩合并',
+      description: '将所选分支的更改压缩为一次提交，合并到当前分支。',
       id: MultiCommitOperationKind.Squash,
     },
     {
-      label: 'Rebase',
-      description:
-        'The commits from the selected branch will be rebased and added to the current branch.',
+      label: '变基',
+      description: '以所选分支为基础，重新应用当前分支的提交。',
       id: MultiCommitOperationKind.Rebase,
     },
   ]

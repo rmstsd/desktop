@@ -41,6 +41,12 @@
       width: 50%;
       flex-grow: 1;
 
+      @media (max-width: 640px) {
+        &:only-child {
+          max-width: none;
+        }
+      }
+
       &:not(:last-child) {
         padding-right: var(--spacing);
       }

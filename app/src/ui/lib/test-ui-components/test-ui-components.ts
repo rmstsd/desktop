@@ -49,10 +49,6 @@ export function showTestUI(
       return showFakeConfirmCommittingConflictedFiles()
     case 'test-cherry-pick-conflicts-banner':
       return showFakeCherryPickConflictBanner()
-    case 'test-copilot-snapshot-card':
-      return dispatcher.showPopup({
-        type: PopupType.TestCopilotSnapshotCard,
-      })
     case 'test-token-expiration':
       return dispatcher.showPopup({
         type: PopupType.TestTokenExpiration,

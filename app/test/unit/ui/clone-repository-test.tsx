@@ -20,7 +20,7 @@ import { fireEvent, render, screen, waitFor } from '../../helpers/ui/render'
 import { protectAssistedCommitResources } from '../../../src/lib/git/repository-operation'
 
 const applicationPathError =
-  'The local path cannot end in .app on macOS. Choose a different folder name to avoid creating an application bundle.'
+  '在 macOS 上，本地路径不能以 .app 结尾。请改用其他文件夹名称，以免创建应用程序包。'
 
 async function renderCloneDialog(
   t: TestContext,
@@ -67,13 +67,13 @@ async function renderCloneDialog(
   const view = render(element)
 
   const pathInput = screen.getByRole('textbox', {
-    name: /Local path/i,
+    name: '本地路径',
     hidden: true,
   })
   assert.ok(pathInput instanceof HTMLInputElement)
   await waitFor(() => assert.notStrictEqual(pathInput.value, ''))
   const cloneButton = screen.getByRole('button', {
-    name: 'Clone',
+    name: '克隆',
     hidden: true,
   })
   assert.ok(cloneButton instanceof HTMLButtonElement)
@@ -140,7 +140,7 @@ describe('CloneRepository path validation', () => {
   it('validates paths derived after editing the repository URL', async t => {
     const { directory, pathInput, cloneButton } = await renderCloneDialog(t)
     const urlInput = screen.getByRole('textbox', {
-      name: /Repository URL/,
+      name: /仓库 URL/,
       hidden: true,
     })
     fireEvent.change(urlInput, {
@@ -170,9 +170,7 @@ describe('CloneRepository path validation', () => {
       return path
     })
 
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Choose…', hidden: true })
-    )
+    fireEvent.click(screen.getByRole('button', { name: '选择', hidden: true }))
 
     await waitFor(() => assert.ok(screen.getByText(applicationPathError)))
     assert.strictEqual(pathInput.value, path)
@@ -204,9 +202,7 @@ describe('CloneRepository path validation', () => {
 
     await waitFor(() =>
       assert.ok(
-        screen.getByText(
-          'This folder contains files. Git can only clone to empty folders.'
-        )
+        screen.getByText('此文件夹中已有文件。Git 只能克隆到空文件夹。')
       )
     )
     assert.strictEqual(cloneButton.getAttribute('aria-disabled'), 'true')
@@ -221,8 +217,7 @@ describe('CloneRepository path validation', () => {
     t.after(() => protection.release())
     const path = Path.join(view.directory, 'protected-clone')
     fireEvent.change(view.pathInput, { target: { value: path } })
-    const message =
-      'Finish or cancel the assisted commit run before cloning into this directory.'
+    const message = '请先完成或取消当前的辅助提交，再克隆到此目录。'
     await waitFor(() => assert.ok(screen.getByText(message)))
     assert.strictEqual(view.cloneButton.getAttribute('aria-disabled'), 'true')
     const form = view.container.querySelector('form')
@@ -319,9 +314,7 @@ describe('CloneRepository URL tab without an accessible account', () => {
     assert.ok(form)
     fireEvent.submit(form)
 
-    await waitFor(() =>
-      assert.ok(screen.getByText(/We couldn't find that repository/))
-    )
+    await waitFor(() => assert.ok(screen.getByText(/找不到该仓库/)))
     assert.strictEqual(clone.mock.callCount(), 0)
   })
 })
@@ -426,7 +419,7 @@ describe('CloneRepository GitHub tab account changes', () => {
     )
     const view = render(element(accounts, null))
     const cloneButton = screen.getByRole('button', {
-      name: 'Clone',
+      name: '克隆',
       hidden: true,
     })
     const rerender = (
@@ -469,7 +462,7 @@ describe('CloneRepository GitHub tab account changes', () => {
     assert.ok(view.container.querySelector('.account-picker'))
     assert.strictEqual(
       screen.queryByRole('button', {
-        name: /sign in to another account/i,
+        name: /登录其他账户/,
         hidden: true,
       }),
       null
@@ -491,7 +484,7 @@ describe('CloneRepository GitHub tab account changes', () => {
       assert.match(
         view.container.querySelector('.empty-repository-list')?.textContent ??
           '',
-        /no repositories for carol on ghe\.example\.com/
+        /carol 在 ghe\.example\.com 上似乎没有仓库/
       )
     )
     assert.strictEqual(view.container.querySelector('.account-picker'), null)
@@ -506,16 +499,12 @@ describe('CloneRepository GitHub tab account changes', () => {
   it('clears the filter when switching accounts so a shared repository can be cloned', async t => {
     const { view, cloneButton, rerender, changeCloneRepositoriesAccount } =
       await renderGitHubTab(t, [alice, bob])
-    const filter = await waitFor(() =>
-      screen.getByPlaceholderText('Filter your repositories')
-    )
+    const filter = await waitFor(() => screen.getByPlaceholderText('筛选仓库'))
     fireEvent.change(filter, { target: { value: 'shared' } })
     await selectRepository(/shared\/repo/)
     await waitForCloneEnabled(cloneButton, true)
 
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Account', hidden: true })
-    )
+    fireEvent.click(screen.getByRole('button', { name: '账户', hidden: true }))
     const bobItem = await waitFor(() =>
       screen.getByRole('option', { name: /@bob/, hidden: true })
     )
@@ -523,7 +512,7 @@ describe('CloneRepository GitHub tab account changes', () => {
     assert.strictEqual(changeCloneRepositoriesAccount.mock.callCount(), 1)
 
     await waitFor(() => {
-      const input = screen.getByPlaceholderText('Filter your repositories')
+      const input = screen.getByPlaceholderText('筛选仓库')
       assert.ok(input instanceof HTMLInputElement)
       assert.strictEqual(input.value, '')
     })

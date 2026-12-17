@@ -14,6 +14,10 @@
   }
 
   .file-list-header {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--spacing-half);
     background: var(--box-alt-background-color);
     border-bottom: 1px solid var(--box-border-color);
     border-right: var(--base-border);
@@ -21,6 +25,10 @@
     line-height: 30px;
     flex: 0 0 auto;
     padding: 0 var(--spacing);
-    text-align: center;
+
+    .file-count {
+      @include ellipsis;
+      flex: 1;
+    }
   }
 }

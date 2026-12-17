@@ -7,7 +7,7 @@ import { BaseRebase } from './base-rebase'
 import { RebaseChooseBranchDialog } from './choose-branch/rebase-choose-branch-dialog'
 
 export abstract class Rebase extends BaseRebase {
-  protected conflictDialogOperationPrefix = 'rebasing'
+  protected conflictDialogOperationName = '变基'
   protected rebaseKind = MultiCommitOperationKind.Rebase
 
   protected onBeginOperation = () => {

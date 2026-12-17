@@ -4,7 +4,10 @@ import {
   IFilterListItem,
   SelectionSource,
 } from '../lib/filter-list'
-import { PullRequestListItem } from './pull-request-list-item'
+import {
+  getPullRequestSubtitle,
+  PullRequestListItem,
+} from './pull-request-list-item'
 import { PullRequest } from '../../models/pull-request'
 import { NoPullRequests } from './no-pull-requests'
 import { IMatches } from '../../lib/fuzzy-find'
@@ -19,7 +22,6 @@ import { FoldoutType } from '../../lib/app-state'
 import { startTimer } from '../lib/timing'
 import { DragType } from '../../models/drag-drop'
 import { dragAndDropManager } from '../../lib/drag-and-drop-manager'
-import { formatRelative } from '../../lib/format-relative'
 import { AriaLiveContainer } from '../accessibility/aria-live-container'
 import { SectionFilterList } from '../lib/section-filter-list'
 import { generatePullRequestContextMenuItems } from './pull-request-list-item-context-menu'
@@ -132,12 +134,10 @@ export class PullRequestList extends React.Component<
       !this.props.isLoadingPullRequests && nextProps.isLoadingPullRequests
     const loadingComplete =
       this.props.isLoadingPullRequests && !nextProps.isLoadingPullRequests
-    const numPullRequests = this.props.pullRequests.length
-    const plural = numPullRequests === 1 ? '' : 's'
     const screenReaderStateMessage = loadingStarted
-      ? 'Hang Tight. Loading pull requests as fast as I can!'
+      ? '正在加载拉取请求…'
       : loadingComplete
-      ? `${numPullRequests} pull request${plural} found`
+      ? `找到 ${nextProps.pullRequests.length} 个拉取请求`
       : null
 
     this.setState({
@@ -148,7 +148,7 @@ export class PullRequestList extends React.Component<
   }
 
   private getListAriaLabel = () => {
-    return `Pull requests in ${this.getRepositoryName()}`
+    return `${this.getRepositoryName()} 的拉取请求`
   }
 
   public render() {
@@ -323,9 +323,7 @@ export class PullRequestList extends React.Component<
 
   private renderListHeader = () => {
     return (
-      <div className="filter-list-group-header">
-        Pull requests in {this.getRepositoryName()}
-      </div>
+      <div className="filter-list-group-header">{this.getListAriaLabel()}</div>
     )
   }
 
@@ -334,7 +332,7 @@ export class PullRequestList extends React.Component<
   }
 
   private renderPostFilter = () => {
-    const tooltip = 'Refresh the list of pull requests'
+    const tooltip = '刷新拉取请求列表'
 
     return (
       <Button
@@ -361,16 +359,19 @@ export class PullRequestList extends React.Component<
   }
 }
 
-function getSubtitle(pr: PullRequest) {
-  const timeAgo = formatRelative(pr.created.getTime() - Date.now())
-  return `#${pr.pullRequestNumber} opened ${timeAgo} by ${pr.author}`
-}
-
 function createListItems(
   pullRequests: ReadonlyArray<PullRequest>
 ): IFilterListGroup<IPullRequestListItem> {
   const items = pullRequests.map(pr => ({
-    text: [pr.title, getSubtitle(pr)],
+    text: [
+      pr.title,
+      getPullRequestSubtitle(
+        pr.pullRequestNumber,
+        pr.author,
+        pr.created,
+        pr.draft
+      ),
+    ],
     id: pr.pullRequestNumber.toString(),
     pullRequest: pr,
   }))

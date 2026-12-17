@@ -17,11 +17,10 @@ export function renderDefaultBranch(
   onDropOntoCurrentBranch?: () => void
 ): JSX.Element {
   const branch = item.branch
-  const currentBranchName = currentBranch ? currentBranch.name : null
   return (
     <BranchListItem
       name={branch.name}
-      isCurrentBranch={branch.name === currentBranchName}
+      isCurrentBranch={branch.ref === currentBranch?.ref}
       authorDate={authorDate}
       matches={matches}
       onDropOntoBranch={onDropOntoBranch}

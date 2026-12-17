@@ -143,7 +143,7 @@ async function renderCreateRepository(
   )
   const createButton = await waitFor(() => {
     const button = screen.getByRole('button', {
-      name: __DARWIN__ ? 'Create Repository' : 'Create repository',
+      name: '创建仓库',
       hidden: true,
     })
     assert.ok(button instanceof HTMLButtonElement)
@@ -173,14 +173,27 @@ function pickerText(container: HTMLElement) {
 describe('Create Repository account picker', () => {
   it('defaults to no account without commit name or email controls', async t => {
     const { view } = await renderCreateRepository(t, [alice, carol])
-    assert.strictEqual(pickerText(view.container), 'No account')
-    assert.strictEqual(screen.queryByLabelText(/email/i), null)
-    assert.strictEqual(screen.queryByLabelText(/author|committer/i), null)
+    assert.strictEqual(pickerText(view.container), '无账户')
+    assert.strictEqual(screen.queryByLabelText(/邮箱|email/i), null)
+    assert.strictEqual(
+      screen.queryByLabelText(/作者|提交者|author|committer/i),
+      null
+    )
   })
 
   it('hides the account picker when no account is signed in', async t => {
     const { view } = await renderCreateRepository(t, [])
     assert.strictEqual(view.container.querySelector('.account-picker'), null)
+  })
+
+  it('localizes the empty template choices without changing their values', async t => {
+    await renderCreateRepository(t, [])
+    for (const label of ['.gitignore 模板', '许可证']) {
+      const select = screen.getByLabelText(label)
+      assert.ok(select instanceof HTMLSelectElement)
+      assert.strictEqual(select.value, 'None')
+      assert.strictEqual(select.selectedOptions[0].textContent, '无')
+    }
   })
 
   it('creates an unassociated repository with no account selected', async t => {
@@ -194,9 +207,7 @@ describe('Create Repository account picker', () => {
 
   it('associates the repository with the selected account before writing its files', async t => {
     const h = await renderCreateRepository(t, [alice, carol])
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Account', hidden: true })
-    )
+    fireEvent.click(screen.getByRole('button', { name: '账户', hidden: true }))
     fireEvent.click(
       await waitFor(() =>
         screen.getByRole('option', { name: /@carol/, hidden: true })
@@ -224,24 +235,20 @@ describe('Create Repository account picker', () => {
 
   it('returns to no account after choosing one', async t => {
     const h = await renderCreateRepository(t, [alice, carol])
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Account', hidden: true })
-    )
+    fireEvent.click(screen.getByRole('button', { name: '账户', hidden: true }))
     fireEvent.click(
       await waitFor(() =>
         screen.getByRole('option', { name: /@alice/, hidden: true })
       )
     )
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Account', hidden: true })
-    )
+    fireEvent.click(screen.getByRole('button', { name: '账户', hidden: true }))
     fireEvent.click(
       await waitFor(() =>
-        screen.getByRole('option', { name: 'No account', hidden: true })
+        screen.getByRole('option', { name: '无账户', hidden: true })
       )
     )
     await waitFor(() =>
-      assert.strictEqual(pickerText(h.view.container), 'No account')
+      assert.strictEqual(pickerText(h.view.container), '无账户')
     )
     await h.create()
     assert.strictEqual(h.updateRepositoryAccount.mock.callCount(), 0)

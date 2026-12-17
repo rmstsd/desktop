@@ -37,8 +37,6 @@ import { openFile } from '../../lib/open-file'
 import { getDefaultFileAction } from '../../lib/default-file-action'
 import { revealInFileManager } from '../../../lib/app-shell'
 import { CopilotConflictsResolutionSummary } from './copilot-conflicts-resolution-summary'
-import { PopupType } from '../../../models/popup'
-import { PreferencesTab } from '../../../models/preferences'
 import { MultiCommitOperationKind } from '../../../models/multi-commit-operation'
 import { TabBar, TabBarType } from '../../tab-bar'
 import { CopilotConflictsChanges } from './copilot-conflicts-changes'
@@ -117,13 +115,6 @@ export class CopilotConflictsDialog extends React.Component<
       },
       false
     )
-  }
-
-  private onOpenCopilotSettings = () => {
-    this.props.dispatcher.showPopup({
-      type: PopupType.Preferences,
-      initialSelectedTab: PreferencesTab.Copilot,
-    })
   }
 
   private onContinue = async () => {
@@ -694,14 +685,6 @@ export class CopilotConflictsDialog extends React.Component<
         >
           <div className="copilot-conflicts-dialog-model-row">
             <span className="copilot-conflicts-dialog-model">{modelLabel}</span>
-            <Button
-              className="copilot-conflicts-dialog-settings-button"
-              tooltip="Configure Copilot in app settings"
-              ariaLabel="Configure Copilot in app settings"
-              onClick={this.onOpenCopilotSettings}
-            >
-              <Octicon symbol={octicons.sliders} />
-            </Button>
           </div>
         </DialogHeader>
         <DialogContent>

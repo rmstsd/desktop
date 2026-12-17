@@ -3,7 +3,7 @@ import { OkCancelButtonGroup } from './ok-cancel-button-group'
 import { DialogFooter } from './footer'
 
 interface IDefaultDialogFooterProps {
-  /** An optional text/label for the submit button, defaults to "Close" */
+  /** An optional text/label for the submit button, defaults to "关闭" */
   readonly buttonText?: string
 
   /**
@@ -36,7 +36,7 @@ export class DefaultDialogFooter extends React.Component<
     return (
       <DialogFooter>
         <OkCancelButtonGroup
-          okButtonText={this.props.buttonText || 'Close'}
+          okButtonText={this.props.buttonText || '关闭'}
           okButtonTitle={this.props.buttonTitle}
           onOkButtonClick={this.props.onButtonClick}
           okButtonDisabled={this.props.disabled}

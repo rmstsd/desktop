@@ -120,7 +120,7 @@ describe('CopilotCommitPanel', () => {
 
     assert.ok(
       screen.getByText(
-        'Select the changes you want to commit and Copilot will group them into one or more commits and write a message for each.'
+        '选择要提交的更改，Copilot 会将它们整理为一个或多个提交，并为每个提交撰写说明。'
       )
     )
   })
@@ -137,7 +137,7 @@ describe('CopilotCommitPanel', () => {
     assert.ok(
       panel.contains(screen.getByRole('button', { name: 'Configure options' }))
     )
-    assert.ok(screen.getByText('Let Copilot write your commits'))
+    assert.ok(screen.getByText('让 Copilot 帮你撰写提交说明'))
     view.rerender(
       <CopilotCommitPanel filesSelectedCount={1} isWorking={false} />
     )
@@ -155,7 +155,7 @@ describe('CopilotCommitPanel', () => {
 
     assert.ok(
       screen.getByText(
-        'Copilot will group the 3 selected files into one or more commits and write a message for each.'
+        'Copilot 会将已选的 3 个文件整理为一个或多个提交，并为每个提交撰写说明。'
       )
     )
 
@@ -164,7 +164,7 @@ describe('CopilotCommitPanel', () => {
     )
     assert.ok(
       screen.getByText(
-        'Copilot will group the 1 selected file into one or more commits and write a message for each.'
+        'Copilot 会将已选的 1 个文件整理为一个或多个提交，并为每个提交撰写说明。'
       )
     )
   })
@@ -177,9 +177,9 @@ describe('CopilotCommitPanel', () => {
         allowEmptyCommit={true}
       />
     )
-    assert.ok(screen.getByText('Create an empty commit'))
-    assert.ok(screen.getByText(/without file changes or Copilot analysis/))
-    assert.strictEqual(screen.queryByText(/Select the changes/), null)
+    assert.ok(screen.getByText('创建空提交'))
+    assert.ok(screen.getByText(/不包含文件更改且不经过 Copilot 分析/))
+    assert.strictEqual(screen.queryByText(/选择要提交的更改/), null)
   })
 
   it('celebrates its entrance and then idles', () => {
@@ -197,7 +197,7 @@ describe('CopilotCommitPanel', () => {
     const view = render(
       <CopilotCommitPanel filesSelectedCount={1} isWorking={false} />
     )
-    const button = screen.getByRole('button', { name: 'Animate Copilot' })
+    const button = screen.getByRole('button', { name: '播放 Copilot 动画' })
     assert.ok(button instanceof HTMLButtonElement)
     assert.strictEqual(button.type, 'button')
     assert.strictEqual(button.tabIndex, 0)
@@ -219,7 +219,7 @@ describe('CopilotCommitPanel', () => {
     const view = render(
       <CopilotCommitPanel filesSelectedCount={1} isWorking={false} />
     )
-    const button = screen.getByRole('button', { name: 'Animate Copilot' })
+    const button = screen.getByRole('button', { name: '播放 Copilot 动画' })
     advanceThroughPhases(33, 1056)
     const sparkles = view.container.querySelector('.sparkles')
 
@@ -242,7 +242,7 @@ describe('CopilotCommitPanel', () => {
     const view = render(
       <CopilotCommitPanel filesSelectedCount={1} isWorking={false} />
     )
-    const button = screen.getByRole('button', { name: 'Animate Copilot' })
+    const button = screen.getByRole('button', { name: '播放 Copilot 动画' })
     button.focus()
     view.rerender(
       <CopilotCommitPanel filesSelectedCount={1} isWorking={true} />
@@ -278,15 +278,13 @@ describe('CopilotCommitPanel', () => {
     const panel = view.container.querySelector('.copilot-commit-panel')
     assert.ok(panel?.classList.contains('working'))
     assert.ok(view.container.querySelector('.copilot-sprite-thinking'))
-    assert.ok(screen.getByText('Copilot is on it…'))
+    assert.ok(screen.getByText('Copilot 正在处理…'))
     assert.ok(
-      screen.getByText(
-        'Grouping your changes into one or more commits and writing a message for each.'
-      )
+      screen.getByText('正在将更改整理为一个或多个提交，并为每个提交撰写说明。')
     )
     assert.strictEqual(
       view.container.querySelector('[aria-live="polite"]')?.textContent,
-      'Copilot is grouping your changes into one or more commits'
+      'Copilot 正在将更改整理为一个或多个提交'
     )
 
     view.rerender(

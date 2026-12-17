@@ -115,14 +115,11 @@ export class RepositoryAccountDialog extends React.Component<
     return (
       <>
         <p>
-          {this.props.repository.name} is assigned to @
-          {this.props.repository.login} on {friendlyEndpoint}. Sign in to
-          continue using this account.
+          仓库 {this.props.repository.name} 已关联 {friendlyEndpoint} 上的账户 @
+          {this.props.repository.login}。请登录以继续使用此账户。
         </p>
         {this.accounts.length > 0 && (
-          <Button onClick={this.onChooseAnotherAccount}>
-            Choose another account
-          </Button>
+          <Button onClick={this.onChooseAnotherAccount}>选择其他账户</Button>
         )}
       </>
     )
@@ -132,9 +129,9 @@ export class RepositoryAccountDialog extends React.Component<
     return (
       <>
         <p>
-          Choose the account to use for GitHub API requests and HTTPS
-          authentication for {this.props.repository.name} on {friendlyEndpoint}.
-          This does not change your Git author name or email.
+          请为 {friendlyEndpoint} 上的仓库 {this.props.repository.name}{' '}
+          选择账户，用于发送 GitHub API 请求和完成 HTTPS
+          身份验证。此操作不会更改你的 Git 作者姓名或邮箱。
         </p>
         <AccountPicker
           accounts={this.accounts}
@@ -152,7 +149,7 @@ export class RepositoryAccountDialog extends React.Component<
     return (
       <Dialog
         id="repository-account"
-        title="Repository account"
+        title="仓库账户"
         onDismissed={this.onDismissed}
         onSubmit={this.onSubmit}
       >
@@ -163,7 +160,7 @@ export class RepositoryAccountDialog extends React.Component<
         </DialogContent>
         <DialogFooter>
           <OkCancelButtonGroup
-            okButtonText={requiresSignIn ? 'Sign in' : 'Use account'}
+            okButtonText={requiresSignIn ? '登录' : '使用此账户'}
             okButtonDisabled={
               !requiresSignIn && this.state.selectedAccount === null
             }

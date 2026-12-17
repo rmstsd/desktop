@@ -38,7 +38,7 @@
 
     #desktop-app-toolbar {
       .toolbar-dropdown {
-        &.branch-button {
+        &.branch-foldout {
           :not(input):not(textarea),
           :not(input):not(textarea)::after,
           :not(input):not(textarea)::before {

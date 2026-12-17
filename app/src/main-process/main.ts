@@ -371,8 +371,6 @@ app.on('ready', () => {
     buildDefaultMenu({
       selectedShell: null,
       selectedExternalEditor: null,
-      askForConfirmationOnRepositoryRemoval: false,
-      askForConfirmationOnForcePush: false,
     })
   )
 

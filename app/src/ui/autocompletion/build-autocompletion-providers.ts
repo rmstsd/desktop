@@ -4,7 +4,6 @@ import {
   Repository,
 } from '../../models/repository'
 import {
-  CoAuthorAutocompletionProvider,
   EmojiAutocompletionProvider,
   IAutocompletionProvider,
   IssuesAutocompletionProvider,
@@ -46,16 +45,7 @@ export function buildAutocompletionProviders(
     const account = getAccountForRepository(accounts, repository) ?? undefined
 
     autocompletionProviders.push(
-      new UserAutocompletionProvider(
-        gitHubUserStore,
-        gitHubRepository,
-        account
-      ),
-      new CoAuthorAutocompletionProvider(
-        gitHubUserStore,
-        gitHubRepository,
-        account
-      )
+      new UserAutocompletionProvider(gitHubUserStore, gitHubRepository, account)
     )
   }
 

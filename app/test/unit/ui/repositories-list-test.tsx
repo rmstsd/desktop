@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, it } from 'node:test'
 import * as React from 'react'
 import { render, screen, waitFor } from '../../helpers/ui/render'
 import { RepositoriesList } from '../../../src/ui/repositories-list/repositories-list'
+import { getAheadBehindTooltip } from '../../../src/ui/repositories-list/repository-list-item'
 import { Repository } from '../../../src/models/repository'
 import { Account } from '../../../src/models/account'
 import { gitHubRepoFixture } from '../../helpers/github-repo-builder'
@@ -63,7 +64,6 @@ function props(
     recentRepositories: [],
     localRepositoryStateLookup: new Map(),
     onSelectionChanged: () => {},
-    askForConfirmationOnRemoveRepository: false,
     onRemoveRepository: () => {},
     onShowRepository: () => {},
     onViewOnGitHub: () => {},
@@ -76,6 +76,23 @@ function props(
     dispatcher: createMockDispatcher({}),
   }
 }
+
+it('describes only nonzero commit counts in repository tooltips', () => {
+  assert.equal(getAheadBehindTooltip(null), null)
+  assert.equal(getAheadBehindTooltip({ ahead: 0, behind: 0 }), null)
+  assert.equal(
+    getAheadBehindTooltip({ ahead: 1, behind: 0 }),
+    '与上游分支相比，当前分支领先 1 个提交。'
+  )
+  assert.equal(
+    getAheadBehindTooltip({ ahead: 0, behind: 2 }),
+    '与上游分支相比，当前分支落后 2 个提交。'
+  )
+  assert.equal(
+    getAheadBehindTooltip({ ahead: 1, behind: 2 }),
+    '与上游分支相比，当前分支落后 2 个提交，领先 1 个提交。'
+  )
+})
 
 describe('RepositoriesList account groups', () => {
   const endpoint = 'https://api.github.com'
@@ -104,7 +121,7 @@ describe('RepositoriesList account groups', () => {
 
     await waitFor(() => {
       assert.ok(screen.getByText('acme \u2014 @alice'))
-      assert.ok(screen.getByText('acme \u2014 Unassociated'))
+      assert.ok(screen.getByText('acme \u2014 未关联账户'))
       assert.equal(screen.queryByText('acme'), null)
     })
 
@@ -127,9 +144,9 @@ describe('RepositoriesList account groups', () => {
     await waitFor(() => {
       assert.ok(screen.getByText('ghe.example \u2014 @alice'))
       assert.ok(screen.getByText('ghe.example \u2014 @bob'))
-      assert.ok(screen.getByText('Other \u2014 @alice'))
-      assert.ok(screen.getByText('Other \u2014 @bob'))
-      assert.ok(screen.getByText('Other'))
+      assert.ok(screen.getByText('其他 \u2014 @alice'))
+      assert.ok(screen.getByText('其他 \u2014 @bob'))
+      assert.ok(screen.getByText('其他'))
     })
 
     view.rerender(

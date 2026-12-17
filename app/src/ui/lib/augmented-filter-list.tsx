@@ -24,6 +24,8 @@ import {
 } from './filter-list'
 import * as octicons from '../octicons/octicons.generated'
 import xor from 'lodash/xor'
+import { IFileTreeDirectory, getFileTreeRows } from '../../lib/file-tree'
+import { FileTreeDirectory } from './file-tree'
 
 interface IFlattenedGroup {
   readonly kind: 'group'
@@ -33,6 +35,7 @@ interface IFlattenedGroup {
 interface IFlattenedItem<T extends IFilterListItem> {
   readonly kind: 'item'
   readonly item: T
+  readonly depth?: number
   /** Array of indexes in `item.text` that should be highlighted */
   readonly matches: IMatches
 }
@@ -43,6 +46,7 @@ interface IFlattenedItem<T extends IFilterListItem> {
  */
 type IFilterListRow<T extends IFilterListItem> =
   | IFlattenedGroup
+  | IFileTreeDirectory
   | IFlattenedItem<T>
 
 interface IAugmentedSectionFilterListProps<T extends IFilterListItem> {
@@ -63,7 +67,18 @@ interface IAugmentedSectionFilterListProps<T extends IFilterListItem> {
   readonly selectedItems: ReadonlyArray<T>
 
   /** Called to render each visible item. */
-  readonly renderItem: (item: T, matches: IMatches) => JSX.Element | null
+  readonly renderItem: (
+    item: T,
+    matches: IMatches,
+    depth?: number
+  ) => JSX.Element | null
+
+  /** Group matching files by path without changing which files match. */
+  readonly fileTree?: {
+    readonly getPath: (item: T) => string
+    readonly collapsed: ReadonlySet<string>
+    readonly onToggle: (path: string) => void
+  }
 
   /** Called to render header for the group with the given identifier. */
   readonly renderGroupHeader?: (identifier: string) => JSX.Element | null
@@ -232,6 +247,8 @@ interface IAugmentedSectionFilterListProps<T extends IFilterListItem> {
 
 interface IAugmentedSectionFilterListState<T extends IFilterListItem> {
   readonly rows: ReadonlyArray<ReadonlyArray<IFilterListRow<T>>>
+  readonly filteredItems: ReadonlyArray<T>
+  readonly matchingSelectionCount: number
   readonly selectedRows: ReadonlyArray<RowIndexPath>
   readonly filterValue: string
   readonly filterValueChanged: boolean
@@ -262,6 +279,17 @@ export class AugmentedSectionFilterList<
   public componentWillReceiveProps(
     nextProps: IAugmentedSectionFilterListProps<T>
   ) {
+    // Avoid regrouping and sorting files while typing a commit message.
+    if (
+      nextProps.groups === this.props.groups &&
+      nextProps.selectedItems === this.props.selectedItems &&
+      nextProps.fileTree === this.props.fileTree &&
+      nextProps.filterText === this.props.filterText &&
+      nextProps.filterMethod === this.props.filterMethod &&
+      nextProps.renderGroupHeader === this.props.renderGroupHeader
+    ) {
+      return
+    }
     this.setState(createStateUpdate(nextProps, this.state))
   }
 
@@ -269,7 +297,11 @@ export class AugmentedSectionFilterList<
     prevProps: IAugmentedSectionFilterListProps<T>,
     prevState: IAugmentedSectionFilterListState<T>
   ) {
-    if (this.props.onSelectionChanged) {
+    // Collapsing a directory hides the selected row, but keeps its diff open.
+    const foldedSelection =
+      prevProps.fileTree?.collapsed !== this.props.fileTree?.collapsed &&
+      this.state.matchingSelectionCount === this.props.selectedItems.length
+    if (this.props.onSelectionChanged && !foldedSelection) {
       const oldSelectedItemIds = prevState.selectedRows
         .map(row => getItemIdFromRowIndex(prevState.rows, row))
         .filter(i => i !== null)
@@ -277,7 +309,10 @@ export class AugmentedSectionFilterList<
         .map(row => getItemIdFromRowIndex(this.state.rows, row))
         .filter(i => i !== null)
 
-      if (!this.hasSameIds(oldSelectedItemIds, newSelectedItemIds)) {
+      if (
+        prevProps.filterText !== this.props.filterText ||
+        !this.hasSameIds(oldSelectedItemIds, newSelectedItemIds)
+      ) {
         const propSelectionIds = this.props.selectedItems.map(si => si.id)
 
         if (!this.hasSameIds(newSelectedItemIds, propSelectionIds)) {
@@ -293,21 +328,15 @@ export class AugmentedSectionFilterList<
       }
     }
 
-    if (this.props.onFilterListResultsChanged !== undefined) {
-      const oldFilteredIds = prevState.rows
-        .flat()
-        .filter(row => row.kind === 'item')
-        .map(r => r.item.id)
-
-      const currentFilteredItemIds = this.state.rows
-        .flat()
-        .filter(row => row.kind === 'item')
-        .map(r => r.item)
-
-      const currentFilteredIds = currentFilteredItemIds.map(i => i.id)
+    if (
+      this.props.onFilterListResultsChanged !== undefined &&
+      prevState.filteredItems !== this.state.filteredItems
+    ) {
+      const oldFilteredIds = prevState.filteredItems.map(i => i.id)
+      const currentFilteredIds = this.state.filteredItems.map(i => i.id)
 
       if (!this.hasSameIds(oldFilteredIds, currentFilteredIds)) {
-        this.props.onFilterListResultsChanged(currentFilteredItemIds)
+        this.props.onFilterListResultsChanged(this.state.filteredItems)
       }
     }
   }
@@ -327,6 +356,9 @@ export class AugmentedSectionFilterList<
   }
 
   public componentDidMount() {
+    if (this.props.filterText || this.props.filterMethod) {
+      this.props.onFilterListResultsChanged?.(this.state.filteredItems)
+    }
     if (this.filterTextBox !== null) {
       this.filterTextBox.selectAll()
     }
@@ -355,7 +387,7 @@ export class AugmentedSectionFilterList<
       return null
     }
 
-    const itemRows = this.state.rows.flat().filter(row => row.kind === 'item')
+    const itemRows = this.state.filteredItems
     const resultsPluralized = itemRows.length === 1 ? 'result' : 'results'
     const postNoResultsMessage =
       itemRows.length === 0 ? this.props.postNoResultsMessage : ''
@@ -531,7 +563,12 @@ export class AugmentedSectionFilterList<
   private renderRow = (index: RowIndexPath) => {
     const row = this.state.rows[index.section][index.row]
     if (row.kind === 'item') {
-      return this.props.renderItem(row.item, row.matches)
+      return this.props.renderItem(row.item, row.matches, row.depth)
+    } else if (row.kind === 'directory') {
+      const tree = this.props.fileTree
+      return tree ? (
+        <FileTreeDirectory row={row} onToggle={tree.onToggle} />
+      ) : null
     } else if (this.props.renderGroupHeader) {
       return this.props.renderGroupHeader(row.identifier)
     } else {
@@ -568,10 +605,12 @@ export class AugmentedSectionFilterList<
     rows: ReadonlyArray<RowIndexPath>,
     source: SelectionSource
   ) => {
-    this.setState({ selectedRows: rows })
+    // Shift-select can span directory headers.
+    const selectedRows = rows.filter(this.canSelectRow)
+    this.setState({ selectedRows })
 
     if (this.props.onSelectionChanged) {
-      const items = rows
+      const items = selectedRows
         .map(index => this.state.rows[index.section][index.row])
         .filter(r => r.kind === 'item')
         .map(r => r.item)
@@ -815,9 +854,12 @@ function createStateUpdate<T extends IFilterListItem>(
   state: IAugmentedSectionFilterListState<T> | null
 ) {
   const rows = new Array<Array<IFilterListRow<T>>>()
+  const filteredItems = new Array<T>()
   const filter = (props.filterText || '').toLowerCase()
-  const { filterMethod, selectedItems } = props
-  const selectedRows = []
+  const { filterMethod, selectedItems, fileTree } = props
+  const selectedIds = new Set(selectedItems.map(i => i.id))
+  let matchingSelectionCount = 0
+  const selectedRows = new Array<RowIndexPath>()
   let section = 0
   const groupIndices = []
   let filterValueChanged = state?.filterValueChanged ? true : filter.length > 0
@@ -851,22 +893,48 @@ function createStateUpdate<T extends IFilterListItem>(
       groupRows.push({ kind: 'group', identifier: group.identifier })
     }
 
-    for (const { item, matches } of items) {
-      if (selectedItems.some(si => item.id === si.id)) {
+    for (const { item } of items) {
+      filteredItems.push(item)
+      if (selectedIds.has(item.id)) {
+        matchingSelectionCount++
+      }
+    }
+
+    const appendItem = ({ item, matches }: IMatch<T>, depth?: number) => {
+      if (selectedIds.has(item.id)) {
         selectedRows.push({
           section,
           row: groupRows.length,
         })
       }
 
-      groupRows.push({ kind: 'item', item, matches })
+      groupRows.push({ kind: 'item', item, matches, depth })
+    }
+
+    if (fileTree) {
+      const treeRows = getFileTreeRows(
+        items,
+        m => fileTree.getPath(m.item),
+        fileTree.collapsed
+      )
+      for (const row of treeRows) {
+        if (row.kind === 'directory') {
+          groupRows.push(row)
+        } else {
+          appendItem(row.item, row.depth)
+        }
+      }
+    } else {
+      for (const item of items) {
+        appendItem(item)
+      }
     }
 
     rows.push(groupRows)
     section++
   }
 
-  if (selectedRows.length === 0 && filter.length) {
+  if (matchingSelectionCount === 0 && filter.length) {
     // If the selected item isn't in the list (e.g., filtered out), then
     // select the first visible item.
     selectedRows.push(getFirstVisibleRow(rows))
@@ -874,6 +942,8 @@ function createStateUpdate<T extends IFilterListItem>(
 
   return {
     rows: rows,
+    filteredItems,
+    matchingSelectionCount,
     selectedRows,
     filterValue: filter,
     filterValueChanged,

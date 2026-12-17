@@ -40,8 +40,8 @@ export class PasswordTextBox extends React.Component<
       <div className="password-text-box">
         <TextBox {...props} ref={this.textBoxRef} />
         <Button
-          ariaLabel="Toggle password visibility"
-          tooltip="Toggle password visibility"
+          ariaLabel="显示或隐藏密码"
+          tooltip="显示或隐藏密码"
           onClick={this.onTogglePasswordVisibility}
           ariaPressed={this.state.showPassword}
         >

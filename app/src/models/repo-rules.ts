@@ -58,14 +58,15 @@ export class RepoRulesMetadataRules {
     const failures = new RepoRulesMetadataFailures()
     for (const rule of this.rules) {
       if (!rule.matcher(toMatch)) {
+        const description = rule.displayDescription ?? rule.humanDescription
         if (rule.enforced === 'bypass') {
           failures.bypassed.push({
-            description: rule.humanDescription,
+            description,
             rulesetId: rule.rulesetId,
           })
         } else {
           failures.failed.push({
-            description: rule.humanDescription,
+            description,
             rulesetId: rule.rulesetId,
           })
         }
@@ -136,6 +137,9 @@ export interface IRepoRulesMetadataRule {
    * of 'must not start with "abc"'.
    */
   humanDescription: string
+
+  /** Localized description shown when this rule does not match. */
+  displayDescription?: string
 
   /**
    * ID of the ruleset this rule is configured in.

@@ -160,15 +160,15 @@ describe('ManageAccountRepositoriesDialog', () => {
     renderDialog()
     assert.deepStrictEqual(rows(), [
       ['bobs', '@bob', false],
-      ['carols', '@carol (signed out)', false],
-      ['mine', '@alice (this account)', true],
-      ['unassigned', 'Unassigned', true],
+      ['carols', '@carol（已退出登录）', false],
+      ['mine', '@alice（当前账户）', true],
+      ['unassigned', '未关联账户', true],
     ])
   })
 
   it('assigns the selected repositories', async () => {
     const view = renderDialog()
-    const assign = button('Assign selected')
+    const assign = button('关联所选仓库')
     assert.ok(assign !== null)
     const toggle = (name: string) =>
       fireEvent.click(screen.getByRole('checkbox', { name, hidden: true }))
@@ -207,14 +207,14 @@ describe('ManageAccountRepositoriesDialog', () => {
 
     assert.deepStrictEqual(rows(), [
       ['bobs', '@bob', true],
-      ['carols', '@carol (signed out)', false],
-      ['cloned', '@alice (this account)', true],
-      ['mine', '@alice (this account)', false],
+      ['carols', '@carol（已退出登录）', false],
+      ['cloned', '@alice（当前账户）', true],
+      ['mine', '@alice（当前账户）', false],
       ['other', '@bob', false],
-      ['unassigned', 'Unassigned', true],
+      ['unassigned', '未关联账户', true],
     ])
 
-    fireEvent.click(button('Assign selected')!)
+    fireEvent.click(button('关联所选仓库')!)
     await flush()
     const [, shown, selected] =
       view.updateAccountRepositories.mock.calls[0].arguments
@@ -224,17 +224,17 @@ describe('ManageAccountRepositoriesDialog', () => {
 
   it('filters repositories and selects only the filtered ones', () => {
     renderDialog()
-    fireEvent.click(button('Select none')!)
+    fireEvent.click(button('全不选')!)
     assert.ok(rows().every(([, , checked]) => checked === false))
 
     const filter = screen.getByRole('searchbox', {
-      name: 'Filter repositories',
+      name: '筛选仓库',
       hidden: true,
     })
     fireEvent.change(filter, { target: { value: 'ARO' } })
     advanceTimersBy(300)
-    fireEvent.click(button('Select all')!)
-    assert.deepStrictEqual(rows(), [['carols', '@carol (signed out)', true]])
+    fireEvent.click(button('全选')!)
+    assert.deepStrictEqual(rows(), [['carols', '@carol（已退出登录）', true]])
   })
 
   it('shows an error and stays open when assigning fails', async () => {
@@ -245,7 +245,7 @@ describe('ManageAccountRepositoriesDialog', () => {
     fireEvent.click(
       screen.getByRole('checkbox', { name: 'bobs', hidden: true })
     )
-    fireEvent.click(button('Assign selected')!)
+    fireEvent.click(button('关联所选仓库')!)
     await flush()
     assert.ok(screen.getByText('@alice is no longer signed in.'))
     assert.strictEqual(view.dismissed(), 0)
@@ -253,14 +253,12 @@ describe('ManageAccountRepositoriesDialog', () => {
 
   it('explains there are no repositories to assign', () => {
     const view = renderDialog([repositories[4]])
-    assert.ok(
-      screen.getByText(/There are no repositories on GitHub\.com to assign/)
-    )
-    assert.strictEqual(button('Assign selected'), null)
+    assert.ok(screen.getByText(/GitHub\.com 上没有可与 @alice 关联的仓库/))
+    assert.strictEqual(button('关联所选仓库'), null)
     const footer = document.querySelector('.dialog-footer')
     assert.ok(footer instanceof HTMLElement)
     fireEvent.click(
-      within(footer).getByRole('button', { name: 'Close', hidden: true })
+      within(footer).getByRole('button', { name: '关闭', hidden: true })
     )
     assert.strictEqual(view.dismissed(), 1)
   })

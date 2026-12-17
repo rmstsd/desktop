@@ -12,6 +12,19 @@ function getAccessKey(label: string): string | null {
   return m ? m[1].toLowerCase() : null
 }
 
+function* menuLabels(
+  items: ReadonlyArray<Electron.MenuItemConstructorOptions>
+): IterableIterator<string> {
+  for (const item of items) {
+    if (item.type !== 'separator') {
+      yield item.label ?? ''
+    }
+    if (Array.isArray(item.submenu)) {
+      yield* menuLabels(item.submenu)
+    }
+  }
+}
+
 type DuplicateAccessKey = {
   readonly menuPath: string
   readonly accessKey: string
@@ -158,7 +171,7 @@ describe('main-process menu', () => {
   })
 
   describe('buildDefaultMenuTemplate', () => {
-    it('offers Copilot handoff in production without preview features', t => {
+    it('omits Copilot handoff in production', t => {
       const preview = process.env.GITHUB_DESKTOP_PREVIEW_FEATURES
       const originalGlobals = {
         __DEV__,
@@ -184,7 +197,7 @@ describe('main-process menu', () => {
       const repository = template.find(item => item.id === 'repository')
       assert.ok(Array.isArray(repository?.submenu))
       assert.ok(
-        repository.submenu.some(item => item.id === 'open-in-copilot-app')
+        !repository.submenu.some(item => item.id === 'open-in-copilot-app')
       )
     })
 
@@ -195,10 +208,7 @@ describe('main-process menu', () => {
       'isStashedChangesVisible',
       'isChangesFilterVisible',
       'hasCurrentPullRequest',
-      'askForConfirmationOnRepositoryRemoval',
-      'askForConfirmationWhenStashingAllChanges',
       'isForcePushForCurrentRepository',
-      'askForConfirmationOnForcePush',
     ] as const
 
     type VariantKey = typeof variantKeys[number]
@@ -206,31 +216,45 @@ describe('main-process menu', () => {
     const baseParams: MenuLabelsEvent = {
       selectedShell: null,
       selectedExternalEditor: null,
-      askForConfirmationOnForcePush: false,
-      askForConfirmationOnRepositoryRemoval: false,
     }
 
-    it('provides Copilot handoff without replacing the editor command', () => {
+    it('uses Chinese labels throughout the development Help menu', t => {
+      const original = { __DEV__ }
+      t.after(() => {
+        Object.assign(globalThis, original)
+      })
+      Object.assign(globalThis, { __DEV__: true })
+
+      const help = buildDefaultMenuTemplate(baseParams).find(
+        item => item.role === 'help' || item.label === '帮助'
+      )
+      assert.ok(Array.isArray(help?.submenu))
+      assert.ok(help.submenu.some(item => Array.isArray(item.submenu)))
+
+      for (const label of menuLabels(help.submenu)) {
+        assert.match(label, /\p{Script=Han}/u)
+        assert.doesNotMatch(label, /copilot/i)
+      }
+    })
+
+    it('keeps editor commands without the Copilot shortcut', () => {
       const template = buildDefaultMenuTemplate(baseParams)
       const repository = template.find(item => item.id === 'repository')
       assert.ok(Array.isArray(repository?.submenu))
-      const copilot = repository.submenu.find(
-        item => item.id === 'open-in-copilot-app'
-      )
-      assert.ok(copilot)
-      assert.strictEqual(copilot.accelerator, 'CmdOrCtrl+Shift+J')
       assert.ok(
-        repository.submenu.indexOf(copilot) <
-          repository.submenu.findIndex(
-            item => item.id === 'open-with-external-editor'
-          )
+        repository.submenu.every(
+          item => item.accelerator !== 'CmdOrCtrl+Shift+J'
+        )
+      )
+      assert.ok(
+        repository.submenu.some(item => item.id === 'open-with-external-editor')
       )
       assert.ok(
         repository.submenu.some(item => item.id === 'open-external-editor')
       )
     })
 
-    it('has no duplicate access keys for any combination of label-affecting parameters', () => {
+    it('avoids duplicate access keys and trailing ellipses in every menu variant', () => {
       const combinationCount = 1 << variantKeys.length
 
       for (let bits = 0; bits < combinationCount; bits++) {
@@ -244,6 +268,10 @@ describe('main-process menu', () => {
         }
 
         const template = buildDefaultMenuTemplate(params)
+        for (const label of menuLabels(template)) {
+          assert.doesNotMatch(label, /(?:…|\.{3})\s*$/)
+          assert.doesNotMatch(label, /copilot/i)
+        }
         const duplicates = findDuplicateAccessKeys(template)
 
         assert.deepStrictEqual(

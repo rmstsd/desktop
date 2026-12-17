@@ -33,7 +33,7 @@ export class DeleteRemoteBranch extends React.Component<
     return (
       <Dialog
         id="delete-branch"
-        title={__DARWIN__ ? 'Delete Remote Branch' : 'Delete remote branch'}
+        title="删除远程分支"
         type="warning"
         onSubmit={this.deleteBranch}
         onDismissed={this.props.onDismissed}
@@ -45,18 +45,21 @@ export class DeleteRemoteBranch extends React.Component<
         <DialogContent>
           <div id="delete-branch-confirmation-message">
             <p>
-              Delete remote branch <Ref>{this.props.branch.name}</Ref>?
+              确定要删除远程分支 <Ref>{this.props.branch.name}</Ref> 吗？
             </p>
-            <p>This action cannot be undone.</p>
+            <p>此操作无法撤销。</p>
 
             <p>
-              This branch does not exist locally. Deleting it may impact others
-              collaborating on this branch.
+              删除远程分支不会删除本地分支，但可能影响使用该分支的其他协作者。
             </p>
           </div>
         </DialogContent>
         <DialogFooter>
-          <OkCancelButtonGroup destructive={true} okButtonText="Delete" />
+          <OkCancelButtonGroup
+            destructive={true}
+            cancelFirst={true}
+            okButtonText="删除"
+          />
         </DialogFooter>
       </Dialog>
     )

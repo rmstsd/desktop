@@ -63,6 +63,27 @@ export function parseRemote(url: string): IGitRemoteURL | null {
   return null
 }
 
+/** Get a browser URL for a remote, omitting credentials and transport options. */
+export function getRemoteWebURL(remote: string): string | null {
+  // Convert the scp form user@host:group/repo to a URL before parsing.
+  const address = remote.replace(/^[^@/:\s]+@([^@/:\s]+):/, 'ssh://$1/')
+
+  try {
+    const url = new URL(address)
+    if (!url.hostname || !['https:', 'http:', 'ssh:'].includes(url.protocol)) {
+      return null
+    }
+
+    // The SSH port is not a web server port. Keep HTTP(S) ports as supplied.
+    const origin =
+      url.protocol === 'ssh:' ? `https://${url.hostname}` : url.origin
+    const path = url.pathname.replace(/(?:\.git)?\/?$/, '')
+    return path.length > 1 ? origin + path : null
+  } catch {
+    return null
+  }
+}
+
 export interface IRepositoryIdentifier {
   readonly hostname: string | null
   readonly owner: string

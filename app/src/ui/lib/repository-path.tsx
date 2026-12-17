@@ -47,13 +47,13 @@ interface IRepositoryPathProps {
   /** Called when the base path changes. */
   readonly onPathChanged?: (path: string) => void
 
-  /** Optional label for the name field. Defaults to "Name". */
+  /** Optional label for the name field. Defaults to "名称". */
   readonly nameLabel?: string
 
   /** Optional placeholder for the name field. */
   readonly namePlaceholder?: string
 
-  /** Optional label for the path field. Defaults to "Local Path" / "Local path". */
+  /** Optional label for the path field. Defaults to "本地路径". */
   readonly pathLabel?: string
 
   /** Optional placeholder for the path field. */
@@ -75,7 +75,7 @@ interface IRepositoryPathState {
  * Reusable component for the name + path fields used when creating a
  * repository or worktree directory. Manages its own state, loads the
  * default directory when no initial path is provided, handles the
- * Choose… file picker, and shows a warning when the name is sanitized
+ * directory picker, and shows a warning when the name is sanitized
  * for the file system.
  *
  * The primary output is the `onFullPathChanged` callback which emits
@@ -164,12 +164,10 @@ export class RepositoryPath extends React.Component<
       <InputWarning
         id="repo-sanitized-name-warning"
         trackedUserInput={this.state.name}
-        ariaLiveMessage={`Will be created as ${sanitizedName}. Invalid characters have been replaced by hyphens.`}
+        ariaLiveMessage={`文件夹将命名为“${sanitizedName}”。无效字符已替换为连字符。`}
       >
-        <p>Will be created as {sanitizedName}</p>
-        <span className="sr-only">
-          Invalid characters have been replaced by hyphens.
-        </span>
+        <p>文件夹将命名为“{sanitizedName}”</p>
+        <span className="sr-only">无效字符已替换为连字符。</span>
       </InputWarning>
     )
   }
@@ -182,8 +180,8 @@ export class RepositoryPath extends React.Component<
         <Row>
           <TextBox
             value={this.state.name}
-            label={this.props.nameLabel ?? 'Name'}
-            placeholder={this.props.namePlaceholder ?? 'name'}
+            label={this.props.nameLabel ?? '名称'}
+            placeholder={this.props.namePlaceholder ?? '名称'}
             onValueChanged={this.onNameChanged}
             ariaDescribedBy={this.props.nameAriaDescribedBy}
           />
@@ -194,16 +192,14 @@ export class RepositoryPath extends React.Component<
         <Row>
           <TextBox
             value={this.state.path ?? ''}
-            label={
-              this.props.pathLabel ?? (__DARWIN__ ? 'Local Path' : 'Local path')
-            }
-            placeholder={this.props.pathPlaceholder ?? 'path'}
+            label={this.props.pathLabel ?? '本地路径'}
+            placeholder={this.props.pathPlaceholder ?? '路径'}
             onValueChanged={this.onPathChanged}
             disabled={loadingPath}
             ariaDescribedBy={this.props.pathAriaDescribedBy}
           />
           <Button onClick={this.showFilePicker} disabled={loadingPath}>
-            Choose…
+            选择
           </Button>
         </Row>
       </>

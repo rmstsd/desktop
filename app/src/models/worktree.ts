@@ -50,7 +50,7 @@ export function getWorktreeDescription(worktree: WorktreeEntry): string {
 
 /** The accessible name for a worktree list row. */
 export function getWorktreeAriaLabel(worktree: WorktreeEntry): string {
-  const missing = worktree.isPrunable ? ', missing' : ''
+  const missing = worktree.isPrunable ? ', 缺失' : ''
   return `${getWorktreeDisplayName(
     worktree
   )}${missing}, ${getWorktreeDescription(worktree)}`

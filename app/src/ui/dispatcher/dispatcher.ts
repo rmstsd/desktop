@@ -12,6 +12,9 @@ import {
 import { shell } from '../../lib/app-shell'
 import {
   CompareAction,
+  ComparisonMode,
+  HistoryScope,
+  HistoryTabMode,
   Foldout,
   FoldoutType,
   ICompareFormUpdate,
@@ -66,7 +69,7 @@ import {
   ICommitIdentityEdit,
 } from '../../lib/managed-commit-identity'
 import { AppMenu, ExecutableMenuItem } from '../../models/app-menu'
-import { Author, UnknownAuthor } from '../../models/author'
+import { UnknownAuthor } from '../../models/author'
 import { Branch, IAheadBehind } from '../../models/branch'
 import { BranchesTab } from '../../models/branches-tab'
 import { CloneRepositoryTab } from '../../models/clone-repository-tab'
@@ -1066,21 +1069,14 @@ export class Dispatcher {
     return this.appStore._setSidebarWidth(width)
   }
 
-  /**
-   * Set the width of the Branch toolbar button to the given value.
-   * This affects the toolbar button and its dropdown element.
-   *
-   * @param width The value for the width of Branch button
-   */
-  public setBranchDropdownWidth(width: number): Promise<void> {
-    return this.appStore._setBranchDropdownWidth(width)
+  /** Set the width of the branch sidebar. */
+  public setBranchSidebarWidth(width: number) {
+    this.appStore._setBranchSidebarWidth(width)
   }
 
-  /**
-   * Reset the width of the Branch toolbar button to its default value.
-   */
-  public resetBranchDropdownWidth(): Promise<void> {
-    return this.appStore._resetBranchDropdownWidth()
+  /** Restore the branch sidebar to its default width. */
+  public resetBranchSidebarWidth() {
+    this.appStore._resetBranchSidebarWidth()
   }
 
   public setWorktreeDropdownWidth(width: number): Promise<void> {
@@ -2737,32 +2733,6 @@ export class Dispatcher {
   }
 
   /**
-   * Set whether the user has chosen to hide or show the
-   * co-authors field in the commit message component
-   *
-   * @param repository Co-author settings are per-repository
-   */
-  public setShowCoAuthoredBy(
-    repository: Repository,
-    showCoAuthoredBy: boolean
-  ) {
-    return this.appStore._setShowCoAuthoredBy(repository, showCoAuthoredBy)
-  }
-
-  /**
-   * Update the per-repository co-authors list
-   *
-   * @param repository Co-author settings are per-repository
-   * @param coAuthors  Zero or more authors
-   */
-  public setCoAuthors(
-    repository: Repository,
-    coAuthors: ReadonlyArray<Author>
-  ) {
-    return this.appStore._setCoAuthors(repository, coAuthors)
-  }
-
-  /**
    * Initialize the compare state for the current repository.
    */
   public initializeCompare(
@@ -2777,6 +2747,23 @@ export class Dispatcher {
    */
   public executeCompare(repository: Repository, action: CompareAction) {
     return this.appStore._executeCompare(repository, action)
+  }
+
+  /** Browse commits without checking out the selected branch. */
+  public showBranchHistory(repository: Repository, scope: HistoryScope) {
+    return this.appStore._showHistory(repository, {
+      kind: HistoryTabMode.History,
+      scope,
+    })
+  }
+
+  /** Show commits on the chosen branch that are missing from the current branch. */
+  public showBranchComparison(repository: Repository, branch: Branch) {
+    return this.appStore._showHistory(repository, {
+      kind: HistoryTabMode.Compare,
+      comparisonMode: ComparisonMode.Behind,
+      branch,
+    })
   }
 
   /** Update the compare form state for the current repository */
@@ -4258,28 +4245,12 @@ export class Dispatcher {
     isSquash: boolean = false,
     initialBranch?: Branch | null
   ) {
-    const { branchesState } = this.repositoryStateManager.get(repository)
-    const { defaultBranch, allBranches, recentBranches, tip } = branchesState
-    let currentBranch: Branch | null = null
-
-    if (tip.kind === TipState.Valid) {
-      currentBranch = tip.branch
-    } else {
-      throw new Error(
-        'Tip is not in a valid state, which is required to start the merge operation'
-      )
-    }
-
+    const initialStep = getMultiCommitOperationChooseBranchStep(
+      this.repositoryStateManager.get(repository),
+      initialBranch
+    )
     this.initializeMergeOperation(repository, isSquash, null)
-
-    this.setMultiCommitOperationStep(repository, {
-      kind: MultiCommitOperationStepKind.ChooseBranch,
-      defaultBranch,
-      currentBranch,
-      allBranches,
-      recentBranches,
-      initialBranch: initialBranch !== null ? initialBranch : undefined,
-    })
+    this.setMultiCommitOperationStep(repository, initialStep)
 
     this.showPopup({
       type: PopupType.MultiCommitOperation,

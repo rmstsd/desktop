@@ -14,13 +14,9 @@ export class SuccessfulSquash extends React.Component<
   public render() {
     const { count, onDismissed, onUndo } = this.props
 
-    const pluralized = count === 1 ? 'commit' : 'commits'
-
     return (
       <SuccessBanner timeout={15000} onDismissed={onDismissed} onUndo={onUndo}>
-        <span>
-          Successfully squashed {count} {pluralized}.
-        </span>
+        <span>已将 {count} 个提交压缩为一个提交。</span>
       </SuccessBanner>
     )
   }

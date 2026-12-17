@@ -6,6 +6,8 @@ import { BranchAlreadyUpToDate } from '../../../src/ui/banners/branch-already-up
 import { Banner } from '../../../src/ui/banners/banner'
 import { CherryPickUndone } from '../../../src/ui/banners/cherry-pick-undone'
 import { SuccessBanner } from '../../../src/ui/banners/success-banner'
+import { SuccessfulMerge } from '../../../src/ui/banners/successful-merge'
+import { SuccessfulRebase } from '../../../src/ui/banners/successful-rebase'
 import {
   advanceTimersBy,
   enableTestTimers,
@@ -38,7 +40,7 @@ describe('banner surfaces', () => {
     const banner = view.container.querySelector('#test-banner.banner')
     const link = screen.getByRole('link', { name: 'Learn more' })
     const dismissButton = screen.getByRole('button', {
-      name: 'Dismiss this message',
+      name: '关闭此消息',
     })
 
     assert.notEqual(banner, null)
@@ -73,7 +75,7 @@ describe('banner surfaces', () => {
       </SuccessBanner>
     )
 
-    const undoButton = screen.getByRole('button', { name: 'Undo' })
+    const undoButton = screen.getByRole('button', { name: '撤销' })
 
     assert.ok(screen.getByText('Branch renamed successfully.'))
     assert.notEqual(document.querySelector('.success-contents'), null)
@@ -99,7 +101,9 @@ describe('banner surfaces', () => {
     assert.ok(screen.getByText('main'))
     assert.ok(screen.getByText('origin/main'))
     assert.ok(
-      view.container.textContent?.includes('is already up to date with')
+      view.container.textContent?.includes(
+        'main 已包含 origin/main 的所有提交。'
+      )
     )
 
     view.rerender(
@@ -107,10 +111,36 @@ describe('banner surfaces', () => {
     )
 
     assert.ok(screen.getByText('release'))
-    assert.ok(view.container.textContent?.includes('is already up to date'))
+    assert.ok(view.container.textContent?.includes('release 已是最新状态。'))
   })
 
-  it('renders cherry-pick undone messages with singular and plural commit copy', () => {
+  it('shows the source and destination of merges and rebases', () => {
+    function onDismissed() {}
+
+    const view = render(
+      <SuccessfulMerge
+        ourBranch="main"
+        theirBranch="feature"
+        onDismissed={onDismissed}
+      />
+    )
+    assert.ok(
+      view.container.textContent?.includes('已将 feature 合并到 main。')
+    )
+
+    view.rerender(
+      <SuccessfulRebase
+        targetBranch="main"
+        baseBranch="feature"
+        onDismissed={onDismissed}
+      />
+    )
+    assert.ok(
+      view.container.textContent?.includes('已将 main 变基到 feature。')
+    )
+  })
+
+  it('renders cherry-pick undone messages with the original branch and commit count', () => {
     function onDismissed() {}
 
     const view = render(
@@ -123,7 +153,7 @@ describe('banner surfaces', () => {
 
     assert.ok(
       view.container.textContent?.includes(
-        'Cherry-pick undone. Successfully removed the 1 copied commit from'
+        '已撤销拣选，从 main 移除了 1 个提交。'
       )
     )
     assert.ok(screen.getByText('main'))
@@ -138,7 +168,7 @@ describe('banner surfaces', () => {
 
     assert.ok(
       view.container.textContent?.includes(
-        'Cherry-pick undone. Successfully removed the 3 copied commits from'
+        '已撤销拣选，从 release 移除了 3 个提交。'
       )
     )
     assert.ok(screen.getByText('release'))

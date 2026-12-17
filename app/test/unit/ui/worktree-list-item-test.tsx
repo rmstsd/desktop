@@ -60,13 +60,13 @@ describe('WorktreeListItem', () => {
   it('marks a worktree whose folder is gone', () => {
     renderItem(worktree({ isPrunable: true }))
 
-    assert.notEqual(screen.queryByText('(missing)'), null)
+    assert.notEqual(screen.queryByText('（缺失）'), null)
   })
 
   it('leaves an ordinary worktree unmarked', () => {
     renderItem(worktree())
 
-    assert.equal(screen.queryByText('(missing)'), null)
+    assert.equal(screen.queryByText('（缺失）'), null)
   })
 
   it('still shows the branch of a missing worktree', () => {
@@ -78,7 +78,7 @@ describe('WorktreeListItem', () => {
   it('keeps the missing marker out of the truncating name element', () => {
     renderItem(worktree({ isPrunable: true }))
 
-    const marker = screen.getByText('(missing)')
+    const marker = screen.getByText('（缺失）')
     const name = screen.getByText('repo-feature')
 
     assert.equal(marker.closest('.name'), null)
@@ -132,9 +132,9 @@ describe('renderWorktreeListItemTooltip', () => {
     }))
 
     assert.deepEqual(rows, [
-      { label: 'Name:', value: 'my-worktree' },
-      { label: 'Path:', value: '/Users/octocat/projects/my-worktree' },
-      { label: 'Branch:', value: 'feature/nested' },
+      { label: '名称：', value: 'my-worktree' },
+      { label: '路径：', value: '/Users/octocat/projects/my-worktree' },
+      { label: '分支：', value: 'feature/nested' },
     ])
   })
 
@@ -155,9 +155,9 @@ describe('renderWorktreeListItemTooltip', () => {
     }))
 
     assert.deepEqual(rows, [
-      { label: 'Name:', value: 'repo-feature' },
-      { label: 'Path:', value: '/repo-feature' },
-      { label: 'Commit:', value: sha },
+      { label: '名称：', value: 'repo-feature' },
+      { label: '路径：', value: '/repo-feature' },
+      { label: '提交：', value: sha },
     ])
   })
 
@@ -168,7 +168,7 @@ describe('renderWorktreeListItemTooltip', () => {
     const nameRow = container.querySelector('.worktree-list-item-tooltip > div')
     assert.equal(
       nameRow?.querySelector('.value')?.textContent,
-      'repo-feature (missing)'
+      'repo-feature（缺失）'
     )
   })
 
@@ -184,8 +184,8 @@ describe('renderWorktreeListItemTooltip', () => {
     }))
 
     assert.deepEqual(rows, [
-      { label: 'Name:', value: 'repo-feature' },
-      { label: 'Path:', value: '/repo-feature' },
+      { label: '名称：', value: 'repo-feature' },
+      { label: '路径：', value: '/repo-feature' },
     ])
   })
 })

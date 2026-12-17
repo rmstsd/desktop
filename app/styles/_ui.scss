@@ -24,6 +24,9 @@
 @import 'ui/toolbar/push-pull-button';
 @import 'ui/toolbar/worktree-dropdown';
 @import 'ui/tab-bar';
+@import 'ui/repository-tabs';
+@import 'ui/repository-actions';
+@import 'ui/branch-sidebar';
 @import 'ui/panel';
 @import 'ui/popup';
 @import 'ui/progress';
@@ -73,7 +76,6 @@
 @import 'ui/pull-request-badge';
 @import 'ui/no-branches';
 @import 'ui/codemirror';
-@import 'ui/author-input';
 @import 'ui/avatar-stack';
 @import 'ui/commit-attribution';
 @import 'ui/fancy-text-box';

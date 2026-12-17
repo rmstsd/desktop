@@ -11,14 +11,14 @@ export function buildTestMenu() {
 
   if (__WIN32__) {
     testMenuItems.push(separator, {
-      label: 'Command Line Tool',
+      label: '命令行工具',
       submenu: [
         {
-          label: 'Install',
+          label: '安装',
           click: emit('install-windows-cli'),
         },
         {
-          label: 'Uninstall',
+          label: '卸载',
           click: emit('uninstall-windows-cli'),
         },
       ],
@@ -27,73 +27,73 @@ export function buildTestMenu() {
 
   const errorDialogsSubmenu: MenuItemConstructorOptions[] = [
     {
-      label: 'Confirm Committing Conflicted Files',
+      label: '确认提交有冲突的文件',
       click: emit('test-confirm-committing-conflicted-files'),
     },
     {
-      label: 'Discarded Changes Will Be Unrecoverable',
+      label: '丢弃的更改将无法恢复',
       click: emit('test-discarded-changes-will-be-unrecoverable'),
     },
     {
-      label: 'Do you want to fork this repository?',
+      label: '要派生此仓库吗？',
       click: emit('test-do-you-want-fork-this-repository'),
     },
     {
-      label: 'Newer Commits On Remote',
+      label: '远程仓库有更新的提交',
       click: emit('test-newer-commits-on-remote'),
     },
     {
-      label: 'Files Too Large',
+      label: '文件过大',
       click: emit('test-files-too-large'),
     },
     {
-      label: 'Generic Git Authentication',
+      label: 'Git 身份验证',
       click: emit('test-generic-git-authentication'),
     },
     {
-      label: 'Invalidated Account Token',
+      label: '账户令牌已失效',
       click: emit('test-invalidated-account-token'),
     },
   ]
 
   if (__DARWIN__) {
     errorDialogsSubmenu.push({
-      label: 'Move to Application Folder',
+      label: '移至“应用程序”文件夹',
       click: emit('test-move-to-application-folder'),
     })
   }
 
   errorDialogsSubmenu.push(
     {
-      label: 'Push Rejected',
+      label: '推送被拒绝',
       click: emit('test-push-rejected'),
     },
     {
-      label: 'Re-Authorization Required',
+      label: '需要重新授权',
       click: emit('test-re-authorization-required'),
     },
     {
-      label: 'Unable to Locate Git',
+      label: '找不到 Git',
       click: emit('test-unable-to-locate-git'),
     },
     {
-      label: 'Unable to Open External Editor',
+      label: '无法打开外部编辑器',
       click: emit('test-no-external-editor'),
     },
     {
-      label: 'Unable to Open Shell',
+      label: '无法打开终端',
       click: emit('test-unable-to-open-shell'),
     },
     {
-      label: 'Untrusted Server',
+      label: '不受信任的服务器',
       click: emit('test-untrusted-server'),
     },
     {
-      label: 'Update Existing Git LFS Filters?',
+      label: '要更新现有的 Git LFS 过滤器吗？',
       click: emit('test-update-existing-git-lfs-filters'),
     },
     {
-      label: 'Upstream Already Exists',
+      label: '上游远程仓库已存在',
       click: emit('test-upstream-already-exists'),
     }
   )
@@ -101,111 +101,107 @@ export function buildTestMenu() {
   testMenuItems.push(
     separator,
     {
-      label: 'Crash main process…',
+      label: '使主进程崩溃',
       click() {
         throw new Error('Boomtown!')
       },
     },
     {
-      label: 'Crash renderer process…',
+      label: '使渲染进程崩溃',
       click: emit('boomtown'),
     },
     {
-      label: 'Prune branches',
+      label: '清理分支',
       click: emit('test-prune-branches'),
     },
     {
-      label: 'Show notification',
+      label: '显示通知',
       click: emit('test-notification'),
     },
     {
-      label: 'Dispatch CLI action',
+      label: '执行命令行操作',
       click: emit('test-cli-action'),
     },
     {
-      label: 'Send stats',
+      label: '发送统计数据',
       click: emit('test-send-stats'),
     },
     {
-      label: 'Show popup',
+      label: '显示弹窗',
       submenu: [
         {
-          label: 'Release notes',
+          label: '发行说明',
           click: emit('test-release-notes-popup'),
         },
         {
-          label: 'Thank you',
+          label: '致谢',
           click: emit('test-thank-you-popup'),
         },
         {
-          label: 'Show App Error',
+          label: '应用程序错误',
           click: emit('test-app-error'),
         },
         {
-          label: 'Octicons',
+          label: 'Octicons 图标',
           click: emit('test-icons'),
         },
         {
-          label: 'About dialog (test mode)',
+          label: '关于对话框（测试模式）',
           click: emit('test-about-dialog'),
         },
         {
-          label: 'Copilot snapshot card',
-          click: emit('test-copilot-snapshot-card'),
-        },
-        {
-          label: 'Token expiration',
+          label: '令牌过期',
           click: emit('test-token-expiration'),
         },
       ],
     },
     {
-      label: 'Show banner',
+      label: '显示横幅',
       submenu: [
         {
-          label: 'Update banner',
+          label: '更新提示',
           click: emit('test-update-banner'),
         },
         {
-          label: 'Update banner (priority)',
+          label: '更新提示（高优先级）',
           click: emit('test-prioritized-update-banner'),
         },
         {
-          label: `Showcase Update banner`,
+          label: '新版本功能介绍',
           click: emit('test-showcase-update-banner'),
         },
         {
-          label: `${__DARWIN__ ? 'Apple silicon' : 'Arm64'} banner`,
+          label: `${__DARWIN__ ? 'Apple 芯片' : 'ARM64'} 版本更新提示`,
           click: emit('test-arm64-banner'),
         },
         {
-          label: 'Thank you',
+          label: '致谢',
           click: emit('test-thank-you-banner'),
         },
         {
-          label: 'Reorder Successful',
+          label: '提交重新排序成功',
           click: emit('test-reorder-banner'),
         },
         {
-          label: 'Reorder Undone',
+          label: '已撤销提交排序',
           click: emit('test-undone-banner'),
         },
         {
-          label: 'Cherry Pick Conflicts',
+          label: '拣选提交时发生冲突',
           click: emit('test-cherry-pick-conflicts-banner'),
         },
         {
-          label: 'Merge Successful',
+          label: '合并成功',
           click: emit('test-merge-successful-banner'),
         },
         {
-          label: 'OS Version No Longer Supported',
+          label: '不再支持此操作系统版本',
           click: emit('test-os-version-no-longer-supported'),
         },
       ],
     },
     {
-      label: 'Show Error Dialogs',
+      label: '显示错误对话框',
       submenu: errorDialogsSubmenu,
     }
   )

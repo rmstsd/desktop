@@ -36,13 +36,11 @@ export class ConfirmCheckoutCommitDialog extends React.Component<
   }
 
   public render() {
-    const title = __DARWIN__ ? 'Checkout Commit?' : 'Checkout commit?'
-
     return (
       <Dialog
         id="checkout-commit"
         type="warning"
-        title={title}
+        title="检出此提交？"
         loading={this.state.isCheckingOut}
         disabled={this.state.isCheckingOut}
         onSubmit={this.onSubmit}
@@ -52,13 +50,12 @@ export class ConfirmCheckoutCommitDialog extends React.Component<
       >
         <DialogContent>
           <Row id="checking-out-commit-confirmation">
-            Checking out a commit will create a detached HEAD, and you will no
-            longer be on any branch. Are you sure you want to checkout this
-            commit?
+            检出此提交后，HEAD
+            将处于游离状态，你将不在任何分支上。确定要继续吗？
           </Row>
           <Row>
             <Checkbox
-              label="Do not show this message again"
+              label="不再显示此提示"
               value={
                 this.state.confirmCheckoutCommit
                   ? CheckboxValue.Off
@@ -69,7 +66,7 @@ export class ConfirmCheckoutCommitDialog extends React.Component<
           </Row>
         </DialogContent>
         <DialogFooter>
-          <OkCancelButtonGroup destructive={true} okButtonText="Checkout" />
+          <OkCancelButtonGroup destructive={true} okButtonText="检出" />
         </DialogFooter>
       </Dialog>
     )

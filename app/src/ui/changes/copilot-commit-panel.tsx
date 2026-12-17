@@ -220,20 +220,20 @@ export class CopilotCommitPanel extends React.Component<
     if (state?.kind === 'error') {
       return (
         <div className="assisted-commit-error" role="alert">
-          <div className="title">Commit run stopped</div>
+          <div className="title">提交流程已停止</div>
           <div className="description">
             {state.retry === 'recovery'
-              ? 'Recovery needs attention before you can continue.'
+              ? '需要先处理恢复操作，然后才能继续。'
               : state.retry === 'refresh'
-              ? 'Refresh the repository before continuing.'
-              : 'Open Details for more information.'}
+              ? '请先刷新仓库，然后继续。'
+              : '打开详情查看更多信息。'}
           </div>
           {state.settling && (
-            <div className="description">Finishing repository refresh…</div>
+            <div className="description">正在完成仓库刷新…</div>
           )}
           {state.selectionNeedsReview && (
             <div className="description">
-              Some selected changes moved or changed. Review and reselect them.
+              部分已选更改的位置或内容发生了变化。请检查并重新选择。
             </div>
           )}
           <div className="assisted-commit-actions">
@@ -243,8 +243,8 @@ export class CopilotCommitPanel extends React.Component<
                 disabled={state.settling}
               >
                 {state.retry === 'recovery'
-                  ? 'Retry rollback'
-                  : 'Retry refresh'}
+                  ? '重试回滚'
+                  : '重试刷新'}
               </Button>
             )}
             {state.retry === null && this.props.onDismissError !== undefined && (
@@ -252,11 +252,11 @@ export class CopilotCommitPanel extends React.Component<
                 onClick={this.props.onDismissError}
                 disabled={state.settling}
               >
-                Dismiss
+                忽略
               </Button>
             )}
             {this.props.onErrorDetails !== undefined && (
-              <Button onClick={this.props.onErrorDetails}>Details</Button>
+              <Button onClick={this.props.onErrorDetails}>详情</Button>
             )}
           </div>
         </div>
@@ -279,7 +279,7 @@ export class CopilotCommitPanel extends React.Component<
                   state.kind === 'closing'
                 }
               >
-                Cancel
+                取消
               </Button>
             </div>
           )}
@@ -290,10 +290,9 @@ export class CopilotCommitPanel extends React.Component<
     if (isWorking) {
       return (
         <>
-          <div className="title working">Copilot is on it…</div>
+          <div className="title working">Copilot 正在处理…</div>
           <div className="description">
-            Grouping your changes into one or more commits and writing a message
-            for each.
+            正在将更改整理为一个或多个提交，并为每个提交撰写说明。
           </div>
         </>
       )
@@ -302,9 +301,9 @@ export class CopilotCommitPanel extends React.Component<
     if (filesSelectedCount === 0 && allowEmptyCommit) {
       return (
         <>
-          <div className="title">Create an empty commit</div>
+          <div className="title">创建空提交</div>
           <div className="description">
-            Create one commit without file changes or Copilot analysis.
+            创建一个不包含文件更改且不经过 Copilot 分析的提交。
           </div>
         </>
       )
@@ -312,14 +311,12 @@ export class CopilotCommitPanel extends React.Component<
 
     const description =
       filesSelectedCount === 0
-        ? 'Select the changes you want to commit and Copilot will group them into one or more commits and write a message for each.'
-        : `Copilot will group the ${filesSelectedCount} selected ${
-            filesSelectedCount === 1 ? 'file' : 'files'
-          } into one or more commits and write a message for each.`
+        ? '选择要提交的更改，Copilot 会将它们整理为一个或多个提交，并为每个提交撰写说明。'
+        : `Copilot 会将已选的 ${filesSelectedCount} 个文件整理为一个或多个提交，并为每个提交撰写说明。`
 
     return (
       <>
-        <div className="title">Let Copilot write your commits</div>
+        <div className="title">让 Copilot 帮你撰写提交说明</div>
         <div className="description">{description}</div>
       </>
     )
@@ -349,7 +346,7 @@ export class CopilotCommitPanel extends React.Component<
             type="button"
             className={headClassName}
             ref={this.headRef}
-            aria-label="Animate Copilot"
+            aria-label="播放 Copilot 动画"
             aria-disabled={isThinking}
             onMouseEnter={this.onHeadMouseEnter}
             onClick={this.onHeadClick}
@@ -374,7 +371,7 @@ export class CopilotCommitPanel extends React.Component<
                 this.props.runState.kind !== 'idle'
               ? getRunStatus(this.props.runState)
               : this.props.isWorking
-              ? 'Copilot is grouping your changes into one or more commits'
+              ? 'Copilot 正在将更改整理为一个或多个提交'
               : null
           }
         />
@@ -393,35 +390,35 @@ function getRunStatus(
     state.kind !== 'closing' &&
     state.cancelRequested
   ) {
-    return 'Cancelling the commit run…'
+    return '正在取消提交流程…'
   }
   switch (state.kind) {
     case 'awaiting-consent':
-      return 'Waiting for your consent'
+      return '等待你确认'
     case 'preparing':
-      return 'Preparing selected changes…'
+      return '正在准备已选更改…'
     case 'capturing':
-      return 'Freezing selected changes…'
+      return '正在固定已选更改…'
     case 'analyzing':
-      return 'Planning selected changes…'
+      return '正在规划已选更改…'
     case 'summarizing-selection':
-      return 'Writing one message for all selected changes…'
+      return '正在为所有已选更改撰写提交说明…'
     case 'validating':
-      return 'Checking the complete commit plan…'
+      return '正在检查完整的提交计划…'
     case 'committing':
-      return `Creating commit ${state.index + 1} of ${state.total}: ${
+      return `正在创建第 ${state.index + 1}/${state.total} 个提交：${
         state.title
       }`
     case 'rolling-back':
-      return 'Undoing commits from this run…'
+      return '正在撤销本次流程创建的提交…'
     case 'refreshing':
-      return 'Refreshing selected changes…'
+      return '正在刷新已选更改…'
     case 'closing':
-      return 'Finalizing local commits…'
+      return '正在完成本地提交…'
     case 'finishing':
-      return 'Refreshing local commits…'
+      return '正在刷新本地提交…'
     case 'error':
-      return `Commit run stopped: ${state.error.message}`
+      return `提交流程已停止：${state.error.message}`
     default:
       return assertNever(state, 'Unknown assisted commit run state')
   }

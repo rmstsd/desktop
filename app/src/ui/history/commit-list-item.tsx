@@ -31,6 +31,8 @@ import { formatDate } from '../../lib/format-date'
 interface ICommitProps {
   readonly gitHubRepository: GitHubRepository | null
   readonly commit: Commit
+  readonly graph?: JSX.Element
+  readonly branchNames?: ReadonlyArray<string>
   readonly selectedCommits: ReadonlyArray<Commit>
   readonly emoji: Map<string, Emoji>
   readonly onRenderCommitDragElement?: (commit: Commit) => void
@@ -118,16 +120,14 @@ export class CommitListItem extends React.PureComponent<
   }
 
   public render() {
-    const { commit } = this.props
+    const { commit, branchNames } = this.props
     const {
       author: { date },
     } = commit
 
     const isDraggable = this.props.isDraggable || false
     const hasEmptySummary = commit.summary.length === 0
-    const commitSummary = hasEmptySummary
-      ? 'Empty commit message'
-      : commit.summary
+    const commitSummary = hasEmptySummary ? '空提交信息' : commit.summary
 
     const summaryClassNames = classNames('summary', {
       'empty-summary': hasEmptySummary,
@@ -152,6 +152,7 @@ export class CommitListItem extends React.PureComponent<
           onMouseLeave={this.onMouseLeave}
           onMouseUp={this.onMouseUp}
         >
+          {this.props.graph}
           <div className="info">
             <RichText
               className={summaryClassNames}
@@ -169,6 +170,18 @@ export class CommitListItem extends React.PureComponent<
                 <CommitAttribution avatarUsers={this.state.avatarUsers} />
                 {renderRelativeTime(date, this.props.preferAbsoluteDates)}
               </div>
+              {branchNames && (
+                <TooltippedContent
+                  className="branch-tip"
+                  tooltip={branchNames.join('、')}
+                >
+                  <Octicon symbol={octicons.gitBranch} />
+                  <span className="branch-tip-name">{branchNames[0]}</span>
+                  {branchNames.length > 1 && (
+                    <span>+{branchNames.length - 1}</span>
+                  )}
+                </TooltippedContent>
+              )}
             </div>
           </div>
           {this.renderCommitIndicators()}

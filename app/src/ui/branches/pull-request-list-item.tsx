@@ -11,10 +11,22 @@ import { Dispatcher } from '../dispatcher'
 import { dragAndDropManager } from '../../lib/drag-and-drop-manager'
 import { DropTargetType } from '../../models/drag-drop'
 import { getPullRequestCommitRef } from '../../models/pull-request'
-import { formatRelative } from '../../lib/format-relative'
+import { getRelativeTimeInfoFromDate } from '../relative-time'
 import { TooltippedContent } from '../lib/tooltipped-content'
 import { getPreferAbsoluteDates } from '../../models/formatting-preferences'
-import { formatDate } from '../../lib/format-date'
+
+/** Keep search highlights aligned with the displayed pull request details. */
+export function getPullRequestSubtitle(
+  pullRequestNumber: number,
+  author: string,
+  created: Date,
+  draft: boolean
+) {
+  const { absoluteText, relativeText } = getRelativeTimeInfoFromDate(created)
+  const date = getPreferAbsoluteDates() ? absoluteText : relativeText
+  const subtitle = `#${pullRequestNumber} · ${author} 于 ${date} 创建`
+  return draft ? `${subtitle} · 草稿` : subtitle
+}
 
 export interface IPullRequestListItemProps {
   /** The title. */
@@ -81,12 +93,8 @@ export class PullRequestListItem extends React.Component<
       return undefined
     }
 
-    const dateText = getPreferAbsoluteDates()
-      ? formatDate(this.props.created)
-      : formatRelative(this.props.created.getTime() - Date.now())
-    const subtitle = `#${this.props.number} opened ${dateText} by ${this.props.author}`
-
-    return this.props.draft ? `${subtitle} • Draft` : subtitle
+    const { author, created, draft } = this.props
+    return getPullRequestSubtitle(this.props.number, author, created, draft)
   }
 
   private onMouseEnter = (e: React.MouseEvent) => {

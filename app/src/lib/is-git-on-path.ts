@@ -10,20 +10,22 @@ const findOnPath = (program: string) => {
   return execFile('which', [program])
 }
 
-/** Attempts to locate the path to the system version of Git */
-export const findGitOnPath = () =>
+/** Find the first matching executable on the system PATH. */
+export const findExecutableOnPath = (program: string) =>
   // `where` (i.e on Windows) will list _all_ PATH components where the
   // executable is found, one per line, and return 0, or print an error and
   // return 1 if it cannot be found.
   //
   // `which` (i.e. on macOS and Linux) will print the path and return 0
   // when the executable is found under PATH, or return 1 if it cannot be found
-  findOnPath('git')
-    .then(({ stdout }) => stdout.split(/\r?\n/, 1)[0])
-    .catch(err => {
-      log.warn(`Failed trying to find Git on PATH`, err)
-      return undefined
-    })
+  findOnPath(program).then(({ stdout }) => stdout.split(/\r?\n/, 1)[0])
+
+/** Attempts to locate the path to the system version of Git */
+export const findGitOnPath = () =>
+  findExecutableOnPath('git').catch(err => {
+    log.warn(`Failed trying to find Git on PATH`, err)
+    return undefined
+  })
 
 /** Returns a value indicating whether Git was found in the system's PATH */
 export const isGitOnPath = async () =>

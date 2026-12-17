@@ -121,20 +121,17 @@ export function renderBanner(
         />
       )
     case BannerType.SquashUndone: {
-      const pluralized = banner.commitsCount === 1 ? 'commit' : 'commits'
       return (
         <SuccessBanner
           key="squash-undone"
           timeout={5000}
           onDismissed={onDismissed}
         >
-          Squash of {banner.commitsCount} {pluralized} undone.
+          已撤销对 {banner.commitsCount} 个提交的压缩。
         </SuccessBanner>
       )
     }
     case BannerType.SuccessfulReorder: {
-      const pluralized = banner.count === 1 ? 'commit' : 'commits'
-
       return (
         <SuccessBanner
           key="successful-reorder"
@@ -142,21 +139,18 @@ export function renderBanner(
           onDismissed={onDismissed}
           onUndo={banner.onUndo}
         >
-          <span>
-            Successfully reordered {banner.count} {pluralized}.
-          </span>
+          <span>已调整 {banner.count} 个提交的顺序。</span>
         </SuccessBanner>
       )
     }
     case BannerType.ReorderUndone: {
-      const pluralized = banner.commitsCount === 1 ? 'commit' : 'commits'
       return (
         <SuccessBanner
           key="reorder-undone"
           timeout={5000}
           onDismissed={onDismissed}
         >
-          Reorder of {banner.commitsCount} {pluralized} undone.
+          已恢复 {banner.commitsCount} 个提交的原始顺序。
         </SuccessBanner>
       )
     }

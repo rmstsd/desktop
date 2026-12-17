@@ -86,7 +86,7 @@ export class CommitDragElement extends React.Component<
           <>
             {copyToPlus}
             <span>
-              <span className="copy-to">Copy to</span>
+              <span className="copy-to">拣选到</span>
               <span className="branch-name">
                 {currentDropTarget.branchName}
               </span>
@@ -98,27 +98,17 @@ export class CommitDragElement extends React.Component<
         // Selected commits (being dragged) + the one commit it is squashed (dropped) on.
         const commitsBeingSquashedCount = this.props.selectedCommits.length + 1
         toolTipContents = (
-          <>
-            <span>Squash {commitsBeingSquashedCount} commits</span>
-          </>
+          <span>将 {commitsBeingSquashedCount} 个提交压缩为一个</span>
         )
         break
       case DropTargetType.ListInsertionPoint:
         if (currentDropTarget.data.type !== DragType.Commit) {
-          toolTipContents = (
-            <>
-              <span>'Insert here'</span>
-            </>
-          )
+          toolTipContents = <span>插入到此处</span>
           break
         }
 
-        const pluralized =
-          currentDropTarget.data.commits.length === 1 ? 'commit' : 'commits'
         toolTipContents = (
-          <>
-            <span>{`Move ${pluralized} here`}</span>
-          </>
+          <span>将 {currentDropTarget.data.commits.length} 个提交移到此处</span>
         )
         break
       default:

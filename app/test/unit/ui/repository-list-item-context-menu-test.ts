@@ -57,7 +57,6 @@ const getMenu = (
     onShowRepositorySettings,
     shellLabel: undefined,
     externalEditorLabel: undefined,
-    askForConfirmationOnRemoveRepository: false,
     onViewOnGitHub: () => {},
     onOpenInShell: () => {},
     onShowRepository: () => {},
@@ -73,7 +72,7 @@ const getAccountMenu = (
   onChangeRepositoryAccount?: (r: Repository, l: string) => void
 ): IMenuItem | undefined =>
   getMenu(repo, accounts, onChangeRepositoryAccount).find(
-    item => item.label === 'Account'
+    item => item.label === '账户'
   )
 
 const describeItems = (menu: IMenuItem | undefined) =>
@@ -104,7 +103,7 @@ describe('repository list context menu Account submenu', () => {
   it('shows a signed-out current account as checked and disabled', () => {
     const menu = getAccountMenu(repository('gone'), [first])
     assert.deepStrictEqual(describeItems(menu), [
-      { label: '@gone (Signed out)', checked: true, enabled: false },
+      { label: '@gone（已退出登录）', checked: true, enabled: false },
       { label: '@first', checked: false, enabled: undefined },
     ])
   })
@@ -158,7 +157,7 @@ describe('repository list context menu Account submenu', () => {
 })
 
 describe('repository list context menu Repository Settings item', () => {
-  const label = __DARWIN__ ? 'Repository Settings…' : 'Repository settings…'
+  const label = '仓库设置'
   const labels = (repo: Repositoryish, accounts: ReadonlyArray<Account> = []) =>
     getMenu(repo, accounts).map(i => i.label)
 
@@ -173,7 +172,7 @@ describe('repository list context menu Repository Settings item', () => {
 
   it('follows the Account submenu', () => {
     const items = labels(repository('first'), [first, second])
-    assert.strictEqual(items.indexOf(label), items.indexOf('Account') + 1)
+    assert.strictEqual(items.indexOf(label), items.indexOf('账户') + 1)
   })
 
   it('is hidden for missing and cloning repositories', () => {

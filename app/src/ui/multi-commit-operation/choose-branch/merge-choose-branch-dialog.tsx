@@ -88,13 +88,13 @@ export class MergeChooseBranchDialog extends React.Component<
       this.props.currentBranch.name,
       40
     )
-    const squashPrefix =
+    const operation =
       this.props.operation === MultiCommitOperationKind.Squash
-        ? 'Squash and '
-        : null
+        ? '压缩合并'
+        : '合并'
     return (
       <>
-        {squashPrefix}Merge into <strong>{truncatedName}</strong>
+        {operation}到 <strong>{truncatedName}</strong>
       </>
     )
   }
@@ -129,11 +129,11 @@ export class MergeChooseBranchDialog extends React.Component<
 
     // Commit count is used in the UI output as well as determining whether the
     // submit button is enabled
-    const range = revSymmetricDifference('', branch.name)
+    const range = revSymmetricDifference('', branch.ref)
     const aheadBehind = await getAheadBehind(repository, range)
     const commitCount = aheadBehind ? aheadBehind.behind : 0
 
-    if (this.state.selectedBranch.tip.sha !== branch.tip.sha) {
+    if (this.state.selectedBranch?.tip.sha !== branch.tip.sha) {
       return
     }
 
@@ -172,7 +172,7 @@ export class MergeChooseBranchDialog extends React.Component<
   }
 
   private renderLoadingMergeMessage() {
-    return <>Checking for ability to merge automatically...</>
+    return <>正在检查能否自动合并…</>
   }
 
   private renderCleanMergeMessage(
@@ -182,33 +182,26 @@ export class MergeChooseBranchDialog extends React.Component<
   ) {
     if (commitCount === 0) {
       return (
-        <React.Fragment>
-          <strong>{currentBranch.name}</strong>
-          {` `}
-          is already up to date with <strong>{branch.name}</strong>
-        </React.Fragment>
+        <>
+          <strong>{currentBranch.name}</strong> 已包含{' '}
+          <strong>{branch.name}</strong> 的所有提交。
+        </>
       )
     }
 
-    const pluralized = commitCount === 1 ? 'commit' : 'commits'
+    const isSquash = this.props.operation === MultiCommitOperationKind.Squash
     return (
-      <React.Fragment>
-        This will merge
-        <strong>{` ${formatNumber(commitCount)} ${pluralized}`}</strong>
-        {` from `}
-        <strong>{branch.name}</strong>
-        {` into `}
-        <strong>{currentBranch.name}</strong>
-      </React.Fragment>
+      <>
+        将 <strong>{branch.name}</strong> 的{' '}
+        <strong>{formatNumber(commitCount)} 个提交</strong>
+        {isSquash ? '压缩为一次提交，再合并到 ' : '合并到 '}
+        <strong>{currentBranch.name}</strong>。
+      </>
     )
   }
 
   private renderInvalidMergeMessage() {
-    return (
-      <React.Fragment>
-        Unable to merge unrelated histories in this repository
-      </React.Fragment>
-    )
+    return <>这两个分支没有共同的提交历史，无法合并。</>
   }
 
   private renderConflictedMergeMessage(
@@ -216,16 +209,12 @@ export class MergeChooseBranchDialog extends React.Component<
     currentBranch: Branch,
     count: number
   ) {
-    const pluralized = count === 1 ? 'file' : 'files'
     return (
-      <React.Fragment>
-        There will be
-        <strong>{` ${formatNumber(count)} conflicted ${pluralized}`}</strong>
-        {` when merging `}
-        <strong>{branch.name}</strong>
-        {` into `}
-        <strong>{currentBranch.name}</strong>
-      </React.Fragment>
+      <>
+        将 <strong>{branch.name}</strong> 合并到{' '}
+        <strong>{currentBranch.name}</strong> 时，预计有{' '}
+        <strong>{formatNumber(count)} 个文件</strong>会发生冲突。
+      </>
     )
   }
 

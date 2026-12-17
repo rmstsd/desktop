@@ -1,6 +1,7 @@
 import * as React from 'react'
 
 import { PathLabel } from '../lib/path-label'
+import { fileTreeIndent, FileTreeLabel } from '../lib/file-tree'
 import { Octicon, iconForStatus } from '../octicons'
 import { Checkbox, CheckboxValue } from '../lib/checkbox'
 import { mapStatus } from '../../lib/status'
@@ -12,6 +13,7 @@ import { IMatches } from '../../lib/fuzzy-find'
 
 interface IChangedFileProps {
   readonly file: WorkingDirectoryFileChange
+  readonly treeDepth?: number
   readonly include: boolean | null
   readonly availableWidth: number
   readonly disableSelection: boolean
@@ -53,6 +55,7 @@ export class ChangedFile extends React.Component<IChangedFileProps, {}> {
       checkboxTooltip,
       focused,
       matches,
+      treeDepth,
     } = this.props
     const { status, path } = file
     const fileStatus = mapStatus(status)
@@ -81,7 +84,7 @@ export class ChangedFile extends React.Component<IChangedFileProps, {}> {
     )} ${includedText}`
 
     return (
-      <div className="file">
+      <div className="file" style={fileTreeIndent(treeDepth)}>
         <TooltippedContent
           tooltip={checkboxTooltip}
           direction={TooltipDirection.EAST}
@@ -98,13 +101,17 @@ export class ChangedFile extends React.Component<IChangedFileProps, {}> {
           />
         </TooltippedContent>
 
-        <PathLabel
-          path={path}
-          status={status}
-          availableWidth={availablePathWidth}
-          ariaHidden={true}
-          matches={matches}
-        />
+        {treeDepth !== undefined ? (
+          <FileTreeLabel path={path} status={status} matches={matches} />
+        ) : (
+          <PathLabel
+            path={path}
+            status={status}
+            availableWidth={availablePathWidth}
+            ariaHidden={true}
+            matches={matches}
+          />
+        )}
 
         <AriaLiveContainer message={pathScreenReaderMessage} />
         <TooltippedContent

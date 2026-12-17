@@ -39,8 +39,9 @@ export class Banner extends React.Component<IBannerProps, {}> {
 
     return (
       <div className="close">
-        <button onClick={onDismissed} aria-label="Dismiss this message">
+        <button onClick={onDismissed}>
           <Octicon symbol={octicons.x} />
+          <span className="sr-only">关闭此消息</span>
         </button>
       </div>
     )

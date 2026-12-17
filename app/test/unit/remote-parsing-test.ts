@@ -1,6 +1,41 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
-import { parseRemote } from '../../src/lib/remote-parsing'
+import { getRemoteWebURL, parseRemote } from '../../src/lib/remote-parsing'
+
+describe('getRemoteWebURL', () => {
+  it('maps SSH remotes to HTTPS, retaining nested groups but not SSH ports', () => {
+    for (const url of [
+      'git@example.org:group/team/project.git',
+      'ssh://user@example.org:2222/group/team/project.git/',
+    ]) {
+      assert.strictEqual(
+        getRemoteWebURL(url),
+        'https://example.org/group/team/project'
+      )
+    }
+  })
+
+  it('retains the web origin but removes credentials, query and fragment', () => {
+    assert.strictEqual(
+      getRemoteWebURL(
+        'http://user:pass@host:8080/a/repo.git?token=private#readme'
+      ),
+      'http://host:8080/a/repo'
+    )
+  })
+
+  it('rejects local paths and non-web protocols', () => {
+    for (const path of [
+      'C:\\repos\\example',
+      '/var/repo',
+      'file:///local/repo',
+      'custom://host/a/b',
+      'https://host/',
+    ]) {
+      assert.strictEqual(getRemoteWebURL(path), null)
+    }
+  })
+})
 
 describe('URL remote parsing', () => {
   it('parses HTTPS URLs with a trailing git suffix', () => {

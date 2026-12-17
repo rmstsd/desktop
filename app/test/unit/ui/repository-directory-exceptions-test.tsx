@@ -67,6 +67,41 @@ beforeEach(() => {
 })
 
 describe('AddExistingRepository directory exceptions', () => {
+  for (const kind of ['bare', 'missing'] as const) {
+    it(`explains why a ${kind} repository cannot be added`, async () => {
+      getRepositoryType.mock.mockImplementationOnce(async () => ({ kind }))
+      const { dispatcher, addRepositories } = createDispatcher()
+      const { AddExistingRepository } = await import(
+        '../../../src/ui/add-repository/add-existing-repository'
+      )
+      render(
+        <AddExistingRepository
+          dispatcher={dispatcher}
+          path={requestedPath}
+          onDismissed={() => {}}
+        />
+      )
+
+      assert.ok(screen.getByText('添加本地仓库'))
+      assert.ok(screen.getByLabelText('本地路径'))
+      assert.ok(screen.getByRole('button', { name: '取消', hidden: true }))
+      fireEvent.click(
+        screen.getByRole('button', { name: '添加仓库', hidden: true })
+      )
+      const alert = await screen.findByRole('alert', { hidden: true })
+      assert.match(
+        alert.textContent ?? '',
+        kind === 'bare' ? /暂不支持裸仓库/ : /此目录似乎不是 Git 仓库/
+      )
+      const createButton = screen.queryByRole('button', {
+        name: '新建仓库',
+        hidden: true,
+      })
+      assert.strictEqual(createButton !== null, kind === 'missing')
+      assert.strictEqual(addRepositories.mock.callCount(), 0)
+    })
+  }
+
   it('accepts a repository path enclosed in double quotes', async () => {
     getRepositoryType.mock.mockImplementationOnce(async () => ({
       kind: 'regular',
@@ -88,7 +123,7 @@ describe('AddExistingRepository directory exceptions', () => {
     )
 
     fireEvent.click(
-      screen.getByRole('button', { name: /add repository/i, hidden: true })
+      screen.getByRole('button', { name: '添加仓库', hidden: true })
     )
 
     await waitFor(() => {
@@ -119,10 +154,10 @@ describe('AddExistingRepository directory exceptions', () => {
     )
 
     fireEvent.click(
-      screen.getByRole('button', { name: /add repository/i, hidden: true })
+      screen.getByRole('button', { name: '添加仓库', hidden: true })
     )
     const trustButton = await screen.findByRole('button', {
-      name: 'add an exception for this directory',
+      name: '将此目录添加到例外列表',
       hidden: true,
     })
     assert.deepStrictEqual(getRepositoryType.mock.calls[0].arguments, [
@@ -149,7 +184,7 @@ describe('AddExistingRepository directory exceptions', () => {
       assert.ok(view.container.querySelector('.dialog-header .spin') === null)
       assert.ok(
         screen.queryByRole('button', {
-          name: 'add an exception for this directory',
+          name: '将此目录添加到例外列表',
           hidden: true,
         }) === null
       )
@@ -189,7 +224,7 @@ describe('AddExistingRepository directory exceptions', () => {
     assert.strictEqual(getRepositoryType.mock.callCount(), 1)
     assert.ok(
       screen.getByRole('button', {
-        name: 'add an exception for this directory',
+        name: '将此目录添加到例外列表',
         hidden: true,
       })
     )
@@ -211,7 +246,7 @@ describe('MissingRepository directory exceptions', () => {
       />
     )
     const trustButton = await screen.findByRole('button', {
-      name: /trust repository/i,
+      name: '信任仓库',
     })
     assert.deepStrictEqual(getRepositoryType.mock.calls[0].arguments, [
       requestedPath,

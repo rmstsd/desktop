@@ -16,7 +16,10 @@ import {
 } from './group-branches'
 import { NoBranches } from './no-branches'
 import { SelectionDirection, ClickSource } from '../lib/list'
-import { generateBranchContextMenuItems } from './branch-list-item-context-menu'
+import {
+  generateBranchContextMenuItems,
+  IBranchOperations,
+} from './branch-list-item-context-menu'
 import { showContextualMenu } from '../../lib/menu-item'
 import { SectionFilterList } from '../lib/section-filter-list'
 import memoizeOne from 'memoize-one'
@@ -129,6 +132,9 @@ interface IBranchListProps {
   /** Optional: Callback for if rename context menu should exist */
   readonly onRenameBranch?: (branchName: string) => void
 
+  /** Only the repository branch picker offers the branch operation menu. */
+  readonly operations?: IBranchOperations
+
   /** Optional: Callback for if delete context menu should exist */
   readonly onDeleteBranch?: (branchName: string) => void
 
@@ -154,7 +160,7 @@ export class BranchList extends React.Component<
     (groups: ReturnType<typeof groupBranches>, selectedBranch: Branch | null) =>
       groups
         .flatMap(g => g.items)
-        .find(i => i.branch.name === selectedBranch?.name) ?? null
+        .find(i => i.branch.ref === selectedBranch?.ref) ?? null
   )
 
   /**
@@ -286,10 +292,15 @@ export class BranchList extends React.Component<
   ) => {
     event.preventDefault()
 
-    const { onRenameBranch, onDeleteBranch, onCheckoutInNewWorktree } =
-      this.props
+    const {
+      operations,
+      onRenameBranch,
+      onDeleteBranch,
+      onCheckoutInNewWorktree,
+    } = this.props
 
     if (
+      operations === undefined &&
       onRenameBranch === undefined &&
       onDeleteBranch === undefined &&
       onCheckoutInNewWorktree === undefined
@@ -301,6 +312,7 @@ export class BranchList extends React.Component<
 
     const items = generateBranchContextMenuItems({
       branch,
+      operations,
       onRenameBranch,
       onDeleteBranch,
       onCheckoutInNewWorktree,
@@ -334,12 +346,12 @@ export class BranchList extends React.Component<
     return (
       <div className="branches-list-item-tooltip list-item-tooltip">
         <div>
-          <div className="label">Full Name: </div>
+          <div className="label">完整名称</div>
           {name}
         </div>
         {absoluteDate && (
           <div>
-            <div className="label">Last Modified: </div>
+            <div className="label">上次修改时间</div>
             {absoluteDate}
           </div>
         )}
@@ -382,11 +394,11 @@ export class BranchList extends React.Component<
 
   private getGroupLabel(identifier: BranchGroupIdentifier) {
     if (identifier === 'default') {
-      return __DARWIN__ ? 'Default Branch' : 'Default branch'
+      return '默认分支'
     } else if (identifier === 'recent') {
-      return __DARWIN__ ? 'Recent Branches' : 'Recent branches'
+      return '最近使用的分支'
     } else if (identifier === 'other') {
-      return __DARWIN__ ? 'Other Branches' : 'Other branches'
+      return '其他分支'
     } else {
       return assertNever(identifier, `Unknown identifier: ${identifier}`)
     }
@@ -405,7 +417,7 @@ export class BranchList extends React.Component<
   private onRenderNewButton = () => {
     return this.props.canCreateNewBranch ? (
       <Button className="new-branch-button" onClick={this.onCreateNewBranch}>
-        {__DARWIN__ ? 'New Branch' : 'New branch'}
+        新建分支
       </Button>
     ) : null
   }

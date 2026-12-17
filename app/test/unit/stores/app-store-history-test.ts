@@ -3,12 +3,18 @@ import { after, before, describe, it, mock } from 'node:test'
 import type { TestContext } from 'node:test'
 import type { AppStore } from '../../../src/lib/stores/app-store'
 import type { TestStatsDatabase } from '../../helpers/databases/test-stats-database'
-import { HistoryTabMode } from '../../../src/lib/app-state'
+import {
+  ComparisonMode,
+  HistoryScope,
+  HistoryTabMode,
+  RepositorySectionTab,
+} from '../../../src/lib/app-state'
+import { ComputedAction } from '../../../src/models/computed-action'
 import { Branch, BranchType } from '../../../src/models/branch'
 import { TipState } from '../../../src/models/tip'
 import { setupEmptyRepository } from '../../helpers/repositories'
 
-describe('AppStore history pagination', () => {
+describe('AppStore history', () => {
   let appStore: AppStore
   let statsDb: TestStatsDatabase
 
@@ -98,6 +104,235 @@ describe('AppStore history pagination', () => {
     return { repository, cache, gitStore }
   }
 
+  const main = new Branch(
+    'main',
+    null,
+    { sha: 'second' },
+    BranchType.Local,
+    'refs/heads/main'
+  )
+  const topic = new Branch(
+    'topic',
+    'origin/topic',
+    { sha: 'second' },
+    BranchType.Local,
+    'refs/heads/topic'
+  )
+  const remoteTopic = new Branch(
+    'origin/topic',
+    null,
+    { sha: 'remote' },
+    BranchType.Remote,
+    'refs/remotes/origin/topic'
+  )
+
+  async function setupScopedHistory(t: TestContext) {
+    const { repository, cache, gitStore } = await setupHistory(t)
+    t.mock.method(
+      appStore,
+      '_loadChangedFilesForCurrentSelection',
+      async () => {}
+    )
+    cache.updateBranchesState(repository, () => ({
+      tip: { kind: TipState.Valid, branch: main },
+      allBranches: [main, topic],
+      historyBranches: [main, topic, remoteTopic],
+    }))
+    appStore._changeCommitSelection(repository, ['initial'], true)
+
+    const show = (scope: HistoryScope) =>
+      appStore._executeCompare(repository, {
+        kind: HistoryTabMode.History,
+        scope,
+      })
+
+    const getScope = () => {
+      const { formState } = cache.get(repository).compareState
+      assert.ok(formState.kind === HistoryTabMode.History)
+      return formState.scope ?? 'current'
+    }
+
+    return { repository, cache, gitStore, show, getScope }
+  }
+
+  it('keeps the latest preview when comparing another branch before the first preview finishes', async t => {
+    const { repository, cache, gitStore } = await setupScopedHistory(t)
+    t.mock.getter(gitStore, 'tip', () => ({
+      kind: TipState.Valid,
+      branch: main,
+    }))
+    t.mock.method(gitStore, 'loadLocalCommits', async () => [])
+    t.mock.method(gitStore, 'getCompareCommits', async () => ({
+      ahead: 0,
+      behind: 1,
+      commits: [],
+    }))
+    const compare = (branch: Branch) =>
+      appStore._showHistory(repository, {
+        kind: HistoryTabMode.Compare,
+        comparisonMode: ComparisonMode.Behind,
+        branch,
+      })
+    const original = appStore['setupMergabilityPromise']
+    t.after(() => {
+      appStore['setupMergabilityPromise'] = original
+    })
+    appStore['setupMergabilityPromise'] = async (_, base, branch) => {
+      assert.strictEqual(base, main)
+      if (branch === topic) {
+        await compare(remoteTopic)
+        return { kind: ComputedAction.Conflicts, conflictedFiles: 1 }
+      }
+      return { kind: ComputedAction.Clean }
+    }
+
+    await compare(topic)
+
+    const { selectedSection, compareState } = cache.get(repository)
+    assert.strictEqual(selectedSection, RepositorySectionTab.History)
+    assert.ok(compareState.formState.kind === HistoryTabMode.Compare)
+    assert.strictEqual(compareState.formState.comparisonBranch, remoteTopic)
+    assert.strictEqual(compareState.mergeStatus?.kind, ComputedAction.Clean)
+  })
+
+  for (const branch of [undefined, topic, remoteTopic]) {
+    it(`loads and paginates ${
+      branch?.ref ?? 'all branches'
+    } independently of HEAD`, async t => {
+      const { repository, cache, gitStore, show, getScope } =
+        await setupScopedHistory(t)
+      const scope = branch ? { ref: branch.ref } : 'all'
+      const first = branch?.tip.sha ?? 'remote'
+      if (branch === topic) {
+        // Local branches remain available before the full ref list is loaded.
+        cache.updateBranchesState(repository, () => ({
+          historyBranches: undefined,
+        }))
+      }
+      const load = t.mock.method(
+        gitStore,
+        'loadCommitBatch',
+        async (_ref: string | undefined, skip: number) =>
+          skip === 0 ? [first, 'initial'] : ['older']
+      )
+      t.mock.getter(gitStore, 'localCommitSHAs', () => ['initial'])
+      const localLoad = t.mock.method(
+        gitStore,
+        'loadLocalCommits',
+        async () => ['local']
+      )
+
+      await show(scope)
+
+      // The previously selected commit also exists in the new history.
+      assert.deepStrictEqual(getScope(), scope)
+      assert.deepStrictEqual(cache.get(repository).commitSelection.shas, [
+        first,
+      ])
+
+      await appStore._loadNextCommitBatch(repository)
+
+      assert.deepStrictEqual(
+        load.mock.calls.map(call => call.arguments),
+        [
+          [branch?.ref, 0],
+          [branch?.ref, 2],
+        ]
+      )
+      assert.strictEqual(localLoad.mock.callCount(), 0)
+      assert.deepStrictEqual(cache.get(repository).compareState.commitSHAs, [
+        first,
+        'initial',
+        'older',
+      ])
+      assert.deepStrictEqual(cache.get(repository).branchesState.tip, {
+        kind: TipState.Valid,
+        branch: main,
+      })
+    })
+  }
+
+  it('restores HEAD history when switching back from all branches', async t => {
+    const { repository, cache, gitStore, show, getScope } =
+      await setupScopedHistory(t)
+    const load = t.mock.method(
+      gitStore,
+      'loadCommitBatch',
+      async (ref?: string) =>
+        ref === 'HEAD' ? ['second', 'initial'] : ['remote', 'second', 'initial']
+    )
+
+    await show('all')
+    await appStore._initializeCompare(repository)
+    assert.strictEqual(getScope(), 'all')
+
+    await show('current')
+
+    assert.strictEqual(getScope(), 'current')
+    assert.deepStrictEqual(load.mock.calls.at(-1)?.arguments, ['HEAD', 0])
+    assert.deepStrictEqual(cache.get(repository).compareState.commitSHAs, [
+      'second',
+      'initial',
+    ])
+    assert.deepStrictEqual(cache.get(repository).commitSelection.shas, [
+      'second',
+    ])
+  })
+
+  it('keeps the selected ref across refreshes until the branch disappears', async t => {
+    const { repository, cache, gitStore, show, getScope } =
+      await setupScopedHistory(t)
+    const scope = { ref: remoteTopic.ref }
+    t.mock.method(gitStore, 'loadCommitBatch', async (ref?: string) =>
+      ref === remoteTopic.ref ? ['remote'] : ['second']
+    )
+
+    await show(scope)
+    await appStore._initializeCompare(repository)
+    assert.deepStrictEqual(getScope(), scope)
+    assert.deepStrictEqual(cache.get(repository).compareState.commitSHAs, [
+      'remote',
+    ])
+
+    cache.updateBranchesState(repository, () => ({
+      historyBranches: [main, topic],
+    }))
+    await appStore._initializeCompare(repository)
+
+    assert.strictEqual(getScope(), 'current')
+    assert.deepStrictEqual(cache.get(repository).compareState.commitSHAs, [
+      'second',
+    ])
+    assert.deepStrictEqual(cache.get(repository).commitSelection.shas, [
+      'second',
+    ])
+  })
+
+  for (const target of [remoteTopic, main]) {
+    it(`ignores a late response after switching to ${target.name}`, async t => {
+      const { repository, cache, gitStore, show, getScope } =
+        await setupScopedHistory(t)
+      const scope = target === main ? 'current' : { ref: target.ref }
+      const commits = [target.tip.sha, 'initial']
+      const load = t.mock.method(
+        gitStore,
+        'loadCommitBatch',
+        async () => commits
+      )
+      load.mock.mockImplementationOnce(async () => {
+        await show(scope)
+        return ['late']
+      })
+
+      await show('all')
+
+      const { compareState, commitSelection } = cache.get(repository)
+      assert.deepStrictEqual(getScope(), scope)
+      assert.deepStrictEqual(compareState.commitSHAs, commits)
+      assert.ok(commits.includes(commitSelection.shas[0]))
+    })
+  }
+
   for (const batch of [[], ['initial']]) {
     it(`keeps refreshed history when a stale batch returns ${
       batch.length === 0 ? 'no commits' : 'an already loaded commit'
@@ -125,15 +360,8 @@ describe('AppStore history pagination', () => {
 
   it('keeps refreshed history when a local commit batch finishes late', async t => {
     const { repository, cache, gitStore } = await setupHistory(t)
-    const branch = new Branch(
-      'main',
-      null,
-      { sha: 'second' },
-      BranchType.Local,
-      'refs/heads/main'
-    )
     cache.updateBranchesState(repository, () => ({
-      tip: { kind: TipState.Valid, branch },
+      tip: { kind: TipState.Valid, branch: main },
     }))
     gitStore['_localCommitSHAs'] = ['second', 'initial']
     const refreshed = ['third', 'second', 'initial']
@@ -148,9 +376,38 @@ describe('AppStore history pagination', () => {
 
     await appStore._loadNextCommitBatch(repository)
 
-    assert.deepStrictEqual(localLoad.mock.calls[0].arguments, [branch, 2])
+    assert.deepStrictEqual(localLoad.mock.calls[0].arguments, [main, 2])
     assert.strictEqual(load.mock.callCount(), 0)
     assert.strictEqual(cache.get(repository).compareState.commitSHAs, refreshed)
+  })
+
+  it('paginates the graph in HEAD order when published and local commits interleave', async t => {
+    const { repository, cache, gitStore } = await setupScopedHistory(t)
+    cache.updateCompareState(repository, () => ({
+      commitSHAs: ['second', 'published-tip', 'initial'],
+    }))
+    gitStore['_localCommitSHAs'] = ['second', 'initial']
+    const localLoad = t.mock.method(gitStore, 'loadLocalCommits', async () => [
+      'local',
+    ])
+    const load = t.mock.method(gitStore, 'loadCommitBatch', async () => [
+      'published',
+      'local',
+      'base',
+    ])
+
+    await appStore._loadNextCommitBatch(repository)
+
+    assert.deepStrictEqual(localLoad.mock.calls[0].arguments, [main, 2])
+    assert.deepStrictEqual(load.mock.calls[0].arguments, ['HEAD', 3])
+    assert.deepStrictEqual(cache.get(repository).compareState.commitSHAs, [
+      'second',
+      'published-tip',
+      'initial',
+      'published',
+      'local',
+      'base',
+    ])
   })
 
   it('appends the next batch when history has not been refreshed', async t => {

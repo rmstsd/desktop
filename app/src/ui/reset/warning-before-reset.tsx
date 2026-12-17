@@ -31,13 +31,11 @@ export class WarningBeforeReset extends React.Component<
   }
 
   public render() {
-    const title = __DARWIN__ ? 'Reset to Commit' : 'Reset to commit'
-
     return (
       <Dialog
         id="warning-before-reset"
         type="warning"
-        title={title}
+        title="重置到此提交"
         loading={this.state.isLoading}
         disabled={this.state.isLoading}
         onSubmit={this.onSubmit}
@@ -47,13 +45,11 @@ export class WarningBeforeReset extends React.Component<
       >
         <DialogContent>
           <Row id="reset-warning-message">
-            You have changes in progress. Resetting to a previous commit might
-            result in some of these changes being lost. Do you want to continue
-            anyway?
+            你有尚未提交的更改。重置到此提交可能会导致部分更改丢失。确定要继续吗？
           </Row>
         </DialogContent>
         <DialogFooter>
-          <OkCancelButtonGroup destructive={true} okButtonText="Continue" />
+          <OkCancelButtonGroup destructive={true} okButtonText="继续重置" />
         </DialogFooter>
       </Dialog>
     )

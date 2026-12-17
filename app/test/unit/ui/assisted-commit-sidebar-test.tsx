@@ -1,14 +1,15 @@
 import assert from 'node:assert'
-import { before, describe, it } from 'node:test'
+import { before, describe, it, TestContext } from 'node:test'
 import { ipcRenderer } from 'electron'
 import * as React from 'react'
 import { writeFile } from 'fs/promises'
 import { join } from 'path'
 import { ChangesSidebar } from '../../../src/ui/changes/sidebar'
+import { ChangesSelectionKind } from '../../../src/lib/app-state'
 import { ErrorWithMetadata } from '../../../src/lib/error-with-metadata'
 import { TipState } from '../../../src/models/tip'
 import { createAssistedCommitRunHarness } from '../../helpers/assisted-commit-run'
-import { seed, count } from '../../helpers/assisted-commit'
+import { seed } from '../../helpers/assisted-commit'
 import {
   deferred,
   wholeSelectionResponse,
@@ -47,158 +48,50 @@ class ListResizeObserver implements ResizeObserver {
 }
 
 describe('real assisted Changes sidebar wiring', () => {
-  it('one click crosses Sidebar/Filter/CommitMessage/Dispatcher into a real local commit and survives unmount', async t => {
-    const source = await seed(t, { file: 'before\n' })
-    await writeFile(join(source.path, 'file'), 'selected\n')
-    const h = await createAssistedCommitRunHarness(t)
-    const repository = await h.register(source)
-    const analyzing = deferred<void>()
-    const finish = deferred<void>()
-    const invoke = t.mock.method(h.dispatcher, 'createCopilotAssistedCommits')
-    h.propose.mock.mockImplementation(async (_account, analysis) => {
-      analyzing.resolve()
-      await finish.promise
-      return wholeSelectionResponse(analysis)
-    })
-    const element = () => {
-      const state = h.state(repository)
-      return (
-        <ChangesSidebar
-          repository={repository}
-          changes={state.changesState}
-          aheadBehind={state.aheadBehind}
-          dispatcher={h.dispatcher}
-          commitAuthor={state.commitAuthor}
-          branch={
-            state.branchesState.tip.kind === TipState.Valid
-              ? state.branchesState.tip.branch.name
-              : null
-          }
-          emoji={new Map()}
-          mostRecentLocalCommit={null}
-          issuesStore={h.stores.issuesStore}
-          availableWidth={400}
-          isCommitting={state.isCommitting}
-          hookProgress={state.hookProgress}
-          onShowCommitProgress={undefined}
-          isGeneratingCommitMessage={false}
-          shouldShowGenerateCommitMessageCallOut={false}
-          commitToAmend={null}
-          isPushPullFetchInProgress={false}
-          gitHubUserStore={h.stores.gitHubUserStore}
-          focusCommitMessage={false}
-          askForConfirmationOnDiscardChanges={false}
-          askForConfirmationOnCommitFilteredChanges={false}
-          accounts={h.appStore['accounts']}
-          isShowingModal={false}
-          isShowingFoldout={false}
-          onOpenInExternalEditor={() => {}}
-          onChangesListScrolled={() => {}}
-          shouldNudgeToCommit={false}
-          commitSpellcheckEnabled={false}
-          showCommitLengthWarning={false}
-          showChangesFilter={true}
-          skipCommitHooks={state.skipCommitHooks}
-          signOffCommits={state.signOffCommits}
-          allowEmptyCommit={state.allowEmptyCommit}
-          onUpdateCommitOptions={(repo, options) =>
-            h.dispatcher.updateCommitOptions(repo, options)
-          }
-        />
-      )
-    }
-    let view = render(element())
-    let mounted = true
-    const subscription = h.appStore.onDidUpdate(() => {
-      if (mounted) {
-        view.rerender(element())
-      }
-    })
-    t.after(() => {
-      mounted = false
-      subscription.dispose()
-      view.unmount()
-    })
-    const dropdown = () =>
-      screen.getByRole('button', { name: 'Choose how to commit' })
-    fireEvent.click(dropdown())
-    fireEvent.click(screen.getByText('Commit with Copilot'))
-    fireEvent.keyDown(dropdown(), { key: 'ArrowDown' })
-    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Enter' })
-    fireEvent.click(dropdown())
-    fireEvent.click(screen.getByText('Commit with Copilot'))
-    await waitFor(async () => {
-      const measures = await h.measures()
-      assert.strictEqual(measures.commitModeDropdownOpenedCount, 3)
-      assert.strictEqual(measures.commitModeSwitchedToCopilotCount, 1)
-      assert.strictEqual(measures.commitModeSwitchedToManualCount, 1)
-    })
-    fireEvent.click(
-      screen.getByRole('button', { name: /Commit.*with Copilot/ })
+  it('uses the ordinary submit action even with a saved assisted preference', async t => {
+    const { h, repository, renderSidebar } = await setupSidebar(t, ['file'])
+    await h.dispatcher.setCommitMode(repository, 'copilot')
+    const submit = t.mock.method(
+      h.dispatcher,
+      'commitIncludedChanges',
+      async (..._args: Parameters<typeof h.dispatcher.commitIncludedChanges>) =>
+        false
     )
-    await analyzing.promise
-    fireEvent.click(dropdown())
-    assert.strictEqual((await h.measures()).commitModeDropdownOpenedCount, 3)
-    await waitFor(() =>
-      assert.ok(screen.getByRole('button', { name: 'Cancel' }))
-    )
-    const options = screen.getByRole('button', {
-      name: 'Configure commit options',
-    })
-    assert.ok(options.closest('.copilot-commit-panel.with-options'))
-    assert.strictEqual(options.getAttribute('aria-disabled'), 'true')
-    mounted = false
-    view.unmount()
-    view = render(element())
-    mounted = true
-    assert.ok(
-      screen.getByText('Planning selected changes…', { selector: '.title' })
-    )
-    assert.ok(screen.getByRole('button', { name: 'Cancel' }))
-    assert.ok(
-      screen
-        .getByRole('button', { name: 'Configure commit options' })
-        .closest('.copilot-commit-panel.with-options')
-    )
-    finish.resolve()
-    assert.strictEqual(invoke.mock.callCount(), 1)
-    assert.strictEqual((await invoke.mock.calls[0].result)?.kind, 'local-ready')
-    await waitFor(() =>
-      assert.strictEqual(h.state(repository).isCommitting, false)
-    )
-    assert.strictEqual(await count(repository), 2)
-    assert.strictEqual(h.propose.mock.callCount(), 1)
+    const { container } = render(renderSidebar())
     assert.strictEqual(
-      h.state(repository).changesState.assistedCommit.kind,
-      'idle'
+      screen.queryByRole('button', { name: '选择提交方式' }),
+      null
     )
-    await waitFor(() =>
-      assert.notStrictEqual(
-        screen
-          .getByRole('button', { name: 'Configure commit options' })
-          .getAttribute('aria-disabled'),
-        'true'
-      )
+    assert.strictEqual(container.querySelector('.copilot-commit-panel'), null)
+    fireEvent.change(screen.getByRole('combobox', { name: '提交摘要' }), {
+      target: { value: 'Manual title' },
+    })
+    const button = container.querySelector('button.commit-button')
+    assert.ok(button)
+    fireEvent.click(button)
+    await waitFor(() => assert.strictEqual(submit.mock.callCount(), 1))
+    assert.strictEqual(
+      submit.mock.calls[0].arguments[1].summary,
+      'Manual title'
     )
+    assert.strictEqual(h.propose.mock.callCount(), 0)
   })
 
-  it('ignores file inclusion changes before React rerenders when assisted commit locks the repository and rejects direct AppStore mutation promises asynchronously', async t => {
+  async function setupSidebar(t: TestContext, paths: ReadonlyArray<string>) {
     const originalResizeObserver = window.ResizeObserver
     window.ResizeObserver = ListResizeObserver
     t.after(() => {
       window.ResizeObserver = originalResizeObserver
     })
-    const source = await seed(t, { file: 'before\n' })
-    await writeFile(join(source.path, 'file'), 'selected\n')
+    const source = await seed(
+      t,
+      Object.fromEntries(paths.map(path => [path, 'before\n']))
+    )
+    for (const path of paths) {
+      await writeFile(join(source.path, path), 'selected\n')
+    }
     const h = await createAssistedCommitRunHarness(t)
     const repository = await h.register(source)
-    const analyzing = deferred<void>()
-    const finish = deferred<void>()
-    h.propose.mock.mockImplementation(async (_account, analysis) => {
-      analyzing.resolve()
-      await finish.promise
-      return wholeSelectionResponse(analysis)
-    })
 
     const renderSidebar = () => {
       const state = h.state(repository)
@@ -221,8 +114,6 @@ describe('real assisted Changes sidebar wiring', () => {
           isCommitting={state.isCommitting}
           hookProgress={state.hookProgress}
           onShowCommitProgress={undefined}
-          isGeneratingCommitMessage={false}
-          shouldShowGenerateCommitMessageCallOut={false}
           commitToAmend={null}
           isPushPullFetchInProgress={false}
           gitHubUserStore={h.stores.gitHubUserStore}
@@ -247,6 +138,100 @@ describe('real assisted Changes sidebar wiring', () => {
         />
       )
     }
+
+    return { h, repository, renderSidebar }
+  }
+
+  it('keeps the diff and filtered checkbox scope when a directory is collapsed', async t => {
+    const paths = ['src/a.ts', 'src/nested/b.ts', 'test.ts']
+    const { h, repository, renderSidebar } = await setupSidebar(t, paths)
+    const view = render(renderSidebar())
+    const rows = () => view.container.querySelectorAll('#changes-list .file')
+    await waitFor(() => assert.strictEqual(rows().length, paths.length))
+    const included = () => h.request(repository).files.map(file => file.path)
+    const selection = () => h.state(repository).changesState.selection
+    const selected = selection()
+    assert.ok(selected.kind === ChangesSelectionKind.WorkingDirectory)
+    assert.ok(selected.diff)
+    assert.deepStrictEqual(included(), paths)
+
+    fireEvent.click(screen.getByRole('button', { name: '树形' }))
+    fireEvent.change(screen.getByPlaceholderText('筛选文件'), {
+      target: { value: 'src' },
+    })
+    view.rerender(renderSidebar())
+
+    const folder = () => screen.getByRole('button', { name: /src/ })
+    const checkAll = () => screen.getByRole('checkbox', { name: /2\s*\/.*3/ })
+    assert.deepStrictEqual(
+      Array.from(
+        rows(),
+        row => row.querySelector('.file-tree-label')?.textContent
+      ).sort(),
+      ['a.ts', 'b.ts']
+    )
+    fireEvent.click(folder())
+    assert.strictEqual(rows().length, 0)
+    assert.deepStrictEqual(selection(), selected)
+    assert.deepStrictEqual(included(), paths)
+
+    // Collapsing a folder must not remove its children from filter results.
+    fireEvent.click(checkAll())
+    assert.deepStrictEqual(included(), ['test.ts'])
+    view.rerender(renderSidebar())
+    fireEvent.click(checkAll())
+    assert.deepStrictEqual(included(), paths)
+    view.rerender(renderSidebar())
+    fireEvent.click(folder())
+    assert.strictEqual(rows().length, 2)
+    fireEvent.click(screen.getByRole('button', { name: '列表' }))
+    assert.strictEqual(
+      view.container.querySelector('.file-tree-directory'),
+      null
+    )
+    assert.strictEqual(rows().length, 2)
+  })
+
+  it('reveals and selects a filtered match inside a collapsed directory', async t => {
+    const { h, repository, renderSidebar } = await setupSidebar(t, [
+      'a.ts',
+      'src/b.ts',
+    ])
+    const view = render(renderSidebar())
+    fireEvent.click(screen.getByRole('button', { name: '树形' }))
+    fireEvent.click(await screen.findByRole('button', { name: /src/ }))
+    assert.strictEqual(screen.queryByText('b.ts'), null)
+
+    fireEvent.change(screen.getByPlaceholderText('筛选文件'), {
+      target: { value: 'b.ts' },
+    })
+    view.rerender(renderSidebar())
+    assert.strictEqual(
+      view.container.querySelector('.file-tree-label')?.textContent,
+      'b.ts'
+    )
+    await waitFor(() => {
+      const { workingDirectory, selection } = h.state(repository).changesState
+      assert.ok(selection.kind === ChangesSelectionKind.WorkingDirectory)
+      assert.ok(selection.diff)
+      assert.deepStrictEqual(
+        selection.selectedFileIDs.map(
+          id => workingDirectory.findFileWithID(id)?.path
+        ),
+        ['src/b.ts']
+      )
+    })
+  })
+
+  it('ignores file inclusion changes before React rerenders when assisted commit locks the repository and rejects direct AppStore mutation promises asynchronously', async t => {
+    const { h, repository, renderSidebar } = await setupSidebar(t, ['file'])
+    const analyzing = deferred<void>()
+    const finish = deferred<void>()
+    h.propose.mock.mockImplementation(async (_account, analysis) => {
+      analyzing.resolve()
+      await finish.promise
+      return wholeSelectionResponse(analysis)
+    })
 
     const view = render(renderSidebar())
     t.after(() => view.unmount())
@@ -287,8 +272,6 @@ describe('real assisted Changes sidebar wiring', () => {
           )
         )
         promises.push(h.dispatcher.changeIncludeAllFiles(repository, false))
-        promises.push(h.dispatcher.setShowCoAuthoredBy(repository, true))
-        promises.push(h.dispatcher.setCoAuthors(repository, []))
         promises.push(h.dispatcher.setCommitMode(repository, 'manual'))
         promises.push(h.dispatcher.setPushAfterCommit(repository, true))
         promises.push(
@@ -351,8 +334,6 @@ describe('real assisted Changes sidebar wiring', () => {
         isCommitting={false}
         hookProgress={null}
         onShowCommitProgress={undefined}
-        isGeneratingCommitMessage={false}
-        shouldShowGenerateCommitMessageCallOut={false}
         commitToAmend={null}
         isPushPullFetchInProgress={false}
         gitHubUserStore={h.stores.gitHubUserStore}

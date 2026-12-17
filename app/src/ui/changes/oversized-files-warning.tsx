@@ -36,24 +36,22 @@ export class OversizedFiles extends React.Component<IOversizedFilesProps> {
       >
         <DialogContent>
           <p>
-            The following files are over 100MB.{' '}
+            以下文件超过 100 MB。{' '}
             <strong>
-              If you commit these files, you will no longer be able to push this
-              repository to GitHub.com.
+              如果提交这些文件，你将无法再向 GitHub.com 推送此仓库。
             </strong>
           </p>
           {this.renderFileList()}
           <p className="recommendation">
-            We recommend you avoid committing these files or use{' '}
-            <LinkButton uri={GitLFSWebsiteURL}>Git LFS</LinkButton> to store
-            large files on GitHub.
+            建议不要提交这些文件，或使用{' '}
+            <LinkButton uri={GitLFSWebsiteURL}>Git LFS</LinkButton> 在 GitHub 上存储大文件。
           </p>
         </DialogContent>
 
         <DialogFooter>
           <OkCancelButtonGroup
             destructive={true}
-            okButtonText={__DARWIN__ ? 'Commit Anyway' : 'Commit anyway'}
+            okButtonText="仍然提交"
           />
         </DialogFooter>
       </Dialog>

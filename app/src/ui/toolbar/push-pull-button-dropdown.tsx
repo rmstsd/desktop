@@ -1,129 +1,46 @@
-import React from 'react'
+import * as React from 'react'
 import { Button } from '../lib/button'
-import { Octicon, syncClockwise } from '../octicons'
-import {
-  DropdownItem,
-  DropdownItemClassName,
-  DropdownItemType,
-  forcePushIcon,
-} from './push-pull-button'
+import { Octicon, OcticonSymbolVariant } from '../octicons'
 
-interface IPushPullButtonDropDownProps {
-  readonly itemTypes: ReadonlyArray<DropdownItemType>
-  /** The name of the remote. */
-  readonly remoteName: string | null
-
-  /** Will the app prompt the user to confirm a force push? */
-  readonly askForConfirmationOnForcePush: boolean
-
-  readonly fetch: () => void
-  readonly forcePushWithLease: () => void
+const forcePushIcon: OcticonSymbolVariant = {
+  w: 10,
+  h: 16,
+  p: [
+    'M0 6a.75.75 0 0 0 .974.714L4.469 3.22a.75.75 0 0 1 1.06 0l3.478 3.478a.75.75 ' +
+      '0 0 0 .772-1.228L5.53 1.22a.75.75 0 0 0-1.06 0L.22 5.47A.75.75 0 0 0 0 6zm0 ' +
+      '3a.75.75 0 0 0 1.28.53l2.97-2.97V14a.75.75 0 1 0 1.5 0V6.56l2.97 2.97a.75.75 ' +
+      '0 0 0 1.06-1.06L5.53 4.22a.75.75 0 0 0-1.06 0L.22 8.47A.75.75 0 0 0 0 9z',
+  ],
 }
 
-export class PushPullButtonDropDown extends React.Component<IPushPullButtonDropDownProps> {
-  private buttonsContainerRef: HTMLDivElement | null = null
+interface IForcePushDropdownProps {
+  readonly remoteName: string
+  readonly askForConfirmationOnForcePush: boolean
+  readonly onForcePush: () => void
+}
 
-  public componentDidMount() {
-    window.addEventListener('keydown', this.onDropdownKeyDown)
-  }
-
-  public componentWillUnmount() {
-    window.removeEventListener('keydown', this.onDropdownKeyDown)
-  }
-
-  private onButtonsContainerRef = (ref: HTMLDivElement | null) => {
-    this.buttonsContainerRef = ref
-  }
-
-  private onDropdownKeyDown = (event: KeyboardEvent) => {
-    // Allow using Up and Down arrow keys to navigate the dropdown items
-    // (equivalent to Tab and Shift+Tab)
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
-      return
-    }
-
-    event.preventDefault()
-    const items = this.buttonsContainerRef?.querySelectorAll<HTMLElement>(
-      `.${DropdownItemClassName}`
-    )
-
-    if (items === undefined) {
-      return
-    }
-
-    const focusedItem =
-      this.buttonsContainerRef?.querySelector<HTMLElement>(':focus')
-    if (!focusedItem) {
-      return
-    }
-
-    const focusedIndex = Array.from(items).indexOf(focusedItem)
-    const nextIndex =
-      event.key === 'ArrowDown' ? focusedIndex + 1 : focusedIndex - 1
-    // http://javascript.about.com/od/problemsolving/a/modulobug.htm
-    const nextItem = items[(nextIndex + items.length) % items.length]
-    nextItem?.focus()
-  }
-
-  private getDropdownItemWithType(type: DropdownItemType): DropdownItem {
-    const { remoteName } = this.props
-
-    switch (type) {
-      case DropdownItemType.Fetch:
-        return {
-          title: `Fetch ${remoteName}`,
-          description: `Fetch the latest changes from ${remoteName}`,
-          action: this.props.fetch,
-          icon: syncClockwise,
-        }
-      case DropdownItemType.ForcePush: {
-        const forcePushWarning = this.props
-          .askForConfirmationOnForcePush ? null : (
-          <div className="warning">
-            <span className="warning-title">Warning:</span> A force push will
-            rewrite history on the remote. Any collaborators working on this
-            branch will need to reset their own local branch to match the
-            history of the remote.
-          </div>
-        )
-        return {
-          title: `Force push ${remoteName}`,
-          description: (
-            <>
-              Overwrite any changes on {remoteName} with your local changes
-              {forcePushWarning}
-            </>
-          ),
-          action: this.props.forcePushWithLease,
-          icon: forcePushIcon,
-        }
-      }
-    }
-  }
-
-  public renderDropdownItem = (type: DropdownItemType) => {
-    const item = this.getDropdownItemWithType(type)
-    return (
-      <Button
-        className={DropdownItemClassName}
-        key={type}
-        onClick={item.action}
-      >
-        <Octicon symbol={item.icon} />
+export function ForcePushDropdown({
+  remoteName,
+  askForConfirmationOnForcePush,
+  onForcePush,
+}: IForcePushDropdownProps) {
+  return (
+    <div className="push-pull-dropdown">
+      <Button className="push-pull-dropdown-item" onClick={onForcePush}>
+        <Octicon symbol={forcePushIcon} />
         <div className="text-container">
-          <div className="title">{item.title}</div>
-          <div className="detail">{item.description}</div>
+          <div className="title">强制推送到 {remoteName}</div>
+          <div className="detail">
+            使用本地更改覆盖 {remoteName} 上的所有更改
+            {!askForConfirmationOnForcePush && (
+              <div className="warning">
+                <span className="warning-title">警告：</span>
+                强制推送会重写远程历史记录。协作者需要重置自己的本地分支，使其与远程历史保持一致。
+              </div>
+            )}
+          </div>
         </div>
       </Button>
-    )
-  }
-
-  public render() {
-    const { itemTypes } = this.props
-    return (
-      <div className="push-pull-dropdown" ref={this.onButtonsContainerRef}>
-        {itemTypes.map(this.renderDropdownItem)}
-      </div>
-    )
-  }
+    </div>
+  )
 }

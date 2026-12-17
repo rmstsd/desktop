@@ -149,7 +149,27 @@ function toMetadataRule(
     enforced,
     matcher: toMatcher(rule.parameters),
     humanDescription: toHumanDescription(rule.parameters),
+    displayDescription: toDisplayDescription(rule.parameters),
     rulesetId: rule.ruleset_id,
+  }
+}
+
+/** Localize rule failures without changing the instructions sent to Copilot. */
+function toDisplayDescription({
+  operator,
+  negate,
+  pattern,
+}: IAPIRepoRuleMetadataParameters): string {
+  const requirement = negate ? '不得' : '必须'
+  switch (operator) {
+    case APIRepoRuleMetadataOperator.StartsWith:
+      return `${requirement}以“${pattern}”开头`
+    case APIRepoRuleMetadataOperator.EndsWith:
+      return `${requirement}以“${pattern}”结尾`
+    case APIRepoRuleMetadataOperator.Contains:
+      return `${requirement}包含“${pattern}”`
+    case APIRepoRuleMetadataOperator.RegexMatch:
+      return `${requirement}匹配正则表达式“${pattern}”`
   }
 }
 

@@ -21,6 +21,7 @@ import * as octicons from '../octicons/octicons.generated'
 import { Button } from '../lib/button'
 
 import { BranchList } from './branch-list'
+import type { IBranchOperations } from './branch-list-item-context-menu'
 import { PullRequestList } from './pull-request-list'
 import { IBranchListItem } from './group-branches'
 import {
@@ -42,6 +43,7 @@ interface IBranchesContainerProps {
   readonly allBranches: ReadonlyArray<Branch>
   readonly defaultBranch: Branch | null
   readonly currentBranch: Branch | null
+  readonly operations?: IBranchOperations
   readonly recentBranches: ReadonlyArray<Branch>
   readonly pullRequests: ReadonlyArray<PullRequest>
   readonly onRenameBranch: (branchName: string) => void
@@ -176,10 +178,10 @@ export class BranchesContainer extends React.Component<
         <Button
           className="merge-button"
           onClick={this.onMergeClick}
-          tooltip={`Choose a branch to merge into ${currentBranch.name}`}
+          tooltip={`选择要合并到 ${currentBranch.name} 的分支`}
         >
           <Octicon className="icon" symbol={octicons.gitMerge} />
-          Choose a branch to merge into <strong>{currentBranch.name}</strong>
+          选择要合并到 <strong>{currentBranch.name}</strong> 的分支
         </Button>
       </Row>
     )
@@ -206,9 +208,9 @@ export class BranchesContainer extends React.Component<
         selectedIndex={this.props.selectedTab}
         allowDragOverSwitching={true}
       >
-        <span id="branches-tab">Branches</span>
+        <span id="branches-tab">分支</span>
         <span id="pull-requests-tab" className="pull-request-tab">
-          {__DARWIN__ ? 'Pull Requests' : 'Pull requests'}
+          拉取请求
           {this.renderOpenPullRequestsBubble()}
         </span>
       </TabBar>
@@ -270,6 +272,7 @@ export class BranchesContainer extends React.Component<
             repository={this.props.repository}
             defaultBranch={this.props.defaultBranch}
             currentBranch={this.props.currentBranch}
+            operations={this.props.operations}
             allBranches={this.props.allBranches}
             recentBranches={this.props.recentBranches}
             onItemClick={this.onBranchItemClick}
@@ -303,7 +306,7 @@ export class BranchesContainer extends React.Component<
       return null
     }
 
-    const label = __DARWIN__ ? 'New Branch' : 'New branch'
+    const label = '新建分支'
 
     return (
       /**
@@ -349,7 +352,7 @@ export class BranchesContainer extends React.Component<
     // Thus, it doesn't have to be an actual branch name.
     dragAndDropManager.emitEnterDropTarget({
       type: DropTargetType.Branch,
-      branchName: 'a new branch',
+      branchName: '新分支',
     })
   }
 
