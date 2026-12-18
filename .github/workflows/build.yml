@@ -10,10 +10,9 @@ permissions:
   contents: read
 
 env:
-  NODE_ENV: production
+  NODE_VERSION: 24.22.2
   RELEASE_CHANNEL: development
   TARGET_ARCH: x64
-  npm_config_arch: x64
 
 jobs:
   build:
@@ -26,10 +25,15 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
-          node-version-file: .nvmrc
+          node-version: ${{ env.NODE_VERSION }}
           cache: npm
           cache-dependency-path: |
             package-lock.json
@@ -41,9 +45,13 @@ jobs:
 
       - name: Build Windows application
         run: npm run build:prod
+        env:
+          NODE_ENV: production
 
       - name: Package Windows installer
         run: npm run package
+        env:
+          NODE_ENV: production
 
       - name: Upload Windows artifacts
         uses: actions/upload-artifact@v7
