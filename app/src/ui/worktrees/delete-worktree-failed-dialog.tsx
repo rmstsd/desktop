@@ -70,11 +70,7 @@ export class DeleteWorktreeFailedDialog extends React.Component<
           </div>
         </DialogContent>
         <DialogFooter>
-          <OkCancelButtonGroup
-            destructive={true}
-            cancelFirst={true}
-            okButtonText="强制删除"
-          />
+          <OkCancelButtonGroup destructive={true} okButtonText="强制删除" />
         </DialogFooter>
       </Dialog>
     )

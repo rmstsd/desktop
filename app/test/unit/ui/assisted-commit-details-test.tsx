@@ -73,7 +73,6 @@ describe('assisted commit error details', () => {
           hideWhitespaceInHistoryDiff={false}
           showSideBySideDiff={false}
           showDiffCheckMarks={false}
-          preferAbsoluteDates={true}
           askForConfirmationOnDiscardChanges={false}
           askForConfirmationOnCommitFilteredChanges={false}
           askForConfirmationOnDiscardStash={false}

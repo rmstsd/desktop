@@ -478,12 +478,8 @@ export class Dialog extends React.Component<DialogProps, IDialogState> {
    * Attempts to move keyboard focus to the first _suitable_ child of the
    * dialog.
    *
-   * The original motivation for this function is that while the order of the
-   * Ok, and Cancel buttons differ between platforms (see OkCancelButtonGroup)
-   * we don't want to accidentally put keyboard focus on the destructive
-   * button (like the Ok button in the discard changes dialog) but rather
-   * on the non-destructive action. This logic originates from the macOS
-   * human interface guidelines
+   * Prefer the safe action in destructive dialogs regardless of button order.
+   * This logic originates from the macOS human interface guidelines.
    *
    * From https://developer.apple.com/design/human-interface-guidelines/macos/windows-and-views/dialogs/:
    *

@@ -55,11 +55,7 @@ export class DeleteRemoteBranch extends React.Component<
           </div>
         </DialogContent>
         <DialogFooter>
-          <OkCancelButtonGroup
-            destructive={true}
-            cancelFirst={true}
-            okButtonText="删除"
-          />
+          <OkCancelButtonGroup destructive={true} okButtonText="删除" />
         </DialogFooter>
       </Dialog>
     )

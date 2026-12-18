@@ -43,14 +43,14 @@ before(() => {
 const identity = new CommitIdentity(
   'History Fixture',
   'history@example.com',
-  new Date('2026-01-01T00:00:00Z')
+  new Date(2026, 0, 2, 15, 4, 37)
 )
 const title = '修复历史记录 ' + 'a'.repeat(80)
 const body = '第一行\n第二行\n\nCo-authored-by: Test <test@example.com>'
 const commits = [
   new Commit(
-    'newer',
-    'newer',
+    '0123456789abcdef0123456789abcdef01234567',
+    '0123456',
     title,
     body + '\n',
     identity,
@@ -125,7 +125,6 @@ async function renderHistory(t: TestContext, menuLabel?: string) {
       hideWhitespaceInHistoryDiff={false}
       showSideBySideDiff={false}
       showDiffCheckMarks={false}
-      preferAbsoluteDates={true}
       askForConfirmationOnDiscardChanges={false}
       askForConfirmationOnCommitFilteredChanges={false}
       askForConfirmationOnDiscardStash={false}
@@ -267,7 +266,7 @@ describe('Copy commit messages', () => {
     t.after(clipboard.restore)
     history.stores.repositoryStateCache.updateCommitSelection(
       history.repository,
-      () => ({ shas: ['older', 'newer'] })
+      () => ({ shas: [commits[1].sha, commits[0].sha] })
     )
     history.rerender()
     fireEvent.contextMenu(commitRows()[0])
@@ -280,6 +279,39 @@ describe('Copy commit messages', () => {
 })
 
 describe('Branch history navigation', () => {
+  it('shows full commit details immediately and updates them on selection', async t => {
+    const { repository, stores, rerender } = await renderHistory(t)
+    const select = (commit: Commit) => {
+      stores.repositoryStateCache.updateCommitSelection(repository, () => ({
+        shas: [commit.sha],
+      }))
+      rerender()
+    }
+
+    select(commits[0])
+    assert.equal(
+      screen.queryByRole('button', { name: /(?:展开|收起)提交详情/ }),
+      null
+    )
+    assert.ok(screen.getByText('History Fixture <history@example.com>'))
+    assert.ok(screen.getByText(commits[0].sha))
+    assert.ok(screen.getByText(/第一行 第二行/))
+
+    select(commits[1])
+    assert.ok(screen.getByText(commits[1].sha))
+    assert.equal(screen.queryByText(commits[0].sha), null)
+    assert.equal(screen.queryByText(/第一行 第二行/), null)
+  })
+
+  it('shows a fixed local timestamp after the author on every row', async t => {
+    await renderHistory(t)
+    for (const row of commitRows()) {
+      const date = row.querySelector('.description > time.commit-date')
+      assert.equal(date?.textContent, '2026-01-02 15:04')
+      assert.ok(date?.previousElementSibling?.classList.contains('byline'))
+    }
+  })
+
   it('selects scopes without checkout and limits history editing to the current branch', async t => {
     const history = await renderHistory(t)
     const { repository, dispatcher, stores } = history

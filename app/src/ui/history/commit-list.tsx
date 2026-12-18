@@ -27,7 +27,7 @@ import { KeyboardShortcut } from '../keyboard-shortcut/keyboard-shortcut'
 import { Account } from '../../models/account'
 import { Emoji } from '../../lib/emoji'
 import { getAvatarUsersForCommit, IAvatarUser } from '../../models/avatar'
-import { formatDate } from '../../lib/format-date'
+import { formatCommitDate } from '../../lib/format-date'
 import { Avatar } from '../lib/avatar'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
@@ -192,8 +192,6 @@ interface ICommitListProps {
 
   readonly accounts: ReadonlyArray<Account>
 
-  readonly preferAbsoluteDates: boolean
-
   /** This will make the list semantics friendly to screen reader users in browse mode. */
   readonly isInformationalView?: boolean
 }
@@ -347,7 +345,6 @@ export class CommitList extends React.Component<
         onRemoveDragElement={this.props.onRemoveCommitDragElement}
         disableSquashing={this.props.disableSquashing}
         accounts={this.props.accounts}
-        preferAbsoluteDates={this.props.preferAbsoluteDates}
       />
     )
   }
@@ -540,7 +537,7 @@ export class CommitList extends React.Component<
       author: { date },
     } = commit
 
-    const absoluteDate = formatDate(date)
+    const absoluteDate = formatCommitDate(date)
 
     const authorList = avatarUsers.map((user, i) => {
       return (
@@ -654,7 +651,6 @@ export class CommitList extends React.Component<
             commitLookupHash: this.commitsHash(this.getVisibleCommits()),
             tagsToPush: this.props.tagsToPush,
             shasToHighlight: this.props.shasToHighlight,
-            preferAbsoluteDates: this.props.preferAbsoluteDates,
             isAssistedCommitRepositoryLocked,
           }}
           setScrollTop={this.props.compareListScrollTop}

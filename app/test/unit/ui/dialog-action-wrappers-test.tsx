@@ -47,7 +47,7 @@ describe('dialog action wrappers', () => {
     assert.equal(footer?.textContent, 'Footer actions')
   })
 
-  it('renders ok-cancel buttons in platform order with non-destructive defaults', () => {
+  it('places cancel first and the primary action last on every platform', () => {
     render(
       <OkCancelButtonGroup
         className="custom-buttons"
@@ -55,7 +55,7 @@ describe('dialog action wrappers', () => {
         cancelButtonText="Dismiss"
         okButtonAriaDescribedBy="apply-help"
       >
-        <span>Extra action</span>
+        <button type="button">Extra action</button>
       </OkCancelButtonGroup>
     )
 
@@ -64,10 +64,7 @@ describe('dialog action wrappers', () => {
     const names = buttons.map(button => button.textContent)
 
     assert.notEqual(buttonGroup, null)
-    assert.deepEqual(
-      names,
-      __DARWIN__ ? ['Dismiss', 'Apply'] : ['Apply', 'Dismiss']
-    )
+    assert.deepEqual(names, ['Dismiss', 'Extra action', 'Apply'])
     assert.equal(
       (screen.getByRole('button', { name: 'Apply' }) as HTMLButtonElement).type,
       'submit'
@@ -83,7 +80,6 @@ describe('dialog action wrappers', () => {
         .getAttribute('aria-describedby'),
       'apply-help'
     )
-    assert.ok(screen.getByText('Extra action'))
   })
 
   it('dispatches submit and reset events for destructive button groups', () => {
@@ -126,6 +122,8 @@ describe('dialog action wrappers', () => {
     const group = view.container.querySelector('.button-group.destructive')
 
     assert.notEqual(group, null)
+    assert.equal(group?.firstElementChild, keepButton)
+    assert.equal(group?.lastElementChild, deleteButton)
     assert.equal((deleteButton as HTMLButtonElement).type, 'button')
     assert.equal((keepButton as HTMLButtonElement).type, 'submit')
 

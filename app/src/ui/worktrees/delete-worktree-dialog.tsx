@@ -86,7 +86,6 @@ export class DeleteWorktreeDialog extends React.Component<
         <DialogFooter>
           <OkCancelButtonGroup
             destructive={true}
-            cancelFirst={true}
             okButtonText={isMissing ? '移除' : '删除'}
           />
         </DialogFooter>

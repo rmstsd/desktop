@@ -15,9 +15,6 @@ interface IOkCancelButtonGroupProps {
    */
   readonly destructive?: boolean
 
-  /** Place Cancel first instead of using the platform's default order. */
-  readonly cancelFirst?: boolean
-
   /** An optional text/label for the Ok button, defaults to "确定" */
   readonly okButtonText?: string | JSX.Element
 
@@ -72,13 +69,7 @@ interface IOkCancelButtonGroupProps {
 }
 
 /**
- * A component for rendering Ok and Cancel buttons in
- * a dialog in the platform specific order.
- *
- * Ie, on Windows we expect the button order to be Ok, Cancel
- * whereas on Mac we expect it to be Cancel, Ok.
- *
- * See https://www.nngroup.com/articles/ok-cancel-or-cancel-ok/
+ * Renders Cancel on the left and the primary action on the right.
  *
  * For the purposes of this component Ok and Cancel are
  * abstract concepts indicating an affirmative answer to a
@@ -175,25 +166,6 @@ export class OkCancelButtonGroup extends React.Component<
     )
   }
 
-  private renderButtons() {
-    // See https://www.nngroup.com/articles/ok-cancel-or-cancel-ok/
-    if (this.props.cancelFirst ?? __DARWIN__) {
-      return (
-        <>
-          {this.renderCancelButton()}
-          {this.renderOkButton()}
-        </>
-      )
-    } else {
-      return (
-        <>
-          {this.renderOkButton()}
-          {this.renderCancelButton()}
-        </>
-      )
-    }
-  }
-
   public render() {
     const className = classNames('button-group', this.props.className, {
       destructive: this.props.destructive === true,
@@ -201,8 +173,9 @@ export class OkCancelButtonGroup extends React.Component<
 
     return (
       <div className={className}>
-        {this.renderButtons()}
+        {this.renderCancelButton()}
         {this.props.children}
+        {this.renderOkButton()}
       </div>
     )
   }

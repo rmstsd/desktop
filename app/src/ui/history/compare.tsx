@@ -65,7 +65,6 @@ interface ICompareSidebarProps {
   readonly isAssistedCommitRepositoryLocked: boolean
   readonly shasToHighlight: ReadonlyArray<string>
   readonly accounts: ReadonlyArray<Account>
-  readonly preferAbsoluteDates: boolean
 }
 interface ICompareSidebarState {
   /**
@@ -331,7 +330,6 @@ export class CompareSidebar extends React.Component<
         }
         keyboardReorderData={this.state.keyboardReorderData}
         accounts={this.props.accounts}
-        preferAbsoluteDates={this.props.preferAbsoluteDates}
       />
     )
   }

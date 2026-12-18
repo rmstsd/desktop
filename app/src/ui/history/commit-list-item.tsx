@@ -9,7 +9,6 @@ import { Commit } from '../../models/commit'
 import { GitHubRepository } from '../../models/github-repository'
 import { IAvatarUser, getAvatarUsersForCommit } from '../../models/avatar'
 import { RichText } from '../lib/rich-text'
-import { RelativeTime } from '../relative-time'
 import { CommitAttribution } from '../lib/commit-attribution'
 import { AvatarStack } from '../lib/avatar-stack'
 import { Octicon } from '../octicons'
@@ -26,7 +25,7 @@ import { Account } from '../../models/account'
 import { Emoji } from '../../lib/emoji'
 import { enableAccessibleListToolTips } from '../../lib/feature-flag'
 import { TooltippedContent } from '../lib/tooltipped-content'
-import { formatDate } from '../../lib/format-date'
+import { formatCommitDate } from '../../lib/format-date'
 
 interface ICommitProps {
   readonly gitHubRepository: GitHubRepository | null
@@ -51,7 +50,6 @@ interface ICommitProps {
   readonly disableSquashing?: boolean
   readonly unpushedIndicatorTitle?: string
   readonly accounts: ReadonlyArray<Account>
-  readonly preferAbsoluteDates: boolean
 }
 
 interface ICommitListItemState {
@@ -154,22 +152,13 @@ export class CommitListItem extends React.PureComponent<
         >
           {this.props.graph}
           <div className="info">
-            <RichText
-              className={summaryClassNames}
-              emoji={this.props.emoji}
-              text={commitSummary}
-              renderUrlsAsLinks={false}
-            />
-            <div className="description">
-              <AvatarStack
-                users={this.state.avatarUsers}
-                accounts={this.props.accounts}
-                tooltip={!enableAccessibleListToolTips()}
+            <div className="commit-heading">
+              <RichText
+                className={summaryClassNames}
+                emoji={this.props.emoji}
+                text={commitSummary}
+                renderUrlsAsLinks={false}
               />
-              <div className="byline">
-                <CommitAttribution avatarUsers={this.state.avatarUsers} />
-                {renderRelativeTime(date, this.props.preferAbsoluteDates)}
-              </div>
               {branchNames && (
                 <TooltippedContent
                   className="branch-tip"
@@ -182,9 +171,20 @@ export class CommitListItem extends React.PureComponent<
                   )}
                 </TooltippedContent>
               )}
+              {this.renderCommitIndicators()}
+            </div>
+            <div className="description">
+              <AvatarStack
+                users={this.state.avatarUsers}
+                accounts={this.props.accounts}
+                tooltip={!enableAccessibleListToolTips()}
+              />
+              <div className="byline">
+                <CommitAttribution avatarUsers={this.state.avatarUsers} />
+              </div>
+              <time className="commit-date">{formatCommitDate(date)}</time>
             </div>
           </div>
-          {this.renderCommitIndicators()}
         </div>
       </Draggable>
     )
@@ -246,19 +246,6 @@ export class CommitListItem extends React.PureComponent<
       this.props.onRemoveDragElement()
     }
   }
-}
-
-function renderRelativeTime(date: Date, preferAbsoluteDates: boolean) {
-  return (
-    <>
-      {` • `}
-      {preferAbsoluteDates ? (
-        formatDate(date)
-      ) : (
-        <RelativeTime date={date} tooltip={!enableAccessibleListToolTips()} />
-      )}
-    </>
-  )
 }
 
 function renderCommitListItemTags(tags: ReadonlyArray<string>) {

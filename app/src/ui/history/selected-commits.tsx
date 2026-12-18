@@ -90,7 +90,6 @@ interface ISelectedCommitsProps {
 }
 
 interface ISelectedCommitsState {
-  readonly isExpanded: boolean
   readonly treeView: boolean
 }
 
@@ -105,7 +104,6 @@ export class SelectedCommits extends React.Component<
     super(props)
 
     this.state = {
-      isExpanded: false,
       treeView: getTreeView(),
     }
   }
@@ -119,18 +117,6 @@ export class SelectedCommits extends React.Component<
     const file = files[row]
 
     this.props.onOpenInExternalEditor(file.path)
-  }
-
-  public componentWillUpdate(nextProps: ISelectedCommitsProps) {
-    // reset isExpanded if we're switching commits.
-    const currentValue = this.props.selectedCommits.map(c => c.sha).join('')
-    const nextValue = nextProps.selectedCommits.map(c => c.sha).join('')
-
-    if (currentValue !== nextValue) {
-      if (this.state.isExpanded) {
-        this.setState({ isExpanded: false })
-      }
-    }
   }
 
   public componentWillUnmount() {
@@ -203,8 +189,6 @@ export class SelectedCommits extends React.Component<
         changesetData={this.props.changesetData}
         emoji={this.props.emoji}
         repository={this.props.repository}
-        onExpandChanged={this.onExpandChanged}
-        isExpanded={this.state.isExpanded}
         onHighlightShas={this.onHighlightShas}
         showUnreachableCommits={this.showUnreachableCommits}
         accounts={this.props.accounts}
@@ -221,10 +205,6 @@ export class SelectedCommits extends React.Component<
       this.props.repository,
       shasToHighlight
     )
-  }
-
-  private onExpandChanged = (isExpanded: boolean) => {
-    this.setState({ isExpanded })
   }
 
   private onHideWhitespaceInDiffChanged = (hideWhitespaceInDiff: boolean) => {
@@ -326,11 +306,10 @@ export class SelectedCommits extends React.Component<
       return <NoCommitSelected />
     }
 
-    const className = this.state.isExpanded ? 'expanded' : 'collapsed'
     const { commitSummaryWidth } = this.props
 
     return (
-      <div id="history" className={className}>
+      <div id="history">
         {this.renderCommitSummary(selectedCommits)}
         <div className="commit-details">
           <Resizable

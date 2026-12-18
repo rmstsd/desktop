@@ -4,6 +4,11 @@ import {
   getTimeFormatPreference,
 } from '../models/formatting-preferences'
 
+/** Keep timestamps aligned across rows regardless of date preferences. */
+export function formatCommitDate(date: Date): string {
+  return isNaN(date.valueOf()) ? '—' : format(date, 'yyyy-MM-dd HH:mm')
+}
+
 interface IFormatDateOptions {
   /** Whether to include the date portion. Defaults to true. */
   readonly date?: boolean
