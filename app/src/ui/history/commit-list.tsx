@@ -25,7 +25,6 @@ import {
 } from '../lib/popover'
 import { KeyboardShortcut } from '../keyboard-shortcut/keyboard-shortcut'
 import { Account } from '../../models/account'
-import { Emoji } from '../../lib/emoji'
 import { getAvatarUsersForCommit, IAvatarUser } from '../../models/avatar'
 import { formatCommitDate } from '../../lib/format-date'
 import { Avatar } from '../lib/avatar'
@@ -62,9 +61,6 @@ interface ICommitListProps {
 
   /** Whether or the user can reset to commits in this list. */
   readonly canResetToCommits?: boolean
-
-  /** The emoji lookup to render images inline */
-  readonly emoji: Map<string, Emoji>
 
   /** The list of known local commits for the current branch */
   readonly localCommitSHAs: ReadonlyArray<string>
@@ -333,7 +329,6 @@ export class CommitList extends React.Component<
           unpushedTags.length
         )}
         commit={commit}
-        emoji={this.props.emoji}
         isDraggable={
           this.props.isMultiCommitOperationInProgress === false &&
           this.props.isAssistedCommitRepositoryLocked !== true &&
@@ -697,7 +692,7 @@ export class CommitList extends React.Component<
   private renderKeyboardInsertionElement = (
     data: KeyboardInsertionData
   ): JSX.Element | null => {
-    const { emoji, gitHubRepository } = this.props
+    const { gitHubRepository } = this.props
     const { commits } = data
 
     if (commits.length === 0) {
@@ -712,7 +707,6 @@ export class CommitList extends React.Component<
             commit={commits[0]}
             selectedCommits={commits}
             isKeyboardInsertion={true}
-            emoji={emoji}
             accounts={this.props.accounts}
           />
         )

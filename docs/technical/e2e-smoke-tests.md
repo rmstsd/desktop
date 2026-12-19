@@ -1,8 +1,7 @@
 # E2E Smoke Tests
 
-This document explains the end-to-end smoke test harness added for GitHub
-Desktop, what it covers, how it runs locally and in CI, and which repository
-files make up the implementation.
+This document explains what the GitHub Desktop end-to-end smoke tests cover,
+how to run them locally, and which files implement the test harness.
 
 ## Overview
 
@@ -16,8 +15,7 @@ boundaries:
 - committing and switching branches
 - updater state transitions and platform-specific update behavior
 
-The suite is deliberately small and runs serially in one Electron session. That
-keeps it practical for CI and useful for iterative development.
+The suite runs serially in one Electron session to keep local test runs short.
 
 ## What The Suite Covers
 
@@ -59,7 +57,7 @@ The fixture supports three effective launch modes.
 ### Installed app
 
 If `DESKTOP_E2E_APP_PATH` is set, the fixture launches the executable at that
-path. This is the mode used by CI after the app has been packaged and installed.
+path. Use an installed test build configured to reach the mock update server.
 
 This matters most on Windows, where Squirrel update behavior depends on running
 from a real installed application layout.
@@ -70,7 +68,7 @@ If `DESKTOP_E2E_APP_PATH` is not set and `DESKTOP_E2E_APP_MODE` is not set to
 `unpackaged`, the fixture resolves the packaged app path from `dist` and launches
 that executable directly.
 
-This is the default E2E mode because CI uses production-like packaged artifacts.
+This is the default E2E mode.
 
 ### Unpackaged app
 
@@ -136,12 +134,10 @@ Updater behavior is tested through a local HTTP server defined in
 
 ### Build-time updater URL override
 
-`app/app-info.ts` now uses `DESKTOP_E2E_UPDATES_URL` when present. This is what
-lets E2E builds point the app at the local mock update server instead of the
-real update service. When `DESKTOP_E2E_UPDATES_URL` is set, `__CHANGELOG_URL__`
-also resolves to `/changelog.json` on the same mock server (unless overridden
-with `DESKTOP_E2E_CHANGELOG_URL`), preventing release notes fetches from hitting
-`central.github.com` during E2E runs.
+`app/app-info.ts` uses `DESKTOP_E2E_UPDATES_URL` to direct E2E builds to the
+local mock update server. The default changelog path for these builds is
+`/changelog.json` on the same server. Use `DESKTOP_E2E_CHANGELOG_URL` to
+override that path.
 
 ### macOS behavior
 
@@ -173,38 +169,13 @@ The tests use it to:
 - reset the captured request log
 - inspect which requests the app made
 
-## CI Design
-
-The `e2e-smoke` job in `.github/workflows/ci.yml` runs separately from the main
-`build` job.
-
-It currently:
-
-- checks out the repository
-- uses the shared CI environment setup action
-- builds the production app with `DESKTOP_E2E_UPDATES_URL` pointed at the mock
-  server
-- uses the shared Windows signing action when needed
-- packages the app
-- installs the app on macOS and Windows
-- exports `DESKTOP_E2E_APP_PATH`
-- runs `npm run test:e2e:run:packaged`
-- uploads `playwright-videos` as artifacts so traces and videos are retained
-
-The CI job intentionally tests production-like packaged or installed artifacts.
-This catches failures that do not show up when running only webpack output.
-
 ## Windows-Specific Notes
 
-Windows needed a few extra pieces to keep the suite stable.
-
-- the smoke suite only runs updater coverage against an installed app path on
-  Windows
-- the workflow installs the generated Squirrel setup executable silently and
-  discovers the installed `GitHubDesktop.exe` path
-- installer failures dump Squirrel log files for diagnosis
-- the E2E fixtures kill lingering `Update.exe` and `GitHubDesktop.exe` process
-  trees during teardown to avoid hangs and races with the mock server
+Windows updater coverage requires an installed test build. Set
+`DESKTOP_E2E_APP_PATH` to the installed executable and run
+`npm run test:e2e:run:packaged`. Use an isolated test environment because
+the fixtures terminate `Update.exe` and `GitHubDesktop.exe` process trees by
+name during teardown.
 
 ## Videos, Traces, and Diagnostics
 
@@ -215,10 +186,7 @@ Artifacts include:
 - Playwright videos recorded through the Electron fixture
 - trace zip files saved from the Playwright context
 
-The workflow uploads that directory as an artifact so CI failures can be
-inspected after the run completes.
-
-The fixture also forwards renderer console errors and page errors to the job log
+The fixture also forwards renderer console errors and page errors to the test log
 to make failures easier to diagnose when the app dies before Playwright can make
 useful assertions.
 
@@ -228,8 +196,7 @@ useful assertions.
   the entire UI surface.
 - Updater tests simulate update availability rather than downloading valid
   signed release artifacts.
-- Windows updater behavior is realistic only when running from an installed app,
-  which is why CI uses installer-based setup there.
+- Windows updater tests require an installed app.
 - Local unpackaged mode is meant for fast iteration, not as a perfect substitute
   for packaged/install-time validation.
 
@@ -238,5 +205,4 @@ useful assertions.
 - Use `npm run test:e2e:unpackaged` when iterating locally on the smoke suite or
   nearby app behavior.
 - Use `npm run test:e2e:packaged` when you need parity with the packaged runtime.
-- Rely on the CI `e2e-smoke` job for the final check against production-like
-  packaged and installed artifacts.
+- Use `DESKTOP_E2E_APP_PATH` to test an installed build.

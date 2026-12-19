@@ -46,7 +46,7 @@ export function getWindowsInstallerName() {
 }
 
 export function getWindowsInstallerPath() {
-  return Path.join(getDistPath(), '..', 'installer', getWindowsInstallerName())
+  return Path.join(getDistRoot(), getWindowsInstallerName())
 }
 
 export function getWindowsStandaloneName() {
@@ -55,43 +55,15 @@ export function getWindowsStandaloneName() {
 }
 
 export function getWindowsStandalonePath() {
-  return Path.join(getDistPath(), '..', 'installer', getWindowsStandaloneName())
+  return Path.join(getDistRoot(), getWindowsStandaloneName())
 }
 
-export function getWindowsFullNugetPackageName(
-  includeArchitecture: boolean = false
-) {
-  const architectureInfix = includeArchitecture
-    ? `-${getDistArchitecture()}`
-    : ''
-  return `${getWindowsIdentifierName()}-${version}${architectureInfix}-full.nupkg`
+export function getWindowsFullNugetPackageName() {
+  return `${getWindowsIdentifierName()}-${version}-full.nupkg`
 }
 
 export function getWindowsFullNugetPackagePath() {
-  return Path.join(
-    getDistPath(),
-    '..',
-    'installer',
-    getWindowsFullNugetPackageName()
-  )
-}
-
-export function getWindowsDeltaNugetPackageName(
-  includeArchitecture: boolean = false
-) {
-  const architectureInfix = includeArchitecture
-    ? `-${getDistArchitecture()}`
-    : ''
-  return `${getWindowsIdentifierName()}-${version}${architectureInfix}-delta.nupkg`
-}
-
-export function getWindowsDeltaNugetPackagePath() {
-  return Path.join(
-    getDistPath(),
-    '..',
-    'installer',
-    getWindowsDeltaNugetPackageName()
-  )
+  return Path.join(getDistRoot(), getWindowsFullNugetPackageName())
 }
 
 export function getWindowsIdentifierName() {
@@ -135,19 +107,21 @@ export function getDistArchitecture(): 'arm64' | 'x64' {
   return 'x64'
 }
 
-export function getUpdatesURL() {
+export function getUpdatesURL(
+  platform = process.platform,
+  repository = process.env.GITHUB_REPOSITORY ?? 'rmstsd/desktop'
+) {
+  if (platform === 'win32') {
+    // Squirrel.Windows appends /RELEASES and the package name to this URL.
+    return `https://github.com/${repository}/releases/latest/download`
+  }
+
   // It is also possible to use a `x64/` path, but for now we'll leave the
   // original URL without architecture in it (which will still work for
   // compatibility reasons) in case anything goes wrong until we have everything
   // sorted out.
   const architecturePath = getDistArchitecture() === 'arm64' ? 'arm64/' : ''
   return `https://central.github.com/api/deployments/desktop/desktop/${architecturePath}latest?version=${version}&env=${getChannel()}`
-}
-
-export function shouldMakeDelta() {
-  // Only production and beta channels include deltas. Test releases aren't
-  // necessarily sequential so deltas wouldn't make sense.
-  return ['production', 'beta'].includes(getChannel())
 }
 
 /**

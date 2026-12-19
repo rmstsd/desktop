@@ -5,8 +5,7 @@
     "**/dist": true,
     "**/node_modules": true,
     "**/out": true,
-    "app/test/fixtures": true,
-    "app/static/common/choosealicense.com": true
+    "app/test/fixtures": true
   },
   "files.exclude": {
     "**/.git": true,

@@ -1,47 +1,29 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
-import { Emoji } from '../../src/lib/emoji'
 import {
   Tokenizer,
   TokenType,
-  EmojiMatch,
   HyperlinkMatch,
 } from '../../src/lib/text-token-parser'
 import { Repository } from '../../src/models/repository'
 import { gitHubRepoFixture } from '../helpers/github-repo-builder'
 
-const emoji = new Map<string, Emoji>([
-  [
-    ':shipit:',
-    {
-      url: '/some/path.png',
-      aliases: [':shipit:'],
-    },
-  ],
-])
-
 describe('Tokenizer', () => {
   describe('basic tests', () => {
     it('preserves plain text string', () => {
       const text = 'this is a string without anything interesting'
-      const tokenizer = new Tokenizer(emoji)
+      const tokenizer = new Tokenizer()
       const results = tokenizer.tokenize(text)
       assert.equal(results.length, 1)
       assert.equal(results[0].kind, TokenType.Text)
       assert.equal(results[0].text, text)
     })
 
-    it('returns emoji between two string elements', () => {
-      const text = "let's :shipit: this thing"
-      const tokenizer = new Tokenizer(emoji)
-      const results = tokenizer.tokenize(text)
-      assert.equal(results.length, 3)
-      assert.equal(results[0].kind, TokenType.Text)
-      assert.equal(results[0].text, "let's ")
-      assert.equal(results[1].kind, TokenType.Emoji)
-      assert.equal(results[1].text, ':shipit:')
-      assert.equal(results[2].kind, TokenType.Text)
-      assert.equal(results[2].text, ' this thing')
+    it('keeps shortcodes and Unicode characters as plain text', () => {
+      const text = "let's :shipit: this thing \u{1F680}"
+      assert.deepStrictEqual(new Tokenizer().tokenize(text), [
+        { kind: TokenType.Text, text },
+      ])
     })
   })
 
@@ -64,33 +46,16 @@ describe('Tokenizer', () => {
       false
     )
 
-    it('renders an emoji match', () => {
-      const text = 'releasing the thing :shipit:'
-      const tokenizer = new Tokenizer(emoji, repository)
-      const results = tokenizer.tokenize(text)
-      assert.equal(results.length, 2)
-      assert.equal(results[0].kind, TokenType.Text)
-      assert.equal(results[0].text, 'releasing the thing ')
-
-      assert.equal(results[1].kind, TokenType.Emoji)
-      const match = results[1] as EmojiMatch
-
-      assert.equal(match.text, ':shipit:')
-      assert.equal(match.path, '/some/path.png')
-    })
-
-    it('skips emoji when no match exists', () => {
-      const text = 'releasing the thing :unknown:'
-      const tokenizer = new Tokenizer(emoji, repository)
-      const results = tokenizer.tokenize(text)
-      assert.equal(results.length, 1)
-      assert.equal(results[0].kind, TokenType.Text)
-      assert.equal(results[0].text, 'releasing the thing :unknown:')
+    it('preserves shortcodes next to issue references', () => {
+      assert.deepStrictEqual(new Tokenizer(repository).tokenize(':bug: #42'), [
+        { kind: TokenType.Text, text: ':bug: ' },
+        { kind: TokenType.Link, text: '#42', url: htmlURL + '/issues/42' },
+      ])
     })
 
     it('does not render link when email address found', () => {
       const text = 'the email address support@github.com should be ignored'
-      const tokenizer = new Tokenizer(emoji, repository)
+      const tokenizer = new Tokenizer(repository)
       const results = tokenizer.tokenize(text)
       assert.equal(results.length, 1)
       assert.equal(results[0].kind, TokenType.Text)
@@ -104,7 +69,7 @@ describe('Tokenizer', () => {
       const expectedUri = `${host}/${login}`
       const text = `@${login} was here`
 
-      const tokenizer = new Tokenizer(emoji, repository)
+      const tokenizer = new Tokenizer(repository)
       const results = tokenizer.tokenize(text)
       assert.equal(results.length, 2)
 
@@ -122,7 +87,7 @@ describe('Tokenizer', () => {
       const expectedUri = `${host}/${login}`
       const text = `fixed based on suggestion from @${login}`
 
-      const tokenizer = new Tokenizer(emoji, repository)
+      const tokenizer = new Tokenizer(repository)
       const results = tokenizer.tokenize(text)
       assert.equal(results.length, 2)
 
@@ -139,7 +104,7 @@ describe('Tokenizer', () => {
     it('ignores http prefix when no text after', () => {
       const text = `fix double http:// in avatar URLs`
 
-      const tokenizer = new Tokenizer(emoji, repository)
+      const tokenizer = new Tokenizer(repository)
       const results = tokenizer.tokenize(text)
       assert.equal(results.length, 1)
 
@@ -150,7 +115,7 @@ describe('Tokenizer', () => {
     it('ignores https prefix when no text after', () => {
       const text = `fix double https:// in avatar URLs`
 
-      const tokenizer = new Tokenizer(emoji, repository)
+      const tokenizer = new Tokenizer(repository)
       const results = tokenizer.tokenize(text)
       assert.equal(results.length, 1)
 
@@ -163,7 +128,7 @@ describe('Tokenizer', () => {
       const expectedUri = `${htmlURL}/issues/${id}`
       const text = `Merge pull request #955 from desktop/computering-icons-for-all`
 
-      const tokenizer = new Tokenizer(emoji, repository)
+      const tokenizer = new Tokenizer(repository)
       const results = tokenizer.tokenize(text)
       assert.equal(results.length, 3)
 
@@ -185,7 +150,7 @@ describe('Tokenizer', () => {
       const expectedUri = `${htmlURL}/issues/${id}`
       const text = `Update README.md (#5203)`
 
-      const tokenizer = new Tokenizer(emoji, repository)
+      const tokenizer = new Tokenizer(repository)
       const results = tokenizer.tokenize(text)
       assert.equal(results.length, 3)
 
@@ -207,7 +172,7 @@ describe('Tokenizer', () => {
       const expectedUri = `${htmlURL}/issues/${id}`
       const text = `'Clone repository' menu item label is obscured on Windows - #5348. Thanks @Daniel-McCarthy!`
 
-      const tokenizer = new Tokenizer(emoji, repository)
+      const tokenizer = new Tokenizer(repository)
       const results = tokenizer.tokenize(text)
       assert.equal(results.length, 5)
 
@@ -246,7 +211,7 @@ describe('Tokenizer', () => {
       const text =
         'Assorted changelog typos - #3174 #3184 #3207. Thanks @strafe, @alanaasmaa and @jt2k!'
 
-      const tokenizer = new Tokenizer(emoji, repository)
+      const tokenizer = new Tokenizer(repository)
       const results = tokenizer.tokenize(text)
       assert.equal(results.length, 13)
 
@@ -318,7 +283,7 @@ describe('Tokenizer', () => {
       const text =
         'Assorted changelog typos - #3174, #3184 & #3207. Thanks @strafe, @alanaasmaa, and @jt2k!'
 
-      const tokenizer = new Tokenizer(emoji, repository)
+      const tokenizer = new Tokenizer(repository)
       const results = tokenizer.tokenize(text)
       assert.equal(results.length, 13)
 
@@ -407,7 +372,7 @@ This fixes `
 
 Signed-off-by: Johannes Schindelin <johannes.schindelin@gmx.de>`
 
-      const tokenizer = new Tokenizer(emoji, repository)
+      const tokenizer = new Tokenizer(repository)
       const results = tokenizer.tokenize(text)
 
       assert.equal(results.length, 3)
@@ -430,33 +395,9 @@ Signed-off-by: Johannes Schindelin <johannes.schindelin@gmx.de>`
   })
 
   describe('with non-GitHub repository', () => {
-    it('renders an emoji match', () => {
-      const text = 'releasing the thing :shipit:'
-      const tokenizer = new Tokenizer(emoji)
-      const results = tokenizer.tokenize(text)
-      assert.equal(results.length, 2)
-      assert.equal(results[0].kind, TokenType.Text)
-      assert.equal(results[0].text, 'releasing the thing ')
-
-      assert.equal(results[1].kind, TokenType.Emoji)
-      const match = results[1] as EmojiMatch
-
-      assert.equal(match.text, ':shipit:')
-      assert.equal(match.path, '/some/path.png')
-    })
-
-    it('skips emoji when no match exists', () => {
-      const text = 'releasing the thing :unknown:'
-      const tokenizer = new Tokenizer(emoji)
-      const results = tokenizer.tokenize(text)
-      assert.equal(results.length, 1)
-      assert.equal(results[0].kind, TokenType.Text)
-      assert.equal(results[0].text, text)
-    })
-
     it('does not render link for mention', () => {
       const text = 'fixed based on suggestion from @shiftkey'
-      const tokenizer = new Tokenizer(emoji)
+      const tokenizer = new Tokenizer()
       const results = tokenizer.tokenize(text)
       assert.equal(results.length, 1)
       assert.equal(results[0].kind, TokenType.Text)
@@ -466,7 +407,7 @@ Signed-off-by: Johannes Schindelin <johannes.schindelin@gmx.de>`
     it('does not render link for issue reference', () => {
       const text =
         'Merge pull request #955 from desktop/computering-icons-for-all'
-      const tokenizer = new Tokenizer(emoji)
+      const tokenizer = new Tokenizer()
       const results = tokenizer.tokenize(text)
       assert.equal(results.length, 1)
       assert.equal(results[0].kind, TokenType.Text)
@@ -486,7 +427,7 @@ This fixes https://github.com/shiftkey/some-repo/issues/1034
 
 Signed-off-by: Johannes Schindelin <johannes.schindelin@gmx.de>`
 
-      const tokenizer = new Tokenizer(emoji)
+      const tokenizer = new Tokenizer()
       const results = tokenizer.tokenize(text)
 
       // other tests are looking at the newline formatting here

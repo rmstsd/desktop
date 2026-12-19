@@ -10,7 +10,6 @@ import { CommitListItem } from '../history/commit-list-item'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 import { Account } from '../../models/account'
-import { Emoji } from '../../lib/emoji'
 
 interface ICommitDragElementProps {
   readonly commit: Commit
@@ -21,7 +20,6 @@ interface ICommitDragElementProps {
    * commits). Optional. Default: false
    */
   readonly isKeyboardInsertion?: boolean
-  readonly emoji: Map<string, Emoji>
   readonly accounts: ReadonlyArray<Account>
 }
 
@@ -163,7 +161,7 @@ export class CommitDragElement extends React.Component<
   }
 
   public render() {
-    const { commit, gitHubRepository, selectedCommits, emoji } = this.props
+    const { commit, gitHubRepository, selectedCommits } = this.props
     const count = selectedCommits.length
 
     const className = classNames({
@@ -178,7 +176,6 @@ export class CommitDragElement extends React.Component<
             gitHubRepository={gitHubRepository}
             commit={commit}
             selectedCommits={selectedCommits}
-            emoji={emoji}
             showUnpushedIndicator={false}
             accounts={this.props.accounts}
           />

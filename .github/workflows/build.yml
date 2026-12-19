@@ -1,66 +1,83 @@
-name: Build Windows
+name: 发布 Windows 客户端
 
 on:
   push:
     branches:
       - my-git-gui-zh
-  workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: windows-release
+  queue: max
 
 env:
-  NODE_VERSION: 24.22.2
-  RELEASE_CHANNEL: development
+  RELEASE_CHANNEL: production
   TARGET_ARCH: x64
 
 jobs:
-  build:
-    name: Build Windows x64
+  release:
+    if: ${{ !github.event.deleted }}
+    name: Windows x64
     runs-on: windows-latest
 
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
-          submodules: recursive
+          persist-credentials: false
 
-      - name: Set up Python
-        uses: actions/setup-python@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
+      - uses: actions/setup-node@v6
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: |
             package-lock.json
             app/package-lock.json
             vendor/*/package-lock.json
 
-      - name: Install dependencies
+      - name: 安装依赖
         run: npm ci --include=dev
 
-      - name: Build Windows application
-        run: npm run build:prod
+      - name: 设置本次构建的版本号
+        run: |
+          $base = [version](Get-Content -Raw app/package.json | ConvertFrom-Json).version
+          $version = "$($base.Major).$($base.Minor).$env:GITHUB_RUN_NUMBER"
+          npm --prefix app version $version --no-git-tag-version --ignore-scripts --allow-same-version
+
+      - name: 构建并打包 Windows 客户端
         env:
           NODE_ENV: production
+        run: npm run build:prod && npm run package
 
-      - name: Package Windows installer
-        run: npm run package
+      - name: 核对 Squirrel 更新清单并发布到 GitHub Releases
         env:
-          NODE_ENV: production
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = (Get-Content -Raw app/package.json | ConvertFrom-Json).version
+          $package = Get-Item -LiteralPath "dist/GitHubDesktop-$version-full.nupkg"
+          $hash = (Get-FileHash -LiteralPath $package.FullName -Algorithm SHA1).Hash
+          $manifest = (Get-Content -Raw dist/RELEASES).Trim()
+          if ($manifest -cne "$hash $($package.Name) $($package.Length)") {
+            throw 'RELEASES 与更新包的文件名、大小或校验值不一致'
+          }
 
-      - name: Upload Windows artifacts
-        uses: actions/upload-artifact@v7
-        with:
-          name: github-desktop-windows-x64
-          path: |
-            dist/GitHubDesktopSetup-x64.exe
-            dist/GitHubDesktopSetup-x64.msi
-            dist/GitHubDesktop-*.nupkg
-            dist/bundle-size.json
-            dist/bundle-hash.json
-          if-no-files-found: error
+          $latest = gh release list --exclude-drafts --exclude-pre-releases --json tagName,isLatest --jq '.[] | select(.isLatest) | .tagName'
+          if ($LASTEXITCODE -ne 0) { throw '查询已发布版本失败' }
+          if ($latest -match '^v(\d+\.\d+\.\d+)$' -and [version]$Matches[1] -ge [version]$version) {
+            Write-Host "已发布 $latest，跳过重复或过期的构建"
+            exit 0
+          }
+
+          $assets = @(
+            'dist/GitHubDesktopSetup-x64.exe'
+            'dist/GitHubDesktopSetup-x64.msi'
+            'dist/RELEASES'
+            $package.FullName
+          )
+          gh release create "v$version" @assets --target $env:GITHUB_SHA --latest --title "Windows x64 v$version" --generate-notes

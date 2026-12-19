@@ -1,12 +1,11 @@
 import assert from 'node:assert'
-import { before, describe, it, mock, TestContext } from 'node:test'
+import { describe, it, TestContext } from 'node:test'
 import { join } from 'node:path'
 import * as React from 'react'
 
 import { Account } from '../../../src/models/account'
 import { Repository } from '../../../src/models/repository'
-import * as GitIgnores from '../../../src/ui/add-repository/gitignores'
-import * as Licenses from '../../../src/ui/add-repository/licenses'
+import { CreateRepository } from '../../../src/ui/add-repository/create-repository'
 import type { Dispatcher } from '../../../src/ui/dispatcher'
 import { pathExists } from '../../../src/lib/path-exists'
 import { createTempDirectory } from '../../helpers/temp'
@@ -30,18 +29,6 @@ const carol = new Account(
   2,
   ''
 )
-
-let creation: typeof import('../../../src/ui/add-repository/create-repository')
-
-before(async () => {
-  mock.module('../../../src/ui/add-repository/gitignores.ts', {
-    namedExports: { ...GitIgnores, getGitIgnoreNames: async () => [] },
-  })
-  mock.module('../../../src/ui/add-repository/licenses.ts', {
-    namedExports: { ...Licenses, getLicenses: async () => [] },
-  })
-  creation = await import('../../../src/ui/add-repository/create-repository')
-})
 
 /** Reports a fixed size so the virtualized account list renders its rows. */
 class SizedResizeObserver implements ResizeObserver {
@@ -88,11 +75,11 @@ async function renderCreateRepository(
 
   const fullPath = join(await createTempDirectory(t), 'new-repository')
   const added = new Repository(fullPath, 1, null, false)
-  const assignedBeforeTemplates = new Array<boolean>()
+  const assignedBeforeFiles = new Array<boolean>()
   const updateRepositoryAccount = t.mock.fn<
     Dispatcher['updateRepositoryAccount']
   >(async (repository, login, endpoint) => {
-    assignedBeforeTemplates.push(
+    assignedBeforeFiles.push(
       !(await pathExists(join(fullPath, '.gitattributes')))
     )
     return new Repository(
@@ -133,7 +120,7 @@ async function renderCreateRepository(
   }
   const onDismissed = t.mock.fn()
   const view = render(
-    <creation.CreateRepository
+    <CreateRepository
       dispatcher={dispatcher as Dispatcher}
       onDismissed={onDismissed}
       initialPath={fullPath}
@@ -160,7 +147,7 @@ async function renderCreateRepository(
     added,
     create,
     updateRepositoryAccount,
-    assignedBeforeTemplates,
+    assignedBeforeFiles,
     selectRepository,
     postError,
   }
@@ -186,14 +173,16 @@ describe('Create Repository account picker', () => {
     assert.strictEqual(view.container.querySelector('.account-picker'), null)
   })
 
-  it('localizes the empty template choices without changing their values', async t => {
-    await renderCreateRepository(t, [])
-    for (const label of ['.gitignore 模板', '许可证']) {
-      const select = screen.getByLabelText(label)
-      assert.ok(select instanceof HTMLSelectElement)
-      assert.strictEqual(select.value, 'None')
-      assert.strictEqual(select.selectedOptions[0].textContent, '无')
-    }
+  it('creates a repository without ignore or license templates', async t => {
+    const h = await renderCreateRepository(t, [])
+    assert.strictEqual(screen.queryByLabelText('.gitignore 模板'), null)
+    assert.strictEqual(screen.queryByLabelText('许可证'), null)
+
+    await h.create()
+    assert.strictEqual(h.postError.mock.callCount(), 0)
+    assert.ok(await pathExists(join(h.added.path, '.gitattributes')))
+    assert.ok(!(await pathExists(join(h.added.path, '.gitignore'))))
+    assert.ok(!(await pathExists(join(h.added.path, 'LICENSE'))))
   })
 
   it('creates an unassociated repository with no account selected', async t => {
@@ -226,7 +215,7 @@ describe('Create Repository account picker', () => {
       'carol',
       carol.endpoint,
     ])
-    assert.deepStrictEqual(h.assignedBeforeTemplates, [true])
+    assert.deepStrictEqual(h.assignedBeforeFiles, [true])
     const selected = h.selectRepository.mock.calls[0].arguments[0]
     assert.ok(selected instanceof Repository)
     assert.strictEqual(selected.login, 'carol')

@@ -6,7 +6,6 @@ import {
   initGitRepository,
   createCommit,
   getStatus,
-  getAuthorIdentity,
   getRepositoryType,
   RepositoryType,
 } from '../../lib/git'
@@ -14,10 +13,7 @@ import { TextBox } from '../lib/text-box'
 import { Row } from '../lib/row'
 import { Checkbox, CheckboxValue } from '../lib/checkbox'
 import { writeDefaultReadme } from './write-default-readme'
-import { Select } from '../lib/select'
 import { writeGitDescription } from '../../lib/git/description'
-import { getGitIgnoreNames, writeGitIgnore } from './gitignores'
-import { ILicense, getLicenses, writeLicense } from './licenses'
 import { writeGitAttributes } from './git-attributes'
 import { Dialog, DialogContent, DialogFooter, DialogError } from '../dialog'
 import { LinkButton } from '../lib/link-button'
@@ -47,17 +43,6 @@ import { AccountPicker } from '../account-picker'
 /** URL used to provide information about submodules to the user. */
 const submoduleDocsUrl = 'https://gh.io/git-submodules'
 
-/** The sentinel value used to indicate no gitignore should be used. */
-const NoGitIgnoreValue = 'None'
-
-/** The sentinel value used to indicate no license should be used. */
-const NoLicenseValue: ILicense = {
-  name: 'None',
-  featured: false,
-  body: '',
-  hidden: false,
-}
-
 interface ICreateRepositoryProps {
   readonly dispatcher: Dispatcher
   readonly onDismissed: () => void
@@ -76,7 +61,7 @@ interface ICreateRepositoryState {
   /** The resolved full path (path + sanitized name), or null if incomplete. */
   readonly fullPath: string | null
 
-  /** The raw name entered by the user. Needed for readme/license/description. */
+  /** The raw name entered by the user. Used for the README. */
   readonly name: string
 
   /** The base directory path. Needed for persisting default directory. */
@@ -98,18 +83,6 @@ interface ICreateRepositoryState {
 
   /** Is the repository currently in the process of being created? */
   readonly creating: boolean
-
-  /** The names for the available gitignores. */
-  readonly gitIgnoreNames: ReadonlyArray<string> | null
-
-  /** The gitignore to include in the repository. */
-  readonly gitIgnore: string
-
-  /** The available licenses. */
-  readonly licenses: ReadonlyArray<ILicense> | null
-
-  /** The license to include in the repository. */
-  readonly license: string
 
   /**
    * Whether or not a README.md file already exists in the
@@ -154,10 +127,6 @@ export class CreateRepository extends React.Component<
       description: '',
       createWithReadme: false,
       creating: false,
-      gitIgnoreNames: null,
-      gitIgnore: NoGitIgnoreValue,
-      licenses: null,
-      license: NoLicenseValue.name,
       isValidPath: null,
       isRepository: false,
       readMeExists: false,
@@ -166,16 +135,9 @@ export class CreateRepository extends React.Component<
     }
   }
 
-  public async componentDidMount() {
+  public componentDidMount() {
     this.mounted = true
     this.checkIsTopMostDialog(this.props.isTopMost)
-
-    const gitIgnoreNames = await getGitIgnoreNames()
-    const licenses = await getLicenses()
-
-    if (this.mounted) {
-      this.setState({ gitIgnoreNames, licenses })
-    }
   }
 
   public componentDidUpdate(): void {
@@ -295,9 +257,6 @@ export class CreateRepository extends React.Component<
       path: this.state.path,
       description: this.state.description,
       createWithReadme: this.state.createWithReadme,
-      gitIgnore: this.state.gitIgnore,
-      license: this.state.license,
-      licenses: this.state.licenses,
       account: this.getSelectedAccount(),
     })
     this.setState({ creating: true })
@@ -329,13 +288,7 @@ export class CreateRepository extends React.Component<
     fullPath: string,
     options: Pick<
       ICreateRepositoryState,
-      | 'name'
-      | 'description'
-      | 'createWithReadme'
-      | 'gitIgnore'
-      | 'license'
-      | 'licenses'
-      | 'account'
+      'name' | 'description' | 'createWithReadme' | 'account'
     >
   ): Promise<Repository | undefined> {
     try {
@@ -391,19 +344,6 @@ export class CreateRepository extends React.Component<
       }
     }
 
-    const gitIgnore = options.gitIgnore
-    if (gitIgnore !== NoGitIgnoreValue) {
-      try {
-        await writeGitIgnore(fullPath, gitIgnore)
-      } catch (e) {
-        log.error(
-          `createRepository: unable to write .gitignore file at ${fullPath}`,
-          e
-        )
-        this.postCreationError(e)
-      }
-    }
-
     const description = options.description
     if (description) {
       try {
@@ -413,27 +353,6 @@ export class CreateRepository extends React.Component<
           `createRepository: unable to write .git/description file at ${fullPath}`,
           e
         )
-        this.postCreationError(e)
-      }
-    }
-
-    const licenseName =
-      options.license === NoLicenseValue.name ? null : options.license
-    const license = (options.licenses || []).find(l => l.name === licenseName)
-
-    if (license) {
-      try {
-        const author = await getAuthorIdentity(repository)
-
-        await writeLicense(fullPath, license, {
-          fullname: author ? author.name : '',
-          email: author ? author.email : '',
-          year: new Date().getFullYear().toString(),
-          description: '',
-          project: options.name,
-        })
-      } catch (e) {
-        log.error(`createRepository: unable to write LICENSE at ${fullPath}`, e)
         this.postCreationError(e)
       }
     }
@@ -522,16 +441,6 @@ export class CreateRepository extends React.Component<
     })
   }
 
-  private onGitIgnoreChange = (event: React.FormEvent<HTMLSelectElement>) => {
-    const gitIgnore = event.currentTarget.value
-    this.setState({ gitIgnore })
-  }
-
-  private onLicenseChange = (event: React.FormEvent<HTMLSelectElement>) => {
-    const license = event.currentTarget.value
-    this.setState({ license })
-  }
-
   /** The selected account, if it's still signed in. */
   private getSelectedAccount(): Account | null {
     const { account } = this.state
@@ -563,58 +472,6 @@ export class CreateRepository extends React.Component<
           onNoAccountSelected={this.onNoAccountSelected}
           groupByHost={true}
         />
-      </Row>
-    )
-  }
-
-  private renderGitIgnores() {
-    const gitIgnores = this.state.gitIgnoreNames || []
-    const options = [NoGitIgnoreValue, ...gitIgnores]
-
-    return (
-      <Row>
-        <Select
-          label=".gitignore 模板"
-          value={this.state.gitIgnore}
-          onChange={this.onGitIgnoreChange}
-        >
-          {options.map(n => (
-            <option key={n} value={n}>
-              {n === NoGitIgnoreValue ? '无' : n}
-            </option>
-          ))}
-        </Select>
-      </Row>
-    )
-  }
-
-  private renderLicenses() {
-    const licenses = this.state.licenses || []
-    const featuredLicenses = [
-      NoLicenseValue,
-      ...licenses.filter(l => l.featured),
-    ]
-    const nonFeaturedLicenses = licenses.filter(l => !l.featured)
-
-    return (
-      <Row>
-        <Select
-          label="许可证"
-          value={this.state.license}
-          onChange={this.onLicenseChange}
-        >
-          {featuredLicenses.map(l => (
-            <option key={l.name} value={l.name}>
-              {l === NoLicenseValue ? '无' : l.name}
-            </option>
-          ))}
-          <option disabled={true}>────────────────────</option>
-          {nonFeaturedLicenses.map(l => (
-            <option key={l.name} value={l.name}>
-              {l.name}
-            </option>
-          ))}
-        </Select>
       </Row>
     )
   }
@@ -808,9 +665,6 @@ export class CreateRepository extends React.Component<
             />
           </Row>
           {this.renderReadmeOverwriteWarning()}
-
-          {this.renderGitIgnores()}
-          {this.renderLicenses()}
         </DialogContent>
 
         <DialogFooter>

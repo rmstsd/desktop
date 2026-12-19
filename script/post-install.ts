@@ -45,16 +45,6 @@ if (result.status !== 0) {
   process.exit(result.status || 1)
 }
 
-result = spawnSync(
-  'git',
-  ['submodule', 'update', '--recursive', '--init'],
-  options
-)
-
-if (result.status !== 0) {
-  process.exit(result.status || 1)
-}
-
 const compileScript = getNpmCommand(['run', 'compile:script'])
 result = spawnSync(compileScript.executable, compileScript.args, options)
 

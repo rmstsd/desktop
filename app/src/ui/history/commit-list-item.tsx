@@ -22,7 +22,6 @@ import {
 } from '../../models/drag-drop'
 import classNames from 'classnames'
 import { Account } from '../../models/account'
-import { Emoji } from '../../lib/emoji'
 import { enableAccessibleListToolTips } from '../../lib/feature-flag'
 import { TooltippedContent } from '../lib/tooltipped-content'
 import { formatCommitDate } from '../../lib/format-date'
@@ -33,7 +32,6 @@ interface ICommitProps {
   readonly graph?: JSX.Element
   readonly branchNames?: ReadonlyArray<string>
   readonly selectedCommits: ReadonlyArray<Commit>
-  readonly emoji: Map<string, Emoji>
   readonly onRenderCommitDragElement?: (commit: Commit) => void
   readonly onRemoveDragElement?: () => void
   readonly onSquash?: (
@@ -155,7 +153,6 @@ export class CommitListItem extends React.PureComponent<
             <div className="commit-heading">
               <RichText
                 className={summaryClassNames}
-                emoji={this.props.emoji}
                 text={commitSummary}
                 renderUrlsAsLinks={false}
               />

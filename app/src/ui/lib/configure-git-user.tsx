@@ -181,7 +181,6 @@ export class ConfigureGitUser extends React.Component<
       [],
       []
     )
-    const emoji = new Map()
 
     return (
       <div id="commit-list" className="commit-list-example">
@@ -189,7 +188,6 @@ export class ConfigureGitUser extends React.Component<
 
         <CommitListItem
           commit={dummyCommit}
-          emoji={emoji}
           gitHubRepository={null}
           showUnpushedIndicator={false}
           selectedCommits={[dummyCommit]}

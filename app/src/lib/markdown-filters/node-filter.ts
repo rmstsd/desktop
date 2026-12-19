@@ -1,5 +1,4 @@
 import memoizeOne from 'memoize-one'
-import { EmojiFilter } from './emoji-filter'
 import { IssueLinkFilter } from './issue-link-filter'
 import { IssueMentionFilter } from './issue-mention-filter'
 import { MentionFilter } from './mention-filter'
@@ -13,15 +12,12 @@ import {
 } from './close-keyword-filter'
 import { CommitMentionLinkFilter } from './commit-mention-link-filter'
 import { GitHubRepository } from '../../models/github-repository'
-import { Emoji } from '../emoji'
 
 export interface INodeFilter {
   /**
    * Creates a document tree walker filtered to the nodes relevant to the node filter.
    *
-   * Examples:
-   * 1) An Emoji filter operates on all text nodes, but not inside pre or code tags.
-   * 2) The issue mention filter operates on all text nodes, but not inside pre, code, or anchor tags
+   * For example, the issue mention filter skips text inside pre, code, and anchor tags.
    */
   createFilterTreeWalker(doc: Document): TreeWalker
 
@@ -32,14 +28,12 @@ export interface INodeFilter {
    *    Example: [Node(contents before match), Node(match replacement), Node(contents after match)]
    * If not found, returns null
    *
-   * This is asynchronous as some filters have data must be fetched or, like in
-   * emoji, the conversion to base 64 data uri is asynchronous
-   * */
+   * Some filters need to fetch data asynchronously.
+   */
   filter(node: Node): Promise<ReadonlyArray<Node> | null>
 }
 
 export interface ICustomMarkdownFilterOptions {
-  emoji: Map<string, Emoji>
   repository?: GitHubRepository
   markdownContext?: MarkdownContext
 }
@@ -51,7 +45,7 @@ export interface ICustomMarkdownFilterOptions {
  */
 export const buildCustomMarkDownNodeFilterPipe = memoizeOne(
   (options: ICustomMarkdownFilterOptions): ReadonlyArray<INodeFilter> => {
-    const { emoji, repository, markdownContext } = options
+    const { repository, markdownContext } = options
     const filterPipe: Array<INodeFilter> = []
 
     if (repository !== undefined) {
@@ -68,14 +62,7 @@ export const buildCustomMarkDownNodeFilterPipe = memoizeOne(
 
       filterPipe.push(
         new IssueMentionFilter(repository),
-        new IssueLinkFilter(repository)
-      )
-    }
-
-    filterPipe.push(new EmojiFilter(emoji))
-
-    if (repository !== undefined) {
-      filterPipe.push(
+        new IssueLinkFilter(repository),
         // Note: TeamMentionFilter was placed before MentionFilter as they search
         // for similar patterns with TeamMentionFilter having a larger application.
         // @org/something vs @username. Thus, even tho the MentionFilter regex is

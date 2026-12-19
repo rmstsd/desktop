@@ -10,7 +10,6 @@ import { Tooltip } from './tooltip'
 import { createObservableRef } from './observable-ref'
 import { getObjectId } from './object-id'
 import debounce from 'lodash/debounce'
-import { Emoji } from '../../lib/emoji'
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 
@@ -33,9 +32,6 @@ interface ISandboxedMarkdownProps {
   /** A callback for after the markdown has been parsed and the contents have
    * been mounted to the iframe */
   readonly onMarkdownParsed?: () => void
-
-  /** Map from the emoji shortcut (e.g., :+1:) to the image's local path. */
-  readonly emoji: Map<string, Emoji>
 
   /** The GitHub repository for some markdown filters such as issue and commits. */
   readonly repository?: GitHubRepository
@@ -207,7 +203,6 @@ export class SandboxedMarkdown extends React.PureComponent<
     // rerender iframe contents if provided markdown changes
     if (
       prevProps.markdown !== this.props.markdown ||
-      this.props.emoji !== prevProps.emoji ||
       this.props.repository?.hash !== prevProps.repository?.hash ||
       this.props.markdownContext !== prevProps.markdownContext
     ) {
@@ -362,9 +357,8 @@ export class SandboxedMarkdown extends React.PureComponent<
   }
 
   private async applyFilters(doc: Document) {
-    const { emoji, repository, markdownContext } = this.props
+    const { repository, markdownContext } = this.props
     const filters = buildCustomMarkDownNodeFilterPipe({
-      emoji,
       repository,
       markdownContext,
     })

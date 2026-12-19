@@ -30,7 +30,6 @@ import { getLargeFilePaths } from '../../lib/large-files'
 import { isConflictedFile, hasUnresolvedConflicts } from '../../lib/status'
 import { getAccountForRepository } from '../../lib/get-account-for-repository'
 import { IAheadBehind } from '../../models/branch'
-import { Emoji } from '../../lib/emoji'
 import { FilterChangesList } from './filter-changes-list'
 import { HookProgress } from '../../lib/git'
 import {
@@ -56,7 +55,6 @@ interface IChangesSidebarProps {
   readonly dispatcher: Dispatcher
   readonly commitAuthor: CommitIdentity | null
   readonly branch: string | null
-  readonly emoji: Map<string, Emoji>
   readonly mostRecentLocalCommit: Commit | null
   // Used in receiveProps, no-unused-prop-types doesn't know that
   // eslint-disable-next-line react/no-unused-prop-types
@@ -146,14 +144,12 @@ export class ChangesSidebar extends React.Component<IChangesSidebarProps, {}> {
   private receiveProps(props: IChangesSidebarProps) {
     if (
       this.autocompletionProviders === null ||
-      this.props.emoji.size === 0 ||
       props.repository.hash !== this.props.repository.hash ||
       props.accounts !== this.props.accounts
     ) {
       this.autocompletionProviders = buildAutocompletionProviders(
         props.repository,
         props.dispatcher,
-        props.emoji,
         props.issuesStore,
         props.gitHubUserStore,
         props.accounts
@@ -398,7 +394,6 @@ export class ChangesSidebar extends React.Component<IChangesSidebarProps, {}> {
             isPushPullFetchInProgress={this.props.isPushPullFetchInProgress}
             commit={commit}
             onUndo={this.onUndo}
-            emoji={this.props.emoji}
             isCommitting={this.props.isCommitting}
           />
         </CSSTransition>

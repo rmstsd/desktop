@@ -39,12 +39,10 @@ import { UnreachableCommitsTab } from './unreachable-commits-dialog'
 import { ExpandableCommitSummary } from './expandable-commit-summary'
 import { DiffHeader } from '../diff/diff-header'
 import { Account } from '../../models/account'
-import { Emoji } from '../../lib/emoji'
 
 interface ISelectedCommitsProps {
   readonly repository: Repository
   readonly dispatcher: Dispatcher
-  readonly emoji: Map<string, Emoji>
   readonly selectedCommits: ReadonlyArray<Commit>
   readonly shasInDiff: ReadonlyArray<string>
   readonly localCommitSHAs: ReadonlyArray<string>
@@ -187,7 +185,6 @@ export class SelectedCommits extends React.Component<
         selectedCommits={commits}
         shasInDiff={this.props.shasInDiff}
         changesetData={this.props.changesetData}
-        emoji={this.props.emoji}
         repository={this.props.repository}
         onHighlightShas={this.onHighlightShas}
         showUnreachableCommits={this.showUnreachableCommits}

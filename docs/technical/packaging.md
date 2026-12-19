@@ -66,9 +66,6 @@ This script is responsible for:
  - merging additional static resources into the output directory
  - generating a license bundle from the projects that Desktop uses, which are
    accessible from the **About GitHub Desktop** dialog
- - generating license metadata from the `choosealicense.com` source repository,
-   so the user can add a suitable license to their new repository when creating
-   a repository in Desktop
 
 `electron-packager` is also responsible for code-signing on macOS at this stage,
 and if you do not have this configured you will likely see an error like this:
@@ -106,20 +103,25 @@ Desktop uses `electron-winstaller` to generate two installers:
    runs the app for the first time. See [#1086](https://github.com/desktop/desktop/issues/1086)
    for an ongoing discussion about alternatives.
 
-Other things to note about the Windows packaging process:
+Each push to `my-git-gui-zh` queues a Windows x64 release in
+[`build.yml`](../../.github/workflows/build.yml). The workflow keeps the major
+and minor version from `app/package.json` and uses its run number for the patch
+version. It changes the version only in the runner's checkout and tags the
+pushed commit as `v<version>`. Re-running an older build cannot replace a
+newer release.
 
- - `electron-winstaller` is responsible for signing these installers
- - Squirrel supports generating delta packages (representing the difference
-   between this version and the previous version) to avoid downloading bytes
-   that haven't changed. This has been enabled for Desktop, and requires
-   downloading the previous version from Central to generate the delta package.
+The workflow publishes the unsigned EXE and MSI installers, the original
+`RELEASES` manifest, and the full `GitHubDesktop-<version>-full.nupkg` package.
+It verifies the package name, byte count, and SHA-1 against the manifest before
+publishing. Keep these assets together in the latest public GitHub release.
+
+Install the EXE once to enable Electron's built-in Windows auto-updater.
+Squirrel.Windows reads `RELEASES` and downloads the package from
+`https://github.com/<owner>/<repo>/releases/latest/download`. The app checks
+at launch and every four hours. The About dialog also offers a manual check.
+Builds made before this change need a one-time installation of the new release.
 
 ### Linux
 
 Refer to the [`shiftkey/desktop`](https://github.com/shiftkey/desktop) fork
 for packaging details about Linux.
-
-## `script/publish.ts`
-
-This script uploads the packaging artifacts to our S3 bucket, which is then
-verified before the build is made available to users.

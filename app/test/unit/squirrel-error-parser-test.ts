@@ -3,6 +3,13 @@ import assert from 'node:assert'
 import { parseError } from '../../src/lib/squirrel-error-parser'
 
 describe('parseError', () => {
+  it('recognizes an unreachable GitHub Releases feed', () => {
+    const error = new Error(
+      "System.Net.WebException: The remote name could not be resolved: 'github.com'"
+    )
+    assert.ok(parseError(error))
+  })
+
   it('parses a missing Squirrel error', () => {
     // Source:
     // https://github.com/electron/electron/blob/ad90de0c822490664bdb3a3d265f4a0fce3f69de/lib/browser/api/auto-updater/auto-updater-win.js#L29

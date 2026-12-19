@@ -112,7 +112,6 @@ async function renderHistory(t: TestContext, menuLabel?: string) {
       repository={repository}
       state={h.state(repository)}
       dispatcher={h.dispatcher}
-      emoji={new Map()}
       sidebarWidth={width}
       branchSidebarWidth={{ value: 180, min: 146, max: 480 }}
       commitSummaryWidth={width}

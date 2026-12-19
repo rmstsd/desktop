@@ -70,7 +70,6 @@ import { Popup } from '../models/popup'
 import { RepoRulesInfo } from '../models/repo-rules'
 import { IAPIRepoRuleset } from './api'
 import { ICustomIntegration } from './custom-integration'
-import { Emoji } from './emoji'
 import { IUpdateState } from '../ui/lib/update-store'
 
 export enum SelectionType {
@@ -183,9 +182,6 @@ export interface IAppState {
   readonly appMenuState: ReadonlyArray<IMenu>
 
   readonly errorCount: number
-
-  /** Map from the emoji shortcut (e.g., :+1:) to the image's local path. */
-  readonly emoji: Map<string, Emoji>
 
   /**
    * The width of the repository sidebar.

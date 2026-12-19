@@ -33,14 +33,12 @@ import { getSquashedCommitDescription } from '../../lib/squash/squashed-commit-d
 import { doMergeCommitsExistAfterCommit } from '../../lib/git'
 import { KeyboardInsertionData } from '../lib/list'
 import { Account } from '../../models/account'
-import { Emoji } from '../../lib/emoji'
 import { formatNumber } from '../../lib/format-number'
 
 interface ICompareSidebarProps {
   readonly repository: Repository
   readonly isLocalRepository: boolean
   readonly compareState: ICompareState
-  readonly emoji: Map<string, Emoji>
   readonly commitLookup: Map<string, Commit>
   readonly localCommitSHAs: ReadonlyArray<string>
   readonly askForConfirmationOnCheckoutCommit: boolean
@@ -290,7 +288,6 @@ export class CompareSidebar extends React.Component<
         canResetToCommits={isCurrent}
         canUndoCommits={isCurrent}
         canAmendCommits={isCurrent}
-        emoji={this.props.emoji}
         reorderingEnabled={isCurrent}
         onViewCommitOnGitHub={this.props.onViewCommitOnGitHub}
         onUndoCommit={this.onUndoCommit}

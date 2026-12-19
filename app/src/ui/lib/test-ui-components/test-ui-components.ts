@@ -17,7 +17,6 @@ import { CloningRepository } from '../../../models/cloning-repository'
 import { generateDevReleaseSummary } from '../../../lib/release-notes'
 import { ReleaseNote } from '../../../models/release-notes'
 import { getVersion } from '../app-proxy'
-import { Emoji } from '../../../lib/emoji'
 import { GitHubRepository } from '../../../models/github-repository'
 import { Account } from '../../../models/account'
 import { ShellError } from '../../../lib/shells/error'
@@ -31,8 +30,7 @@ import { DiffSelection, DiffSelectionType } from '../../../models/diff'
 export function showTestUI(
   name: TestMenuEvent,
   repository: Repository | CloningRepository | null,
-  dispatcher: Dispatcher,
-  emoji: Map<string, Emoji>
+  dispatcher: Dispatcher
 ) {
   if (!__DEV__ && !enableTestMenuItems()) {
     return
@@ -431,8 +429,6 @@ export function showTestUI(
 
     const banner: Banner = {
       type: BannerType.OpenThankYouCard,
-      // Grab emoji's by reference because we could still be loading emoji's
-      emoji,
       onOpenCard: () =>
         dispatcher.showPopup({
           type: PopupType.ThankYou,

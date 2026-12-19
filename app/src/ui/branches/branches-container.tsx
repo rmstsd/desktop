@@ -34,7 +34,6 @@ import { dragAndDropManager } from '../../lib/drag-and-drop-manager'
 import { DragType, DropTargetType } from '../../models/drag-drop'
 import { enablePullRequestQuickView } from '../../lib/feature-flag'
 import { PullRequestQuickView } from '../pull-request-quick-view'
-import { Emoji } from '../../lib/emoji'
 
 interface IBranchesContainerProps {
   readonly dispatcher: Dispatcher
@@ -58,9 +57,6 @@ interface IBranchesContainerProps {
 
   /** Are we currently loading pull requests? */
   readonly isLoadingPullRequests: boolean
-
-  /** Map from the emoji shortcut (e.g., :+1:) to the image's local path. */
-  readonly emoji: Map<string, Emoji>
 
   readonly underlineLinks: boolean
 }
@@ -143,7 +139,6 @@ export class BranchesContainer extends React.Component<
       <PullRequestQuickView
         dispatcher={this.props.dispatcher}
         localRepository={this.props.repository}
-        emoji={this.props.emoji}
         pullRequest={pr}
         pullRequestItemTop={prListItemTop}
         onMouseEnter={this.onMouseEnterPullRequestQuickView}

@@ -144,6 +144,19 @@ describe('release-notes', () => {
   })
 
   describe('getChangeLog', () => {
+    it('skips the upstream changelog when release notes are hosted on GitHub', async t => {
+      const originalURL = __CHANGELOG_URL__
+      Object.assign(globalThis, { __CHANGELOG_URL__: '' })
+      t.after(() => {
+        Object.assign(globalThis, { __CHANGELOG_URL__: originalURL })
+      })
+      const fetch = t.mock.method(globalThis, 'fetch', async () =>
+        Response.json([])
+      )
+      assert.strictEqual(await getChangeLog(), null)
+      assert.strictEqual(fetch.mock.callCount(), 0)
+    })
+
     it('returns null on non-OK HTTP response', async t => {
       t.mock.method(
         globalThis,

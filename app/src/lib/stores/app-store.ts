@@ -145,7 +145,6 @@ import {
 } from '../../models/progress'
 import { Popup, PopupType } from '../../models/popup'
 import { themeChangeMonitor } from '../../ui/lib/theme-change-monitor'
-import { getAppPath } from '../../ui/lib/app-proxy'
 import {
   ApplicableTheme,
   ApplicationTheme,
@@ -329,8 +328,6 @@ import { MergeTreeResult } from '../../models/merge'
 import { promiseWithMinimumTimeout } from '../promise'
 import { BackgroundFetcher } from './helpers/background-fetcher'
 import { RepositoryStateCache } from './repository-state-cache'
-import { readEmoji } from '../read-emoji'
-import { Emoji } from '../emoji'
 import { GitStoreCache } from './git-store-cache'
 import { GitErrorContext } from '../git-error-context'
 import {
@@ -676,9 +673,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
     number,
     ILocalRepositoryState
   >()
-
-  /** Map from shortcut (e.g., :+1:) to on disk URL. */
-  private emoji = new Map<string, Emoji>()
 
   /**
    * The Application menu as an AppMenu instance or null if
@@ -1316,19 +1310,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
     })
   }
 
-  /** Load the emoji from disk. */
-  public async loadEmoji() {
-    const rootDir = await getAppPath()
-    readEmoji(rootDir)
-      .then(emoji => {
-        this.emoji = emoji
-        this.emitUpdate()
-      })
-      .catch(err => {
-        log.warn(`Unexpected issue when trying to read emoji into memory`, err)
-      })
-  }
-
   protected emitUpdate() {
     withoutRepositoryGitAccess(() => this.queueUpdate())
   }
@@ -1436,7 +1417,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
       errorCount: this.popupManager.getPopupsOfType(PopupType.Error).length,
       showWelcomeFlow: this.showWelcomeFlow,
       focusCommitMessage: this.focusCommitMessage,
-      emoji: this.emoji,
       sidebarWidth: this.sidebarWidth,
       branchSidebarWidth: this.branchSidebarWidth,
       worktreeDropdownWidth: this.worktreeDropdownWidth,

@@ -68,7 +68,6 @@ it('passes the local account context through the quick view badge to CI status',
     pullRequestItemTop: 0,
     onMouseEnter: () => {},
     onMouseLeave: () => {},
-    emoji: new Map(),
     underlineLinks: false,
   }
   const view = render(

@@ -66,11 +66,8 @@ Update the following files with the new Node.js version:
    nodejs NEW_NODE_VERSION
    ```
 
-4. **`.github/workflows/ci.yml`** - Update the `NODE_VERSION` environment variable:
-   ```yaml
-   env:
-     NODE_VERSION: NEW_NODE_VERSION
-   ```
+The Windows build in `.github/workflows/build.yml` reads the Node.js version
+from `.nvmrc`.
 
 ## Verification Steps
 
@@ -153,11 +150,11 @@ Use descriptive commit messages:
 git add package.json app/.npmrc script/validate-electron-version.ts
 git commit -m "Bump Electron to v39.0.0"
 
-# Step 3: Update Node.js version in .nvmrc, .node-version, .tool-versions, and ci.yml
+# Step 3: Update Node.js version in .nvmrc, .node-version, and .tool-versions
 # ... make edits ...
 
 # Step 4: Commit Node.js changes
-git add .nvmrc .node-version .tool-versions .github/workflows/ci.yml
+git add .nvmrc .node-version .tool-versions
 git commit -m "Bump Node.js to v22.20.0"
 
 # Step 5: Install dependencies and verify

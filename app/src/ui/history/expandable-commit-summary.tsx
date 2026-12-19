@@ -17,14 +17,12 @@ import memoizeOne from 'memoize-one'
 import { Avatar } from '../lib/avatar'
 import { CopyButton } from '../copy-button'
 import { Account } from '../../models/account'
-import { Emoji } from '../../lib/emoji'
 
 interface IExpandableCommitSummaryProps {
   readonly repository: Repository
   readonly selectedCommits: ReadonlyArray<Commit>
   readonly shasInDiff: ReadonlyArray<string>
   readonly changesetData: IChangesetData
-  readonly emoji: Map<string, Emoji>
 
   /** Called to highlight certain shas in the history */
   readonly onHighlightShas: (shasToHighlight: ReadonlyArray<string>) => void
@@ -36,13 +34,12 @@ interface IExpandableCommitSummaryProps {
 }
 
 export class ExpandableCommitSummary extends React.Component<IExpandableCommitSummaryProps> {
-  private getMessage = memoizeOne(
-    (commit: Commit, emoji: Map<string, Emoji>, repository: Repository) =>
-      wrapRichTextCommitMessage(
-        commit.summary || '空提交信息',
-        commit.body,
-        new Tokenizer(emoji, repository)
-      )
+  private getMessage = memoizeOne((commit: Commit, repository: Repository) =>
+    wrapRichTextCommitMessage(
+      commit.summary || '空提交信息',
+      commit.body,
+      new Tokenizer(repository)
+    )
   )
 
   private getCountCommitsNotInDiff = memoizeOne(
@@ -63,16 +60,15 @@ export class ExpandableCommitSummary extends React.Component<IExpandableCommitSu
   )
 
   private renderDescription() {
-    const { selectedCommits, emoji, repository } = this.props
+    const { selectedCommits, repository } = this.props
     if (selectedCommits.length !== 1) {
       return null
     }
 
-    const { body } = this.getMessage(selectedCommits[0], emoji, repository)
+    const { body } = this.getMessage(selectedCommits[0], repository)
     return body.length === 0 ? null : (
       <RichText
         className="ecs-description-text selectable"
-        emoji={emoji}
         repository={repository}
         text={body}
       />
@@ -187,12 +183,10 @@ export class ExpandableCommitSummary extends React.Component<IExpandableCommitSu
     if (selectedCommits.length === 1) {
       const { summary } = this.getMessage(
         selectedCommits[0],
-        this.props.emoji,
         this.props.repository
       )
       return (
         <RichText
-          emoji={this.props.emoji}
           repository={this.props.repository}
           className="selectable"
           text={summary}

@@ -12,16 +12,12 @@ import { LinkButton } from '../lib/link-button'
 import { ValidNotificationPullRequestReview } from '../../lib/valid-notification-pull-request-review'
 import { PullRequestCommentLike } from './pull-request-comment-like'
 import { Account } from '../../models/account'
-import { Emoji } from '../../lib/emoji'
 
 interface IPullRequestReviewProps {
   readonly dispatcher: Dispatcher
   readonly repository: RepositoryWithGitHubRepository
   readonly pullRequest: PullRequest
   readonly review: ValidNotificationPullRequestReview
-
-  /** Map from the emoji shortcut (e.g., :+1:) to the image's local path. */
-  readonly emoji: Map<string, Emoji>
 
   readonly underlineLinks: boolean
 
@@ -62,7 +58,6 @@ export class PullRequestReview extends React.Component<
       dispatcher,
       repository,
       pullRequest,
-      emoji,
       review,
       onSubmit,
       onDismissed,
@@ -76,7 +71,6 @@ export class PullRequestReview extends React.Component<
         dispatcher={dispatcher}
         repository={repository}
         pullRequest={pullRequest}
-        emoji={emoji}
         eventDate={new Date(review.submitted_at)}
         eventVerb={getVerbForPullRequestReview(review)}
         eventIconSymbol={icon.symbol}

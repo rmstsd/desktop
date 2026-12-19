@@ -1,7 +1,6 @@
 import * as React from 'react'
 
 import { assertNever } from '../../../lib/fatal-error'
-import { Emoji } from '../../../lib/emoji'
 import {
   ICopilotResolutionSummary,
   IConflictContextReference,
@@ -18,7 +17,6 @@ import * as octicons from '../../octicons/octicons.generated'
 interface ICopilotConflictsResolutionSummaryProps {
   readonly summary: ICopilotResolutionSummary
   readonly operationKind: MultiCommitOperationKind
-  readonly emoji: Map<string, Emoji>
   readonly gitHubRepository: GitHubRepository | null
   readonly onMarkdownLinkClicked: (url: string) => void
 }
@@ -146,7 +144,6 @@ export class CopilotConflictsResolutionSummary extends React.Component<ICopilotC
       <div className="copilot-conflicts-summary-markdown">
         <SandboxedMarkdown
           markdown={markdown}
-          emoji={this.props.emoji}
           repository={this.props.gitHubRepository ?? undefined}
           onMarkdownLinkClicked={this.props.onMarkdownLinkClicked}
           underlineLinks={true}

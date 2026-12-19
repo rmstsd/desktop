@@ -224,6 +224,10 @@ class UpdateStore {
   }
 
   private async getUpdatesUrl(skipGuidCheck: boolean) {
+    if (__WIN32__) {
+      return __UPDATES_URL__
+    }
+
     let url = null
 
     try {
@@ -271,6 +275,11 @@ class UpdateStore {
   }
 
   private async updatePriorityUpdateStatus() {
+    // GitHub Releases does not provide Central's priority headers.
+    if (__WIN32__) {
+      return
+    }
+
     try {
       const response = await fetch(await this.getUpdatesUrl(false), {
         method: 'HEAD',

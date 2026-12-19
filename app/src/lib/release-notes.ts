@@ -91,6 +91,10 @@ export function getReleaseSummary(
 export async function getChangeLog(
   limit?: number
 ): Promise<ReadonlyArray<ReleaseMetadata> | null> {
+  if (!__CHANGELOG_URL__) {
+    return null
+  }
+
   try {
     const changelogURL = new URL(__CHANGELOG_URL__)
 

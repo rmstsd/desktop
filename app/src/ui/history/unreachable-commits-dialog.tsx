@@ -6,7 +6,6 @@ import { Commit } from '../../models/commit'
 import { CommitList } from './commit-list'
 import { LinkButton } from '../lib/link-button'
 import { Account } from '../../models/account'
-import { Emoji } from '../../lib/emoji'
 
 export enum UnreachableCommitsTab {
   Unreachable,
@@ -25,9 +24,6 @@ interface IUnreachableCommitsDialogProps {
 
   /** Used to set the selected tab. */
   readonly selectedTab: UnreachableCommitsTab
-
-  /** The emoji lookup to render images inline */
-  readonly emoji: Map<string, Emoji>
 
   /** Called to dismiss the  */
   readonly onDismissed: () => void
@@ -100,7 +96,7 @@ export class UnreachableCommitsDialog extends React.Component<
   }
 
   private renderActiveTab() {
-    const { commitLookup, emoji } = this.props
+    const { commitLookup } = this.props
 
     return (
       <>
@@ -113,7 +109,6 @@ export class UnreachableCommitsDialog extends React.Component<
             commitSHAs={this.getShasToDisplay()}
             selectedSHAs={this.state.selectedSHAs}
             localCommitSHAs={[]}
-            emoji={emoji}
             onCommitsSelected={this.onCommitsSelected}
             accounts={this.props.accounts}
             isInformationalView={true}

@@ -390,10 +390,6 @@ export class App extends React.Component<IAppProps, IAppState> {
   }
 
   private async performDeferredLaunchActions() {
-    // Loading emoji is super important but maybe less important that loading
-    // the app. So defer it until we have some breathing space.
-    this.props.appStore.loadEmoji()
-
     this.props.dispatcher.reportStats()
     setInterval(() => this.props.dispatcher.reportStats(), SendStatsInterval)
 
@@ -565,12 +561,7 @@ export class App extends React.Component<IAppProps, IAppState> {
         return this.toggleChangesFilterVisibility()
       default:
         if (isTestMenuEvent(name)) {
-          return showTestUI(
-            name,
-            this.getRepository(),
-            this.props.dispatcher,
-            this.state.emoji
-          )
+          return showTestUI(name, this.getRepository(), this.props.dispatcher)
         }
         return assertNever(name, `Unknown menu event name: ${name}`)
     }
@@ -2142,7 +2133,6 @@ export class App extends React.Component<IAppProps, IAppState> {
         return (
           <ReleaseNotes
             key="release-notes"
-            emoji={this.state.emoji}
             newReleases={popup.newReleases}
             onDismissed={onPopupDismissedFn}
             underlineLinks={this.state.underlineLinks}
@@ -2394,7 +2384,6 @@ export class App extends React.Component<IAppProps, IAppState> {
         return (
           <ThankYou
             key="thank-you"
-            emoji={this.state.emoji}
             userContributions={popup.userContributions}
             friendlyName={popup.friendlyName}
             latestVersion={popup.latestVersion}
@@ -2417,7 +2406,6 @@ export class App extends React.Component<IAppProps, IAppState> {
         const autocompletionProviders = buildAutocompletionProviders(
           popup.repository,
           this.props.dispatcher,
-          this.state.emoji,
           this.props.issuesStore,
           this.props.gitHubUserStore,
           this.state.accounts
@@ -2461,7 +2449,7 @@ export class App extends React.Component<IAppProps, IAppState> {
           />
         )
       case PopupType.MultiCommitOperation: {
-        const { selectedState, emoji } = this.state
+        const { selectedState } = this.state
 
         if (
           selectedState === null ||
@@ -2486,7 +2474,6 @@ export class App extends React.Component<IAppProps, IAppState> {
             dispatcher={this.props.dispatcher}
             state={multiCommitOperationState}
             conflictState={conflictState}
-            emoji={emoji}
             workingDirectory={workingDirectory}
             askForConfirmationOnForcePush={
               this.state.askForConfirmationOnForcePush
@@ -2636,7 +2623,6 @@ export class App extends React.Component<IAppProps, IAppState> {
             repository={popup.repository}
             pullRequest={popup.pullRequest}
             review={popup.review}
-            emoji={this.state.emoji}
             onSubmit={onPopupDismissedFn}
             onDismissed={onPopupDismissedFn}
             underlineLinks={this.state.underlineLinks}
@@ -2645,7 +2631,7 @@ export class App extends React.Component<IAppProps, IAppState> {
         )
       }
       case PopupType.UnreachableCommits: {
-        const { selectedState, emoji } = this.state
+        const { selectedState } = this.state
         if (
           selectedState == null ||
           selectedState.type !== SelectionType.Repository
@@ -2664,7 +2650,6 @@ export class App extends React.Component<IAppProps, IAppState> {
             shasInDiff={shasInDiff}
             commitLookup={commitLookup}
             selectedTab={popup.selectedTab}
-            emoji={emoji}
             onDismissed={onPopupDismissedFn}
             accounts={this.state.accounts}
           />
@@ -2765,7 +2750,6 @@ export class App extends React.Component<IAppProps, IAppState> {
             repository={popup.repository}
             pullRequest={popup.pullRequest}
             comment={popup.comment}
-            emoji={this.state.emoji}
             onSubmit={onPopupDismissedFn}
             onDismissed={onPopupDismissedFn}
             underlineLinks={this.state.underlineLinks}
@@ -3299,7 +3283,7 @@ export class App extends React.Component<IAppProps, IAppState> {
    * with the `Draggable` component.
    */
   private renderCurrentDragElement(): JSX.Element | null {
-    const { currentDragElement, emoji } = this.state
+    const { currentDragElement } = this.state
     if (currentDragElement === null) {
       return null
     }
@@ -3312,7 +3296,6 @@ export class App extends React.Component<IAppProps, IAppState> {
             gitHubRepository={gitHubRepository}
             commit={commit}
             selectedCommits={selectedCommits}
-            emoji={emoji}
             accounts={this.state.accounts}
           />
         )
@@ -3834,7 +3817,6 @@ export class App extends React.Component<IAppProps, IAppState> {
         prioritizeUpdateInfoUrl={updateStore.state.prioritizeUpdateInfoUrl}
         onDismissed={this.onUpdateAvailableDismissed}
         isUpdateShowcaseVisible={this.state.isUpdateShowcaseVisible}
-        emoji={this.state.emoji}
         key={'update-available'}
       />
     )
@@ -3868,7 +3850,6 @@ export class App extends React.Component<IAppProps, IAppState> {
               repositoryState={selectedState.state}
               selectedTab={this.state.selectedBranchesTab}
               showCIStatusPopover={this.state.showCIStatusPopover}
-              emoji={this.state.emoji}
               enableFocusTrap={this.state.currentPopup === null}
               underlineLinks={this.state.underlineLinks}
             />
@@ -3923,7 +3904,6 @@ export class App extends React.Component<IAppProps, IAppState> {
           repository={selectedState.repository}
           state={selectedState.state}
           dispatcher={this.props.dispatcher}
-          emoji={state.emoji}
           sidebarWidth={state.sidebarWidth}
           branchSidebarWidth={state.branchSidebarWidth}
           commitSummaryWidth={state.commitSummaryWidth}
@@ -4190,8 +4170,6 @@ export class App extends React.Component<IAppProps, IAppState> {
     const displayVersion = isOnlyLastRelease ? getVersion() : null
     const banner: Banner = {
       type: BannerType.OpenThankYouCard,
-      // Grab emoji's by reference because we could still be loading emoji's
-      emoji: this.state.emoji,
       onOpenCard: () =>
         this.openThankYouCard(userContributions, displayVersion, dotComAccount),
       onThrowCardAway: () => {

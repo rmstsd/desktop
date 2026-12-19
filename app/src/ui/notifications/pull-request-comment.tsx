@@ -9,16 +9,12 @@ import { IAPIComment } from '../../lib/api'
 import { getPullRequestReviewStateIcon } from './pull-request-review-helpers'
 import { PullRequestCommentLike } from './pull-request-comment-like'
 import { Account } from '../../models/account'
-import { Emoji } from '../../lib/emoji'
 
 interface IPullRequestCommentProps {
   readonly dispatcher: Dispatcher
   readonly repository: RepositoryWithGitHubRepository
   readonly pullRequest: PullRequest
   readonly comment: IAPIComment
-
-  /** Map from the emoji shortcut (e.g., :+1:) to the image's local path. */
-  readonly emoji: Map<string, Emoji>
 
   readonly underlineLinks: boolean
 
@@ -59,7 +55,6 @@ export class PullRequestComment extends React.Component<
       dispatcher,
       repository,
       pullRequest,
-      emoji,
       comment,
       onSubmit,
       onDismissed,
@@ -74,7 +69,6 @@ export class PullRequestComment extends React.Component<
         dispatcher={dispatcher}
         repository={repository}
         pullRequest={pullRequest}
-        emoji={emoji}
         eventDate={new Date(comment.created_at)}
         eventVerb="commented on"
         eventIconSymbol={icon.symbol}

@@ -34,7 +34,6 @@ import { dragAndDropManager } from '../lib/drag-and-drop-manager'
 import { DragType } from '../models/drag-drop'
 import { PullRequestSuggestedNextAction } from '../models/pull-request'
 import { clamp } from '../lib/clamp'
-import { Emoji } from '../lib/emoji'
 import { PopupType } from '../models/popup'
 import { isAssistedCommitRepositoryLocked } from '../models/assisted-commit-run'
 import { isRepositoryAffectedByAssistedCommit } from '../lib/git/repository-operation'
@@ -45,7 +44,6 @@ interface IRepositoryViewProps {
   readonly repository: Repository
   readonly state: IRepositoryState
   readonly dispatcher: Dispatcher
-  readonly emoji: Map<string, Emoji>
   readonly sidebarWidth: IConstrainedValue
   readonly branchSidebarWidth: IConstrainedValue
   readonly commitSummaryWidth: IConstrainedValue
@@ -286,7 +284,6 @@ export class RepositoryView extends React.Component<
         aheadBehind={this.props.state.aheadBehind}
         branch={branchName}
         commitAuthor={this.props.state.commitAuthor}
-        emoji={this.props.emoji}
         mostRecentLocalCommit={mostRecentLocalCommit}
         issuesStore={this.props.issuesStore}
         availableWidth={availableWidth}
@@ -335,8 +332,7 @@ export class RepositoryView extends React.Component<
   }
 
   private renderCompareSidebar(): JSX.Element {
-    const { repository, dispatcher, state, aheadBehindStore, emoji } =
-      this.props
+    const { repository, dispatcher, state, aheadBehindStore } = this.props
     const {
       remote,
       compareState,
@@ -370,7 +366,6 @@ export class RepositoryView extends React.Component<
         historyBranches={
           branchesState.historyBranches ?? branchesState.allBranches
         }
-        emoji={emoji}
         commitLookup={commitLookup}
         localCommitSHAs={localCommitSHAs}
         localTags={localTags}
@@ -516,7 +511,6 @@ export class RepositoryView extends React.Component<
         changesetData={changesetData}
         selectedFile={file}
         currentDiff={diff}
-        emoji={this.props.emoji}
         commitSummaryWidth={this.props.commitSummaryWidth}
         selectedDiffType={this.props.imageDiffType}
         externalEditorLabel={this.props.externalEditorLabel}

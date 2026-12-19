@@ -10,7 +10,7 @@ import * as path from 'path'
  * likely targets for user modification (e.g., translating UI strings).
  *
  * Not included: CSS files (renderer.css, crash.css in production builds),
- * native modules (.node), node_modules, and static assets (SVGs, emoji).
+ * native modules (.node), node_modules, and static assets (SVGs, PNGs).
  * While corrupted native modules could produce JS errors, these files are not
  * typical targets for intentional user modification.
  */

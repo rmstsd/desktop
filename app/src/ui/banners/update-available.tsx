@@ -14,15 +14,12 @@ import { shell } from '../../lib/app-shell'
 import { ReleaseSummary } from '../../models/release-notes'
 import { Banner } from './banner'
 import { ReleaseNotesUri } from '../lib/releases'
-import { RichText } from '../lib/rich-text'
-import { Emoji } from '../../lib/emoji'
 
 interface IUpdateAvailableProps {
   readonly dispatcher: Dispatcher
   readonly newReleases: ReadonlyArray<ReleaseSummary> | null
   readonly isX64ToARM64ImmediateAutoUpdate: boolean
   readonly isUpdateShowcaseVisible: boolean
-  readonly emoji: Map<string, Emoji>
   readonly onDismissed: () => void
   readonly prioritizeUpdate: boolean
   readonly prioritizeUpdateInfoUrl: string | undefined
@@ -92,13 +89,6 @@ export class UpdateAvailable extends React.Component<IUpdateAvailableProps> {
 
       return (
         <span>
-          <span aria-hidden="true">
-            <RichText
-              className="banner-emoji"
-              text={':tada:'}
-              emoji={this.props.emoji}
-            />
-          </span>
           Exciting new features have been added{version}. See{' '}
           <LinkButton onClick={this.showReleaseNotes}>what's new</LinkButton> or{' '}
           <LinkButton onClick={this.dismissUpdateShowCaseVisibility}>

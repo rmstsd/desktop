@@ -3,7 +3,6 @@ import { join } from 'path'
 import { Dialog, DialogContent, DialogFooter } from '../../dialog'
 import { DialogHeader } from '../../dialog/header'
 import { Dispatcher } from '../../dispatcher'
-import { Emoji } from '../../../lib/emoji'
 import { Repository } from '../../../models/repository'
 import { MultiCommitOperationStepKind } from '../../../models/multi-commit-operation'
 import { MultiCommitOperationConflictState } from '../../../lib/app-state'
@@ -66,7 +65,6 @@ interface ICopilotConflictsDialogProps {
   readonly onContinueAfterConflicts: () => Promise<void>
   readonly onAbort: () => Promise<void>
   readonly onDismissed: () => void
-  readonly emoji: Map<string, Emoji>
 }
 
 enum CopilotConflictsTab {
@@ -474,8 +472,7 @@ export class CopilotConflictsDialog extends React.Component<
   }
 
   private renderResolutionSummary(): JSX.Element | null {
-    const { copilotResolutionSummary, operationKind, repository, emoji } =
-      this.props
+    const { copilotResolutionSummary, operationKind, repository } = this.props
     if (copilotResolutionSummary === null) {
       return null
     }
@@ -483,7 +480,6 @@ export class CopilotConflictsDialog extends React.Component<
       <CopilotConflictsResolutionSummary
         summary={copilotResolutionSummary}
         operationKind={operationKind}
-        emoji={emoji}
         gitHubRepository={repository.gitHubRepository}
         onMarkdownLinkClicked={this.onMarkdownLinkClicked}
       />

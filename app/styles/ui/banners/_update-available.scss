@@ -5,11 +5,6 @@
     color: var(--banner-warning-icon-color);
   }
 
-  .banner-emoji {
-    display: inline-block;
-    margin-right: var(--spacing-half);
-  }
-
   &.priority {
     background-color: var(--banner-warning-background);
     color: var(--banner-warning-text-color);

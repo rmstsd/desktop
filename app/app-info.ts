@@ -26,7 +26,8 @@ function getChangelogURL() {
     return new URL('/changelog.json', updatesURL).toString()
   }
 
-  return defaultChangelogURL
+  // The Windows release notes live on GitHub instead of the upstream changelog.
+  return process.platform === 'win32' ? '' : defaultChangelogURL
 }
 
 export function getReplacements() {

@@ -3,7 +3,7 @@ const squirrelMissingRegex = /^Can not find Squirrel$/
 
 // an error that occurs when Squirrel isn't able to reach the update server
 const squirrelDNSRegex =
-  /System\.Net\.WebException: The remote name could not be resolved: 'central\.github\.com'/
+  /System\.Net\.WebException: The remote name could not be resolved: '(?:central\.)?github\.com'/
 
 // an error that occurs when the connection times out during updating
 const squirrelTimeoutRegex =

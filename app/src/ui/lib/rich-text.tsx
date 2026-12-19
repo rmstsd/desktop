@@ -7,19 +7,15 @@ import { assertNever } from '../../lib/fatal-error'
 import memoizeOne from 'memoize-one'
 import { createObservableRef } from './observable-ref'
 import { Tooltip } from './tooltip'
-import { Emoji } from '../../lib/emoji'
 
 interface IRichTextProps {
   readonly className?: string
-
-  /** A lookup of emoji characters to map to image resources */
-  readonly emoji: Map<string, Emoji>
 
   /**
    * The raw text to inspect for things to highlight or an array
    * of tokens already compiled by the `Tokenizer` class in
    * `text-token-parser.ts`. If a string is provided the component
-   * will call upon the Tokenizer to product a list of tokens.
+   * will call upon the Tokenizer to produce a list of tokens.
    */
   readonly text: string | ReadonlyArray<TokenResult>
 
@@ -29,36 +25,21 @@ interface IRichTextProps {
   /**
    * The repository to use as the source for URLs for the rich text.
    *
-   * If not specified, or the repository is a non-GitHub repository,
-   * no link highlighting is performed.
+   * GitHub repositories allow issue and username references to become links.
    */
   readonly repository?: Repository
 }
 
 function getElements(
-  emoji: Map<string, Emoji>,
   repository: Repository | undefined,
   renderUrlsAsLinks: boolean | undefined,
   text: string | ReadonlyArray<TokenResult>
 ) {
-  const tokenizer = new Tokenizer(emoji, repository)
-  const tokens = typeof text === 'string' ? tokenizer.tokenize(text) : text
+  const tokens =
+    typeof text === 'string' ? new Tokenizer(repository).tokenize(text) : text
 
   return tokens.map((token, index) => {
     switch (token.kind) {
-      case TokenType.Emoji:
-        if (token.emoji) {
-          return <span key={index}>{token.emoji}</span>
-        } else {
-          return (
-            <img
-              key={index}
-              alt={token.description ?? token.text}
-              className="emoji"
-              src={token.path}
-            />
-          )
-        }
       case TokenType.Link:
         if (renderUrlsAsLinks !== false) {
           const title = token.text !== token.url ? token.url : undefined
@@ -83,9 +64,7 @@ interface IRichTextState {
 }
 
 /**
- * A component which replaces any emoji shortcuts (e.g., :+1:) in its child text
- * with the appropriate image tag, and also highlights username and issue mentions
- * with hyperlink tags if it has a repository to read.
+ * Renders URLs, usernames and issue references as links.
  */
 export class RichText extends React.Component<IRichTextProps, IRichTextState> {
   private getElements = memoizeOne(getElements)
@@ -136,7 +115,7 @@ export class RichText extends React.Component<IRichTextProps, IRichTextState> {
   }
 
   public render() {
-    const { emoji, repository, renderUrlsAsLinks, text } = this.props
+    const { repository, renderUrlsAsLinks, text } = this.props
 
     // If we've been given an empty string then return null so that we don't end
     // up introducing an extra empty <span>.
@@ -149,7 +128,7 @@ export class RichText extends React.Component<IRichTextProps, IRichTextState> {
         {this.state.overflowed && (
           <Tooltip target={this.containerRef}>{this.getTitle(text)}</Tooltip>
         )}
-        {this.getElements(emoji, repository, renderUrlsAsLinks, text)}
+        {this.getElements(repository, renderUrlsAsLinks, text)}
       </div>
     )
   }

@@ -21,7 +21,6 @@ import {
   confirmBranchDeletion,
   IBranchOperations,
 } from '../branches/branch-list-item-context-menu'
-import { Emoji } from '../../lib/emoji'
 
 interface IBranchDropdownProps {
   readonly dispatcher: Dispatcher
@@ -39,9 +38,6 @@ interface IBranchDropdownProps {
   readonly selectedTab: BranchesTab
 
   readonly showCIStatusPopover: boolean
-
-  /** Map from the emoji shortcut (e.g., :+1:) to the image's local path. */
-  readonly emoji: Map<string, Emoji>
 
   /** Whether the dropdown will trap focus or not. Defaults to true.
    *
@@ -95,7 +91,6 @@ export class BranchDropdown extends React.Component<IBranchDropdownProps> {
         pullRequests={branchesState.openPullRequests}
         currentPullRequest={branchesState.currentPullRequest}
         isLoadingPullRequests={branchesState.isLoadingPullRequests}
-        emoji={this.props.emoji}
         onDeleteBranch={this.onDeleteBranch}
         onRenameBranch={this.onRenameBranch}
         onCheckoutInNewWorktree={this.onCheckoutInNewWorktree}

@@ -460,7 +460,9 @@ export class AppWindow {
 
   public async checkForUpdates(url: string) {
     try {
-      autoUpdater.setFeedURL({ url: await trySetUpdaterGuid(url) })
+      // Windows uses the public feed built into the app, without a device ID.
+      const feedURL = __WIN32__ ? __UPDATES_URL__ : await trySetUpdaterGuid(url)
+      autoUpdater.setFeedURL({ url: feedURL })
       autoUpdater.checkForUpdates()
     } catch (e) {
       return e

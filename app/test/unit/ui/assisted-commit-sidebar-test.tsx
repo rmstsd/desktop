@@ -107,7 +107,6 @@ describe('real assisted Changes sidebar wiring', () => {
               ? state.branchesState.tip.branch.name
               : null
           }
-          emoji={new Map()}
           mostRecentLocalCommit={null}
           issuesStore={h.stores.issuesStore}
           availableWidth={400}
@@ -327,7 +326,6 @@ describe('real assisted Changes sidebar wiring', () => {
             ? state.branchesState.tip.branch.name
             : null
         }
-        emoji={new Map()}
         mostRecentLocalCommit={null}
         issuesStore={h.stores.issuesStore}
         availableWidth={400}

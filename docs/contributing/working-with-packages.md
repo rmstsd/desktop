@@ -15,10 +15,10 @@ cloning or switching branches.
 ```
 
 This restores the locked versions to `node_modules`. The root postinstall also
-installs the application dependencies, downloads Electron, initializes
-submodules, and checks the build scripts. Application packages are installed
-afresh so edited native sources rebuild after switching branches. CI uses the
-same command and fails if a manifest and its lockfile disagree.
+installs the application dependencies, downloads Electron, and checks the
+build scripts. Application packages are installed afresh so edited native
+sources rebuild after switching branches. CI uses the same command and fails
+if a manifest and its lockfile disagree.
 
 Use `npm install` when updating a manifest and its lockfile. For application
 dependencies, use `npm install --prefix app`; do not add them to the root package.

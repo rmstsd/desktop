@@ -115,7 +115,6 @@ describe('History file tree', () => {
     const props = {
       repository: new Repository('/repo', 1, null, false),
       dispatcher: createMockDispatcher({}),
-      emoji: new Map(),
       shasInDiff: [],
       localCommitSHAs: [],
       changesetData: { files, linesAdded: 0, linesDeleted: 0 },

@@ -4,11 +4,9 @@ import { ReleaseNote } from '../../models/release-notes'
 import { Dialog, DialogContent } from '../dialog'
 import { RichText } from '../lib/rich-text'
 import Confetti from 'react-confetti'
-import { Emoji } from '../../lib/emoji'
 
 interface IThankYouProps {
   readonly onDismissed: () => void
-  readonly emoji: Map<string, Emoji>
   readonly userContributions: ReadonlyArray<ReleaseNote>
   readonly friendlyName: string
   readonly latestVersion: string | null
@@ -38,7 +36,6 @@ export class ThankYou extends React.Component<IThankYouProps, IThankYouState> {
         <li key={i}>
           <RichText
             text={entry.message}
-            emoji={this.props.emoji}
             renderUrlsAsLinks={true}
             repository={DesktopFakeRepository}
           />

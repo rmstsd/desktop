@@ -1,11 +1,9 @@
 import assert from 'node:assert'
-import { before, describe, it, mock } from 'node:test'
+import { describe, it } from 'node:test'
 import { join } from 'path'
 import { unlink, writeFile } from 'fs/promises'
 import * as React from 'react'
-import type { CreateRepository as CreateRepositoryComponent } from '../../../src/ui/add-repository/create-repository'
-import * as GitIgnores from '../../../src/ui/add-repository/gitignores'
-import * as Licenses from '../../../src/ui/add-repository/licenses'
+import { CreateRepository } from '../../../src/ui/add-repository/create-repository'
 import { createAssistedCommitRunHarness } from '../../helpers/assisted-commit-run'
 import { count, optionalBytes, seed } from '../../helpers/assisted-commit'
 import {
@@ -15,29 +13,17 @@ import {
 import { pathExists } from '../../../src/lib/path-exists'
 import { fireEvent, render, screen, waitFor } from '../../helpers/ui/render'
 
-let creation: typeof import('../../../src/ui/add-repository/create-repository')
-
-before(async () => {
-  mock.module('../../../src/ui/add-repository/gitignores.ts', {
-    namedExports: { ...GitIgnores, getGitIgnoreNames: async () => [] },
-  })
-  mock.module('../../../src/ui/add-repository/licenses.ts', {
-    namedExports: { ...Licenses, getLicenses: async () => [] },
-  })
-  creation = await import('../../../src/ui/add-repository/create-repository')
-})
-
 describe('repository creation during assisted runs', () => {
-  it('keeps creation reserved after dialog unmount through registration, templates and native initial commit', async t => {
+  it('keeps creation reserved after dialog unmount through registration, README creation and native initial commit', async t => {
     const source = await seed(t, { 'nested/README.md': 'initial\n' })
     await writeFile(join(source.path, 'nested/README.md'), 'selected edits\n')
     const h = await createAssistedCommitRunHarness(t)
     const repository = await h.register(source)
     t.mock.method(h.appStore, '_selectRepository', async () => {})
     const root = join(repository.path, 'nested')
-    const ref = React.createRef<CreateRepositoryComponent>()
+    const ref = React.createRef<CreateRepository>()
     const view = render(
-      <creation.CreateRepository
+      <CreateRepository
         ref={ref}
         dispatcher={h.dispatcher}
         initialPath={root}
@@ -126,9 +112,9 @@ describe('repository creation during assisted runs', () => {
     )
     await entered.promise
     const root = join(repository.path, 'gone')
-    const ref = React.createRef<CreateRepositoryComponent>()
+    const ref = React.createRef<CreateRepository>()
     const view = render(
-      <creation.CreateRepository
+      <CreateRepository
         ref={ref}
         dispatcher={h.dispatcher}
         initialPath={root}
