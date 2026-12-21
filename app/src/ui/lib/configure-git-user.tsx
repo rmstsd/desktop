@@ -1,3 +1,4 @@
+import { RadioGroup } from '@heroui/react/radio-group'
 import * as React from 'react'
 import { Commit } from '../../models/commit'
 import { lookupPreferredEmail } from '../../lib/email'
@@ -15,7 +16,7 @@ import {
 } from '../../lib/git'
 import { ConfigLockFileExists } from './config-lock-file-exists'
 import { RadioButton } from './radio-button'
-import { Select } from './select'
+import { Select, SelectItem } from './select'
 import { GitEmailNotFoundWarning } from './git-email-not-found-warning'
 
 interface IConfigureGitUserProps {
@@ -209,21 +210,19 @@ export class ConfigureGitUser extends React.Component<
     const accountTypeSuffix = isDotComAccount(account) ? '' : ' Enterprise'
 
     return (
-      <div>
+      <RadioGroup
+        value={this.state.useGitHubAuthorInfo ? 'github-account' : 'git-config'}
+        onChange={value =>
+          this.setState({ useGitHubAuthorInfo: value === 'github-account' })
+        }
+      >
         <RadioButton
           label={`使用我的 GitHub${accountTypeSuffix} 账户中的姓名和邮箱`}
-          checked={this.state.useGitHubAuthorInfo}
-          onSelected={this.onUseGitHubInfoSelected}
           value="github-account"
           autoFocus={true}
         />
-        <RadioButton
-          label="手动配置"
-          checked={!this.state.useGitHubAuthorInfo}
-          onSelected={this.onUseGitConfigInfoSelected}
-          value="git-config"
-        />
-      </div>
+        <RadioButton label="手动配置" value="git-config" />
+      </RadioGroup>
     )
   }
 
@@ -240,9 +239,9 @@ export class ConfigureGitUser extends React.Component<
           onChange={this.onSelectedGitHubEmailChange}
         >
           {this.account.emails.map(e => (
-            <option key={e.email} value={e.email}>
+            <SelectItem key={e.email} value={e.email}>
               {e.email}
-            </option>
+            </SelectItem>
           ))}
         </Select>
       </>
@@ -299,10 +298,7 @@ export class ConfigureGitUser extends React.Component<
     )
   }
 
-  private onSelectedGitHubEmailChange = (
-    event: React.FormEvent<HTMLSelectElement>
-  ) => {
-    const email = event.currentTarget.value
+  private onSelectedGitHubEmailChange = (email: string) => {
     if (email) {
       this.setState({ gitHubEmail: email })
     }
@@ -315,14 +311,6 @@ export class ConfigureGitUser extends React.Component<
   private onLockFileDeleteError = (e: Error) => {
     log.error('Failed to unlink config lock file', e)
     this.setState({ existingLockFilePath: undefined })
-  }
-
-  private onUseGitHubInfoSelected = () => {
-    this.setState({ useGitHubAuthorInfo: true })
-  }
-
-  private onUseGitConfigInfoSelected = () => {
-    this.setState({ useGitHubAuthorInfo: false })
   }
 
   private onNameChange = (name: string) => {

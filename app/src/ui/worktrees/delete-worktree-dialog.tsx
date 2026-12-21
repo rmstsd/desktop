@@ -93,10 +93,8 @@ export class DeleteWorktreeDialog extends React.Component<
     )
   }
 
-  private onConfirmWorktreeRemovalChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    const value = !event.currentTarget.checked
+  private onConfirmWorktreeRemovalChanged = (checked: boolean) => {
+    const value = !checked
     this.setState({ confirmWorktreeRemoval: value })
   }
 

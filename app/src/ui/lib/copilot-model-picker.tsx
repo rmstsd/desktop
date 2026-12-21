@@ -1,3 +1,4 @@
+import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 import memoizeOne from 'memoize-one'
 
@@ -428,7 +429,9 @@ export class CopilotModelPicker extends React.Component<
   }
 
   private renderNoItems = () => {
-    return <div className="copilot-model-list-empty">No models found.</div>
+    return (
+      <Surface className="copilot-model-list-empty">No models found.</Surface>
+    )
   }
 
   private getItemAriaLabel = (item: ICopilotModelListItem) => {

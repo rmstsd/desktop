@@ -38,13 +38,15 @@
       gap: var(--spacing);
       padding: var(--spacing-half);
 
-      label {
+      .label {
+        white-space: nowrap;
         margin: 0;
         flex: none;
         color: var(--text-secondary-color);
       }
 
-      select {
+      .select__trigger {
+        flex: 1;
         min-width: 0;
         padding-inline: var(--spacing-half);
         text-overflow: ellipsis;

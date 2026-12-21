@@ -1,3 +1,4 @@
+import { Kbd } from '@heroui/react/kbd'
 import * as React from 'react'
 
 interface IKeyboardShortCutProps {
@@ -16,7 +17,7 @@ export class KeyboardShortcut extends React.Component<IKeyboardShortCutProps> {
         {keys.map((k, i) => {
           return (
             <React.Fragment key={k + i}>
-              <kbd>{k}</kbd>
+              <Kbd>{k}</Kbd>
               {!__DARWIN__ && i < keys.length - 1 ? <>+</> : null}
             </React.Fragment>
           )

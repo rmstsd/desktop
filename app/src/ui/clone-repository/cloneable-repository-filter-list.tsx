@@ -1,3 +1,4 @@
+import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 import { Account } from '../../models/account'
 import { IFilterListGroup } from '../lib/filter-list'
@@ -280,23 +281,23 @@ export class CloneableRepositoryFilterList extends React.PureComponent<ICloneabl
 
     if (loading && (repositories === null || repositories.length === 0)) {
       return (
-        <div className="no-items loading">{`正在从 ${account.friendlyEndpoint} 加载仓库…`}</div>
+        <Surface className="no-items loading">{`正在从 ${account.friendlyEndpoint} 加载仓库…`}</Surface>
       )
     }
 
     if (this.props.filterText.length !== 0) {
       return (
-        <div className="no-items no-results-found">
+        <Surface className="no-items no-results-found">
           <div>
             找不到与以下内容匹配的仓库：{' '}
             <Ref>{this.props.filterText}</Ref>
           </div>
-        </div>
+        </Surface>
       )
     }
 
     return (
-      <div className="no-items empty-repository-list">
+      <Surface className="no-items empty-repository-list">
         <div>
           <Ref>{this.props.account.login}</Ref> 在 {account.friendlyEndpoint} 上似乎没有仓库。{' '}
           <LinkButton onClick={this.refreshRepositories}>
@@ -304,7 +305,7 @@ export class CloneableRepositoryFilterList extends React.PureComponent<ICloneabl
           </LinkButton>{' '}
           如果你最近创建了仓库，请刷新列表。
         </div>
-      </div>
+      </Surface>
     )
   }
 }

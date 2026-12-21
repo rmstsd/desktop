@@ -1,3 +1,5 @@
+import { Label } from '@heroui/react/label'
+import { Input } from '@heroui/react/input'
 import * as React from 'react'
 import { Account, getAccountKey } from '../../models/account'
 import { IAccountTokenExpiration } from '../../lib/credential-sessions'
@@ -5,7 +7,7 @@ import { Dispatcher } from '../dispatcher'
 import { Dialog, DialogContent, DialogError, DialogFooter } from '../dialog'
 import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
 import { Button } from '../lib/button'
-import { Select } from '../lib/select'
+import { Select, SelectItem } from '../lib/select'
 import { Row } from '../lib/row'
 
 interface ITestTokenExpirationDialogProps {
@@ -133,12 +135,12 @@ export class TestTokenExpirationDialog extends React.Component<
                   onChange={this.onAccountChanged}
                 >
                   {this.props.accounts.map(account => (
-                    <option
+                    <SelectItem
                       key={getAccountKey(account)}
                       value={getAccountKey(account)}
                     >
                       {account.login} ({account.friendlyEndpoint})
-                    </option>
+                    </SelectItem>
                   ))}
                 </Select>
               </Row>
@@ -165,10 +167,10 @@ export class TestTokenExpirationDialog extends React.Component<
               )}
               <Row>
                 <div className="text-box-component">
-                  <label htmlFor="test-token-expiration-date-time">
+                  <Label htmlFor="test-token-expiration-date-time">
                     Expiration (local time)
-                  </label>
-                  <input
+                  </Label>
+                  <Input
                     id="test-token-expiration-date-time"
                     type="datetime-local"
                     step={1}
@@ -275,11 +277,8 @@ export class TestTokenExpirationDialog extends React.Component<
     }
   }
 
-  private onAccountChanged = (event: React.FormEvent<HTMLSelectElement>) => {
-    this.setState(
-      { accountKey: event.currentTarget.value },
-      this.loadExpiration
-    )
+  private onAccountChanged = (value: string) => {
+    this.setState({ accountKey: value }, this.loadExpiration)
   }
 
   private onDateTimeChanged = (event: React.ChangeEvent<HTMLInputElement>) => {

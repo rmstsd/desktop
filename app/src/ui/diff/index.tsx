@@ -1,3 +1,4 @@
+import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 
 import { assertNever } from '../../lib/fatal-error'
@@ -171,23 +172,23 @@ export class Diff extends React.Component<IDiffProps, IDiffState> {
 
   private renderLargeTextDiff() {
     return (
-      <div className="panel empty large-diff">
+      <Surface className="panel empty large-diff">
         <img src={NoDiffImage} className="blankslate-image" alt="" />
         <div className="description">
           <p>差异内容过多，默认不显示。</p>
           <p>你可以尝试显示差异，但可能会影响性能。</p>
         </div>
         <Button onClick={this.showLargeDiff}>显示差异</Button>
-      </div>
+      </Surface>
     )
   }
 
   private renderUnrenderableDiff() {
     return (
-      <div className="panel empty large-diff">
+      <Surface className="panel empty large-diff">
         <img src={NoDiffImage} alt="" />
         <p>差异内容过多，无法显示。</p>
-      </div>
+      </Surface>
     )
   }
 
@@ -211,20 +212,24 @@ export class Diff extends React.Component<IDiffProps, IDiffState> {
         this.props.file.status.kind === AppFileStatusKind.New ||
         this.props.file.status.kind === AppFileStatusKind.Untracked
       ) {
-        return <div className="panel empty">此文件为空</div>
+        return <Surface className="panel empty">此文件为空</Surface>
       }
 
       if (this.props.file.status.kind === AppFileStatusKind.Renamed) {
         // Check if it was changed too
         if (this.props.file.status.renameIncludesModifications) {
           return (
-            <div className="panel renamed">
+            <Surface className="panel renamed">
               <Octicon symbol={OcticonSymbol.alert} />
               此文件已重命名，内容也有更改。
-            </div>
+            </Surface>
           )
         }
-        return <div className="panel renamed">此文件已重命名，内容未更改。</div>
+        return (
+          <Surface className="panel renamed">
+            此文件已重命名，内容未更改。
+          </Surface>
+        )
       }
 
       if (
@@ -232,15 +237,17 @@ export class Diff extends React.Component<IDiffProps, IDiffState> {
         isManualConflict(this.props.file.status)
       ) {
         return (
-          <div className="panel empty">此文件存在冲突，请在命令行中解决。</div>
+          <Surface className="panel empty">
+            此文件存在冲突，请在命令行中解决。
+          </Surface>
         )
       }
 
       if (this.props.hideWhitespaceInDiff) {
-        return <div className="panel empty">仅空白字符有更改</div>
+        return <Surface className="panel empty">仅空白字符有更改</Surface>
       }
 
-      return <div className="panel empty">文件内容未更改</div>
+      return <Surface className="panel empty">文件内容未更改</Surface>
     }
 
     return this.renderTextDiff(diff)

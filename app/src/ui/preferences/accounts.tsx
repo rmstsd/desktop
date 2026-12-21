@@ -1,3 +1,4 @@
+import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 import { Account, isDotComAccount } from '../../models/account'
 import { IAvatarUser } from '../../models/avatar'
@@ -70,9 +71,9 @@ export class Accounts extends React.Component<IAccountsProps, {}> {
           </Button>
         </div>
         {accounts.length === 0 ? (
-          <div className="accounts-list accounts-empty">
+          <Surface className="accounts-list accounts-empty">
             你尚未登录任何账户。
-          </div>
+          </Surface>
         ) : (
           <ul className="accounts-list" aria-labelledby="accounts-heading">
             {accounts.map(this.renderAccount)}

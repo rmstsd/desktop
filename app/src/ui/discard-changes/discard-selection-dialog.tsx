@@ -119,10 +119,8 @@ export class DiscardSelection extends React.Component<
     this.props.onDismissed()
   }
 
-  private onConfirmDiscardSelectionChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    const value = !event.currentTarget.checked
+  private onConfirmDiscardSelectionChanged = (checked: boolean) => {
+    const value = !checked
 
     this.setState({ confirmDiscardSelection: value })
   }

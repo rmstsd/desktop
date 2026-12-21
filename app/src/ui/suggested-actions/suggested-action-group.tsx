@@ -1,3 +1,4 @@
+import { Card } from '@heroui/react/card'
 import * as React from 'react'
 
 import { CSSTransition, TransitionGroup } from 'react-transition-group'
@@ -65,6 +66,7 @@ export const SuggestedActionGroup: React.FunctionComponent<
     const enableTransitions = props.enableTransitions ?? true
     return (
       <TransitionGroup
+        component={Card}
         enter={enableTransitions}
         exit={enableTransitions}
         className={cn + ' replace'}
@@ -75,5 +77,5 @@ export const SuggestedActionGroup: React.FunctionComponent<
       </TransitionGroup>
     )
   }
-  return <div className={cn}>{props.children}</div>
+  return <Card className={cn}>{props.children}</Card>
 }

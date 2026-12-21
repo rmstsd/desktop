@@ -1,3 +1,4 @@
+import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 import * as Path from 'path'
 
@@ -4198,5 +4199,5 @@ export class App extends React.Component<IAppProps, IAppState> {
 }
 
 function NoRepositorySelected() {
-  return <div className="panel blankslate">未选择仓库</div>
+  return <Surface className="panel blankslate">未选择仓库</Surface>
 }

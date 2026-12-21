@@ -133,6 +133,26 @@
 
   .preferences-container {
     display: flex;
+
+    .tab-bar.vertical {
+      background: var(--background);
+
+      .tab-bar-item {
+        background: transparent;
+        color: var(--muted);
+
+        &:hover {
+          background: var(--surface-secondary);
+        }
+
+        &.selected {
+          background: var(--accent-soft);
+          color: var(--accent-soft-foreground);
+          font-weight: var(--font-weight-semibold);
+        }
+      }
+    }
+
     .tab-container {
       border-left: var(--base-border);
       flex: 1;
@@ -174,15 +194,14 @@
     }
   }
 
-  .formatting-section {
-    .prefer-absolute-dates {
-      margin-top: var(--spacing);
-      margin-bottom: var(--spacing);
-    }
+  .appearance-section + .appearance-section {
+    margin-top: var(--spacing-double);
+    padding-top: var(--spacing-double);
+    border-top: var(--base-border);
   }
 
-  .always-show-worktree-list {
-    margin-top: var(--spacing);
+  .appearance-section .checkbox-component {
+    margin-top: 10px;
   }
 
   .accounts-tab {

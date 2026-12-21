@@ -1,8 +1,9 @@
+import { Fieldset } from '@heroui/react/fieldset'
 import * as React from 'react'
 import { DialogContent } from '../dialog'
 import { LinkButton } from '../lib/link-button'
 import { Row } from '../../ui/lib/row'
-import { Select } from '../lib/select'
+import { Select, SelectItem } from '../lib/select'
 import { Shell, parse as parseShell } from '../../lib/shells'
 import { getShellDisplayName } from '../../lib/shells/labels'
 import { suggestedExternalEditor } from '../../lib/editors/shared'
@@ -128,10 +129,7 @@ export class Integrations extends React.Component<
     }
   }
 
-  private onSelectedEditorChanged = (
-    event: React.FormEvent<HTMLSelectElement>
-  ) => {
-    const value = event.currentTarget.value
+  private onSelectedEditorChanged = (value: string) => {
     if (!value) {
       return
     }
@@ -153,10 +151,7 @@ export class Integrations extends React.Component<
     }
   }
 
-  private onSelectedShellChanged = (
-    event: React.FormEvent<HTMLSelectElement>
-  ) => {
-    const value = event.currentTarget.value
+  private onSelectedShellChanged = (value: string) => {
     if (!value) {
       return
     }
@@ -185,6 +180,8 @@ export class Integrations extends React.Component<
 
     return (
       <Select
+        label="外部编辑器"
+        hideLabel
         value={
           useCustomEditor
             ? CustomIntegrationValue
@@ -193,13 +190,13 @@ export class Integrations extends React.Component<
         onChange={this.onSelectedEditorChanged}
       >
         {options.map(n => (
-          <option key={n} value={n}>
+          <SelectItem key={n} value={n}>
             {n}
-          </option>
+          </SelectItem>
         ))}
-        <option key={CustomIntegrationValue} value={CustomIntegrationValue}>
+        <SelectItem key={CustomIntegrationValue} value={CustomIntegrationValue}>
           配置自定义编辑器…
-        </option>
+        </SelectItem>
       </Select>
     )
   }
@@ -267,17 +264,19 @@ export class Integrations extends React.Component<
 
     return (
       <Select
+        label="终端"
+        hideLabel
         value={useCustomShell ? CustomIntegrationValue : selectedShell}
         onChange={this.onSelectedShellChanged}
       >
         {options.map(n => (
-          <option key={n} value={n}>
+          <SelectItem key={n} value={n}>
             {getShellDisplayName(n)}
-          </option>
+          </SelectItem>
         ))}
-        <option key={CustomIntegrationValue} value={CustomIntegrationValue}>
+        <SelectItem key={CustomIntegrationValue} value={CustomIntegrationValue}>
           配置自定义终端…
-        </option>
+        </SelectItem>
       </Select>
     )
   }
@@ -322,21 +321,21 @@ export class Integrations extends React.Component<
   public render() {
     return (
       <DialogContent>
-        <fieldset>
-          <legend>
+        <Fieldset>
+          <Fieldset.Legend>
             <h2>外部编辑器</h2>
-          </legend>
+          </Fieldset.Legend>
           <Row>{this.renderExternalEditor()}</Row>
           {this.state.useCustomEditor && this.renderCustomExternalEditor()}
           {this.renderNoExternalEditorHint()}
-        </fieldset>
-        <fieldset>
-          <legend>
+        </Fieldset>
+        <Fieldset>
+          <Fieldset.Legend>
             <h2>终端</h2>
-          </legend>
+          </Fieldset.Legend>
           <Row>{this.renderSelectedShell()}</Row>
           {this.state.useCustomShell && this.renderCustomShell()}
-        </fieldset>
+        </Fieldset>
       </DialogContent>
     )
   }

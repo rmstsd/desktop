@@ -2,7 +2,7 @@ import * as React from 'react'
 
 import { Dialog, DialogContent, DialogFooter } from '../dialog'
 import { Row } from '../lib/row'
-import { Select } from '../lib/select'
+import { Select, SelectItem } from '../lib/select'
 import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
 import { CustomIntegrationForm } from '../preferences/custom-integration-form'
 import {
@@ -56,10 +56,7 @@ export class OpenWithExternalEditor extends React.Component<
     })
   }
 
-  private onSelectedEditorChanged = (
-    event: React.FormEvent<HTMLSelectElement>
-  ) => {
-    const value = event.currentTarget.value
+  private onSelectedEditorChanged = (value: string) => {
     if (value === CustomIntegrationValue) {
       this.setState({ useCustomEditor: true, selectedEditor: null })
     } else {
@@ -112,13 +109,13 @@ export class OpenWithExternalEditor extends React.Component<
         onChange={this.onSelectedEditorChanged}
       >
         {options.map(n => (
-          <option key={n} value={n}>
+          <SelectItem key={n} value={n}>
             {n}
-          </option>
+          </SelectItem>
         ))}
-        <option key={CustomIntegrationValue} value={CustomIntegrationValue}>
+        <SelectItem key={CustomIntegrationValue} value={CustomIntegrationValue}>
           {__DARWIN__ ? 'Configure Custom Editor…' : 'Configure custom editor…'}
-        </option>
+        </SelectItem>
       </Select>
     )
   }

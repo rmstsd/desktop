@@ -1,3 +1,4 @@
+import { Progress as GitProgress } from '../lib/progress'
 import * as React from 'react'
 
 import { Dialog, DialogContent, DialogFooter } from '../dialog'
@@ -59,7 +60,7 @@ export class CreateTutorialRepositoryDialog extends React.Component<ICreateTutor
     return (
       <div className="progress-container">
         <div>{progress.title}</div>
-        <progress value={progress.value} />
+        <GitProgress value={progress.value} />
         {description}
       </div>
     )

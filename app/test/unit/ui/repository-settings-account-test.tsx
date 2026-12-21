@@ -1,6 +1,6 @@
 import assert from 'node:assert'
 import { before, beforeEach, describe, it, mock } from 'node:test'
-import { Account, getAccountKey } from '../../../src/models/account'
+import { Account } from '../../../src/models/account'
 import { GitHubRepository } from '../../../src/models/github-repository'
 import { Owner } from '../../../src/models/owner'
 import { Repository } from '../../../src/models/repository'
@@ -104,6 +104,7 @@ async function renderSettings(
     onDismissed,
   }
   const view = render(<RepositorySettings {...props} />)
+  view.container.querySelector('dialog')?.setAttribute('open', '')
   await waitFor(() =>
     assert.ok(screen.getByRole('button', { name: '保存', hidden: true }))
   )
@@ -126,9 +127,22 @@ async function renderSettings(
 }
 
 function accountSelect() {
-  const select = screen.getByRole('combobox', { hidden: true })
-  assert.ok(select instanceof HTMLSelectElement)
-  return select
+  return screen.getByRole('button', { name: /账户/ })
+}
+
+function chooseAccount(name: string) {
+  fireEvent.click(accountSelect())
+  fireEvent.click(screen.getByRole('option', { name }))
+}
+
+function accountOptions() {
+  const trigger = accountSelect()
+  fireEvent.click(trigger)
+  const options = screen
+    .getAllByRole('option')
+    .map(option => option.textContent)
+  fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' })
+  return options
 }
 
 function save() {
@@ -138,12 +152,12 @@ function save() {
 describe('RepositorySettings account', () => {
   it('shows only matching accounts and does not implicitly assign one when saved', async () => {
     const view = await renderSettings()
-    const select = accountSelect()
-    assert.strictEqual(select.value, '')
-    assert.deepStrictEqual(
-      Array.from(select.options).map(option => option.value),
-      ['', 'personal', 'work']
-    )
+    assert.strictEqual(accountSelect().textContent, '未关联账户')
+    assert.deepStrictEqual(accountOptions(), [
+      '未关联账户',
+      '@personal',
+      '@work',
+    ])
     save()
     await waitFor(() =>
       assert.strictEqual(view.onDismissed.mock.callCount(), 1)
@@ -153,13 +167,8 @@ describe('RepositorySettings account', () => {
 
   it('preserves and displays an assigned signed-out login without saving it again', async () => {
     const view = await renderSettings(createRepository('signed-out'))
-    assert.strictEqual(accountSelect().value, 'signed-out')
-    assert.ok(
-      screen.getByRole('option', {
-        name: '@signed-out（已退出登录）',
-        hidden: true,
-      })
-    )
+    assert.strictEqual(accountSelect().textContent, '@signed-out（已退出登录）')
+    assert.ok(accountOptions().includes('@signed-out（已退出登录）'))
     save()
     await waitFor(() =>
       assert.strictEqual(view.onDismissed.mock.callCount(), 1)
@@ -170,7 +179,7 @@ describe('RepositorySettings account', () => {
   it('saves explicit assignment without changing Git authorship', async () => {
     const repository = createRepository()
     const view = await renderSettings(repository)
-    fireEvent.change(accountSelect(), { target: { value: 'work' } })
+    chooseAccount('@work')
     save()
     await waitFor(() =>
       assert.strictEqual(view.onDismissed.mock.callCount(), 1)
@@ -189,14 +198,8 @@ describe('RepositorySettings account', () => {
 
   it('recognizes assigned logins without changing their casing on save', async () => {
     const view = await renderSettings(createRepository('Personal'))
-    assert.strictEqual(accountSelect().value, 'personal')
-    assert.strictEqual(
-      screen.queryByRole('option', {
-        name: /已退出登录/,
-        hidden: true,
-      }),
-      null
-    )
+    assert.strictEqual(accountSelect().textContent, '@personal')
+    assert.ok(!accountOptions().some(label => label?.includes('已退出登录')))
     save()
     await waitFor(() =>
       assert.strictEqual(view.onDismissed.mock.callCount(), 1)
@@ -207,7 +210,7 @@ describe('RepositorySettings account', () => {
   it('supports explicitly clearing an assignment', async () => {
     const repository = createRepository('personal')
     const view = await renderSettings(repository)
-    fireEvent.change(accountSelect(), { target: { value: '' } })
+    chooseAccount('未关联账户')
     save()
     await waitFor(() =>
       assert.strictEqual(view.onDismissed.mock.callCount(), 1)
@@ -220,13 +223,13 @@ describe('RepositorySettings account', () => {
 
   it('preserves account and remote edits across unrelated props updates', async () => {
     const view = await renderSettings()
-    fireEvent.change(accountSelect(), { target: { value: 'work' } })
+    chooseAccount('@work')
     const input = screen.getByRole('textbox', { hidden: true })
     fireEvent.change(input, {
       target: { value: 'https://github.com/owner/new' },
     })
     view.update(createRepository(), [personal, work])
-    assert.strictEqual(accountSelect().value, 'work')
+    assert.strictEqual(accountSelect().textContent, '@work')
     assert.ok(input instanceof HTMLInputElement)
     assert.strictEqual(input.value, 'https://github.com/owner/new')
     save()
@@ -239,7 +242,7 @@ describe('RepositorySettings account', () => {
 
   it('sets the remote URL on the repository with its newly saved account', async () => {
     const view = await renderSettings()
-    fireEvent.change(accountSelect(), { target: { value: 'work' } })
+    chooseAccount('@work')
     fireEvent.change(screen.getByRole('textbox', { hidden: true }), {
       target: { value: 'https://github.com/owner/new' },
     })
@@ -254,7 +257,7 @@ describe('RepositorySettings account', () => {
   it('does not overwrite external assignment updates when the field is untouched', async () => {
     const view = await renderSettings()
     view.update(createRepository('personal'))
-    assert.strictEqual(accountSelect().value, 'personal')
+    assert.strictEqual(accountSelect().textContent, '@personal')
     save()
     await waitFor(() =>
       assert.strictEqual(view.onDismissed.mock.callCount(), 1)
@@ -267,28 +270,23 @@ describe('RepositorySettings account', () => {
     view.updateRepositoryAccount.mock.mockImplementation(async () => {
       throw new Error('Account could not be saved')
     })
-    fireEvent.change(accountSelect(), { target: { value: 'work' } })
+    chooseAccount('@work')
     save()
     await waitFor(() => assert.ok(screen.getByText(/保存仓库账户失败/)))
     assert.strictEqual(view.onDismissed.mock.callCount(), 0)
-    assert.strictEqual(accountSelect().value, 'work')
+    assert.strictEqual(accountSelect().textContent, '@work')
   })
 
   it('offers accounts on every host for repositories without a GitHub repository', async () => {
     const repository = createRepository(null, false)
     const view = await renderSettings(repository)
-    assert.deepStrictEqual(
-      Array.from(accountSelect().options).map(option => option.text),
-      [
-        '未关联账户',
-        '@personal (GitHub.com)',
-        '@work (GitHub.com)',
-        '@enterprise (enterprise.example.com)',
-      ]
-    )
-    fireEvent.change(accountSelect(), {
-      target: { value: getAccountKey(enterprise) },
-    })
+    assert.deepStrictEqual(accountOptions(), [
+      '未关联账户',
+      '@personal (GitHub.com)',
+      '@work (GitHub.com)',
+      '@enterprise (enterprise.example.com)',
+    ])
+    chooseAccount('@enterprise (enterprise.example.com)')
     save()
     await waitFor(() =>
       assert.strictEqual(view.onDismissed.mock.callCount(), 1)
@@ -306,8 +304,11 @@ describe('RepositorySettings account', () => {
       enterprise.endpoint
     )
     const view = await renderSettings(repository)
-    assert.strictEqual(accountSelect().value, getAccountKey(enterprise))
-    fireEvent.change(accountSelect(), { target: { value: '' } })
+    assert.strictEqual(
+      accountSelect().textContent,
+      '@enterprise (enterprise.example.com)'
+    )
+    chooseAccount('未关联账户')
     save()
     await waitFor(() =>
       assert.strictEqual(view.onDismissed.mock.callCount(), 1)
@@ -320,6 +321,6 @@ describe('RepositorySettings account', () => {
 
   it('hides the selector for unassigned non-GitHub repositories without accounts', async () => {
     await renderSettings(createRepository(null, false), [])
-    assert.strictEqual(screen.queryByRole('combobox', { hidden: true }), null)
+    assert.strictEqual(screen.queryByRole('button', { name: /账户/ }), null)
   })
 })

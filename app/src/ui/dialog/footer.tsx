@@ -1,3 +1,4 @@
+import { Modal } from '@heroui/react/modal'
 import * as React from 'react'
 
 /**
@@ -9,6 +10,10 @@ import * as React from 'react'
  */
 export class DialogFooter extends React.Component<React.PropsWithChildren> {
   public render() {
-    return <div className="dialog-footer">{this.props.children}</div>
+    return (
+      <Modal.Footer className="dialog-footer">
+        {this.props.children}
+      </Modal.Footer>
+    )
   }
 }

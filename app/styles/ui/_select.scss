@@ -1,25 +1,53 @@
-@import '../mixins';
-
 .select-component {
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
+  flex: 1;
+  min-width: 0;
 
-  label {
-    @include ellipsis;
-    margin-bottom: var(--spacing-third);
+  .select__trigger {
+    min-width: 0;
+    color: var(--field-foreground);
+    width: 100%;
+    height: var(--button-height);
+    min-height: 28px;
+    padding: 0 30px 0 8px;
+    align-items: center;
+    font: inherit;
+    border: 1px solid var(--field-border);
+
+    &[data-focus-visible] {
+      outline: 2px solid var(--focus);
+      outline-offset: 1px;
+    }
   }
 
-  // Custom styles for select components because a) they look horrible
-  // on Windows and b) because we need them to inherit colors and other
-  // appearance from our global variables. Therefore we treat them more
-  // or less exactly as a text box.
-  select {
-    // Make the select look like a text box.
-    @include textboxish;
+  .select__value {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    text-align: start;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
 
-    // Don't include the default padding from textboxish, it's too much
-    padding: 0;
-    width: 100%;
+.select__popover {
+  font-size: var(--font-size);
+  max-width: calc(100vw - 24px);
+  border-radius: var(--radius);
+  box-shadow: var(--overlay-shadow);
+  background: var(--overlay);
+  color: var(--overlay-foreground);
+  border: 1px solid var(--border);
+
+  .list-box-item {
+    min-height: 28px;
+    padding: 5px 8px;
+    font: inherit;
+    border-radius: var(--field-radius);
+
+    &[data-selected] {
+      color: var(--accent-soft-foreground);
+      background: var(--accent-soft);
+    }
   }
 }

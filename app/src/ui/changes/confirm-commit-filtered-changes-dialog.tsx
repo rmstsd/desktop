@@ -73,8 +73,8 @@ export class ConfirmCommitFilteredChanges extends React.Component<
     )
   }
 
-  private onShowMessageChange = (event: React.FormEvent<HTMLInputElement>) => {
-    const value = !event.currentTarget.checked
+  private onShowMessageChange = (checked: boolean) => {
+    const value = !checked
 
     this.setState({ askForConfirmationOnCommitFilteredChanges: value })
   }

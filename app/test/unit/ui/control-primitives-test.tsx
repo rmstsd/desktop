@@ -6,9 +6,9 @@ import { Button } from '../../../src/ui/lib/button'
 import { Checkbox, CheckboxValue } from '../../../src/ui/lib/checkbox'
 import { RadioButton } from '../../../src/ui/lib/radio-button'
 import { RadioGroup } from '../../../src/ui/lib/radio-group'
-import { Select } from '../../../src/ui/lib/select'
+import { Select, SelectItem, SelectSection } from '../../../src/ui/lib/select'
 import { VerticalSegmentedControl } from '../../../src/ui/lib/vertical-segmented-control'
-import { fireEvent, render, screen } from '../../helpers/ui/render'
+import { fireEvent, render, screen, waitFor } from '../../helpers/ui/render'
 
 describe('control primitives', () => {
   it('renders enabled buttons with forwarded refs, classes, and aria attributes', () => {
@@ -267,25 +267,47 @@ describe('control primitives', () => {
   it('renders selects with associated labels and change callbacks', () => {
     const changed: Array<string> = []
 
-    function onChange(event: React.FormEvent<HTMLSelectElement>) {
-      changed.push(event.currentTarget.value)
+    function onChange(value: string) {
+      changed.push(value)
     }
 
     render(
       <Select label="Default branch" value="main" onChange={onChange}>
-        <option value="main">main</option>
-        <option value="release">release</option>
+        <SelectItem value="main">main</SelectItem>
+        <SelectItem value="release">release</SelectItem>
       </Select>
     )
 
-    const select = screen.getByRole('combobox', {
-      name: 'Default branch',
-    }) as HTMLSelectElement
-
-    assert.equal(select.value, 'main')
-
-    fireEvent.change(select, { target: { value: 'release' } })
+    const trigger = screen.getByRole('button', { name: /Default branch/ })
+    assert.equal(trigger.textContent, 'main')
+    fireEvent.click(trigger)
+    fireEvent.click(screen.getByRole('option', { name: 'release' }))
 
     assert.deepEqual(changed, ['release'])
+  })
+  it('keeps grouped choices inside the active dialog and restores focus on escape', async () => {
+    const changes: string[] = []
+    render(
+      <dialog open>
+        <Select label="Scope" value="" onChange={key => changes.push(key)}>
+          <SelectItem value="">All</SelectItem>
+          <SelectSection label="Local">
+            <SelectItem value="work">work</SelectItem>
+          </SelectSection>
+        </Select>
+      </dialog>
+    )
+
+    const trigger = screen.getByRole('button', { name: /Scope/ })
+    assert.equal(trigger.textContent, 'All')
+    trigger.focus()
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' })
+    const list = screen.getByRole('listbox')
+    assert.ok(trigger.closest('dialog')?.contains(list))
+    assert.ok(screen.getByRole('option', { name: 'work' }))
+    fireEvent.keyDown(list, { key: 'Escape' })
+    assert.equal(screen.queryByRole('listbox'), null)
+    await waitFor(() => assert.ok(document.activeElement === trigger))
+    assert.deepEqual(changes, [])
   })
 })

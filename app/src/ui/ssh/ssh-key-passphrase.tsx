@@ -71,10 +71,8 @@ export class SSHKeyPassphrase extends React.Component<
     )
   }
 
-  private onRememberPassphraseChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    this.setState({ rememberPassphrase: event.currentTarget.checked })
+  private onRememberPassphraseChanged = (checked: boolean) => {
+    this.setState({ rememberPassphrase: checked })
   }
 
   private onValueChanged = (value: string) => {

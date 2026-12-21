@@ -1,3 +1,4 @@
+import { Form as HeroForm } from '@heroui/react/form'
 import * as React from 'react'
 import { LinkButton } from '../lib/link-button'
 import { Banner } from './banner'
@@ -18,14 +19,14 @@ export class OpenThankYouCard extends React.Component<
   public render() {
     return (
       <Banner id="open-thank-you-card" onDismissed={this.props.onDismissed}>
-        <form onSubmit={this.props.onOpenCard}>
+        <HeroForm onSubmit={this.props.onOpenCard}>
           The Desktop team would like to thank you for your contributions.{' '}
           <LinkButton onClick={this.props.onOpenCard}>
             Open Your Card
           </LinkButton>{' '}
           or{' '}
           <LinkButton onClick={this.onThrowCardAway}>Throw It Away</LinkButton>
-        </form>
+        </HeroForm>
       </Banner>
     )
   }

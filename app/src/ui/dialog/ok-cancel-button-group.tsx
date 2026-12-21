@@ -1,3 +1,4 @@
+import { ButtonGroup } from '@heroui/react/button-group'
 import * as React from 'react'
 import classNames from 'classnames'
 import { Button } from '../lib/button'
@@ -168,11 +169,19 @@ export class OkCancelButtonGroup extends React.Component<
     })
 
     return (
-      <div className={className}>
+      <ButtonGroup className={className}>
         {this.renderCancelButton()}
-        {this.props.children}
+        {this.props.children && (
+          <ExtraActions>{this.props.children}</ExtraActions>
+        )}
         {this.renderOkButton()}
-      </div>
+      </ButtonGroup>
     )
   }
+}
+
+// ButtonGroup passes internal props to direct children. Extra actions may be
+// arbitrary native elements, so only forward their content.
+function ExtraActions({ children }: React.PropsWithChildren) {
+  return <>{children}</>
 }

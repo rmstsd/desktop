@@ -1,3 +1,5 @@
+import { Alert } from '@heroui/react/alert'
+import { Button as HeroButton } from '@heroui/react/button'
 import * as React from 'react'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
@@ -25,10 +27,12 @@ export class Banner extends React.Component<IBannerProps, {}> {
   public render() {
     const cn = classNames('banner', this.props.className)
     return (
-      <div id={this.props.id} className={cn} ref={this.banner}>
-        <div className="contents">{this.props.children}</div>
+      <Alert id={this.props.id} className={cn} ref={this.banner}>
+        <Alert.Content className="contents">
+          {this.props.children}
+        </Alert.Content>
         {this.renderCloseButton()}
-      </div>
+      </Alert>
     )
   }
 
@@ -41,10 +45,10 @@ export class Banner extends React.Component<IBannerProps, {}> {
 
     return (
       <div className="close">
-        <button onClick={onDismissed}>
+        <HeroButton variant="ghost" size="sm" onClick={onDismissed}>
           <Octicon symbol={octicons.x} />
           <span className="sr-only">关闭此消息</span>
-        </button>
+        </HeroButton>
       </div>
     )
   }

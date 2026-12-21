@@ -1,3 +1,6 @@
+import { Input } from '@heroui/react/input'
+import { TextArea } from '@heroui/react/textarea'
+import { Label } from '@heroui/react/label'
 import * as React from 'react'
 import {
   List,
@@ -472,8 +475,10 @@ export abstract class AutocompletingTextInput<
       'aria-describedby': this.props.ariaDescribedBy,
     }
 
-    return React.createElement<React.HTMLAttributes<ElementType>, ElementType>(
-      this.getElementTagName(),
+    // Subclasses pair the tag with ElementType, including the matching ref.
+    const Field = this.getElementTagName() === 'input' ? Input : TextArea
+    return React.createElement<React.HTMLAttributes<ElementType>>(
+      Field as React.ComponentType<React.HTMLAttributes<ElementType>>,
       props
     )
   }
@@ -594,11 +599,11 @@ export abstract class AutocompletingTextInput<
       <div className={className}>
         {this.renderAutocompletions()}
         {screenReaderLabel && label === undefined && (
-          <label className="sr-only" htmlFor={this.elementId}>
+          <Label className="sr-only" htmlFor={this.elementId}>
             {screenReaderLabel}
-          </label>
+          </Label>
         )}
-        {label && <label htmlFor={this.elementId}>{label}</label>}
+        {label && <Label htmlFor={this.elementId}>{label}</Label>}
         {this.renderTextInput()}
         {this.renderInvisibleCaret()}
         <AriaLiveContainer

@@ -1,3 +1,4 @@
+import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 import { TabBar, TabBarType } from '../tab-bar'
 import { Remote } from './remote'
@@ -34,7 +35,7 @@ import {
 } from '../../models/account'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
-import { Select } from '../lib/select'
+import { Select, SelectItem } from '../lib/select'
 import { ICommitIdentitySettings } from '../../lib/managed-commit-identity'
 
 interface IRepositorySettingsProps {
@@ -191,7 +192,7 @@ export class RepositorySettings extends React.Component<
       >
         {this.renderErrors()}
 
-        <div className="tab-container">
+        <Surface className="tab-container">
           <TabBar
             onTabClicked={this.onTabClicked}
             selectedIndex={this.state.selectedTab}
@@ -219,7 +220,7 @@ export class RepositorySettings extends React.Component<
           </TabBar>
 
           <div className="active-tab">{this.renderActiveTab()}</div>
-        </div>
+        </Surface>
         <DialogFooter>
           <OkCancelButtonGroup
             okButtonText="保存"
@@ -388,22 +389,22 @@ export class RepositorySettings extends React.Component<
           }
           onChange={this.onAccountChanged}
         >
-          <option value="">未关联账户</option>
+          <SelectItem value="">未关联账户</SelectItem>
           {identity !== null && signedOut && (
-            <option
+            <SelectItem
               value={this.getAccountOptionValue(identity)}
               disabled={true}
             >
               {this.getAccountLabel(identity)}（已退出登录）
-            </option>
+            </SelectItem>
           )}
           {this.eligibleAccounts.map(account => (
-            <option
+            <SelectItem
               key={getAccountKey(account)}
               value={this.getAccountOptionValue(account)}
             >
               {this.getAccountLabel(account)}
-            </option>
+            </SelectItem>
           ))}
         </Select>
         <p className="repository-account-description">
@@ -416,8 +417,7 @@ export class RepositorySettings extends React.Component<
     )
   }
 
-  private onAccountChanged = (event: React.FormEvent<HTMLSelectElement>) => {
-    const { value } = event.currentTarget
+  private onAccountChanged = (value: string) => {
     const account = this.eligibleAccounts.find(
       a => this.getAccountOptionValue(a) === value
     )

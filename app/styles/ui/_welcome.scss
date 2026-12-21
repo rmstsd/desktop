@@ -194,7 +194,7 @@
   letter-spacing: -0.045em;
   line-height: 1.2;
   margin-bottom: 18px;
-  color: #172b4d;
+  color: var(--foreground);
 
   span {
     display: inline-block;
@@ -222,7 +222,7 @@
   position: relative;
   height: 100vh;
   overflow-y: auto;
-  background: #fff;
+  background: var(--surface);
 
   .welcome-content {
     max-width: var(--welcome-content-width);
@@ -264,8 +264,8 @@
     width: 30px;
     height: 30px;
     border-radius: 9px;
-    color: #0969e8;
-    background: #edf4ff;
+    color: var(--accent);
+    background: var(--accent-soft);
 
     svg {
       width: 18px;
@@ -307,7 +307,7 @@
       text-decoration: none;
 
       &:hover {
-        color: #0969e8;
+        color: var(--accent);
       }
     }
   }
@@ -329,7 +329,7 @@
   border-left: 1px solid #e7edf5;
   background:
     radial-gradient(circle at 88% 10%, rgba(194, 216, 255, 0.45), transparent 34%),
-    linear-gradient(145deg, #f8fbff 0%, #edf4ff 100%);
+    linear-gradient(145deg, #f8fbff 0%, var(--accent-soft) 100%);
 
   &::before {
     content: '';

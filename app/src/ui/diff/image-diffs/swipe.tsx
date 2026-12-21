@@ -1,3 +1,5 @@
+import { Slider } from '@heroui/react/slider'
+import { Label } from '@heroui/react/label'
 import * as React from 'react'
 import { ICommonImageDiffProperties } from './modified-image-diff'
 import { ImageContainer } from './image-container'
@@ -55,18 +57,23 @@ export class Swipe extends React.Component<
 
     return (
       <div className="image-diff-swipe">
-        <input
+        <Slider
           style={{
             width: this.props.maxSize.width + SliderOverflow,
           }}
           className="slider"
-          type="range"
-          max={100}
-          min={0}
+          maxValue={100}
+          minValue={0}
           value={this.state.percentage}
           step={0.1}
           onChange={this.onValueChange}
-        />
+        >
+          <Label className="sr-only">对比位置</Label>
+          <Slider.Track>
+            <Slider.Fill />
+            <Slider.Thumb />
+          </Slider.Track>
+        </Slider>
         <div className="sizing-container" ref={this.props.onContainerRef}>
           <div className="image-container" style={style}>
             <div className="image-diff-previous" style={previousStyle}>
@@ -89,8 +96,7 @@ export class Swipe extends React.Component<
     )
   }
 
-  private onValueChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const percentage = e.currentTarget.valueAsNumber
+  private onValueChange = (percentage: number) => {
     this.setState({ percentage })
   }
 }

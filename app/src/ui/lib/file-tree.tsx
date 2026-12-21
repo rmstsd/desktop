@@ -1,3 +1,4 @@
+import { Button as HeroButton } from '@heroui/react/button'
 import * as React from 'react'
 import { basename } from 'path'
 import { IFileTreeDirectory } from '../../lib/file-tree'
@@ -6,7 +7,8 @@ import { IMatches } from '../../lib/fuzzy-find'
 import { AppFileStatus, AppFileStatusKind } from '../../models/status'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
-import { Button } from './button'
+import { ToggleButton } from '@heroui/react/toggle-button'
+import { ToggleButtonGroup } from '@heroui/react/toggle-button-group'
 import { HighlightText } from './highlight-text'
 import { TooltippedContent } from './tooltipped-content'
 
@@ -33,24 +35,24 @@ interface IFileTreeToggleProps {
 
 export function FileTreeToggle({ treeView, onToggle }: IFileTreeToggleProps) {
   return (
-    <div className="file-tree-toggle">
-      <Button
-        size="small"
-        className={!treeView ? 'selected' : undefined}
-        tooltip="按完整路径列出文件"
-        onClick={treeView ? onToggle : undefined}
-      >
-        列表
-      </Button>
-      <Button
-        size="small"
-        className={treeView ? 'selected' : undefined}
-        tooltip="按目录层级显示文件"
-        onClick={!treeView ? onToggle : undefined}
-      >
-        树形
-      </Button>
-    </div>
+    <ToggleButtonGroup
+      className="file-tree-toggle"
+      selectionMode="single"
+      disallowEmptySelection
+      selectedKeys={[treeView ? 'tree' : 'list']}
+      onSelectionChange={keys => {
+        if (keys.has('tree') !== treeView) {
+          onToggle()
+        }
+      }}
+    >
+      <ToggleButton id="list" size="sm">
+        <span title="按完整路径列出文件">列表</span>
+      </ToggleButton>
+      <ToggleButton id="tree" size="sm">
+        <span title="按目录层级显示文件">树形</span>
+      </ToggleButton>
+    </ToggleButtonGroup>
   )
 }
 
@@ -84,7 +86,9 @@ export function FileTreeDirectory({ row, onToggle }: IFileTreeDirectoryProps) {
   )
 
   return (
-    <button
+    <HeroButton
+      variant="ghost"
+      size="sm"
       type="button"
       className="file-tree-directory"
       style={{ paddingLeft: `min(${6 + depth * 14}px, 40%)` }}
@@ -106,7 +110,7 @@ export function FileTreeDirectory({ row, onToggle }: IFileTreeDirectoryProps) {
         {name}
       </TooltippedContent>
       <span className="folder-count">{count}</span>
-    </button>
+    </HeroButton>
   )
 }
 

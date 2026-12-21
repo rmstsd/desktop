@@ -1,3 +1,4 @@
+import { Chip } from '@heroui/react/chip'
 import * as React from 'react'
 import { isLocalBaseUrl, type IBYOKProvider } from '../../lib/copilot/byok'
 import { Button } from '../lib/button'
@@ -79,7 +80,14 @@ export class CopilotCustomProvidersDialog extends React.Component<ICopilotCustom
           <div className="copilot-byok-entry-title">
             <span>{provider.name}</span>
             {isLocal && (
-              <span className="copilot-byok-provider-badge">Local</span>
+              <Chip
+                color="accent"
+                size="sm"
+                variant="soft"
+                className="copilot-byok-provider-badge"
+              >
+                Local
+              </Chip>
             )}
           </div>
           <span className="copilot-byok-entry-meta">

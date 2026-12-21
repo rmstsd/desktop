@@ -29,11 +29,10 @@ interface IChangedFileProps {
 
 /** a changed file in the working directory for a given repository */
 export class ChangedFile extends React.Component<IChangedFileProps, {}> {
-  private handleCheckboxChange = (event: React.FormEvent<HTMLInputElement>) => {
+  private handleCheckboxChange = (include: boolean) => {
     if (this.props.disableSelection) {
       return
     }
-    const include = event.currentTarget.checked
     this.props.onIncludeChanged(this.props.file, include)
   }
 

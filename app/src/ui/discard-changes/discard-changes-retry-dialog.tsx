@@ -85,10 +85,8 @@ export class DiscardChangesRetryDialog extends React.Component<
     )
   }
 
-  private onConfirmDiscardChangesChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    const value = !event.currentTarget.checked
+  private onConfirmDiscardChangesChanged = (checked: boolean) => {
+    const value = !checked
 
     this.setState({ confirmDiscardChanges: value })
   }

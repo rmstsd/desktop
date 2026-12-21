@@ -1,3 +1,4 @@
+import { Button as HeroButton } from '@heroui/react/button'
 import React from 'react'
 import { Commit, shortenSHA } from '../../models/commit'
 import { Ref } from './ref'
@@ -56,7 +57,13 @@ export class TooltippedCommitSHA extends React.Component<
     return (
       <>
         <code>{this.longSHA}</code>
-        <button onClick={this.onCopySHAButtonClick}>Copy</button>
+        <HeroButton
+          variant="ghost"
+          size="sm"
+          onClick={this.onCopySHAButtonClick}
+        >
+          Copy
+        </HeroButton>
       </>
     )
   }

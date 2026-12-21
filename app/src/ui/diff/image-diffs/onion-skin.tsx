@@ -1,3 +1,5 @@
+import { Slider } from '@heroui/react/slider'
+import { Label } from '@heroui/react/label'
 import * as React from 'react'
 import { ICommonImageDiffProperties } from './modified-image-diff'
 import { ImageContainer } from './image-container'
@@ -29,18 +31,23 @@ export class OnionSkin extends React.Component<
 
     return (
       <div className="image-diff-onion-skin">
-        <input
+        <Slider
           style={{
             width: this.props.maxSize.width / 2,
           }}
           className="slider"
-          type="range"
-          max={100}
-          min={0}
+          maxValue={100}
+          minValue={0}
           value={this.state.crossfade}
           step={0.1}
           onChange={this.onValueChange}
-        />
+        >
+          <Label className="sr-only">图像透明度</Label>
+          <Slider.Track>
+            <Slider.Fill />
+            <Slider.Thumb />
+          </Slider.Track>
+        </Slider>
         <div className="sizing-container" ref={this.props.onContainerRef}>
           <div className="image-container" style={style}>
             <div className="image-diff-previous" style={style}>
@@ -70,7 +77,7 @@ export class OnionSkin extends React.Component<
     )
   }
 
-  private onValueChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    this.setState({ crossfade: e.currentTarget.valueAsNumber })
+  private onValueChange = (crossfade: number) => {
+    this.setState({ crossfade })
   }
 }

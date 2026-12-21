@@ -61,7 +61,7 @@ describe('dialog composition and toggle components', () => {
     )
 
     const title = view.container.querySelector('h1#rename-branch-title')
-    const spinner = view.container.querySelector('svg.octicon.icon.spin')
+    const spinner = screen.getByRole('status')
     const closeButton = screen.getByRole('button', { name: '关闭' })
 
     assert.equal(title?.textContent, '重命名分支')

@@ -1,3 +1,26 @@
+.desktop-tabs {
+  display: contents;
+}
+
+.tab-bar.tabs__list {
+  padding: 0;
+  gap: 0;
+  width: auto;
+  min-width: 0;
+  background: transparent;
+  border-radius: 0;
+
+  .tabs__tab {
+    min-width: 0;
+    height: auto;
+    width: auto;
+    padding: 0;
+    opacity: 1;
+    align-items: center;
+    cursor: pointer;
+  }
+}
+
 .tab-bar {
   display: flex;
   flex-direction: row;
@@ -115,7 +138,7 @@
     // one.
     &.selected {
       background-color: var(--tab-bar-active-color);
-      color: var(--box-selected-active-text-color);
+      color: var(--accent-foreground);
     }
 
     &:focus-visible {
@@ -124,7 +147,7 @@
     }
   }
 
-  &.vertical &-item {
+  &.vertical &-item.tabs__tab {
     border-radius: var(--border-radius);
     min-width: 150px;
 
@@ -137,8 +160,8 @@
     display: flex;
     justify-content: left;
 
-    padding: var(--spacing);
-    margin: var(--spacing-third) var(--spacing-double);
+    padding: 9px 12px;
+    margin: 2px 12px;
 
     // This makes it so that we never render a double-width item border.
     // It has the unintended consequence of making it impossible to have a tab
@@ -153,7 +176,7 @@
     // one.
     &.selected {
       background-color: var(--tab-bar-active-color);
-      color: var(--box-selected-active-text-color);
+      color: var(--accent-foreground);
     }
 
     &:not(.selected) {

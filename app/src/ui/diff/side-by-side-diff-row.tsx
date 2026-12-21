@@ -1,3 +1,5 @@
+import { Input } from '@heroui/react/input'
+import { Label } from '@heroui/react/label'
 import * as React from 'react'
 
 import {
@@ -628,7 +630,7 @@ export class SideBySideDiffRow extends React.Component<
      hacky side.
     */
     const hunkHandle = (
-      <label
+      <Label
         htmlFor={checkAllId}
         onMouseEnter={this.onMouseEnterHunk}
         onMouseLeave={this.onMouseLeaveHunk}
@@ -654,11 +656,11 @@ export class SideBySideDiffRow extends React.Component<
             </span>
           )}
         </span>
-      </label>
+      </Label>
     )
 
     const checkAllControl = (
-      <input
+      <Input
         className="sr-only"
         id={checkAllId}
         type="checkbox"
@@ -773,7 +775,7 @@ export class SideBySideDiffRow extends React.Component<
       >
         {isSelectable &&
           this.renderLineNumberCheckbox(checkboxId, isSelected === true)}
-        <label
+        <Label
           htmlFor={checkboxId}
           onContextMenu={this.onContextMenuLineNumber}
         >
@@ -791,7 +793,7 @@ export class SideBySideDiffRow extends React.Component<
               )}
             </span>
           ))}
-        </label>
+        </Label>
       </div>
     )
   }
@@ -813,7 +815,7 @@ export class SideBySideDiffRow extends React.Component<
     isSelected: boolean
   ) {
     return (
-      <input
+      <Input
         onContextMenu={this.onContextMenuLineNumber}
         className="sr-only"
         id={checkboxId}

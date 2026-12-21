@@ -1,135 +1,56 @@
 import assert from 'node:assert'
 import { describe, it } from 'node:test'
-import * as React from 'react'
 
 import { fireEvent, render, screen } from '../../helpers/ui/render'
-import { TabBarItem } from '../../../src/ui/tab-bar-item'
-import { TabBarType } from '../../../src/ui/tab-bar-type'
+import { TabBar, TabBarType } from '../../../src/ui/tab-bar'
 
-interface IRenderedTabBarItem {
-  readonly onClickCalls: ReadonlyArray<number>
-  readonly onMouseEnterCalls: ReadonlyArray<number>
-  readonly onMouseLeaveCalls: { count: number }
-  readonly adjacentSelections: ReadonlyArray<{
-    readonly direction: 'next' | 'previous'
-    readonly index: number
-  }>
-  readonly buttonRefs: ReadonlyArray<HTMLButtonElement | null>
-}
-
-function renderTabBarItem(
-  props: Partial<React.ComponentProps<typeof TabBarItem>> = {}
-): IRenderedTabBarItem {
-  const onClickCalls: Array<number> = []
-  const onMouseEnterCalls: Array<number> = []
-  const onMouseLeaveCalls = { count: 0 }
-  const adjacentSelections: Array<{
-    direction: 'next' | 'previous'
-    index: number
-  }> = []
-  const buttonRefs: Array<HTMLButtonElement | null> = []
-
-  function onClick(index: number) {
-    onClickCalls.push(index)
-  }
-
-  function onMouseEnter(index: number) {
-    onMouseEnterCalls.push(index)
-  }
-
-  function onMouseLeave() {
-    onMouseLeaveCalls.count++
-  }
-
-  function onSelectAdjacent(direction: 'next' | 'previous', index: number) {
-    adjacentSelections.push({ direction, index })
-  }
-
-  function onButtonRef(_index: number, button: HTMLButtonElement | null) {
-    buttonRefs.push(button)
-  }
-
+function renderTabs(type = TabBarType.Tabs) {
+  const selections = new Array<number>()
   render(
-    <TabBarItem
-      index={2}
-      selected={false}
-      onClick={onClick}
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
-      onSelectAdjacent={onSelectAdjacent}
-      onButtonRef={onButtonRef}
-      {...props}
+    <TabBar
+      type={type}
+      selectedIndex={1}
+      onTabClicked={index => selections.push(index)}
     >
-      General
-    </TabBarItem>
+      {'General'}
+      {'Integrations'}
+      {'Advanced'}
+    </TabBar>
   )
-
-  return {
-    onClickCalls,
-    onMouseEnterCalls,
-    onMouseLeaveCalls,
-    adjacentSelections,
-    buttonRefs,
-  }
+  const tabs = screen.getAllByRole('tab')
+  return { selections, tabs }
 }
 
 describe('TabBarItem', () => {
-  it('renders tab accessibility attributes based on selected state', () => {
-    const { buttonRefs } = renderTabBarItem({ selected: true })
-
-    const button = screen.getByRole('tab', { name: 'General' })
-
-    assert.equal(button.getAttribute('aria-selected'), 'true')
-    assert.equal(button.getAttribute('tabindex'), null)
-    assert.equal(buttonRefs.at(-1), button)
+  it('keeps just the selected tab in the tab order', () => {
+    const { tabs } = renderTabs()
+    assert.equal(tabs[1], screen.getByRole('tab', { selected: true }))
+    assert.deepEqual(
+      tabs.map(tab => tab.tabIndex),
+      [-1, 0, -1]
+    )
   })
 
-  it('clicks, hovers, and leaves with the configured item index', () => {
-    const { onClickCalls, onMouseEnterCalls, onMouseLeaveCalls } =
-      renderTabBarItem()
-
-    const button = screen.getByRole('tab', { name: 'General' })
-
-    fireEvent.click(button)
-    fireEvent.mouseEnter(button)
-    fireEvent.mouseLeave(button)
-
-    assert.deepEqual(onClickCalls, [2])
-    assert.deepEqual(onMouseEnterCalls, [2])
-    assert.equal(onMouseLeaveCalls.count, 1)
-    assert.equal(button.getAttribute('aria-selected'), 'false')
-    assert.equal(button.getAttribute('tabindex'), '-1')
+  it('selects by index on click and ignores hover outside a drag', () => {
+    const { tabs, selections } = renderTabs()
+    fireEvent.mouseEnter(tabs[0])
+    fireEvent.mouseLeave(tabs[0])
+    fireEvent.click(tabs[2])
+    assert.deepEqual(selections, [2])
   })
 
-  it('selects adjacent tabs with horizontal arrow keys', () => {
-    const { adjacentSelections } = renderTabBarItem()
-
-    const button = screen.getByRole('tab', { name: 'General' })
-
-    fireEvent.keyDown(button, { key: 'ArrowLeft' })
-    fireEvent.keyDown(button, { key: 'ArrowRight' })
-    fireEvent.keyDown(button, { key: 'Enter' })
-
-    assert.deepEqual(adjacentSelections, [
-      { direction: 'previous', index: 2 },
-      { direction: 'next', index: 2 },
-    ])
-  })
-
-  it('selects adjacent tabs with vertical arrow keys when rendered vertically', () => {
-    const { adjacentSelections } = renderTabBarItem({
-      type: TabBarType.Vertical,
+  for (const [type, previous, next] of [
+    [TabBarType.Tabs, 'ArrowLeft', 'ArrowRight'],
+    [TabBarType.Vertical, 'ArrowUp', 'ArrowDown'],
+  ] as const) {
+    it(`navigates with ${previous} and ${next}`, () => {
+      const { tabs, selections } = renderTabs(type)
+      tabs[1].focus()
+      fireEvent.keyDown(tabs[1], { key: previous })
+      assert.equal(document.activeElement, tabs[0])
+      fireEvent.keyDown(tabs[0], { key: next })
+      assert.equal(document.activeElement, tabs[1])
+      assert.equal(selections[0], 0)
     })
-
-    const button = screen.getByRole('tab', { name: 'General' })
-
-    fireEvent.keyDown(button, { key: 'ArrowUp' })
-    fireEvent.keyDown(button, { key: 'ArrowDown' })
-    fireEvent.keyDown(button, { key: 'ArrowLeft' })
-
-    assert.deepEqual(adjacentSelections, [
-      { direction: 'previous', index: 2 },
-      { direction: 'next', index: 2 },
-    ])
-  })
+  }
 })

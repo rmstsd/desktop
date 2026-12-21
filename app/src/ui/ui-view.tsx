@@ -1,3 +1,4 @@
+import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 import classNames from 'classnames'
 
@@ -27,9 +28,9 @@ export class UiView extends React.Component<IUIViewProps> {
     const cn = classNames(className, 'ui-view')
 
     return (
-      <div id={id} className={cn}>
+      <Surface id={id} className={cn}>
         {children}
-      </div>
+      </Surface>
     )
   }
 }

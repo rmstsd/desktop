@@ -1,3 +1,4 @@
+import { Label } from '@heroui/react/label'
 import * as React from 'react'
 import { GitHubRepository } from '../../models/github-repository'
 import {
@@ -53,9 +54,9 @@ export class RepoRulesMetadataFailureList extends React.Component<IRepoRulesMeta
     const labelId = `repo-rule-list-label-${status}`
     return (
       <div className="repo-rule-list">
-        <label id={labelId}>
+        <Label id={labelId}>
           {status === 'failed' ? '未通过的规则' : '可绕过的规则'}
-        </label>
+        </Label>
         <ul aria-labelledby={labelId}>
           {failures.map(f => (
             <li key={`${f.description}-${f.rulesetId}`}>

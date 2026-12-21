@@ -5,16 +5,136 @@
 @import "@heroui/styles/themes/default";
 @import "@heroui/styles/utilities";
 @import "@heroui/styles/variants";
+@import "@heroui/styles/components/alert.css" layer(components);
+@import "@heroui/styles/components/avatar.css" layer(components);
+@import "@heroui/styles/components/avatar-group.css" layer(components);
 @import "@heroui/styles/components/button.css" layer(components);
-@import "@heroui/styles/components/input.css" layer(components);
-@import "@heroui/styles/components/textarea.css" layer(components);
 @import "@heroui/styles/components/card.css" layer(components);
+@import "@heroui/styles/components/checkbox.css" layer(components);
 @import "@heroui/styles/components/chip.css" layer(components);
+@import "@heroui/styles/components/description.css" layer(components);
+@import "@heroui/styles/components/disclosure.css" layer(components);
+@import "@heroui/styles/components/fieldset.css" layer(components);
+@import "@heroui/styles/components/header.css" layer(components);
+@import "@heroui/styles/components/input.css" layer(components);
+@import "@heroui/styles/components/kbd.css" layer(components);
+@import "@heroui/styles/components/label.css" layer(components);
+@import "@heroui/styles/components/link.css" layer(components);
+@import "@heroui/styles/components/list-box.css" layer(components);
+@import "@heroui/styles/components/list-box-item.css" layer(components);
+@import "@heroui/styles/components/list-box-section.css" layer(components);
+@import "@heroui/styles/components/modal.css" layer(components);
+@import "@heroui/styles/components/progress-bar.css" layer(components);
+@import "@heroui/styles/components/radio.css" layer(components);
+@import "@heroui/styles/components/radio-group.css" layer(components);
+@import "@heroui/styles/components/select.css" layer(components);
+@import "@heroui/styles/components/separator.css" layer(components);
+@import "@heroui/styles/components/slider.css" layer(components);
 @import "@heroui/styles/components/spinner.css" layer(components);
+@import "@heroui/styles/components/surface.css" layer(components);
+@import "@heroui/styles/components/tabs.css" layer(components);
+@import "@heroui/styles/components/textarea.css" layer(components);
+@import "@heroui/styles/components/toggle-button.css" layer(components);
+@import "@heroui/styles/components/toggle-button-group.css" layer(components);
+@import "@heroui/styles/components/button-group.css" layer(components);
+@import "@heroui/styles/components/toolbar.css" layer(components);
 
-/* Desktop uses --spacing for a 10px gutter. HeroUI uses it as a 4px unit. */
-:where(.button:not(.button-component), .input, .textarea, .chip, .card, .spinner) {
+/* Use the 4px HeroUI scale only inside controls. Desktop panels have 10px gutters. */
+:where(.button, .toggle-button, .input, .textarea, .chip, .card, .spinner,
+  .checkbox, .radio, .select, .select__popover, .list-box, .slider, .progress-bar, .kbd) {
   --spacing: 4px;
+}
+
+/* Preserve the dimensions of icon controls, splitters and virtualized rows. */
+@layer components {
+  .button.button--ghost {
+    height: auto;
+    min-width: 0;
+    padding: 0;
+    gap: 0;
+    border-radius: var(--field-radius);
+    font: inherit;
+    color: inherit;
+    transform: none;
+  }
+
+  .button.button-component {
+    transform: none;
+    gap: 0;
+  }
+
+  /* Desktop file headers and descriptions share these names with HeroUI. */
+  :is(.header, .description):not([data-slot]) {
+    all: revert-layer;
+  }
+
+  .label {
+    font-size: inherit;
+    font-weight: inherit;
+    color: inherit;
+  }
+
+  .toolbar {
+    gap: 0;
+    width: auto;
+    align-items: stretch;
+  }
+
+  .disclosure__trigger {
+    padding: 0;
+    border: 0;
+    font: inherit;
+    color: inherit;
+    background: transparent;
+  }
+
+  .disclosure__indicator {
+    width: 16px;
+    height: 16px;
+  }
+
+  .fieldset {
+    gap: 0;
+    flex: initial;
+  }
+
+  .alert:is(.assisted-commit-error, .errors-component) {
+    flex-direction: column;
+    gap: var(--spacing-half);
+    padding: var(--spacing);
+    box-shadow: none;
+  }
+
+  .alert.dialog-banner {
+    gap: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .alert.banner {
+    border-radius: 0;
+    box-shadow: none;
+    gap: var(--spacing-half);
+  }
+
+  .surface:is(.tooltip-content, .popover-content) {
+    background: transparent;
+    color: inherit;
+  }
+
+  .link.link-button-component {
+    display: inline;
+    font: inherit;
+    white-space: inherit;
+  }
+
+  .avatar.desktop-avatar {
+    display: contents;
+  }
+
+  .avatar.desktop-avatar > .avatar {
+    display: inline-block;
+  }
 }
 
 :root {
@@ -33,7 +153,19 @@
   --default: #f1f4f8;
   --default-foreground: #273548;
   --border: #dce3ec;
-  --focus: #0969e8;
+  --focus: var(--accent);
+  --accent-hover: #075ecf;
+  --accent-soft: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  --accent-soft-foreground: #074caa;
+  --panel-shadow: 0 6px 22px rgb(25 49 83 / 7%);
+  --overlay-shadow: 0 12px 36px rgb(25 49 83 / 16%);
   --radius: 0.625rem;
   --field-radius: 0.5rem;
+  --field-background: var(--surface);
+  --field-foreground: var(--foreground);
+  --field-border: var(--border);
+  --field-placeholder: var(--muted);
+  --field-border-width: 1px;
+  --field-shadow: none;
+  --cursor-interactive: pointer;
 }

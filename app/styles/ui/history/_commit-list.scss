@@ -13,7 +13,7 @@
   }
 
   .commit-graph {
-    --commit-graph-main: #3373b8;
+    --commit-graph-main: var(--accent);
     flex: none;
     align-self: flex-start;
     max-width: 36%;
@@ -34,7 +34,7 @@
   }
 
   .focus-within .list-item.selected .commit-graph {
-    --commit-graph-main: #bde3ff;
+    --commit-graph-main: var(--accent-hover);
   }
 
   .list-item.selected:not(.in-keyboard-insertion-mode) {

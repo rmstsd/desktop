@@ -1,3 +1,4 @@
+import { Toolbar as HeroToolbar } from '@heroui/react/toolbar'
 import * as React from 'react'
 
 interface IToolbarProps {
@@ -10,9 +11,9 @@ interface IToolbarProps {
 export class Toolbar extends React.Component<IToolbarProps, {}> {
   public render() {
     return (
-      <div id={this.props.id} className="toolbar">
+      <HeroToolbar render={props => <div {...props} id={this.props.id} />}>
         {this.props.children}
-      </div>
+      </HeroToolbar>
     )
   }
 }

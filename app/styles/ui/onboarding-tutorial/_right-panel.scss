@@ -13,7 +13,7 @@
 
     // On high zoom levels we let the action buttons fill an entire row
     // and put their keyboard shortcuts on the next line
-    details .contents .action {
+    .disclosure .contents .action {
       flex-wrap: wrap;
       .button-component {
         flex-basis: 100%;
@@ -32,7 +32,7 @@
   @media (max-width: 750px) {
     min-width: 180px;
 
-    details .contents .action {
+    .disclosure .contents .action {
       .button-component {
         height: auto;
         text-overflow: unset;
@@ -72,13 +72,10 @@
 
   ol,
   li,
-  summary {
+  .step-heading {
     list-style: none;
     padding: 0;
     margin: 0;
-  }
-  summary::-webkit-details-marker {
-    display: none;
   }
 
   li,
@@ -86,7 +83,20 @@
     border-bottom: var(--base-border);
   }
 
-  summary {
+  .step-heading {
+    display: flex;
+    align-items: center;
+    font-size: inherit;
+
+    > .link-button-component {
+      margin-right: var(--spacing-double);
+    }
+  }
+
+  .disclosure__trigger {
+    flex: 1;
+    font: inherit;
+    text-align: left;
     display: flex;
     align-items: center;
     font-weight: var(--font-weight-semibold);
@@ -94,9 +104,6 @@
 
     .summary-text {
       color: var(--text-secondary-color);
-    }
-    .hang-right {
-      margin-left: auto;
     }
     .green-circle {
       @extend %circle;
@@ -119,7 +126,7 @@
     }
   }
 
-  details .contents {
+  .disclosure .contents {
     padding-left: var(--spacing-triple);
     padding-bottom: var(--spacing-double);
     padding-right: var(--spacing);
@@ -152,14 +159,10 @@
       }
     }
   }
-  details[open] summary {
+  .disclosure[data-expanded] .disclosure__trigger {
     padding-bottom: var(--spacing);
     .summary-text {
       color: var(--text-color);
-    }
-    // we only want to do this if its an (chevron) octicon
-    .hang-right .octicon {
-      transform: rotate(180deg);
     }
     .empty-circle {
       opacity: 1;

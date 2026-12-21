@@ -1,3 +1,4 @@
+import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 import { writeClipboardText } from '../main-process-proxy'
 import * as Path from 'path'
@@ -131,14 +132,14 @@ export class SelectedCommits extends React.Component<
         this.props.changesetData.files.length === 0 ? '' : '未选择文件'
 
       return (
-        <div className="panel blankslate" id="diff">
+        <Surface className="panel blankslate" id="diff">
           {message}
-        </div>
+        </Surface>
       )
     }
 
     return (
-      <div className="diff-container">
+      <Surface className="diff-container">
         {this.renderDiffHeader()}
         <SeamlessDiffSwitcher
           repository={this.props.repository}
@@ -153,7 +154,7 @@ export class SelectedCommits extends React.Component<
           onHideWhitespaceInDiffChanged={this.onHideWhitespaceInDiffChanged}
           onOpenSubmodule={this.props.onOpenSubmodule}
         />
-      </div>
+      </Surface>
     )
   }
 
@@ -341,8 +342,8 @@ export class SelectedCommits extends React.Component<
     )
 
     return (
-      <div id="multiple-commits-selected" className="blankslate">
-        <div className="panel blankslate">
+      <Surface id="multiple-commits-selected" className="blankslate">
+        <Surface className="panel blankslate">
           <img src={BlankSlateImage} className="blankslate-image" alt="" />
           <div>
             <p>所选的提交不连续，无法显示差异。</p>
@@ -354,9 +355,9 @@ export class SelectedCommits extends React.Component<
               <li>右键单击所选提交以查看更多选项。</li>
             </ul>
           </div>
-        </div>
+        </Surface>
         {this.renderDragOverlay()}
-      </div>
+      </Surface>
     )
   }
 
@@ -453,9 +454,9 @@ function NoCommitSelected() {
   )
 
   return (
-    <div className="panel blankslate">
+    <Surface className="panel blankslate">
       <img src={BlankSlateImage} className="blankslate-image" alt="" />
       未选择提交
-    </div>
+    </Surface>
   )
 }

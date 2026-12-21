@@ -1,3 +1,4 @@
+import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 import { FocusTrap } from 'focus-trap-react'
 import { Options as FocusTrapOptions } from 'focus-trap'
@@ -372,13 +373,13 @@ export class Popover extends React.Component<IPopoverProps, IPopoverState> {
         {...this.getAriaAttributes()}
         role={isDialog === false ? undefined : 'dialog'}
       >
-        <div
+        <Surface
           className="popover-content"
           style={contentStyle}
           ref={this.contentDivRef}
         >
           {children}
-        </div>
+        </Surface>
         {hasPopoverTip(decoration) && (
           <div
             className="popover-tip"

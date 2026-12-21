@@ -172,7 +172,7 @@ describe('AddExistingRepository directory exceptions', () => {
 
     fireEvent.click(view.trustButton)
 
-    assert.ok(view.container.querySelector('.dialog-header .spin'))
+    assert.ok(view.container.querySelector('.dialog-header .spinner'))
     assert.deepStrictEqual(
       addSafeDirectory.mock.calls.map(c => c.arguments),
       [[unsafePath]]
@@ -180,7 +180,9 @@ describe('AddExistingRepository directory exceptions', () => {
     assert.strictEqual(getRepositoryType.mock.callCount(), 1)
 
     await waitFor(() => {
-      assert.ok(view.container.querySelector('.dialog-header .spin') === null)
+      assert.ok(
+        view.container.querySelector('.dialog-header .spinner') === null
+      )
       assert.ok(
         screen.queryByRole('button', {
           name: '将此目录添加到例外列表',
@@ -207,13 +209,15 @@ describe('AddExistingRepository directory exceptions', () => {
 
     fireEvent.click(view.trustButton)
 
-    assert.ok(view.container.querySelector('.dialog-header .spin'))
+    assert.ok(view.container.querySelector('.dialog-header .spinner'))
     await waitFor(() => {
       assert.deepStrictEqual(
         view.postError.mock.calls.map(c => c.arguments),
         [[error]]
       )
-      assert.ok(view.container.querySelector('.dialog-header .spin') === null)
+      assert.ok(
+        view.container.querySelector('.dialog-header .spinner') === null
+      )
     })
 
     assert.deepStrictEqual(

@@ -1,3 +1,4 @@
+import { RadioGroup as HeroRadioGroup } from '@heroui/react/radio-group'
 import * as React from 'react'
 import { RadioButton } from './radio-button'
 
@@ -51,47 +52,34 @@ interface IRadioGroupProps<T> {
 export class RadioGroup<T extends React.Key> extends React.Component<
   IRadioGroupProps<T>
 > {
-  private onSelectionChanged = (key: T) => {
-    this.props.onSelectionChanged(key)
-  }
-
-  private onRadioButtonDoubleClick = (
-    key: T,
-    event: React.MouseEvent<HTMLLabelElement>
-  ) => {
-    this.props.onRadioButtonDoubleClick?.(key, event)
-  }
-
-  private renderRadioButtons() {
-    const { radioButtonKeys, selectedKey } = this.props
-
-    return radioButtonKeys.map(key => {
-      const checked = selectedKey === key
-      return (
-        <RadioButton<T>
-          key={key}
-          checked={checked}
-          value={key}
-          onSelected={this.onSelectionChanged}
-          tabIndex={checked ? 0 : -1}
-          onDoubleClick={this.onRadioButtonDoubleClick}
-          description={this.props.renderRadioButtonDescription?.(key)}
-        >
-          {this.props.renderRadioButtonLabelContents(key)}
-        </RadioButton>
-      )
-    })
+  private onSelectionChanged = (value: string) => {
+    const key = this.props.radioButtonKeys.find(k => String(k) === value)
+    if (key !== undefined) {
+      this.props.onSelectionChanged(key)
+    }
   }
 
   public render() {
+    const { selectedKey, radioButtonKeys } = this.props
     return (
-      <div
-        role="radiogroup"
+      <HeroRadioGroup
+        value={String(selectedKey)}
+        onChange={this.onSelectionChanged}
         aria-labelledby={this.props.ariaLabelledBy}
         className={this.props.className}
       >
-        {this.renderRadioButtons()}
-      </div>
+        {radioButtonKeys.map(key => (
+          <RadioButton
+            key={key}
+            value={key}
+            tabIndex={key === selectedKey ? 0 : -1}
+            onDoubleClick={this.props.onRadioButtonDoubleClick}
+            description={this.props.renderRadioButtonDescription?.(key)}
+          >
+            {this.props.renderRadioButtonLabelContents(key)}
+          </RadioButton>
+        ))}
+      </HeroRadioGroup>
     )
   }
 }

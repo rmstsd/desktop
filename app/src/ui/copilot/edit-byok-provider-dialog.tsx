@@ -1,8 +1,9 @@
+import { Fieldset } from '@heroui/react/fieldset'
 import * as React from 'react'
 import { Dialog, DialogContent, DialogFooter, DialogError } from '../dialog'
 import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
 import { TextBox } from '../lib/text-box'
-import { Select } from '../lib/select'
+import { Select, SelectItem } from '../lib/select'
 import { Button } from '../lib/button'
 import { Row } from '../lib/row'
 import { Octicon } from '../octicons'
@@ -177,8 +178,8 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
 
   private renderProviderSection() {
     return (
-      <fieldset className="copilot-byok-fieldset">
-        <legend>Provider</legend>
+      <Fieldset className="copilot-byok-fieldset">
+        <Fieldset.Legend>Provider</Fieldset.Legend>
         <Row>
           <TextBox
             label="Name"
@@ -195,9 +196,9 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
             value={this.state.type}
             onChange={this.onTypeChanged}
           >
-            <option value="openai">OpenAI / OpenAI-compatible</option>
-            <option value="azure">Azure</option>
-            <option value="anthropic">Anthropic</option>
+            <SelectItem value="openai">OpenAI / OpenAI-compatible</SelectItem>
+            <SelectItem value="azure">Azure</SelectItem>
+            <SelectItem value="anthropic">Anthropic</SelectItem>
           </Select>
         </Row>
         <Row>
@@ -216,8 +217,12 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
               value={this.state.wireApi}
               onChange={this.onWireApiChanged}
             >
-              <option value="completions">Chat completions (default)</option>
-              <option value="responses">Responses (GPT-5 series)</option>
+              <SelectItem value="completions">
+                Chat completions (default)
+              </SelectItem>
+              <SelectItem value="responses">
+                Responses (GPT-5 series)
+              </SelectItem>
             </Select>
           </Row>
         )}
@@ -243,22 +248,22 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
             placeholder="60"
           />
         </Row>
-      </fieldset>
+      </Fieldset>
     )
   }
 
   private renderAuthenticationSection(isEditing: boolean) {
     return (
-      <fieldset className="copilot-byok-fieldset">
+      <Fieldset className="copilot-byok-fieldset">
         <Row>
           <Select
             label="Authentication"
             value={this.state.authKind}
             onChange={this.onAuthKindChanged}
           >
-            <option value="apiKey">API key</option>
-            <option value="bearer">Bearer token</option>
-            <option value="none">None</option>
+            <SelectItem value="apiKey">API key</SelectItem>
+            <SelectItem value="bearer">Bearer token</SelectItem>
+            <SelectItem value="none">None</SelectItem>
           </Select>
         </Row>
         {this.state.authKind !== 'none' && (
@@ -279,14 +284,14 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
             No credentials will be sent with requests to this provider.
           </p>
         )}
-      </fieldset>
+      </Fieldset>
     )
   }
 
   private renderModelsSection() {
     return (
-      <fieldset className="copilot-byok-fieldset copilot-byok-models">
-        <legend>Models</legend>
+      <Fieldset className="copilot-byok-fieldset copilot-byok-models">
+        <Fieldset.Legend>Models</Fieldset.Legend>
         <p className="copilot-byok-section-hint">
           Tell Desktop which models this provider offers. Each one will appear
           in the model picker for Copilot features.
@@ -311,27 +316,27 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
         <Button onClick={this.onAddModel}>
           {__DARWIN__ ? 'Add Model…' : 'Add model…'}
         </Button>
-      </fieldset>
+      </Fieldset>
     )
   }
 
   private onNameChanged = (name: string) => this.setState({ name })
 
-  private onTypeChanged = (event: React.FormEvent<HTMLSelectElement>) => {
-    this.setState({ type: event.currentTarget.value as BYOKProviderType })
+  private onTypeChanged = (value: string) => {
+    this.setState({ type: value as BYOKProviderType })
   }
 
   private onBaseUrlChanged = (baseUrl: string) => this.setState({ baseUrl })
 
-  private onWireApiChanged = (event: React.FormEvent<HTMLSelectElement>) => {
-    this.setState({ wireApi: event.currentTarget.value as BYOKWireApi })
+  private onWireApiChanged = (value: string) => {
+    this.setState({ wireApi: value as BYOKWireApi })
   }
 
   private onAzureApiVersionChanged = (azureApiVersion: string) =>
     this.setState({ azureApiVersion })
 
-  private onAuthKindChanged = (event: React.FormEvent<HTMLSelectElement>) => {
-    this.setState({ authKind: event.currentTarget.value as BYOKAuthKind })
+  private onAuthKindChanged = (value: string) => {
+    this.setState({ authKind: value as BYOKAuthKind })
   }
 
   private onSecretChanged = (secret: string) => this.setState({ secret })

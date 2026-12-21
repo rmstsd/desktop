@@ -1,3 +1,5 @@
+import { Button as HeroButton } from '@heroui/react/button'
+import { Label } from '@heroui/react/label'
 import * as React from 'react'
 import classNames from 'classnames'
 import {
@@ -1434,7 +1436,9 @@ export class CommitMessage extends React.Component<
     }
 
     return (
-      <button
+      <HeroButton
+        variant="ghost"
+        size="sm"
         id="commit-message-failure-hint"
         className="commit-message-failure-hint button-component"
         aria-label={`${ariaLabelPrefix}: Commit message fails repository rules${bypassMessage}. View details.`}
@@ -1446,7 +1450,7 @@ export class CommitMessage extends React.Component<
           symbol={canBypass ? octicons.alert : octicons.stop}
           className={canBypass ? 'warning-icon' : 'error-icon'}
         />
-      </button>
+      </HeroButton>
     )
   }
 
@@ -1553,7 +1557,7 @@ export class CommitMessage extends React.Component<
           ) : (
             <>
               {this.props.showInputLabels === true && (
-                <label htmlFor="commit-message-description">说明</label>
+                <Label htmlFor="commit-message-description">说明</Label>
               )}
               <FocusContainer
                 className="description-focus-container"

@@ -6,7 +6,7 @@ import {
   isDotComAccount,
   isEnterpriseAccount,
 } from '../../models/account'
-import { Select } from './select'
+import { Select, SelectItem } from './select'
 import { GitEmailNotFoundWarning } from './git-email-not-found-warning'
 import { getStealthEmailForAccount } from '../../lib/email'
 import memoizeOne from 'memoize-one'
@@ -189,13 +189,13 @@ export class GitConfigUserForm extends React.Component<
           onChange={this.onEmailSelectChange}
         >
           {this.accountEmails.map(e => (
-            <option key={e.email} value={e.email}>
+            <SelectItem key={e.email} value={e.email}>
               {e.email} {shouldShowAccountType && accountSuffix(e.account)}
-            </option>
+            </SelectItem>
           ))}
-          <option key={OtherEmailSelectValue} value={OtherEmailSelectValue}>
+          <SelectItem key={OtherEmailSelectValue} value={OtherEmailSelectValue}>
             其他邮箱
-          </option>
+          </SelectItem>
         </Select>
       </Row>
     )
@@ -234,8 +234,7 @@ export class GitConfigUserForm extends React.Component<
     return this.getAccountEmailsFromAccounts(this.props.accounts)
   }
 
-  private onEmailSelectChange = (event: React.FormEvent<HTMLSelectElement>) => {
-    const value = event.currentTarget.value
+  private onEmailSelectChange = (value: string) => {
     this.setState({
       emailIsOther: value === OtherEmailSelectValue,
     })

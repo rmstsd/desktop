@@ -44,34 +44,24 @@ export class Advanced extends React.Component<
     this.setState({ canUseWindowsSSH: await isWindowsOpenSSHAvailable() })
   }
 
-  private onReportingOptOutChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    const value = !event.currentTarget.checked
+  private onReportingOptOutChanged = (checked: boolean) => {
+    const value = !checked
 
     this.setState({ optOutOfUsageTracking: value })
     this.props.onOptOutofReportingChanged(value)
   }
 
-  private onUseExternalCredentialHelperChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    const value = event.currentTarget.checked
-
+  private onUseExternalCredentialHelperChanged = (value: boolean) => {
     this.setState({ useExternalCredentialHelper: value })
     this.props.onUseExternalCredentialHelperChanged(value)
   }
 
-  private onRepositoryIndicatorsEnabledChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    this.props.onRepositoryIndicatorsEnabledChanged(event.currentTarget.checked)
+  private onRepositoryIndicatorsEnabledChanged = (checked: boolean) => {
+    this.props.onRepositoryIndicatorsEnabledChanged(checked)
   }
 
-  private onUseWindowsOpenSSHChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    this.props.onUseWindowsOpenSSHChanged(event.currentTarget.checked)
+  private onUseWindowsOpenSSHChanged = (checked: boolean) => {
+    this.props.onUseWindowsOpenSSHChanged(checked)
   }
 
   private reportDesktopUsageLabel() {

@@ -1,3 +1,5 @@
+import { Label } from '@heroui/react/label'
+import { Button as HeroButton } from '@heroui/react/button'
 import * as React from 'react'
 import { Input } from '@heroui/react/input'
 import classNames from 'classnames'
@@ -111,17 +113,9 @@ export interface ITextBoxProps {
 }
 
 interface ITextBoxState {
-  /**
-   * An automatically generated id for the input element used to reference
-   * it from the label element. This is generated once via the id pool when the
-   * component is mounted and then released once the component unmounts.
-   */
-  readonly inputId?: string
-
-  /**
-   * Text to display in the underlying input element
-   */
-  readonly value?: string
+  /** Local edits are retained until the caller supplies a different value. */
+  readonly value: string
+  readonly lastPropValue?: string
 
   /**
    * Input just cleared via clear button.
@@ -133,23 +127,28 @@ interface ITextBoxState {
 export class TextBox extends React.Component<ITextBoxProps, ITextBoxState> {
   private inputElement: HTMLInputElement | null = null
 
-  public componentWillMount() {
-    const friendlyName = this.props.label || this.props.placeholder
-    const inputId = createUniqueId(`TextBox_${friendlyName}`)
+  private readonly inputId = createUniqueId(
+    `TextBox_${this.props.label || this.props.placeholder}`
+  )
 
-    this.setState({ inputId, value: this.props.value, valueCleared: false })
+  public state: ITextBoxState = {
+    value: this.props.value ?? '',
+    lastPropValue: this.props.value,
+    valueCleared: false,
+  }
+
+  public static getDerivedStateFromProps(
+    props: ITextBoxProps,
+    state: ITextBoxState
+  ) {
+    if (props.value === state.lastPropValue) {
+      return null
+    }
+    return { value: props.value ?? '', lastPropValue: props.value }
   }
 
   public componentWillUnmount() {
-    if (this.state.inputId) {
-      releaseUniqueId(this.state.inputId)
-    }
-  }
-
-  public componentWillReceiveProps(nextProps: ITextBoxProps) {
-    if (this.state.value !== nextProps.value) {
-      this.setState({ value: nextProps.value })
-    }
+    releaseUniqueId(this.inputId)
   }
 
   /**
@@ -296,7 +295,7 @@ export class TextBox extends React.Component<ITextBoxProps, ITextBoxState> {
 
   public render() {
     const { label, className, prefixedIcon } = this.props
-    const inputId = label ? this.state.inputId : undefined
+    const inputId = label ? this.inputId : undefined
 
     return (
       <div
@@ -306,7 +305,7 @@ export class TextBox extends React.Component<ITextBoxProps, ITextBoxState> {
           'display-prefixed-icon': prefixedIcon !== undefined,
         })}
       >
-        {label && <label htmlFor={inputId}>{label}</label>}
+        {label && <Label htmlFor={inputId}>{label}</Label>}
         {prefixedIcon && (
           <Octicon className="prefixed-icon" symbol={prefixedIcon} />
         )}
@@ -332,17 +331,17 @@ export class TextBox extends React.Component<ITextBoxProps, ITextBoxState> {
           aria-describedby={this.props.ariaDescribedBy}
           required={this.props.required}
         />
-        {this.props.displayClearButton &&
-          this.state.value !== undefined &&
-          this.state.value !== '' && (
-            <button
-              className="clear-button"
-              aria-label="清空"
-              onClick={this.clearSearchText}
-            >
-              <Octicon symbol={octicons.x} />
-            </button>
-          )}
+        {this.props.displayClearButton && this.state.value !== '' && (
+          <HeroButton
+            variant="ghost"
+            size="sm"
+            className="clear-button"
+            aria-label="清空"
+            onClick={this.clearSearchText}
+          >
+            <Octicon symbol={octicons.x} />
+          </HeroButton>
+        )}
         {this.state.valueCleared && (
           <AriaLiveContainer message="已清空输入内容" />
         )}

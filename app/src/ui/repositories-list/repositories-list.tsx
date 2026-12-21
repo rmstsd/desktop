@@ -1,3 +1,4 @@
+import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 
 import {
@@ -392,7 +393,7 @@ export class RepositoriesList extends React.Component<
 
   private renderNoItems = () => {
     return (
-      <div className="no-items no-results-found">
+      <Surface className="no-items no-results-found">
         <img src={BlankSlateImage} className="blankslate-image" alt="" />
         <div className="title">未找到匹配的仓库</div>
 
@@ -410,7 +411,7 @@ export class RepositoriesList extends React.Component<
           </div>{' '}
           即可克隆仓库。
         </div>
-      </div>
+      </Surface>
     )
   }
 

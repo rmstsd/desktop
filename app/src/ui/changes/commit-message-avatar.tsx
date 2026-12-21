@@ -1,5 +1,5 @@
 import React from 'react'
-import { Select } from '../lib/select'
+import { Select, SelectItem } from '../lib/select'
 import { Button } from '../lib/button'
 import { Row } from '../lib/row'
 import {
@@ -368,9 +368,9 @@ export class CommitMessageAvatar extends React.Component<
               onChange={this.onSelectedGitHubEmailChange}
             >
               {this.props.accountEmails.map(n => (
-                <option key={n} value={n}>
+                <SelectItem key={n} value={n}>
                   {n}
-                </option>
+                </SelectItem>
               ))}
             </Select>
           </Row>
@@ -569,10 +569,7 @@ export class CommitMessageAvatar extends React.Component<
     }
   }
 
-  private onSelectedGitHubEmailChange = (
-    event: React.FormEvent<HTMLSelectElement>
-  ) => {
-    const email = event.currentTarget.value
+  private onSelectedGitHubEmailChange = (email: string) => {
     if (email) {
       this.setState({ accountEmail: email })
     }

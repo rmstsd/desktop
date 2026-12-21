@@ -1,3 +1,4 @@
+import '../../styles/heroui.css'
 import { createRoot } from 'react-dom/client'
 
 import { CrashApp } from './crash-app'

@@ -236,15 +236,15 @@ describe('Publish repository', () => {
     )
     const view = renderPublish(t, [alice, bob], { publishRepository })
 
+    view.container.querySelector('dialog')?.setAttribute('open', '')
     await selectAccount(view.container, alice)
-    const orgSelect = await waitFor(() =>
-      screen.getByRole<HTMLSelectElement>('combobox', {
-        name: '组织',
-        hidden: true,
-      })
-    )
-    fireEvent.change(orgSelect, { target: { value: '0' } })
-    await waitFor(() => assert.strictEqual(orgSelect.value, '0'))
+    const orgSelect = await screen.findByRole('button', {
+      name: /组织/,
+      hidden: true,
+    })
+    fireEvent.click(orgSelect)
+    fireEvent.click(await screen.findByRole('option', { name: 'alice-org' }))
+    await waitFor(() => assert.equal(orgSelect.textContent, 'alice-org'))
 
     await selectAccount(view.container, bob)
     await waitFor(() =>

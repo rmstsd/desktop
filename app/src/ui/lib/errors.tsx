@@ -1,3 +1,4 @@
+import { Alert } from '@heroui/react/alert'
 import * as React from 'react'
 import classNames from 'classnames'
 
@@ -17,9 +18,9 @@ export class Errors extends React.Component<IErrorsProps, {}> {
   public render() {
     const className = classNames('errors-component', this.props.className)
     return (
-      <div className={className} role="alert">
+      <Alert status="danger" className={className} role="alert">
         {this.props.children}
-      </div>
+      </Alert>
     )
   }
 }

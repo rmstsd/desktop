@@ -7,7 +7,7 @@
   padding: 32px 40px;
   overflow-x: hidden;
   overflow-y: auto;
-  background: #f6f8fb;
+  background: var(--background);
 
   .content {
     width: 100%;
@@ -28,8 +28,8 @@
       height: 48px;
       border: 1px solid #d7e7ff;
       border-radius: 14px;
-      color: #0969e8;
-      background: #edf4ff;
+      color: var(--accent);
+      background: var(--accent-soft);
 
       .octicon {
         width: 23px;
@@ -43,7 +43,7 @@
       h1 {
         margin: 0 0 4px;
         padding: 0;
-        color: #172b4d;
+        color: var(--foreground);
         font-size: 21px;
         font-weight: 600;
         letter-spacing: -0.25px;

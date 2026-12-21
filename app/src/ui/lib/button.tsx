@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { buttonVariants } from '@heroui/styles'
+import { Button as HeroButton } from '@heroui/react/button'
 import classNames from 'classnames'
 import { Tooltip, TooltipDirection } from './tooltip'
 import { createObservableRef } from './observable-ref'
@@ -234,32 +234,34 @@ export class Button extends React.Component<IButtonProps, {}> {
   public render() {
     const { disabled, tooltip } = this.props
 
-    // The native element keeps disabled buttons focusable for keyboard tooltips.
     const primary =
       this.props.type === 'submit' ||
       this.props.className?.split(' ').includes('button-component-primary')
-    const className = classNames(
-      buttonVariants({
-        size: this.props.size === 'small' ? 'sm' : 'md',
-        variant: primary ? 'primary' : 'secondary',
-      }),
-      'button-component',
-      this.props.className,
-      { 'small-button': this.props.size === 'small' }
-    )
+    const className = classNames('button-component', this.props.className, {
+      'small-button': this.props.size === 'small',
+    })
 
     return (
-      <button
+      <HeroButton
+        size={this.props.size === 'small' ? 'sm' : 'md'}
+        variant={primary ? 'primary' : 'secondary'}
         id={this.props.id}
         className={className}
         onClick={disabled ? preventDefault : this.onClick}
-        onKeyDown={this.props.onKeyDown}
         onContextMenu={disabled ? preventDefault : this.onContextMenu}
         type={this.props.type || 'button'}
         ref={this.innerButtonRef}
-        tabIndex={this.props.tabIndex}
         onMouseEnter={disabled ? preventDefault : this.props.onMouseEnter}
-        role={this.props.role}
+        render={props => (
+          <button
+            {...props}
+            role={this.props.role}
+            onKeyDown={
+              disabled ? undefined : (this.props.onKeyDown ?? props.onKeyDown)
+            }
+            tabIndex={this.props.tabIndex ?? props.tabIndex}
+          />
+        )}
         aria-expanded={this.props.ariaExpanded}
         aria-disabled={disabled ? 'true' : undefined}
         aria-label={this.props.ariaLabel}
@@ -286,7 +288,7 @@ export class Button extends React.Component<IButtonProps, {}> {
           </Tooltip>
         )}
         {this.props.children}
-      </button>
+      </HeroButton>
     )
   }
 

@@ -89,10 +89,8 @@ export class GenerateCommitMessageOverrideWarning extends React.Component<
     )
   }
 
-  private onConfirmCommitMessageOverrideChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    const value = !event.currentTarget.checked
+  private onConfirmCommitMessageOverrideChanged = (checked: boolean) => {
+    const value = !checked
     this.setState({ confirmCommitMessageOverride: value })
   }
 

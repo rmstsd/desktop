@@ -433,11 +433,9 @@ export class CreateRepository extends React.Component<
     }
   }
 
-  private onCreateWithReadmeChange = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
+  private onCreateWithReadmeChange = (checked: boolean) => {
     this.setState({
-      createWithReadme: event.currentTarget.checked,
+      createWithReadme: checked,
     })
   }
 

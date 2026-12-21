@@ -1,3 +1,4 @@
+import { AvatarGroup } from '@heroui/react/avatar-group'
 import * as React from 'react'
 import classNames from 'classnames'
 import { Avatar } from './avatar'
@@ -55,7 +56,7 @@ export class AvatarStack extends React.Component<IAvatarStackProps, {}> {
 
     return (
       <div className={className}>
-        <div className="AvatarStack-body">{elems}</div>
+        <AvatarGroup className="AvatarStack-body">{elems}</AvatarGroup>
       </div>
     )
   }

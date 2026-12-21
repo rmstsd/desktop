@@ -1,3 +1,4 @@
+import { Button as HeroButton } from '@heroui/react/button'
 import * as React from 'react'
 import { ITooltipProps, Tooltip } from './tooltip'
 import { createObservableRef } from './observable-ref'
@@ -98,7 +99,9 @@ export class ToggledtippedContent extends React.Component<
     const classes = classNames('toggletip', className)
 
     return (
-      <button
+      <HeroButton
+        variant="ghost"
+        size="sm"
         ref={this.buttonRefObservable}
         className={classes}
         aria-label={ariaLabel}
@@ -125,7 +128,7 @@ export class ToggledtippedContent extends React.Component<
             />
           )}
         </>
-      </button>
+      </HeroButton>
     )
   }
 }

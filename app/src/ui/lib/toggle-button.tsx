@@ -1,3 +1,4 @@
+import { ToggleButton as HeroToggleButton } from '@heroui/react/toggle-button'
 import * as React from 'react'
 import classNames from 'classnames'
 
@@ -63,22 +64,19 @@ export class ToggleButton extends React.Component<
     )
 
     return (
-      <button
+      <HeroToggleButton
+        isSelected={this.isChecked()}
         className={className}
-        disabled={this.props.disabled}
-        onClick={this.onClick}
-        type="button"
+        isDisabled={this.props.disabled}
+        onChange={this.onChange}
         ref={this.props.onButtonRef}
       >
         {this.props.children}
-      </button>
+      </HeroToggleButton>
     )
   }
 
-  private onClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-    event.preventDefault()
-
-    const isChecked = !this.isChecked()
+  private onChange = (isChecked: boolean) => {
     this.setState({ isChecked })
 
     const onClick = this.props.onClick

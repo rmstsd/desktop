@@ -41,10 +41,8 @@ export class Notifications extends React.Component<
     this.updateNotificationsState()
   }
 
-  private onNotificationsEnabledChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    this.props.onNotificationsEnabledChanged(event.currentTarget.checked)
+  private onNotificationsEnabledChanged = (checked: boolean) => {
+    this.props.onNotificationsEnabledChanged(checked)
   }
 
   public render() {

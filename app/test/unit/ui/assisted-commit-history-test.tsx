@@ -333,8 +333,12 @@ describe('Branch history navigation', () => {
     history.rerender()
     for (const scope of ['all', { ref: remote.ref }, 'current'] as const) {
       const value = typeof scope === 'string' ? scope : scope.ref
-      const select = screen.getByLabelText('范围')
-      fireEvent.change(select, { target: { value } })
+      fireEvent.click(screen.getByRole('button', { name: /范围/ }))
+      const option = screen
+        .getAllByRole('option')
+        .find(item => item.dataset.key === value)
+      assert.ok(option)
+      fireEvent.click(option)
       assert.deepStrictEqual(show.mock.calls.at(-1)?.arguments, [
         repository,
         scope,

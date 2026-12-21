@@ -1,3 +1,4 @@
+import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 import { encodePathAsUrl } from '../../lib/path'
 
@@ -17,10 +18,10 @@ export class MultipleSelection extends React.Component<
 > {
   public render() {
     return (
-      <div className="panel blankslate" id="no-changes">
+      <Surface className="panel blankslate" id="no-changes">
         <img src={BlankSlateImage} className="blankslate-image" alt="" />
         <div>已选择 {this.props.count} 个文件</div>
-      </div>
+      </Surface>
     )
   }
 }

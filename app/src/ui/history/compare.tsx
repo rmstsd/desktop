@@ -15,7 +15,7 @@ import { defaultErrorHandler, Dispatcher } from '../dispatcher'
 import { ThrottledScheduler } from '../lib/throttled-scheduler'
 import { BranchList } from '../branches'
 import { TextBox } from '../lib/text-box'
-import { Select } from '../lib/select'
+import { Select, SelectItem, SelectSection } from '../lib/select'
 import { IBranchListItem } from '../branches/group-branches'
 import { TabBar } from '../tab-bar'
 import { CompareBranchListItem } from './compare-branch-list-item'
@@ -205,10 +205,7 @@ export class CompareSidebar extends React.Component<
     )
   }
 
-  private onHistoryScopeChanged = (
-    event: React.FormEvent<HTMLSelectElement>
-  ) => {
-    const value = event.currentTarget.value
+  private onHistoryScopeChanged = (value: string) => {
     this.props.dispatcher.showBranchHistory(
       this.props.repository,
       value === 'current' || value === 'all' ? value : { ref: value }
@@ -791,7 +788,7 @@ interface IHistoryScopePickerProps {
   readonly value: string
   readonly currentBranch: Branch | null
   readonly branches: ReadonlyArray<Branch>
-  readonly onChange: (event: React.FormEvent<HTMLSelectElement>) => void
+  readonly onChange: (value: string) => void
 }
 
 /** Also provides branch navigation when the sidebar is collapsed. */
@@ -809,9 +806,9 @@ const HistoryScopePicker = React.memo(function HistoryScopePicker({
     }
     const group = branch.type === BranchType.Local ? local : remote
     group.push(
-      <option key={branch.ref} value={branch.ref}>
+      <SelectItem key={branch.ref} value={branch.ref}>
         {branch.name}
-      </option>
+      </SelectItem>
     )
   }
 
@@ -822,13 +819,17 @@ const HistoryScopePicker = React.memo(function HistoryScopePicker({
       value={value}
       onChange={onChange}
     >
-      {value === 'compare' && <option value="compare">分支比较</option>}
-      <option value="current">
+      {value === 'compare' && <SelectItem value="compare">分支比较</SelectItem>}
+      <SelectItem value="current">
         {currentBranch ? `当前分支 · ${currentBranch.name}` : '当前分支'}
-      </option>
-      <option value="all">所有分支</option>
-      {local.length > 0 && <optgroup label="本地分支">{local}</optgroup>}
-      {remote.length > 0 && <optgroup label="远程分支">{remote}</optgroup>}
+      </SelectItem>
+      <SelectItem value="all">所有分支</SelectItem>
+      {local.length > 0 && (
+        <SelectSection label="本地分支">{local}</SelectSection>
+      )}
+      {remote.length > 0 && (
+        <SelectSection label="远程分支">{remote}</SelectSection>
+      )}
     </Select>
   )
 })

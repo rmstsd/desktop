@@ -25,8 +25,8 @@ export class ConfirmAccountSignOut extends React.Component<
     this.state = { clearAssignments: false }
   }
 
-  private onChange = (event: React.FormEvent<HTMLInputElement>) => {
-    this.setState({ clearAssignments: event.currentTarget.checked })
+  private onChange = (checked: boolean) => {
+    this.setState({ clearAssignments: checked })
   }
 
   private onSubmit = () => {

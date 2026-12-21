@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { Row } from '../lib/row'
 import { DialogContent } from '../dialog'
-import { Select } from '../lib/select'
+import { Select, SelectItem } from '../lib/select'
 import { Checkbox, CheckboxValue } from '../lib/checkbox'
 import { tabSizeDefault } from '../../lib/stores/app-store'
 import {
@@ -31,49 +31,37 @@ interface IAppearanceProps {
 }
 
 export class Appearance extends React.Component<IAppearanceProps> {
-  private onSelectedTabSizeChanged = (
-    event: React.FormEvent<HTMLSelectElement>
-  ) => {
-    this.props.onSelectedTabSizeChanged(parseInt(event.currentTarget.value))
+  private onSelectedTabSizeChanged = (value: string) => {
+    this.props.onSelectedTabSizeChanged(parseInt(value))
   }
 
-  private onDateFormatChanged = (event: React.FormEvent<HTMLSelectElement>) => {
-    const value = event.currentTarget.value
+  private onDateFormatChanged = (value: string) => {
     const match = dateFormats.find(f => f.pattern === value)
     if (match !== undefined) {
       this.props.onSelectedDateFormatChanged(match.pattern)
     }
   }
 
-  private onTimeFormatChanged = (event: React.FormEvent<HTMLSelectElement>) => {
-    const value = event.currentTarget.value
+  private onTimeFormatChanged = (value: string) => {
     const match = timeFormats.find(f => f.pattern === value)
     if (match !== undefined) {
       this.props.onSelectedTimeFormatChanged(match.pattern)
     }
   }
 
-  private onNumberFormatChanged = (
-    event: React.FormEvent<HTMLSelectElement>
-  ) => {
-    const match = numberFormats.find(
-      n => numberFormatToKey(n) === event.currentTarget.value
-    )
+  private onNumberFormatChanged = (value: string) => {
+    const match = numberFormats.find(n => numberFormatToKey(n) === value)
     if (match) {
       this.props.onSelectedNumberFormatChanged(match)
     }
   }
 
-  private onPreferAbsoluteDatesChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    this.props.onPreferAbsoluteDatesChanged(event.currentTarget.checked)
+  private onPreferAbsoluteDatesChanged = (checked: boolean) => {
+    this.props.onPreferAbsoluteDatesChanged(checked)
   }
 
-  private onAlwaysShowWorktreeListChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    this.props.onAlwaysShowWorktreeListChanged(event.currentTarget.checked)
+  private onAlwaysShowWorktreeListChanged = (checked: boolean) => {
+    this.props.onAlwaysShowWorktreeListChanged(checked)
   }
 
   private renderFormatting() {
@@ -88,9 +76,9 @@ export class Appearance extends React.Component<IAppearanceProps> {
             onChange={this.onDateFormatChanged}
           >
             {dateFormats.map(({ pattern, example }) => (
-              <option key={pattern} value={pattern}>
+              <SelectItem key={pattern} value={pattern}>
                 {example} ({pattern})
-              </option>
+              </SelectItem>
             ))}
           </Select>
 
@@ -100,9 +88,9 @@ export class Appearance extends React.Component<IAppearanceProps> {
             onChange={this.onTimeFormatChanged}
           >
             {timeFormats.map(({ pattern, example }) => (
-              <option key={pattern} value={pattern}>
+              <SelectItem key={pattern} value={pattern}>
                 {example} ({pattern})
-              </option>
+              </SelectItem>
             ))}
           </Select>
         </Row>
@@ -113,12 +101,12 @@ export class Appearance extends React.Component<IAppearanceProps> {
           onChange={this.onNumberFormatChanged}
         >
           {numberFormats.map(format => (
-            <option
+            <SelectItem
               key={numberFormatToKey(format)}
               value={numberFormatToKey(format)}
             >
               {formatNumber(1234567.89, format)}
-            </option>
+            </SelectItem>
           ))}
         </Select>
 
@@ -149,9 +137,9 @@ export class Appearance extends React.Component<IAppearanceProps> {
           onChange={this.onSelectedTabSizeChanged}
         >
           {availableTabSizes.map(n => (
-            <option key={n} value={n}>
+            <SelectItem key={n} value={n}>
               {n === tabSizeDefault ? `${n}（默认）` : n}
-            </option>
+            </SelectItem>
           ))}
         </Select>
 

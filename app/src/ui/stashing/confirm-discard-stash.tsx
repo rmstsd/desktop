@@ -71,10 +71,8 @@ export class ConfirmDiscardStashDialog extends React.Component<
     )
   }
 
-  private onAskForConfirmationOnDiscardStashChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    const value = !event.currentTarget.checked
+  private onAskForConfirmationOnDiscardStashChanged = (checked: boolean) => {
+    const value = !checked
 
     this.setState({ confirmDiscardStash: value })
   }

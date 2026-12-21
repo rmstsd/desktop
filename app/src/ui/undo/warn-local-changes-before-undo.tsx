@@ -120,10 +120,8 @@ export class WarnLocalChangesBeforeUndo extends React.Component<
     onDismissed()
   }
 
-  private onConfirmUndoCommitChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    const value = !event.currentTarget.checked
+  private onConfirmUndoCommitChanged = (checked: boolean) => {
+    const value = !checked
 
     this.setState({ confirmUndoCommit: value })
   }

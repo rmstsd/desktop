@@ -16,6 +16,10 @@ fieldset.vertical-segmented-control {
   // Make the component use the whole width of its container.
   width: 100%;
 
+  .radio-group {
+    gap: 0;
+  }
+
   .radio-button-component {
     margin: 0;
     border: var(--base-border);
@@ -46,7 +50,7 @@ fieldset.vertical-segmented-control {
       color: var(--text-secondary-color);
     }
 
-    input[type='radio'] {
+    .radio__control {
       margin-right: var(--spacing-half);
       margin-left: var(--spacing-half);
       align-self: flex-start;

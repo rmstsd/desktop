@@ -1,3 +1,5 @@
+import { Alert } from '@heroui/react/alert'
+import { Button as HeroButton } from '@heroui/react/button'
 import * as React from 'react'
 import classNames from 'classnames'
 import {
@@ -219,7 +221,7 @@ export class CopilotCommitPanel extends React.Component<
     const state = this.props.runState
     if (state?.kind === 'error') {
       return (
-        <div className="assisted-commit-error" role="alert">
+        <Alert status="danger" className="assisted-commit-error" role="alert">
           <div className="title">提交流程已停止</div>
           <div className="description">
             {state.retry === 'recovery'
@@ -259,7 +261,7 @@ export class CopilotCommitPanel extends React.Component<
               <Button onClick={this.props.onErrorDetails}>详情</Button>
             )}
           </div>
-        </div>
+        </Alert>
       )
     }
     if (state !== undefined && state.kind !== 'idle') {
@@ -342,7 +344,9 @@ export class CopilotCommitPanel extends React.Component<
         {this.props.children}
         <div className="copilot-stage">
           {this.renderSparkles()}
-          <button
+          <HeroButton
+            variant="ghost"
+            size="sm"
             type="button"
             className={headClassName}
             ref={this.headRef}
@@ -359,7 +363,7 @@ export class CopilotCommitPanel extends React.Component<
               size={48}
               onAnimationEnd={this.onAnimationEnd}
             />
-          </button>
+          </HeroButton>
           <div className="copilot-shadow" aria-hidden={true} />
         </div>
         <div className="caption">{this.renderCaption()}</div>

@@ -90,11 +90,7 @@ export class DeleteBranch extends React.Component<
     return null
   }
 
-  private onIncludeRemoteChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    const value = event.currentTarget.checked
-
+  private onIncludeRemoteChanged = (value: boolean) => {
     this.setState({ includeRemoteBranch: value })
   }
 

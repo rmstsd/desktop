@@ -1,3 +1,4 @@
+import { Link } from '@heroui/react/link'
 import * as React from 'react'
 import { shell } from '../../lib/app-shell'
 import classNames from 'classnames'
@@ -56,7 +57,7 @@ export class LinkButton extends React.Component<ILinkButtonProps, {}> {
     const { title } = this.props
 
     return (
-      <a
+      <Link
         ref={this.anchorRef}
         className={className}
         href={href}
@@ -65,13 +66,20 @@ export class LinkButton extends React.Component<ILinkButtonProps, {}> {
         onFocus={this.props.onMouseOver}
         onBlur={this.props.onMouseOut}
         onClick={this.onClick}
-        tabIndex={this.props.tabIndex}
         aria-label={this.props.ariaLabel}
-        role={role}
+        render={props => (
+          <a
+            {...props}
+            ref={this.anchorRef}
+            href={href}
+            role={role}
+            tabIndex={this.props.tabIndex ?? props.tabIndex}
+          />
+        )}
       >
         {title && <Tooltip target={this.anchorRef}>{title}</Tooltip>}
         {this.props.children}
-      </a>
+      </Link>
     )
   }
 

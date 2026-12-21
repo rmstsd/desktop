@@ -1,24 +1,13 @@
 .horizontal-rule {
-  text-align: center;
-  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-half);
   margin-bottom: var(--spacing-half);
   width: 100%;
 
-  &:after {
-    border-bottom: var(--base-border);
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0.6em;
-  }
-
-  .horizontal-rule-content {
-    display: inline-block;
-    background: var(--background-color);
-    padding: 0 0.5em;
-    position: relative;
-    z-index: 1;
+  .separator {
+    flex: 1;
+    background: var(--border);
   }
 }
 

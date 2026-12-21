@@ -158,10 +158,10 @@ export class NoRepositoriesView extends React.Component<
     const accountState = this.props.apiRepositories.get(account)
 
     return (
-      <div className="content-pane repository-list">
+      <Card className="content-pane repository-list">
         {this.renderAccountPicker()}
         {this.renderAccountRepositoryList(account, accountState)}
-      </div>
+      </Card>
     )
   }
 

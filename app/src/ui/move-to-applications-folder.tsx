@@ -82,10 +82,8 @@ export class MoveToApplicationsFolder extends React.Component<
     )
   }
 
-  private onAskToMoveToApplicationsFolderChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    const value = !event.currentTarget.checked
+  private onAskToMoveToApplicationsFolderChanged = (checked: boolean) => {
+    const value = !checked
 
     this.setState({ askToMoveToApplicationsFolder: value })
   }

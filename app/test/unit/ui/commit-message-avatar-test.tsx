@@ -120,7 +120,7 @@ describe('managed commit author popover', () => {
     fireEvent.click(screen.getByRole('button', { name: '查看提交作者信息' }))
     assert.ok(screen.getByText(/请登录以确认此邮箱/))
     assert.ok(screen.getByText(/仍会使用已保存的提交身份/))
-    assert.equal(screen.queryByRole('combobox'), null)
+    assert.equal(screen.queryByRole('button', { name: /账户邮箱/ }), null)
   })
 
   it('drops an email selection that belongs to the previously assigned account', () => {
@@ -140,9 +140,10 @@ describe('managed commit author popover', () => {
         name: '提交可能无法正确关联到你的账户。查看警告。',
       })
     )
-    fireEvent.change(screen.getByRole('combobox', { name: '账户邮箱' }), {
-      target: { value: 'other-alice@example.com' },
-    })
+    fireEvent.click(screen.getByRole('button', { name: /账户邮箱/ }))
+    fireEvent.click(
+      screen.getByRole('option', { name: 'other-alice@example.com' })
+    )
     view.rerender(
       <CommitMessageAvatar
         {...initial}

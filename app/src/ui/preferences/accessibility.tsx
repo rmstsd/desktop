@@ -73,15 +73,11 @@ export class Accessibility extends React.Component<
     )
   }
 
-  private onUnderlineLinksChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    this.props.onUnderlineLinksChanged(event.currentTarget.checked)
+  private onUnderlineLinksChanged = (checked: boolean) => {
+    this.props.onUnderlineLinksChanged(checked)
   }
 
-  private onShowDiffCheckMarksChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    this.props.onShowDiffCheckMarksChanged(event.currentTarget.checked)
+  private onShowDiffCheckMarksChanged = (checked: boolean) => {
+    this.props.onShowDiffCheckMarksChanged(checked)
   }
 }

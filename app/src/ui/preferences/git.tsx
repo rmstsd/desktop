@@ -28,7 +28,7 @@ import { TextBox } from '../lib/text-box'
 import { GitConfigUserForm } from '../lib/git-config-user-form'
 import { TabBar } from '../tab-bar'
 import { Checkbox, CheckboxValue } from '../lib/checkbox'
-import { Select } from '../lib/select'
+import { Select, SelectItem } from '../lib/select'
 import {
   shellFriendlyNames,
   SupportedHooksEnvShell,
@@ -93,22 +93,16 @@ export class Git extends React.Component<IGitProps, IGitState> {
     this.props.onSelectedTabIndexChanged?.(index)
   }
 
-  private onEnableGitHookEnvChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    this.props.onEnableGitHookEnvChanged(event.currentTarget.checked)
+  private onEnableGitHookEnvChanged = (checked: boolean) => {
+    this.props.onEnableGitHookEnvChanged(checked)
   }
 
-  private onCacheGitHookEnvChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    this.props.onCacheGitHookEnvChanged(event.currentTarget.checked)
+  private onCacheGitHookEnvChanged = (checked: boolean) => {
+    this.props.onCacheGitHookEnvChanged(checked)
   }
 
-  private onSelectedShellChanged = (
-    event: React.FormEvent<HTMLSelectElement>
-  ) => {
-    this.props.onSelectedShellChanged(event.currentTarget.value)
+  private onSelectedShellChanged = (value: string) => {
+    this.props.onSelectedShellChanged(value)
   }
 
   private renderHooksSettings() {
@@ -139,9 +133,9 @@ export class Git extends React.Component<IGitProps, IGitState> {
               {windowsShells
                 .map(s => ({ key: s, title: shellFriendlyNames[s] }))
                 .map(s => (
-                  <option key={s.key} value={s.key}>
+                  <SelectItem key={s.key} value={s.key}>
                     {s.title}
-                  </option>
+                  </SelectItem>
                 ))}
             </Select>
           </>
@@ -228,10 +222,8 @@ export class Git extends React.Component<IGitProps, IGitState> {
       ? '提交时使用 Git 配置中的姓名和邮箱，优先使用仓库的本地配置。这里的更改会更新全局 Git 配置，其他应用也会使用该配置。'
       : '提交时使用仓库关联账户的提交身份。未关联账户的仓库仍使用 Git 配置。'
 
-  private onManageExternalApplicationsChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    this.props.onManageExternalApplicationsChanged(event.currentTarget.checked)
+  private onManageExternalApplicationsChanged = (checked: boolean) => {
+    this.props.onManageExternalApplicationsChanged(checked)
   }
 
   private renderManagedIdentities() {

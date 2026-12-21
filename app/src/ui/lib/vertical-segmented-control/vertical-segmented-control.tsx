@@ -1,3 +1,4 @@
+import { Fieldset } from '@heroui/react/fieldset'
 import * as React from 'react'
 import { SegmentedItem } from './segmented-item'
 import { RadioGroup } from '../radio-group'
@@ -94,8 +95,10 @@ export class VerticalSegmentedControl<
     }
 
     return (
-      <fieldset className="vertical-segmented-control" ref={this.onFieldsetRef}>
-        <legend id="vertical-segment-control-label">{this.props.label}</legend>
+      <Fieldset className="vertical-segmented-control" ref={this.onFieldsetRef}>
+        <Fieldset.Legend id="vertical-segment-control-label">
+          {this.props.label}
+        </Fieldset.Legend>
 
         <RadioGroup<T>
           ariaLabelledBy="vertical-segment-control-label"
@@ -106,7 +109,7 @@ export class VerticalSegmentedControl<
           renderRadioButtonLabelContents={this.renderItem}
           onRadioButtonDoubleClick={this.onRadioButtonDoubleClick}
         />
-      </fieldset>
+      </Fieldset>
     )
   }
 }

@@ -1,3 +1,4 @@
+import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 import { Account, isDotComAccount, isSameAccount } from '../../models/account'
 import { PreferencesTab } from '../../models/preferences'
@@ -335,7 +336,7 @@ export class Preferences extends React.Component<
         onSubmit={this.onSave}
       >
         {this.renderDisallowedCharactersError()}
-        <div className="preferences-container">
+        <Surface className="preferences-container">
           <TabBar
             onTabClicked={this.onTabClicked}
             selectedIndex={this.state.selectedIndex}
@@ -376,7 +377,7 @@ export class Preferences extends React.Component<
           </TabBar>
 
           {this.renderActiveTab()}
-        </div>
+        </Surface>
         {this.renderFooter()}
       </Dialog>
     )
@@ -664,13 +665,13 @@ export class Preferences extends React.Component<
     }
 
     return (
-      <div
+      <Surface
         className="tab-container"
         role="tabpanel"
         aria-labelledby={this.getTabId(index)}
       >
         {View}
-      </div>
+      </Surface>
     )
   }
 

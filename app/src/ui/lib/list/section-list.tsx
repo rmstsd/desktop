@@ -1,3 +1,4 @@
+import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 import { Grid, AutoSizer, Index } from 'react-virtualized'
 import { shallowEquals, structuralEquals } from '../../../lib/equality'
@@ -1301,9 +1302,9 @@ export class SectionList extends React.Component<
     }
 
     return (
-      <div ref={this.onRef} id={this.props.id} className="list">
+      <Surface ref={this.onRef} id={this.props.id} className="list">
         {content}
-      </div>
+      </Surface>
     )
   }
 

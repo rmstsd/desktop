@@ -1,3 +1,4 @@
+import { Button as HeroButton } from '@heroui/react/button'
 import * as React from 'react'
 import {
   Popover,
@@ -160,13 +161,15 @@ export class ChangesListFilterOptions extends React.Component<
       >
         <div className="filter-popover-header">
           <h3 id="filter-options-header">筛选选项</h3>
-          <button
+          <HeroButton
+            variant="ghost"
+            size="sm"
             className="close"
             onClick={this.closeFilterOptions}
             aria-label="关闭"
           >
             <Octicon symbol={octicons.x} />
-          </button>
+          </HeroButton>
         </div>
         <div className="filter-options">
           <Checkbox

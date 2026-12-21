@@ -1,3 +1,4 @@
+import { Button as HeroButton } from '@heroui/react/button'
 import classNames from 'classnames'
 import React from 'react'
 import { Author, isKnownAuthor } from '../../../models/author'
@@ -151,14 +152,16 @@ export class AuthorHandle extends React.Component<IAuthorHandleProps> {
             symbol={author.state === 'error' ? octicons.stop : syncClockwise}
           />
         )}
-        <button
+        <HeroButton
+          variant="ghost"
+          size="sm"
           onClick={this.onRemoveClick}
-          tabIndex={-1}
-          disabled={this.props.readOnly}
+          excludeFromTabOrder={true}
+          isDisabled={this.props.readOnly}
           aria-label={`Remove ${getDisplayTextForAuthor(author)}`}
         >
           <Octicon className="delete" symbol={octicons.x} />
-        </button>
+        </HeroButton>
       </div>
     )
   }

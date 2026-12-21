@@ -1,3 +1,4 @@
+import { Chip } from '@heroui/react/chip'
 import * as React from 'react'
 
 /**
@@ -11,6 +12,15 @@ import * as React from 'react'
  */
 export class Ref extends React.Component<React.PropsWithChildren> {
   public render() {
-    return <em className="ref-component">{this.props.children}</em>
+    return (
+      <Chip
+        className="ref-component"
+        size="sm"
+        variant="soft"
+        render={props => <em {...props} />}
+      >
+        {this.props.children}
+      </Chip>
+    )
   }
 }

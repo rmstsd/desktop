@@ -1,3 +1,4 @@
+import { Surface } from '@heroui/react/surface'
 import React from 'react'
 import { parseRepositoryIdentifier } from '../../lib/remote-parsing'
 import { ISubmoduleDiff } from '../../models/diff'
@@ -50,7 +51,7 @@ export class SubmoduleDiff extends React.Component<ISubmoduleDiffProps> {
 
   public render() {
     return (
-      <div className="changes-interstitial submodule-diff">
+      <Surface className="changes-interstitial submodule-diff">
         <div className="content">
           <div className="interstitial-header">
             <div className="text">
@@ -62,7 +63,7 @@ export class SubmoduleDiff extends React.Component<ISubmoduleDiffProps> {
           {this.renderSubmodulesChangesInfo()}
           {this.renderOpenSubmoduleAction()}
         </div>
-      </div>
+      </Surface>
     )
   }
 

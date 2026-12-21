@@ -68,10 +68,8 @@ export class ConfirmForcePush extends React.Component<
     )
   }
 
-  private onAskForConfirmationOnForcePushChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    const value = !event.currentTarget.checked
+  private onAskForConfirmationOnForcePushChanged = (checked: boolean) => {
+    const value = !checked
 
     this.setState({ askForConfirmationOnForcePush: value })
   }

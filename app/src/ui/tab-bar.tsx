@@ -1,3 +1,4 @@
+import { Tabs } from '@heroui/react/tabs'
 import * as React from 'react'
 import { dragAndDropManager } from '../lib/drag-and-drop-manager'
 import { TabBarItem } from './tab-bar-item'
@@ -29,63 +30,41 @@ interface ITabBarProps {
  * Set `children` to an array of React.JSX.Elements to represent the tab bar items.
  */
 export class TabBar extends React.Component<ITabBarProps, {}> {
-  private readonly tabRefsByIndex = new Map<number, HTMLButtonElement>()
   private mouseOverTimeoutId: number | null = null
 
+  public componentWillUnmount() {
+    this.onMouseLeave()
+  }
+
   public render() {
-    const { type } = this.props
+    const { type, selectedIndex, children, onTabClicked } = this.props
+    const vertical = type === TabBarType.Vertical
+    const segmented = type === TabBarType.Switch
+    const mode = vertical ? 'vertical' : segmented ? 'switch' : 'tabs'
 
     return (
-      <div
-        className={
-          'tab-bar ' +
-          (type === TabBarType.Switch
-            ? 'switch'
-            : type === TabBarType.Vertical
-            ? 'vertical'
-            : 'tabs')
-        }
-        role="tablist"
+      <Tabs
+        className="desktop-tabs"
+        orientation={vertical ? 'vertical' : 'horizontal'}
+        selectedKey={selectedIndex}
+        onSelectionChange={key => onTabClicked(Number(key))}
       >
-        {this.renderItems()}
-      </div>
+        <Tabs.List className={`tab-bar ${mode}`}>
+          {React.Children.toArray(children).map((child, index) => (
+            <TabBarItem
+              key={index}
+              index={index}
+              selected={index === selectedIndex}
+              separator={segmented && index > 0}
+              onMouseEnter={this.onMouseEnter}
+              onMouseLeave={this.onMouseLeave}
+            >
+              {child}
+            </TabBarItem>
+          ))}
+        </Tabs.List>
+      </Tabs>
     )
-  }
-
-  private onSelectAdjacentTab = (
-    direction: 'next' | 'previous',
-    index: number
-  ) => {
-    const children = React.Children.toArray(this.props.children)
-
-    if (children.length === 0) {
-      return
-    }
-
-    const delta = direction === 'next' ? 1 : -1
-
-    // http://javascript.about.com/od/problemsolving/a/modulobug.htm
-    const nextTabIndex = (index + delta + children.length) % children.length
-
-    const button = this.tabRefsByIndex.get(nextTabIndex)
-
-    if (button) {
-      button.focus()
-    }
-
-    this.props.onTabClicked(nextTabIndex)
-  }
-
-  private onTabClicked = (index: number) => {
-    this.props.onTabClicked(index)
-  }
-
-  private onTabRef = (index: number, ref: HTMLButtonElement | null) => {
-    if (!ref) {
-      this.tabRefsByIndex.delete(index)
-    } else {
-      this.tabRefsByIndex.set(index, ref)
-    }
   }
 
   /**
@@ -102,42 +81,16 @@ export class TabBar extends React.Component<ITabBarProps, {}> {
       return
     }
 
+    this.onMouseLeave()
     this.mouseOverTimeoutId = window.setTimeout(() => {
-      this.onTabClicked(index)
+      this.props.onTabClicked(index)
     }, dragTabSwitchWaitTime)
   }
 
   private onMouseLeave = () => {
     if (this.mouseOverTimeoutId !== null) {
       window.clearTimeout(this.mouseOverTimeoutId)
+      this.mouseOverTimeoutId = null
     }
-  }
-
-  private renderItems() {
-    const { type, selectedIndex } = this.props
-    const children = React.Children.toArray(this.props.children)
-
-    return children.map((child, index) => {
-      const selected = index === selectedIndex
-      return (
-        <React.Fragment key={index}>
-          <TabBarItem
-            selected={selected}
-            index={index}
-            onClick={this.onTabClicked}
-            onMouseEnter={this.onMouseEnter}
-            onMouseLeave={this.onMouseLeave}
-            onSelectAdjacent={this.onSelectAdjacentTab}
-            onButtonRef={this.onTabRef}
-            type={type}
-          >
-            {child}
-          </TabBarItem>
-          {type === TabBarType.Switch && index < children.length - 1 && (
-            <div className="tab-bar-separator" />
-          )}
-        </React.Fragment>
-      )
-    })
   }
 }

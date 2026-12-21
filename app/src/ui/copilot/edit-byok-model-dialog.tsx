@@ -2,7 +2,7 @@ import * as React from 'react'
 import { Dialog, DialogContent, DialogFooter, DialogError } from '../dialog'
 import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
 import { TextBox } from '../lib/text-box'
-import { Select } from '../lib/select'
+import { Select, SelectItem } from '../lib/select'
 import { Row } from '../lib/row'
 import { IBYOKModel } from '../../lib/copilot/byok'
 import {
@@ -103,13 +103,13 @@ export class EditCopilotBYOKModelDialog extends React.Component<
               value={this.state.reasoningEffort}
               onChange={this.onReasoningEffortChanged}
             >
-              <option value={NoReasoningEffort}>
+              <SelectItem value={NoReasoningEffort}>
                 Default (provider's choice)
-              </option>
+              </SelectItem>
               {ReasoningEffortOrder.map(effort => (
-                <option key={effort} value={effort}>
+                <SelectItem key={effort} value={effort}>
                   {formatReasoningEffort(effort)}
-                </option>
+                </SelectItem>
               ))}
             </Select>
             <p className="copilot-byok-field-hint">
@@ -131,10 +131,7 @@ export class EditCopilotBYOKModelDialog extends React.Component<
 
   private onNameChanged = (name: string) => this.setState({ name })
 
-  private onReasoningEffortChanged = (
-    event: React.FormEvent<HTMLSelectElement>
-  ) => {
-    const value = event.currentTarget.value
+  private onReasoningEffortChanged = (value: string) => {
     this.setState({
       reasoningEffort:
         value === NoReasoningEffort

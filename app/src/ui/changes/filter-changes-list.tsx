@@ -1,3 +1,5 @@
+import { Surface } from '@heroui/react/surface'
+import { Button as HeroButton } from '@heroui/react/button'
 import * as React from 'react'
 import * as Path from 'path'
 
@@ -440,11 +442,10 @@ export class FilterChangesList extends React.Component<
     )
   }
 
-  private onIncludeAllChanged = (event: React.FormEvent<HTMLInputElement>) => {
+  private onIncludeAllChanged = (include: boolean) => {
     if (this.isSelectionDisabled || this.props.rebaseConflictState !== null) {
       return
     }
-    const include = event.currentTarget.checked
     const filteredItemPaths = Array.from(
       this.state.filteredItems,
       ([, v]) => v.change
@@ -1106,10 +1107,11 @@ export class FilterChangesList extends React.Component<
     )
 
     return (
-      <button
+      <HeroButton
+        variant="ghost"
+        size="sm"
         className={className}
         onClick={this.onStashEntryClicked}
-        tabIndex={0}
         aria-expanded={this.props.isShowingStashEntry}
         aria-controls={
           this.props.isShowingStashEntry ? StashDiffViewerId : undefined
@@ -1118,7 +1120,7 @@ export class FilterChangesList extends React.Component<
         <Octicon className="stack-icon" symbol={StashIcon} />
         <div className="text">已贮藏的更改</div>
         <Octicon symbol={octicons.chevronRight} />
-      </button>
+      </HeroButton>
     )
   }
 
@@ -1348,7 +1350,7 @@ export class FilterChangesList extends React.Component<
 
     return (
       <>
-        <div className="changes-list-container file-list filtered-changes-list">
+        <Surface className="changes-list-container file-list filtered-changes-list">
           <AugmentedSectionFilterList<IChangesListItem>
             ref={this.filterListRef}
             id="changes-list"
@@ -1402,7 +1404,7 @@ export class FilterChangesList extends React.Component<
               this.props.fileListFilter
             )}
           />
-        </div>
+        </Surface>
         {this.renderStashedChanges()}
         {this.renderHiddenChangesWarning()}
         {this.renderCommitMessageForm()}

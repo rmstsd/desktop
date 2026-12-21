@@ -1,3 +1,4 @@
+import { Label } from '@heroui/react/label'
 import * as React from 'react'
 import { TextArea as HeroTextArea } from '@heroui/react/textarea'
 import classNames from 'classnames'
@@ -78,7 +79,7 @@ export class TextArea extends React.Component<ITextAreaProps, {}> {
       this.props.labelClassName
     )
     return (
-      <label className={className}>
+      <Label className={className}>
         {this.props.label}
 
         <HeroTextArea
@@ -95,7 +96,7 @@ export class TextArea extends React.Component<ITextAreaProps, {}> {
           aria-label={this.props.ariaLabel}
           aria-describedby={this.props.ariaDescribedBy}
         />
-      </label>
+      </Label>
     )
   }
 }

@@ -1,3 +1,4 @@
+import { Progress } from './lib/progress'
 import * as React from 'react'
 
 import { CloningRepository } from '../models/cloning-repository'
@@ -28,7 +29,7 @@ export class CloningRepositoryView extends React.Component<
           <Octicon symbol={octicons.desktopDownload} />
           <div className="title">正在克隆 {this.props.repository.name}</div>
         </div>
-        <progress value={progressValue} />
+        <Progress value={progressValue} />
         <TooltippedContent
           tagName="div"
           className="details"

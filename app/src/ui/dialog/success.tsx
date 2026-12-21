@@ -1,3 +1,4 @@
+import { Alert } from '@heroui/react/alert'
 import * as React from 'react'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
@@ -16,10 +17,14 @@ import * as octicons from '../octicons/octicons.generated'
 export class DialogSuccess extends React.Component<React.PropsWithChildren> {
   public render() {
     return (
-      <div className="dialog-banner dialog-success" role="alert">
+      <Alert
+        status="success"
+        className="dialog-banner dialog-success"
+        role="alert"
+      >
         <Octicon symbol={octicons.check} />
-        <div>{this.props.children}</div>
-      </div>
+        <Alert.Content>{this.props.children}</Alert.Content>
+      </Alert>
     )
   }
 }

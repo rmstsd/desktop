@@ -1,3 +1,4 @@
+import { Progress } from '../../lib/progress'
 import * as React from 'react'
 import { formatRebaseValue } from '../../../lib/rebase'
 import { RichText } from '../../lib/rich-text'
@@ -34,7 +35,7 @@ export class ProgressDialog extends React.Component<IProgressDialogProps> {
       >
         <DialogContent>
           <div>
-            <progress value={progressValue} />
+            <Progress value={progressValue} />
 
             <div className="details">
               <div className="green-circle">

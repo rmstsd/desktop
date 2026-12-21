@@ -1,3 +1,4 @@
+import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 import classNames from 'classnames'
 
@@ -259,7 +260,7 @@ export class MenuPane extends React.Component<IMenuPaneProps> {
     const className = classNames('menu-pane', this.props.className)
 
     return (
-      <div
+      <Surface
         ref={this.onMenuPaneRef}
         className={className}
         onMouseEnter={this.onMouseEnter}
@@ -283,7 +284,7 @@ export class MenuPane extends React.Component<IMenuPaneProps> {
               focusOnSelection={true}
             />
           ))}
-      </div>
+      </Surface>
     )
   }
 }

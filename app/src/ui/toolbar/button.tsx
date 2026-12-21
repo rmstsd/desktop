@@ -1,3 +1,5 @@
+import { Progress } from '../lib/progress'
+import { Spinner } from '@heroui/react/spinner'
 import * as React from 'react'
 import { Octicon, OcticonSymbol } from '../octicons'
 import classNames from 'classnames'
@@ -174,12 +176,15 @@ export class ToolbarButton extends React.Component<IToolbarButtonProps, {}> {
 
   public render() {
     const { tooltip } = this.props
-    const icon = this.props.icon ? (
-      <Octicon
-        symbol={this.props.icon}
-        className={classNames('icon', this.props.iconClassName)}
-      />
-    ) : null
+    const icon =
+      this.props.iconClassName === 'spin' ? (
+        <Spinner size="sm" color="current" className="icon" />
+      ) : this.props.icon ? (
+        <Octicon
+          symbol={this.props.icon}
+          className={classNames('icon', this.props.iconClassName)}
+        />
+      ) : null
 
     const className = classNames(
       'toolbar-button',
@@ -194,10 +199,7 @@ export class ToolbarButton extends React.Component<IToolbarButtonProps, {}> {
 
     const progress =
       progressValue !== undefined ? (
-        <div
-          className="progress"
-          style={{ transform: `scaleX(${progressValue})` }}
-        />
+        <Progress value={progressValue} className="progress" />
       ) : undefined
 
     return (

@@ -1,3 +1,5 @@
+import { Button as HeroButton } from '@heroui/react/button'
+import { Label } from '@heroui/react/label'
 import * as React from 'react'
 import { Button } from './button'
 import { Popover, PopoverAnchorPosition, PopoverDecoration } from './popover'
@@ -116,13 +118,15 @@ export class PopoverDropdown extends React.Component<
             <h3 id={this.dropdownHeaderId}>{contentTitle}</h3>
             {this.props.contentHeaderAccessory}
 
-            <button
+            <HeroButton
+              variant="ghost"
+              size="sm"
               className="close"
               onClick={this.closePopover}
               aria-label="Close"
             >
               <Octicon symbol={octicons.x} />
-            </button>
+            </HeroButton>
           </div>
           <div id={dropdownContentId} className="popover-dropdown-content">
             {this.props.children}
@@ -142,7 +146,7 @@ export class PopoverDropdown extends React.Component<
 
     return (
       <div className={cn}>
-        {label && <label htmlFor={this.openButtonId}>{label}</label>}
+        {label && <Label htmlFor={this.openButtonId}>{label}</Label>}
         <Button
           onClick={this.togglePopover}
           onButtonRef={this.onInvokeButtonRef}

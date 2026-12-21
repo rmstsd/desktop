@@ -1,3 +1,5 @@
+import { Surface } from '@heroui/react/surface'
+import { Button as HeroButton } from '@heroui/react/button'
 import * as React from 'react'
 import classNames from 'classnames'
 import {
@@ -288,17 +290,24 @@ const SidebarList = React.memo(function SidebarList({
             <HighlightText text={branch.name} highlight={matches.title} />
           </span>
           {!locked && !active && checkoutByRef.has(branch.ref) && (
-            <button
+            <HeroButton
+              variant="ghost"
+              size="sm"
               type="button"
               className="checkout-branch"
-              value={branch.ref}
               onMouseDown={stopRowSelection}
-              onKeyDown={onCheckoutKeyDown}
+              render={props => (
+                <button
+                  {...props}
+                  value={branch.ref}
+                  onKeyDown={onCheckoutKeyDown}
+                />
+              )}
               onClick={onCheckoutClick}
             >
               <Octicon symbol={octicons.arrowSwitch} />
               <span className="sr-only">切换到此分支</span>
-            </button>
+            </HeroButton>
           )}
         </div>
       )
@@ -308,13 +317,13 @@ const SidebarList = React.memo(function SidebarList({
 
   const renderEmpty = React.useCallback(
     () => (
-      <div className="branch-empty">
+      <Surface className="branch-empty">
         {filter
           ? '未找到匹配的分支'
           : unborn
-          ? `${unborn} 尚无提交`
-          : '暂无分支'}
-      </div>
+            ? `${unborn} 尚无提交`
+            : '暂无分支'}
+      </Surface>
     ),
     [filter, unborn]
   )

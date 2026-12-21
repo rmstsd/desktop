@@ -1,3 +1,4 @@
+import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 
 import { Repository } from '../../models/repository'
@@ -744,7 +745,7 @@ export class NoChanges extends React.Component<
 
   public render() {
     return (
-      <div className="changes-interstitial">
+      <Surface className="changes-interstitial">
         <div className="content">
           <div className="interstitial-header">
             <div className="status-mark">
@@ -759,7 +760,7 @@ export class NoChanges extends React.Component<
           </div>
           {this.renderActions()}
         </div>
-      </div>
+      </Surface>
     )
   }
 }

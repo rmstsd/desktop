@@ -51,7 +51,7 @@
       border-color: var(--toolbar-button-border-color);
       box-shadow: none;
 
-      .progress {
+      .progress-bar__fill {
         background: var(--toolbar-button-focus-progress-color);
       }
 
@@ -59,7 +59,7 @@
       &:not(:focus-visible) {
         background-color: var(--toolbar-button-background-color);
 
-        .progress {
+        .progress-bar__fill {
           background: var(--toolbar-button-progress-color);
         }
       }
@@ -74,7 +74,7 @@
         color: var(--toolbar-button-secondary-color);
       }
 
-      .progress {
+      .progress-bar__fill {
         background: var(--toolbar-button-hover-progress-color);
       }
     }
@@ -137,14 +137,20 @@
 
     .progress {
       position: absolute;
-      top: 0px;
-      left: 0px;
+      inset: 0;
       width: 100%;
       height: 100%;
-      background: var(--toolbar-button-progress-color);
-      transform-origin: left;
       pointer-events: none;
-      transition: transform 0.3s var(--easing-ease-out-quint);
+
+      .progress-bar__track {
+        height: 100%;
+        border-radius: inherit;
+        background: transparent;
+      }
+
+      .progress-bar__fill {
+        background: var(--toolbar-button-progress-color);
+      }
     }
   }
 

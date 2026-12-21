@@ -1,3 +1,4 @@
+import { Disclosure } from '@heroui/react/disclosure'
 import * as React from 'react'
 import {
   Dialog,
@@ -175,10 +176,17 @@ function renderCreateForkDialogError(
           </strong>
           。{suggestion}
         </div>
-        <details>
-          <summary>错误详情</summary>
-          <pre className="error">{error.message}</pre>
-        </details>
+        <Disclosure>
+          <Disclosure.Heading>
+            <Disclosure.Trigger>
+              错误详情
+              <Disclosure.Indicator />
+            </Disclosure.Trigger>
+          </Disclosure.Heading>
+          <Disclosure.Content>
+            <pre className="error">{error.message}</pre>
+          </Disclosure.Content>
+        </Disclosure>
       </DialogContent>
       <DefaultDialogFooter />
     </>

@@ -1,3 +1,4 @@
+import { Avatar as HeroAvatar } from '@heroui/react/avatar'
 import * as React from 'react'
 import { IAvatarUser } from '../../models/avatar'
 import { Octicon, OcticonSymbolVariant } from '../octicons'
@@ -399,7 +400,7 @@ export class Avatar extends React.Component<IAvatarProps, IAvatarState> {
     })
 
     return (
-      <>
+      <HeroAvatar className="desktop-avatar">
         {(!src || imageError) && (
           <Octicon symbol={DefaultAvatarSymbol} className="avatar" />
         )}
@@ -418,7 +419,7 @@ export class Avatar extends React.Component<IAvatarProps, IAvatarState> {
             aria-hidden={this.props['aria-hidden']}
           />
         )}
-      </>
+      </HeroAvatar>
     )
   }
 

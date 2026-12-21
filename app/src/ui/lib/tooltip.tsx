@@ -1,3 +1,4 @@
+import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 import * as ReactDOM from 'react-dom'
 import { ObservableRef } from './observable-ref'
@@ -775,7 +776,7 @@ export class Tooltip<T extends TooltipTarget> extends React.Component<
         onInvalid={stopPropagation}
         onSubmit={stopPropagation}
       >
-        <div className="tooltip-content">{this.props.children}</div>
+        <Surface className="tooltip-content">{this.props.children}</Surface>
       </div>
     )
   }

@@ -2,12 +2,12 @@
   font-size: var(--font-size);
   font-family: var(--font-family-sans-serif);
 
-  background: var(--background-color);
-  color: var(--text-color);
+  background: var(--overlay);
+  color: var(--overlay-foreground);
   border-radius: var(--border-radius);
   border: var(--base-border);
 
-  box-shadow: var(--base-box-shadow);
+  box-shadow: var(--overlay-shadow);
 
   .popover-content {
     padding: var(--spacing-double);

@@ -190,7 +190,10 @@ describe('CloneRepository path validation', () => {
 
     await waitFor(() => {
       assert.ok(screen.getByText(applicationPathError))
-      assert.strictEqual(container.querySelector('.dialog-header .spin'), null)
+      assert.strictEqual(
+        container.querySelector('.dialog-header .spinner'),
+        null
+      )
     })
     assert.strictEqual(clone.mock.callCount(), 0)
   })
@@ -225,7 +228,7 @@ describe('CloneRepository path validation', () => {
     fireEvent.submit(form)
     await waitFor(() =>
       assert.strictEqual(
-        view.container.querySelector('.dialog-header .spin') === null,
+        view.container.querySelector('.dialog-header .spinner') === null,
         true
       )
     )

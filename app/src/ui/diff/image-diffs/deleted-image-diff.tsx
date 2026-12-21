@@ -1,3 +1,4 @@
+import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 
 import { Image } from '../../../models/diff'
@@ -14,12 +15,12 @@ export class DeletedImageDiff extends React.Component<
 > {
   public render() {
     return (
-      <div className="panel image" id="diff">
+      <Surface className="panel image" id="diff">
         <div className="image-diff-previous">
           <div className="image-diff-header">已删除</div>
           <ImageContainer image={this.props.previous} />
         </div>
-      </div>
+      </Surface>
     )
   }
 }

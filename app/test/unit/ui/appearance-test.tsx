@@ -32,19 +32,18 @@ describe('Appearance preferences', () => {
   it('shows formatting controls without a theme selector and reflects tab size changes', () => {
     const { props, rerender } = renderAppearance()
     assert.equal(screen.queryByRole('radio'), null)
-    const tabSize = screen.getByRole('combobox', { name: '差异视图制表符宽度' })
-    assert.ok(tabSize instanceof HTMLSelectElement)
-    assert.equal(tabSize.value, '4')
+    const tabSize = screen.getByRole('button', { name: /差异视图制表符宽度/ })
+    assert.match(tabSize.textContent, /^4/)
 
     rerender(<Appearance {...props} selectedTabSize={8} />)
-    assert.equal(tabSize.value, '8')
+    assert.match(tabSize.textContent, /^8/)
   })
 
   it('shows the worktree preference below Diff Tab Size in Miscellaneous', () => {
     renderAppearance()
 
     const heading = screen.getByRole('heading', { name: '其他' })
-    const tabSize = screen.getByRole('combobox', { name: '差异视图制表符宽度' })
+    const tabSize = screen.getByRole('button', { name: /差异视图制表符宽度/ })
     const checkbox = screen.getByRole('checkbox', {
       name: '始终显示工作树列表',
     })

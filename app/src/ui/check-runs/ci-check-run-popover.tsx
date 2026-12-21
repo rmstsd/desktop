@@ -1,3 +1,4 @@
+import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 import { GitHubRepository } from '../../models/github-repository'
 import { Repository } from '../../models/repository'
@@ -409,7 +410,7 @@ export class CICheckRunPopover extends React.PureComponent<
 
   public render() {
     return (
-      <div className="ci-check-list-popover">
+      <Surface className="ci-check-list-popover">
         <Popover
           anchor={this.props.anchor}
           anchorPosition={PopoverAnchorPosition.Bottom}
@@ -422,7 +423,7 @@ export class CICheckRunPopover extends React.PureComponent<
             {this.renderList()}
           </div>
         </Popover>
-      </div>
+      </Surface>
     )
   }
 }

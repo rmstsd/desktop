@@ -1,3 +1,4 @@
+import { Fieldset } from '@heroui/react/fieldset'
 import * as React from 'react'
 import { Account } from '../../models/account'
 import type {
@@ -236,8 +237,8 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
 
   private renderAccountControls(): React.JSX.Element {
     return (
-      <fieldset className="test-copilot-snapshot-card-fieldset">
-        <legend>Fake account</legend>
+      <Fieldset className="test-copilot-snapshot-card-fieldset">
+        <Fieldset.Legend>Fake account</Fieldset.Legend>
         <div className="test-copilot-snapshot-card-grid">
           <TextBox
             label="Login"
@@ -261,7 +262,7 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
             onValueChanged={this.onAvatarURLChanged}
           />
         </div>
-      </fieldset>
+      </Fieldset>
     )
   }
 
@@ -269,11 +270,11 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
     const snapshot = this.state.snapshots[definition.key]
 
     return (
-      <fieldset
+      <Fieldset
         className="test-copilot-snapshot-card-fieldset"
         key={definition.key}
       >
-        <legend>{definition.label}</legend>
+        <Fieldset.Legend>{definition.label}</Fieldset.Legend>
         <Row className="test-copilot-snapshot-card-checkbox-row">
           <Checkbox
             label="Enabled"
@@ -335,7 +336,7 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
             onChange={this.onSnapshotOverageAllowedChanged(definition.key)}
           />
         </Row>
-      </fieldset>
+      </Fieldset>
     )
   }
 
@@ -368,20 +369,17 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
   }
 
   private onSnapshotEnabledChanged =
-    (key: SnapshotKey) => (event: React.FormEvent<HTMLInputElement>) => {
-      const enabled = event.currentTarget.checked
+    (key: SnapshotKey) => (enabled: boolean) => {
       this.updateSnapshot(key, snapshot => ({ ...snapshot, enabled }))
     }
 
   private onSnapshotTokenBasedBillingChanged =
-    (key: SnapshotKey) => (event: React.FormEvent<HTMLInputElement>) => {
-      const tokenBasedBilling = event.currentTarget.checked
+    (key: SnapshotKey) => (tokenBasedBilling: boolean) => {
       this.updateSnapshot(key, snapshot => ({ ...snapshot, tokenBasedBilling }))
     }
 
   private onSnapshotUnlimitedChanged =
-    (key: SnapshotKey) => (event: React.FormEvent<HTMLInputElement>) => {
-      const isUnlimitedEntitlement = event.currentTarget.checked
+    (key: SnapshotKey) => (isUnlimitedEntitlement: boolean) => {
       this.updateSnapshot(key, snapshot => ({
         ...snapshot,
         isUnlimitedEntitlement,
@@ -389,8 +387,7 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
     }
 
   private onSnapshotUsageAllowedChanged =
-    (key: SnapshotKey) => (event: React.FormEvent<HTMLInputElement>) => {
-      const usageAllowedWithExhaustedQuota = event.currentTarget.checked
+    (key: SnapshotKey) => (usageAllowedWithExhaustedQuota: boolean) => {
       this.updateSnapshot(key, snapshot => ({
         ...snapshot,
         usageAllowedWithExhaustedQuota,
@@ -398,8 +395,7 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
     }
 
   private onSnapshotOverageAllowedChanged =
-    (key: SnapshotKey) => (event: React.FormEvent<HTMLInputElement>) => {
-      const overageAllowedWithExhaustedQuota = event.currentTarget.checked
+    (key: SnapshotKey) => (overageAllowedWithExhaustedQuota: boolean) => {
       this.updateSnapshot(key, snapshot => ({
         ...snapshot,
         overageAllowedWithExhaustedQuota,

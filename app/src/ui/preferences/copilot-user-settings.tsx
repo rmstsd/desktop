@@ -70,11 +70,9 @@ export class CopilotUserSettings extends React.Component<ICopilotUserSettingsPro
   }
 
   private onAlwaysUseCopilotForConflictResolutionChanged = (
-    event: React.FormEvent<HTMLInputElement>
+    checked: boolean
   ) => {
-    this.props.onAlwaysUseCopilotForConflictResolutionChanged(
-      event.currentTarget.checked
-    )
+    this.props.onAlwaysUseCopilotForConflictResolutionChanged(checked)
   }
 
   public render() {

@@ -1,3 +1,4 @@
+import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 
 import { Repository } from '../../models/repository'
@@ -20,14 +21,14 @@ export class BinaryFile extends React.Component<IBinaryFileProps, {}> {
 
   public render() {
     return (
-      <div className="panel binary" id="diff">
+      <Surface className="panel binary" id="diff">
         <div className="image-header">此二进制文件已更改。</div>
         <div className="image-header">
           <LinkButton onClick={this.reveal} disabled={this.props.disabled}>
             {RevealInFileManagerLabel}
           </LinkButton>
         </div>
-      </div>
+      </Surface>
     )
   }
 }

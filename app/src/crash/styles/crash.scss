@@ -22,8 +22,8 @@ pre.error {
   word-wrap: break-word;
   white-space: pre-wrap;
   font-family: var(--font-family-monospace);
-  background: rgba($blue-100, 0.3);
-  color: $gray-900;
+  background: var(--surface-secondary);
+  color: var(--foreground);
   padding: var(--spacing);
   border-radius: var(--border-radius);
 
@@ -65,8 +65,15 @@ p {
   flex-shrink: 0;
 }
 
-main {
-  margin: var(--spacing-quad);
+main.crash-details {
+  --spacing: var(--desktop-spacing);
+  gap: 0;
+  margin: var(--spacing-double);
+  padding: var(--spacing-double);
+  border: var(--base-border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--foreground);
   display: flex;
   flex-direction: column;
   flex-grow: 1;

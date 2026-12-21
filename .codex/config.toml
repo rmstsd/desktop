@@ -1,0 +1,3 @@
+[mcp_servers.heroui-react]
+command = "node"
+args = ["node_modules/@heroui/react-mcp/dist/stdio.js"]

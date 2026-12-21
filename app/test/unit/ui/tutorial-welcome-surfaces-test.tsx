@@ -10,7 +10,7 @@ import type { Dispatcher } from '../../../src/ui/dispatcher'
 import { TutorialDone } from '../../../src/ui/tutorial/done'
 import { TutorialStepInstructions } from '../../../src/ui/tutorial/tutorial-step-instruction'
 import { TutorialWelcome } from '../../../src/ui/tutorial/welcome'
-import { render, screen } from '../../helpers/ui/render'
+import { fireEvent, render, screen } from '../../helpers/ui/render'
 
 class TestDispatcher {
   public exploreRepositories = new Array<Repository>()
@@ -75,7 +75,7 @@ describe('tutorial welcome surfaces', () => {
       return step === TutorialStep.CreateBranch
     }
 
-    function onSummaryClick(step: TutorialStep) {
+    function onSummaryClick(step: TutorialStep | null) {
       openedSections.push(step)
     }
 
@@ -93,27 +93,20 @@ describe('tutorial welcome surfaces', () => {
       </TutorialStepInstructions>
     )
 
-    const details = view.container.querySelector('details')
+    const trigger = screen.getByRole('button', {
+      name: /Create a branch/,
+      expanded: true,
+    })
     const blueCircle = view.container.querySelector('.blue-circle')
-
-    assert.notEqual(details, null)
-    assert.equal(details?.getAttribute('open'), '')
     assert.equal(blueCircle?.textContent, '2')
     assert.ok(screen.getByText('Create a branch'))
     assert.ok(screen.getByRole('button', { name: 'Skip' }))
     assert.ok(screen.getByText('Create a branch to isolate your work.'))
 
-    openedSections.length = 0
-
-    const toggleEvent = new window.Event('toggle', { bubbles: true })
-    Object.defineProperty(toggleEvent, 'newState', {
-      configurable: true,
-      value: 'open',
-    })
-    details?.dispatchEvent(toggleEvent)
-
-    assert.ok(openedSections.length >= 1)
-    assert.ok(openedSections.every(step => step === TutorialStep.CreateBranch))
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }))
+    assert.deepEqual(openedSections, [])
+    fireEvent.click(trigger)
+    assert.deepEqual(openedSections, [null])
 
     view.rerender(
       <TutorialStepInstructions
@@ -129,6 +122,10 @@ describe('tutorial welcome surfaces', () => {
     )
 
     assert.notEqual(view.container.querySelector('.green-circle svg'), null)
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Pick your editor', expanded: false })
+    )
+    assert.deepEqual(openedSections, [null, TutorialStep.PickEditor])
   })
 
   it('focuses tutorial completion once and routes suggested actions through the dispatcher', () => {

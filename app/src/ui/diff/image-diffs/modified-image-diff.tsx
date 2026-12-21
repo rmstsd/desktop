@@ -1,3 +1,4 @@
+import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 
 import { Image, ImageDiffType } from '../../../models/diff'
@@ -147,7 +148,7 @@ export class ModifiedImageDiff extends React.Component<
 
   public render() {
     return (
-      <div className="panel image" id="diff">
+      <Surface className="panel image" id="diff">
         <TabBar
           selectedIndex={this.props.diffType}
           onTabClicked={this.props.onChangeDiffType}
@@ -160,7 +161,7 @@ export class ModifiedImageDiff extends React.Component<
         </TabBar>
 
         {this.renderCurrentDiffType()}
-      </div>
+      </Surface>
     )
   }
 

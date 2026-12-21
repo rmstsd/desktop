@@ -71,10 +71,8 @@ export class SSHUserPassword extends React.Component<
     )
   }
 
-  private onRememberPasswordChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    this.setState({ rememberPassword: event.currentTarget.checked })
+  private onRememberPasswordChanged = (checked: boolean) => {
+    this.setState({ rememberPassword: checked })
   }
 
   private onValueChanged = (value: string) => {

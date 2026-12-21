@@ -108,8 +108,8 @@ interface IAccountRepositoryRowProps {
 }
 
 class AccountRepositoryRow extends React.Component<IAccountRepositoryRowProps> {
-  private onChange = (event: React.FormEvent<HTMLInputElement>) => {
-    this.props.onChange(this.props.repository, event.currentTarget.checked)
+  private onChange = (checked: boolean) => {
+    this.props.onChange(this.props.repository, checked)
   }
 
   public render() {

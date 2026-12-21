@@ -1,5 +1,8 @@
+import { Modal } from '@heroui/react/modal'
+import { Button as HeroButton } from '@heroui/react/button'
 import * as React from 'react'
-import { Octicon, syncClockwise } from '../octicons'
+import { Spinner } from '@heroui/react/spinner'
+import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 
 interface IDialogHeaderProps {
@@ -67,29 +70,31 @@ export class DialogHeader extends React.Component<IDialogHeaderProps, {}> {
     }
 
     return (
-      <button
+      <HeroButton
+        variant="ghost"
+        size="sm"
         className="close"
         onClick={this.onCloseButtonClick}
         aria-label="关闭"
       >
         <Octicon symbol={octicons.x} />
-      </button>
+      </HeroButton>
     )
   }
 
   public render() {
     const spinner = this.props.loading ? (
-      <Octicon className="icon spin" symbol={syncClockwise} />
+      <Spinner className="icon" size="sm" />
     ) : null
 
     return (
-      <div className="dialog-header">
+      <Modal.Header className="dialog-header">
         <h1 id={this.props.titleId}>{this.props.title}</h1>
         {this.props.renderAccessory?.()}
         {spinner}
         {this.renderCloseButton()}
         {this.props.children}
-      </div>
+      </Modal.Header>
     )
   }
 }

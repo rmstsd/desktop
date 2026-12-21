@@ -1,0 +1,9 @@
+{
+  "servers": {
+    "heroui-react": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["${workspaceFolder}/node_modules/@heroui/react-mcp/dist/stdio.js"]
+    }
+  }
+}

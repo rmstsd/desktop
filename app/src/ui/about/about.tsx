@@ -1,3 +1,5 @@
+import { ProgressBar } from '@heroui/react/progress-bar'
+import { Label } from '@heroui/react/label'
 import * as React from 'react'
 
 import { Row } from '../lib/row'
@@ -158,12 +160,15 @@ export class About extends React.Component<IAboutProps> {
           <UpdateInfo
             message="正在下载更新。"
             richMessage={
-              <div className="update-download-progress">
-                <span>正在下载更新</span>
-                <div className="update-download-progress-track">
-                  <div className="update-download-progress-bar" />
-                </div>
-              </div>
+              <ProgressBar
+                className="update-download-progress"
+                isIndeterminate={true}
+              >
+                <Label>正在下载更新</Label>
+                <ProgressBar.Track className="update-download-progress-track">
+                  <ProgressBar.Fill className="update-download-progress-bar" />
+                </ProgressBar.Track>
+              </ProgressBar>
             }
           />
         )

@@ -1,3 +1,4 @@
+import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 import { Grid, AutoSizer } from 'react-virtualized'
 import { shallowEquals, arrayEquals } from '../../../lib/equality'
@@ -1262,10 +1263,10 @@ export class List extends React.Component<IListProps, IListState> {
     }
 
     return (
-      <div ref={this.onRef} id={this.props.id} className="list">
+      <Surface ref={this.onRef} id={this.props.id} className="list">
         {content}
         {this.renderKeyboardInsertionElement()}
-      </div>
+      </Surface>
     )
   }
 

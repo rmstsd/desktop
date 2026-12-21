@@ -1,3 +1,5 @@
+import { Surface } from '@heroui/react/surface'
+import { Button as HeroButton } from '@heroui/react/button'
 import * as React from 'react'
 import classNames from 'classnames'
 import { clamp } from '../../lib/clamp'
@@ -199,17 +201,19 @@ export class Resizable extends React.Component<
     }
 
     return (
-      <div
+      <Surface
         id={this.props.id}
         className={classNames(resizableComponentClass, this.props.className)}
         style={style}
         ref={this.onResizableRef}
       >
         {this.props.children}
-        <button
+        <HeroButton
+          variant="ghost"
+          size="sm"
           // Prevent form submission with this button
           type="button"
-          tabIndex={-1}
+          excludeFromTabOrder={true}
           onMouseDown={this.handleDragStart}
           onDoubleClick={this.props.onReset}
           className="resize-handle"
@@ -219,7 +223,7 @@ export class Resizable extends React.Component<
           message={this.state.resizeMessage}
           trackedUserInput={this.state.resizeMessage}
         />
-      </div>
+      </Surface>
     )
   }
 }

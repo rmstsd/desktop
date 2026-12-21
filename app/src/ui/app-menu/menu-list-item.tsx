@@ -1,3 +1,4 @@
+import { Separator } from '@heroui/react/separator'
 import * as React from 'react'
 import classNames from 'classnames'
 
@@ -148,7 +149,7 @@ export class MenuListItem extends React.Component<IMenuListItemProps, {}> {
     const item = this.props.item
 
     if (item.type === 'separator') {
-      return <hr />
+      return <Separator />
     }
 
     const arrow =
@@ -169,8 +170,6 @@ export class MenuListItem extends React.Component<IMenuListItemProps, {}> {
 
     const className = classNames('menu-item', {
       disabled: !item.enabled,
-      checkbox: type === 'checkbox',
-      radio: type === 'radio',
       checked: (type === 'checkbox' || type === 'radio') && item.checked,
       selected: this.props.selected,
     })

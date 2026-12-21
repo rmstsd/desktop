@@ -153,7 +153,7 @@ describe('real assisted Changes sidebar wiring', () => {
     assert.ok(selected.diff)
     assert.deepStrictEqual(included(), paths)
 
-    fireEvent.click(screen.getByRole('button', { name: '树形' }))
+    fireEvent.click(screen.getByRole('radio', { name: '树形' }))
     fireEvent.change(screen.getByPlaceholderText('筛选文件'), {
       target: { value: 'src' },
     })
@@ -182,7 +182,7 @@ describe('real assisted Changes sidebar wiring', () => {
     view.rerender(renderSidebar())
     fireEvent.click(folder())
     assert.strictEqual(rows().length, 2)
-    fireEvent.click(screen.getByRole('button', { name: '列表' }))
+    fireEvent.click(screen.getByRole('radio', { name: '列表' }))
     assert.strictEqual(
       view.container.querySelector('.file-tree-directory'),
       null
@@ -196,7 +196,7 @@ describe('real assisted Changes sidebar wiring', () => {
       'src/b.ts',
     ])
     const view = render(renderSidebar())
-    fireEvent.click(screen.getByRole('button', { name: '树形' }))
+    fireEvent.click(screen.getByRole('radio', { name: '树形' }))
     fireEvent.click(await screen.findByRole('button', { name: /src/ }))
     assert.strictEqual(screen.queryByText('b.ts'), null)
 

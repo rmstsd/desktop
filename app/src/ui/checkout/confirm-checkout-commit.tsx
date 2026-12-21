@@ -72,10 +72,8 @@ export class ConfirmCheckoutCommitDialog extends React.Component<
     )
   }
 
-  private onaskForConfirmationOnCheckoutCommitChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    const value = !event.currentTarget.checked
+  private onaskForConfirmationOnCheckoutCommitChanged = (checked: boolean) => {
+    const value = !checked
 
     this.setState({ confirmCheckoutCommit: value })
   }

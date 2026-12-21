@@ -73,6 +73,7 @@
   },
   "devDependencies": {
     "@electron/packager": "^20.3.0",
+    "@heroui/react-mcp": "1.2.0",
     "@playwright/test": "^1.58.2",
     "@rsbuild/core": "^2.3.10",
     "@rsbuild/plugin-react": "^2.1.1",
@@ -117,6 +118,7 @@
     "@types/username": "^3.0.0",
     "@types/webgl2": "^0.0.11",
     "ajv": "^8.20.0",
+    "css.escape": "^1.5.1",
     "diff": "^8.0.3",
     "electron": "44.11.2",
     "electron-winstaller": "^5.0.0",

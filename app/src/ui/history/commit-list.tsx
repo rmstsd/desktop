@@ -1,3 +1,4 @@
+import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 import memoize from 'memoize-one'
 import { GitHubRepository } from '../../models/github-repository'
@@ -591,9 +592,9 @@ export class CommitList extends React.Component<
     } = this.props
     if (commitSHAs.length === 0) {
       return (
-        <div className="panel blankslate">
+        <Surface className="panel blankslate">
           {emptyListMessage ?? '暂无提交记录'}
-        </div>
+        </Surface>
       )
     }
 

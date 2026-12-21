@@ -1,3 +1,4 @@
+import { Label } from '@heroui/react/label'
 import * as React from 'react'
 import classNames from 'classnames'
 import {
@@ -233,9 +234,9 @@ export class AuthorInput extends React.Component<
           {this.state.lastActionDescription}
         </div>
         <div className="shadow-input" ref={this.shadowInputRef} />
-        <label id="author-input-label" className="label" htmlFor="author-input">
+        <Label id="author-input-label" className="label" htmlFor="author-input">
           共同作者&nbsp;
-        </label>
+        </Label>
         {this.renderAuthors()}
         <AutocompletingInput<UserHit>
           elementId="author-input"

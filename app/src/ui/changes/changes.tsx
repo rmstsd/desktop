@@ -1,3 +1,4 @@
+import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 import { DiffHeader } from '../diff/diff-header'
 import {
@@ -95,7 +96,7 @@ export class Changes extends React.Component<IChangesProps, {}> {
 
   public render() {
     return (
-      <div className="diff-container">
+      <Surface className="diff-container">
         <DiffHeader
           path={this.props.file.path}
           status={this.props.file.status}
@@ -122,7 +123,7 @@ export class Changes extends React.Component<IChangesProps, {}> {
           onChangeImageDiffType={this.props.onChangeImageDiffType}
           onHideWhitespaceInDiffChanged={this.onHideWhitespaceInDiffChanged}
         />
-      </div>
+      </Surface>
     )
   }
 

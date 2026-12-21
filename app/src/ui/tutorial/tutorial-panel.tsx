@@ -38,7 +38,7 @@ interface ITutorialPanelProps {
 
 interface ITutorialPanelState {
   /** ID of the currently expanded tutorial step */
-  readonly currentlyOpenSectionId: ValidTutorialStep
+  readonly currentlyOpenSectionId: ValidTutorialStep | null
 }
 
 /** The Onboarding Tutorial Panel
@@ -271,7 +271,7 @@ export class TutorialPanel extends React.Component<
     )
   }
   /** this makes sure we only have one `TutorialListItem` open at a time */
-  public onStepSummaryClick = (id: ValidTutorialStep) => {
+  public onStepSummaryClick = (id: ValidTutorialStep | null) => {
     this.setState({ currentlyOpenSectionId: id })
   }
 

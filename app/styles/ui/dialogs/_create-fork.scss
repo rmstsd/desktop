@@ -5,8 +5,15 @@ dialog#create-fork {
     display: unset;
   }
 
-  details {
+  .disclosure {
     margin-top: var(--spacing-double);
+
+    .disclosure__trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--spacing-half);
+    }
+
     pre {
       white-space: pre-wrap;
       overflow-wrap: break-word;

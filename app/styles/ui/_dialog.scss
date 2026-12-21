@@ -39,7 +39,8 @@
 dialog {
   display: flex;
   flex-direction: column;
-
+  position: fixed;
+  width: fit-content;
   overflow: unset;
 
   // These are the 24px versions of the alert and stop octicons
@@ -175,8 +176,8 @@ dialog {
       margin-right: var(--spacing);
     }
 
-    .spin {
-      margin-left: var(--spacing);
+    .spinner {
+      margin-inline: var(--desktop-spacing);
     }
 
     h1 {

@@ -1,3 +1,4 @@
+import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 
 import { PullRequest } from '../../models/pull-request'
@@ -116,12 +117,12 @@ export class BranchesContainer extends React.Component<
 
   public render() {
     return (
-      <div className="branches-container">
+      <Surface className="branches-container">
         {this.renderTabBar()}
         {this.renderSelectedTab()}
         {this.renderMergeButtonRow()}
         {this.renderPullRequestQuickView()}
-      </div>
+      </Surface>
     )
   }
 
@@ -243,13 +244,13 @@ export class BranchesContainer extends React.Component<
         : 'pull-requests-tab'
 
     return (
-      <div
+      <Surface
         role="tabpanel"
         aria-labelledby={ariaLabelledBy}
         className="branches-container-panel"
       >
         {this.renderSelectedTabContent()}
-      </div>
+      </Surface>
     )
   }
 

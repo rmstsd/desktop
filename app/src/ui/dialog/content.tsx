@@ -1,3 +1,4 @@
+import { Modal } from '@heroui/react/modal'
 import * as React from 'react'
 import classNames from 'classnames'
 
@@ -31,9 +32,9 @@ export class DialogContent extends React.Component<IDialogContentProps, {}> {
     const className = classNames('dialog-content', this.props.className)
 
     return (
-      <div className={className} ref={this.props.onRef}>
+      <Modal.Body className={className} ref={this.props.onRef}>
         {this.props.children}
-      </div>
+      </Modal.Body>
     )
   }
 }

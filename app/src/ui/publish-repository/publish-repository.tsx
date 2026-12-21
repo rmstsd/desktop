@@ -1,8 +1,9 @@
+import { Checkbox, CheckboxValue } from '../lib/checkbox'
 import * as React from 'react'
 import { Account } from '../../models/account'
 import { API, IAPIOrganization } from '../../lib/api'
 import { TextBox } from '../lib/text-box'
-import { Select } from '../lib/select'
+import { Select, SelectItem } from '../lib/select'
 import { DialogContent } from '../dialog'
 import { Row } from '../lib/row'
 import { merge } from '../../lib/merge'
@@ -98,14 +99,13 @@ export class PublishRepository extends React.Component<
     this.updateSettings({ description })
   }
 
-  private onPrivateChange = (event: React.FormEvent<HTMLInputElement>) => {
-    this.updateSettings({ private: event.currentTarget.checked })
+  private onPrivateChange = (checked: boolean) => {
+    this.updateSettings({ private: checked })
   }
 
-  private onOrgChange = (event: React.FormEvent<HTMLSelectElement>) => {
+  private onOrgChange = (value: string) => {
     const { settings } = this.props
 
-    const value = event.currentTarget.value
     const index = parseInt(value, 10)
     let newSettings: RepositoryPublicationSettings
     if (index < 0 || isNaN(index)) {
@@ -125,9 +125,9 @@ export class PublishRepository extends React.Component<
 
     const options = new Array<React.JSX.Element>()
     options.push(
-      <option value={-1} key={-1}>
+      <SelectItem value={-1} key={-1}>
         无
-      </option>
+      </SelectItem>
     )
 
     let selectedIndex = -1
@@ -139,9 +139,9 @@ export class PublishRepository extends React.Component<
       }
 
       options.push(
-        <option value={index} key={index}>
+        <SelectItem value={index} key={index}>
           {org.login}
-        </option>
+        </SelectItem>
       )
     }
 
@@ -188,14 +188,13 @@ export class PublishRepository extends React.Component<
         </Row>
 
         <Row>
-          <label>
-            <input
-              type="checkbox"
-              checked={this.props.settings.private}
-              onChange={this.onPrivateChange}
-            />
-            设为私有仓库
-          </label>
+          <Checkbox
+            value={
+              this.props.settings.private ? CheckboxValue.On : CheckboxValue.Off
+            }
+            onChange={this.onPrivateChange}
+            label="设为私有仓库"
+          />
         </Row>
 
         {this.renderOrgs()}

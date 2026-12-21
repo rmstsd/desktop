@@ -185,6 +185,10 @@
   }
 
   .copilot-snapshot-card {
+    border: var(--base-border);
+    border-radius: var(--radius);
+    padding: 12px;
+    box-shadow: none;
     display: flex;
     min-width: 0;
     flex-direction: column;
@@ -270,7 +274,10 @@
     height: 6px;
     overflow: hidden;
     border-radius: 999px;
-    background: var(--box-selected-background-color);
+    .progress-bar__track {
+      height: 100%;
+      background: var(--surface-secondary);
+    }
 
     &.disabled {
       opacity: 0.5;
@@ -280,7 +287,7 @@
   .copilot-snapshot-progress-value {
     height: 100%;
     border-radius: inherit;
-    background: var(--text-secondary-color);
+    background: var(--accent);
   }
 
   .copilot-access-call-to-action {

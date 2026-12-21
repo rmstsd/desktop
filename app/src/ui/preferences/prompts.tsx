@@ -68,83 +68,47 @@ export class Prompts extends React.Component<
     }
   }
 
-  private onConfirmDiscardChangesChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    const value = event.currentTarget.checked
-
+  private onConfirmDiscardChangesChanged = (value: boolean) => {
     this.setState({ confirmDiscardChanges: value })
     this.props.onConfirmDiscardChangesChanged(value)
   }
 
-  private onConfirmDiscardChangesPermanentlyChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    const value = event.currentTarget.checked
-
+  private onConfirmDiscardChangesPermanentlyChanged = (value: boolean) => {
     this.setState({ confirmDiscardChangesPermanently: value })
     this.props.onConfirmDiscardChangesPermanentlyChanged(value)
   }
 
-  private onConfirmDiscardStashChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    const value = event.currentTarget.checked
-
+  private onConfirmDiscardStashChanged = (value: boolean) => {
     this.setState({ confirmDiscardStash: value })
     this.props.onConfirmDiscardStashChanged(value)
   }
 
-  private onConfirmCheckoutCommitChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    const value = event.currentTarget.checked
-
+  private onConfirmCheckoutCommitChanged = (value: boolean) => {
     this.setState({ confirmCheckoutCommit: value })
     this.props.onConfirmCheckoutCommitChanged(value)
   }
 
-  private onConfirmForcePushChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    const value = event.currentTarget.checked
-
+  private onConfirmForcePushChanged = (value: boolean) => {
     this.setState({ confirmForcePush: value })
     this.props.onConfirmForcePushChanged(value)
   }
 
-  private onConfirmUndoCommitChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    const value = event.currentTarget.checked
-
+  private onConfirmUndoCommitChanged = (value: boolean) => {
     this.setState({ confirmUndoCommit: value })
     this.props.onConfirmUndoCommitChanged(value)
   }
 
-  private onAskForConfirmationOnCommitFilteredChanges = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    const value = event.currentTarget.checked
-
+  private onAskForConfirmationOnCommitFilteredChanges = (value: boolean) => {
     this.setState({ askForConfirmationOnCommitFilteredChanges: value })
     this.props.onAskForConfirmationOnCommitFilteredChanges(value)
   }
 
-  private onConfirmWorktreeRemovalChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    const value = event.currentTarget.checked
-
+  private onConfirmWorktreeRemovalChanged = (value: boolean) => {
     this.setState({ confirmWorktreeRemoval: value })
     this.props.onConfirmWorktreeRemovalChanged(value)
   }
 
-  private onConfirmRepositoryRemovalChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    const value = event.currentTarget.checked
-
+  private onConfirmRepositoryRemovalChanged = (value: boolean) => {
     this.setState({ confirmRepositoryRemoval: value })
     this.props.onConfirmRepositoryRemovalChanged(value)
   }
@@ -156,10 +120,8 @@ export class Prompts extends React.Component<
     this.props.onUncommittedChangesStrategyChanged(value)
   }
 
-  private onShowCommitLengthWarningChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    this.props.onShowCommitLengthWarningChanged(event.currentTarget.checked)
+  private onShowCommitLengthWarningChanged = (checked: boolean) => {
+    this.props.onShowCommitLengthWarningChanged(checked)
   }
 
   private renderSwitchBranchOptionLabel = (key: UncommittedChangesStrategy) => {

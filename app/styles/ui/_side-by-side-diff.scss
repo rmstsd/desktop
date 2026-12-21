@@ -17,6 +17,13 @@
     user-select: text;
   }
 
+  .input.sr-only {
+    min-height: 0;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+
   .sr-only {
     user-select: none;
   }

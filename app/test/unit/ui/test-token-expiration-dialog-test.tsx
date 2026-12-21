@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { Account, getAccountKey } from '../../../src/models/account'
+import { Account } from '../../../src/models/account'
 import { IAccountTokenExpiration } from '../../../src/lib/credential-sessions'
 import { Dispatcher } from '../../../src/ui/dispatcher'
 import { TestTokenExpirationDialog } from '../../../src/ui/preferences/test-token-expiration-dialog'
@@ -266,11 +266,15 @@ describe('TestTokenExpirationDialog', () => {
         expiresAt: selected === account ? now : initial.expiresAt,
       })
     )
-    renderDialog(dispatcher, [account, enterprise])
+    const view = renderDialog(dispatcher, [account, enterprise])
+    view.container.querySelector('dialog')?.setAttribute('open', '')
     await waitFor(() => assert.equal(dateInput().disabled, false))
-    fireEvent.change(screen.getByLabelText('Account'), {
-      target: { value: getAccountKey(enterprise) },
-    })
+    fireEvent.click(screen.getByRole('button', { name: /Account/ }))
+    fireEvent.click(
+      screen.getByRole('option', {
+        name: `${enterprise.login} (${enterprise.friendlyEndpoint})`,
+      })
+    )
     await waitFor(() =>
       assert.equal(new Date(dateInput().value).getTime(), initial.expiresAt)
     )

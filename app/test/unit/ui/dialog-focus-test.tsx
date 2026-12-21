@@ -1,6 +1,7 @@
 import assert from 'node:assert'
 import { afterEach, beforeEach, describe, it } from 'node:test'
 
+import { Button } from '../../../src/ui/lib/button'
 import { Dialog, DialogStackContext } from '../../../src/ui/dialog/dialog'
 import { render, screen } from '../../helpers/ui/render'
 
@@ -55,6 +56,26 @@ describe('Dialog focus', () => {
         closeDescriptor
       )
     }
+  })
+
+  it('preserves fields while busy and gives the primary action initial focus', () => {
+    const dialog = (busy: boolean) => (
+      <DialogStackContext.Provider value={{ isTopMost: true }}>
+        <Dialog title="Publish" disabled={busy}>
+          <Button type="reset">Cancel</Button>
+          <Button type="submit">Publish</Button>
+        </Dialog>
+      </DialogStackContext.Provider>
+    )
+    const view = render(dialog(false))
+    const primary = screen.getByRole('button', { name: 'Publish' })
+    assert.ok(document.activeElement === primary)
+    view.rerender(dialog(true))
+    assert.ok(primary.matches(':disabled'))
+    view.rerender(dialog(false))
+    assert.equal(screen.getByRole('button', { name: 'Publish' }), primary)
+    assert.ok(!primary.matches(':disabled'))
+    view.unmount()
   })
 
   it('does not restore focus to the dialog element', () => {

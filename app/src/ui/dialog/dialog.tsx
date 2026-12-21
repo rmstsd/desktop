@@ -1,3 +1,6 @@
+import { modalVariants } from '@heroui/styles'
+import { Form as HeroForm } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
 import * as React from 'react'
 import classNames from 'classnames'
 import { DialogHeader } from './header'
@@ -233,14 +236,6 @@ interface IDialogState {
    * grace period or not.
    */
   readonly isAppearing: boolean
-
-  /**
-   * An optional id for the h1 element that contains the title of this
-   * dialog. Used to aid in accessibility by allowing the h1 to be referenced
-   * in an aria-labeledby/aria-describedby attributed. Undefined if the dialog
-   * does not have a title or the component has not yet been mounted.
-   */
-  readonly titleId?: string
 }
 
 /**
@@ -288,7 +283,7 @@ export class Dialog extends React.Component<DialogProps, IDialogState> {
 
   public constructor(props: DialogProps) {
     super(props)
-    this.state = { isAppearing: true, titleId: this.props.titleId }
+    this.state = { isAppearing: true }
 
     // Observe size changes and let codemirror know
     // when it needs to refresh.
@@ -365,30 +360,15 @@ export class Dialog extends React.Component<DialogProps, IDialogState> {
     return this.props.dismissDisabled !== true
   }
 
-  private updateTitleId() {
-    if (this.props.titleId) {
-      // Using the one provided that is used in a custom header
-      return
-    }
+  private readonly generatedTitleId = createUniqueId(
+    `Dialog_${this.props.id ?? 'title'}`
+  )
 
-    if (this.state.titleId) {
-      releaseUniqueId(this.state.titleId)
-      this.setState({ titleId: undefined })
-    }
-
-    if (this.props.title) {
-      // createUniqueId handles static strings fine, so in the case of receiving
-      // a JSX element for the title we can just pass in a fixed value rather
-      // than trying to generate a string from an arbitrary element
-      const id = typeof this.props.title === 'string' ? this.props.title : '???'
-      this.setState({
-        titleId: createUniqueId(`Dialog_${this.props.id}_${id}`),
-      })
-    }
-  }
-
-  public componentWillMount() {
-    this.updateTitleId()
+  private get titleId() {
+    return (
+      this.props.titleId ??
+      (this.props.title ? this.generatedTitleId : undefined)
+    )
   }
 
   public componentDidMount() {
@@ -560,7 +540,7 @@ export class Dialog extends React.Component<DialogProps, IDialogState> {
     let firstTabbable: HTMLElement | null = null
 
     const closeButton = dialog.querySelector(
-      ':scope > div.dialog-header button.close'
+      ':scope > .dialog-header button.close'
     )
 
     if (
@@ -582,12 +562,12 @@ export class Dialog extends React.Component<DialogProps, IDialogState> {
     const preferredFirstSelector = `.${DialogPreferredFocusClassName}`
     const inputSelector = `input${excludedInputTypes.join('')}, textarea`
     const buttonSelector =
-      'input[type=button], input[type=submit] input[type=reset], button'
+      'input[type=button], input[type=submit], input[type=reset], button'
 
     const submitSelector = 'input[type=submit], button[type=submit]'
 
     for (const candidate of dialog.querySelectorAll(selector)) {
-      if (!(candidate instanceof HTMLElement)) {
+      if (!(candidate instanceof HTMLElement) || candidate === closeButton) {
         continue
       }
 
@@ -602,7 +582,8 @@ export class Dialog extends React.Component<DialogProps, IDialogState> {
         firstExplicit = [tabIndex, candidate]
       } else if (
         firstTabbable === null &&
-        (tabIndex === 0 || candidate.matches(inputSelector))
+        (candidate.matches(inputSelector) ||
+          (tabIndex === 0 && !candidate.matches(buttonSelector)))
       ) {
         firstTabbable = candidate
       } else if (
@@ -610,11 +591,7 @@ export class Dialog extends React.Component<DialogProps, IDialogState> {
         candidate.matches(submitSelector)
       ) {
         firstSubmitButton = candidate
-      } else if (
-        firstButton === null &&
-        candidate.matches(buttonSelector) &&
-        candidate !== closeButton
-      ) {
+      } else if (firstButton === null && candidate.matches(buttonSelector)) {
         firstButton = candidate
       }
     }
@@ -662,18 +639,12 @@ export class Dialog extends React.Component<DialogProps, IDialogState> {
   }
 
   public componentWillUnmount() {
-    if (this.state.titleId) {
-      releaseUniqueId(this.state.titleId)
-    }
+    releaseUniqueId(this.generatedTitleId)
 
     this.checkIsTopMostDialog(false)
   }
 
-  public componentDidUpdate(prevProps: DialogProps) {
-    if (!this.props.title && this.state.titleId) {
-      this.updateTitleId()
-    }
-
+  public componentDidUpdate() {
     this.checkIsTopMostDialog(this.context.isTopMost)
   }
 
@@ -843,7 +814,7 @@ export class Dialog extends React.Component<DialogProps, IDialogState> {
     return (
       <DialogHeader
         title={this.props.title}
-        titleId={this.state.titleId}
+        titleId={this.titleId}
         showCloseButton={this.isDismissable()}
         onCloseButtonClick={this.onDismiss}
         renderAccessory={this.props.renderHeaderAccessory}
@@ -888,12 +859,12 @@ export class Dialog extends React.Component<DialogProps, IDialogState> {
        */
       if (this.props.role === 'alertdialog') {
         return {
-          'aria-labelledby': `${this.state.titleId} ${this.props.ariaDescribedBy}`,
+          'aria-labelledby': `${this.titleId} ${this.props.ariaDescribedBy}`,
         }
       }
 
       return {
-        'aria-describedby': `${this.state.titleId} ${
+        'aria-describedby': `${this.titleId} ${
           this.props.ariaDescribedBy ?? ''
         }`,
       }
@@ -911,7 +882,7 @@ export class Dialog extends React.Component<DialogProps, IDialogState> {
 
     // correct semantics
     return {
-      'aria-labelledby': this.state.titleId,
+      'aria-labelledby': this.titleId,
       'aria-describedby': this.props.ariaDescribedBy,
     }
   }
@@ -923,7 +894,8 @@ export class Dialog extends React.Component<DialogProps, IDialogState> {
         warning: this.props.type === 'warning',
       },
       this.props.className,
-      'tooltip-host'
+      'tooltip-host',
+      modalVariants().dialog()
     )
 
     return (
@@ -939,11 +911,17 @@ export class Dialog extends React.Component<DialogProps, IDialogState> {
       >
         {this.renderHeader()}
 
-        <form onSubmit={this.onSubmit} onReset={this.onDismiss}>
-          <fieldset disabled={this.props.disabled}>
+        <HeroForm onSubmit={this.onSubmit} onReset={this.onDismiss}>
+          {/* Keep the same children mounted when the native fieldset is disabled.
+              Toggling Fieldset's provider would discard input state and focus. */}
+          <Fieldset
+            render={props => (
+              <fieldset {...props} disabled={this.props.disabled} />
+            )}
+          >
             {this.props.children}
-          </fieldset>
-        </form>
+          </Fieldset>
+        </HeroForm>
       </dialog>
     )
   }

@@ -1,3 +1,4 @@
+import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 import {
   WorktreeEntry,
@@ -130,7 +131,7 @@ export class WorktreeList extends React.Component<IWorktreeListProps> {
   }
 
   private onRenderNoItems = () => {
-    return <div className="no-items-found">未找到工作树</div>
+    return <Surface className="no-items-found">未找到工作树</Surface>
   }
 
   private onItemClick = (item: IWorktreeListItem, source: ClickSource) => {

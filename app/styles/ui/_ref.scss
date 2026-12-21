@@ -1,5 +1,14 @@
 .ref-component {
+  display: inline;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  white-space: normal;
   font-style: normal;
+
+  .chip__label {
+    white-space: inherit;
+  }
   font-family: var(--font-family-monospace);
   background: var(--path-segment-background);
   border: var(--path-segment-background);

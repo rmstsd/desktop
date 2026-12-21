@@ -1,3 +1,4 @@
+import { Disclosure } from '@heroui/react/disclosure'
 import * as React from 'react'
 import {
   ValidTutorialStep,
@@ -21,12 +22,12 @@ interface ITutorialStepInstructionsProps {
   /** ID of the currently expanded tutorial step
    * (used to determine if this step is expanded)
    */
-  readonly currentlyOpenSectionId: ValidTutorialStep
+  readonly currentlyOpenSectionId: ValidTutorialStep | null
 
   /** Skip button (if possible for this step) */
   readonly skipLinkButton?: React.JSX.Element
   /** Handler to open and close section */
-  readonly onSummaryClick: (id: ValidTutorialStep) => void
+  readonly onSummaryClick: (id: ValidTutorialStep | null) => void
 }
 
 /** A step (summary and expandable description) in the tutorial side panel */
@@ -34,22 +35,23 @@ export class TutorialStepInstructions extends React.Component<ITutorialStepInstr
   public render() {
     return (
       <li key={this.props.sectionId}>
-        <details
-          name={'tutorial-step'}
-          open={this.props.sectionId === this.props.currentlyOpenSectionId}
-          onToggle={this.onToggle}
+        <Disclosure
+          isExpanded={
+            this.props.sectionId === this.props.currentlyOpenSectionId
+          }
+          onExpandedChange={this.onExpandedChange}
         >
           {this.renderSummary()}
-          <div className="contents">{this.props.children}</div>
-        </details>
+          <Disclosure.Content>
+            <div className="contents">{this.props.children}</div>
+          </Disclosure.Content>
+        </Disclosure>
       </li>
     )
   }
 
-  private onToggle = (e: React.ToggleEvent<HTMLDetailsElement>) => {
-    if (e.newState === 'open') {
-      this.props.onSummaryClick(this.props.sectionId)
-    }
+  private onExpandedChange = (expanded: boolean) => {
+    this.props.onSummaryClick(expanded ? this.props.sectionId : null)
   }
 
   private renderSummary = () => {
@@ -58,35 +60,32 @@ export class TutorialStepInstructions extends React.Component<ITutorialStepInstr
       this.props.currentlyOpenSectionId === this.props.sectionId &&
       this.props.isNextStepTodo(this.props.sectionId)
     return (
-      <summary>
-        {this.renderTutorialStepIcon()}
-        <span className="summary-text">{this.props.summaryText}</span>
-        <span className="hang-right">
-          {shouldShowSkipLink ? (
-            this.props.skipLinkButton
-          ) : (
-            <Octicon symbol={octicons.chevronDown} />
-          )}
-        </span>
-      </summary>
+      <Disclosure.Heading className="step-heading">
+        <Disclosure.Trigger>
+          {this.renderTutorialStepIcon()}
+          <span className="summary-text">{this.props.summaryText}</span>
+          {!shouldShowSkipLink && <Disclosure.Indicator />}
+        </Disclosure.Trigger>
+        {shouldShowSkipLink && this.props.skipLinkButton}
+      </Disclosure.Heading>
     )
   }
 
   private renderTutorialStepIcon() {
     if (this.props.isComplete(this.props.sectionId)) {
       return (
-        <div className="green-circle">
+        <span className="green-circle">
           <Octicon symbol={octicons.check} />
-        </div>
+        </span>
       )
     }
 
     // ugh zero-indexing
     const stepNumber = orderedTutorialSteps.indexOf(this.props.sectionId) + 1
     return this.props.isNextStepTodo(this.props.sectionId) ? (
-      <div className="blue-circle">{stepNumber}</div>
+      <span className="blue-circle">{stepNumber}</span>
     ) : (
-      <div className="empty-circle">{stepNumber}</div>
+      <span className="empty-circle">{stepNumber}</span>
     )
   }
 }

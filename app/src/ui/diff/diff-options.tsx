@@ -1,3 +1,7 @@
+import { Label } from '@heroui/react/label'
+import { RadioGroup } from '@heroui/react/radio-group'
+import { Button as HeroButton } from '@heroui/react/button'
+import { Fieldset } from '@heroui/react/fieldset'
 import * as React from 'react'
 import { Checkbox, CheckboxValue } from '../lib/checkbox'
 import { Octicon } from '../octicons'
@@ -44,7 +48,7 @@ export class DiffOptions extends React.Component<
     }
   }
 
-  private onButtonClick = (event: React.FormEvent<HTMLButtonElement>) => {
+  private onButtonClick = (event: React.MouseEvent) => {
     event.preventDefault()
     if (this.state.isPopoverOpen) {
       this.closePopover()
@@ -73,19 +77,17 @@ export class DiffOptions extends React.Component<
     })
   }
 
-  private onHideWhitespaceChangesChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    return this.props.onHideWhitespaceChangesChanged(
-      event.currentTarget.checked
-    )
+  private onHideWhitespaceChangesChanged = (checked: boolean) => {
+    return this.props.onHideWhitespaceChangesChanged(checked)
   }
 
   public render() {
-    const buttonLabel = `Diff ${__DARWIN__ ? 'Settings' : 'Options'}`
+    const buttonLabel = '差异显示选项'
     return (
       <div className="diff-options-component" ref={this.diffOptionsRef}>
-        <button
+        <HeroButton
+          variant="ghost"
+          size="sm"
           aria-label={buttonLabel}
           onClick={this.onButtonClick}
           aria-expanded={this.state.isPopoverOpen}
@@ -102,14 +104,13 @@ export class DiffOptions extends React.Component<
             <Octicon symbol={octicons.gear} />
           </span>
           <Octicon symbol={octicons.triangleDown} />
-        </button>
-        {this.state.isPopoverOpen && this.renderPopover()}
+        </HeroButton>
+        {this.state.isPopoverOpen && this.renderPopover(buttonLabel)}
       </div>
     )
   }
 
-  private renderPopover() {
-    const header = `Diff ${__DARWIN__ ? 'Settings' : 'Options'}`
+  private renderPopover(header: string) {
     return (
       <Popover
         ariaLabelledby="diff-options-popover-header"
@@ -126,41 +127,25 @@ export class DiffOptions extends React.Component<
     )
   }
 
-  private onUnifiedSelected = () => {
-    this.props.onShowSideBySideDiffChanged(false)
-  }
-  private onSideBySideSelected = () => {
-    this.props.onShowSideBySideDiffChanged(true)
-  }
-
   private renderShowSideBySide() {
     return (
-      <fieldset role="radiogroup">
-        <legend>差异显示方式</legend>
-        <RadioButton
-          value="Unified"
-          checked={!this.props.showSideBySideDiff}
-          label="统一视图"
-          onSelected={this.onUnifiedSelected}
-        />
-        <RadioButton
-          value="Split"
-          checked={this.props.showSideBySideDiff}
-          label={
-            <>
-              <div>并排视图</div>
-            </>
-          }
-          onSelected={this.onSideBySideSelected}
-        />
-      </fieldset>
+      <RadioGroup
+        value={this.props.showSideBySideDiff ? 'Split' : 'Unified'}
+        onChange={value =>
+          this.props.onShowSideBySideDiffChanged(value === 'Split')
+        }
+      >
+        <Label>差异显示方式</Label>
+        <RadioButton value="Unified" label="统一视图" />
+        <RadioButton value="Split" label="并排视图" />
+      </RadioGroup>
     )
   }
 
   private renderHideWhitespaceChanges() {
     return (
-      <fieldset>
-        <legend>空白字符</legend>
+      <Fieldset>
+        <Fieldset.Legend>空白字符</Fieldset.Legend>
         <Checkbox
           value={
             this.props.hideWhitespaceChanges
@@ -168,16 +153,14 @@ export class DiffOptions extends React.Component<
               : CheckboxValue.Off
           }
           onChange={this.onHideWhitespaceChangesChanged}
-          label={
-            '隐藏空白字符更改'
-          }
+          label="隐藏空白字符更改"
         />
         {this.props.isInteractiveDiff && (
           <p className="secondary-text">
             隐藏空白字符时，将无法单独选择行或代码块。
           </p>
         )}
-      </fieldset>
+      </Fieldset>
     )
   }
 }

@@ -1,3 +1,4 @@
+import { Card } from '@heroui/react/card'
 import * as React from 'react'
 import { ErrorType } from './shared'
 import { TitleBar } from '../ui/window/title-bar'
@@ -212,13 +213,13 @@ export class CrashApp extends React.Component<CrashAppProps, ICrashAppState> {
           overlayContent={true}
           windowState={this.state.windowState}
         />
-        <main>
+        <Card className="crash-details" render={props => <main {...props} />}>
           {this.renderTitle()}
           {this.renderDescription()}
           {this.renderErrorDetails()}
           {this.renderFooter()}
           {this.renderBackgroundGraphics()}
-        </main>
+        </Card>
       </div>
     )
   }

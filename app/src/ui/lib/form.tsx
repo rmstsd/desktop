@@ -1,3 +1,4 @@
+import { Form as HeroForm } from '@heroui/react/form'
 import * as React from 'react'
 import classNames from 'classnames'
 
@@ -16,9 +17,9 @@ export class Form extends React.Component<IFormProps, {}> {
   public render() {
     const className = classNames('form-component', this.props.className)
     return (
-      <form className={className} onSubmit={this.onSubmit}>
+      <HeroForm className={className} onSubmit={this.onSubmit}>
         {this.props.children}
-      </form>
+      </HeroForm>
     )
   }
 

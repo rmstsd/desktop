@@ -92,7 +92,9 @@ describe('managed authorship preferences', () => {
     })
     fireEvent.change(input, { target: { value: 'feature draft' } })
     assert.equal(branch, 'feature-draft')
-    const warning = screen.getByText('feature-draft').parentElement
+    const warning = screen
+      .getByText('feature-draft')
+      .closest('.warning-helper-text')
     assert.match(warning?.textContent ?? '', /将保存为 feature-draft。/)
   })
 

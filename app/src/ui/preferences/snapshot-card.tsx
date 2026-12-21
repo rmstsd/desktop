@@ -1,3 +1,5 @@
+import { ProgressBar } from '@heroui/react/progress-bar'
+import { Card } from '@heroui/react/card'
 import * as React from 'react'
 import { getHTMLURL } from '../../lib/api'
 import { lookupPreferredEmail } from '../../lib/email'
@@ -242,20 +244,16 @@ function QuotaProgressBar({ snapshot }: IQuotaProgressBarProps) {
   const disabled = snapshot.isUnlimitedEntitlement
 
   return (
-    <div
+    <ProgressBar
       className={`copilot-snapshot-progress${disabled ? ' disabled' : ''}`}
-      role="progressbar"
-      aria-valuenow={usedPercentage}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuetext={disabled ? 'No usage limit' : undefined}
+      value={usedPercentage}
+      valueLabel={disabled ? 'No usage limit' : undefined}
       aria-label={disabled ? 'No usage limit' : `${usedPercentage}% quota used`}
     >
-      <div
-        className="copilot-snapshot-progress-value"
-        style={{ width: `${usedPercentage}%` }}
-      />
-    </div>
+      <ProgressBar.Track>
+        <ProgressBar.Fill className="copilot-snapshot-progress-value" />
+      </ProgressBar.Track>
+    </ProgressBar>
   )
 }
 
@@ -308,7 +306,7 @@ export class SnapshotCard extends React.Component<ISnapshotCardProps> {
     const avatarUser = getAccountAvatarUser(account)
 
     return (
-      <div className="copilot-snapshot-card">
+      <Card className="copilot-snapshot-card">
         <div className="copilot-snapshot-account">
           <div className="copilot-snapshot-account-identity">
             <Avatar
@@ -342,7 +340,7 @@ export class SnapshotCard extends React.Component<ISnapshotCardProps> {
         {snapshots === null
           ? renderLoadingSnapshots()
           : renderSnapshots(snapshots)}
-      </div>
+      </Card>
     )
   }
 
