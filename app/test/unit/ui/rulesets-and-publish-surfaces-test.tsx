@@ -1,6 +1,5 @@
 import assert from 'node:assert'
 import { describe, it } from 'node:test'
-import * as React from 'react'
 
 import { GitHubRepository } from '../../../src/models/github-repository'
 import { Owner } from '../../../src/models/owner'

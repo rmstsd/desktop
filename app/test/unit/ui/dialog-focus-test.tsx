@@ -1,6 +1,5 @@
 import assert from 'node:assert'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import * as React from 'react'
 
 import { Dialog, DialogStackContext } from '../../../src/ui/dialog/dialog'
 import { render, screen } from '../../helpers/ui/render'

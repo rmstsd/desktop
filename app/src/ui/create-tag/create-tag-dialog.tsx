@@ -112,7 +112,7 @@ export class CreateTag extends React.Component<
     )
   }
 
-  private getCurrentError(): JSX.Element | null {
+  private getCurrentError(): React.JSX.Element | null {
     if (this.state.tagName.length > MaxTagNameLength) {
       return <>标签名称不能超过 {MaxTagNameLength} 个字符。</>
     }

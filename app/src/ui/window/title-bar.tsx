@@ -27,17 +27,19 @@ export function getTitleBarHeight() {
     }
   }
 
-  return 28
+  return 32
 }
 
 interface ITitleBarProps {
+  readonly children?: React.ReactNode
+
   /**
    * The current state of the Window, ie maximized, minimized full-screen etc.
    */
   readonly windowState: WindowState | null
 
-  /** Whether we should hide the toolbar (and show inverted window controls) */
-  readonly titleBarStyle: 'light' | 'dark'
+  /** Let the welcome and crash screens extend behind the window controls. */
+  readonly overlayContent: boolean
 
   /** Whether or not to render the app icon */
   readonly showAppIcon: boolean
@@ -106,9 +108,6 @@ export class TitleBar extends React.Component<ITitleBarProps> {
     const leftResizeHandle =
       __WIN32__ && !isMaximized ? <div className="resize-handle left" /> : null
 
-    const titleBarClass =
-      this.props.titleBarStyle === 'light' ? 'light-title-bar' : ''
-
     const appIcon = this.props.showAppIcon ? (
       <Octicon className="app-icon" symbol={octicons.markGithub} />
     ) : null
@@ -119,7 +118,7 @@ export class TitleBar extends React.Component<ITitleBarProps> {
 
     return (
       <div
-        className={titleBarClass}
+        className={this.props.overlayContent ? 'overlay-title-bar' : undefined}
         id="desktop-app-title-bar"
         onDoubleClick={onTitlebarDoubleClick}
         style={this.getStyle(this.props.windowZoomFactor)}

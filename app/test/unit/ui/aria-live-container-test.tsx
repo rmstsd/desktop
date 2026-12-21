@@ -1,6 +1,5 @@
 import assert from 'node:assert'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import * as React from 'react'
 
 import { AriaLiveContainer } from '../../../src/ui/accessibility/aria-live-container'
 import {

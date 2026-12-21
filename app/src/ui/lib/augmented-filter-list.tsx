@@ -60,7 +60,6 @@ interface IAugmentedSectionFilterListProps<T extends IFilterListItem> {
   readonly rowHeight: number
 
   /** The ordered groups to display in the list. */
-  // eslint-disable-next-line react/no-unused-prop-types
   readonly groups: ReadonlyArray<IFilterListGroup<T>>
 
   /** The selected item. */
@@ -71,7 +70,7 @@ interface IAugmentedSectionFilterListProps<T extends IFilterListItem> {
     item: T,
     matches: IMatches,
     depth?: number
-  ) => JSX.Element | null
+  ) => React.JSX.Element | null
 
   /** Group matching files by path without changing which files match. */
   readonly fileTree?: {
@@ -81,10 +80,10 @@ interface IAugmentedSectionFilterListProps<T extends IFilterListItem> {
   }
 
   /** Called to render header for the group with the given identifier. */
-  readonly renderGroupHeader?: (identifier: string) => JSX.Element | null
+  readonly renderGroupHeader?: (identifier: string) => React.JSX.Element | null
 
   /** Called to render content before/above the filter and list. */
-  readonly renderPreList?: () => JSX.Element | null
+  readonly renderPreList?: () => React.JSX.Element | null
 
   /**
    * This function will be called when a pointer device is pressed and then
@@ -141,7 +140,6 @@ interface IAugmentedSectionFilterListProps<T extends IFilterListItem> {
 
   /** An optional filter that can be applied in addition of the filter text */
   // It is used in the createStateUpdate - so not directly in the component.
-  // eslint-disable-next-line react/no-unused-prop-types
   readonly filterMethod?: (item: T) => boolean
 
   /** Called when the filter text is changed by the user */
@@ -160,15 +158,15 @@ interface IAugmentedSectionFilterListProps<T extends IFilterListItem> {
    * Called to render content after the filter input (in same <Row> element).
    *  - has been used for an inline button after the filter.
    */
-  readonly renderPostFilter?: () => JSX.Element | null
+  readonly renderPostFilter?: () => React.JSX.Element | null
 
   /**
    * Called to to allow providing a custom filter row as opposed to the default one.
    */
-  readonly renderCustomFilterRow?: () => JSX.Element | null
+  readonly renderCustomFilterRow?: () => React.JSX.Element | null
 
   /** Called when there are no items to render.  */
-  readonly renderNoItems?: () => JSX.Element | null
+  readonly renderNoItems?: () => React.JSX.Element | null
 
   /**
    * A reference to a TextBox that will be used to control this component.

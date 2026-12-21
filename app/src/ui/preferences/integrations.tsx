@@ -243,7 +243,7 @@ export class Integrations extends React.Component<
     const customEditor: ICustomIntegration = {
       path,
       bundleID,
-      arguments: this.state.customEditor.arguments ?? [],
+      arguments: this.state.customEditor.arguments ?? '',
     }
 
     this.setState({ customEditor })
@@ -301,7 +301,7 @@ export class Integrations extends React.Component<
     const customShell: ICustomIntegration = {
       path,
       bundleID,
-      arguments: this.state.customShell.arguments ?? [],
+      arguments: this.state.customShell.arguments ?? '',
     }
 
     this.setState({ customShell })

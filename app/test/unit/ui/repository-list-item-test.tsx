@@ -1,12 +1,11 @@
 import assert from 'node:assert'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import * as React from 'react'
 
 import { Repository } from '../../../src/models/repository'
 import { GitHubRepository } from '../../../src/models/github-repository'
 import { Owner } from '../../../src/models/owner'
 import { RepositoryListItem } from '../../../src/ui/repositories-list/repository-list-item'
-import { render, fireEvent, screen, waitFor } from '../../helpers/ui/render'
+import { render, fireEvent, screen } from '../../helpers/ui/render'
 import { IMatches } from '../../../src/lib/fuzzy-find'
 import {
   advanceTimersBy,
@@ -82,7 +81,7 @@ describe('RepositoryListItem', () => {
     assert.equal(name?.textContent, 'octocat/desktop-app')
   })
 
-  it('shows tooltip content for the repository full name, alias, and path', async () => {
+  it('shows tooltip content for the repository full name, alias, and path', () => {
     const repository = createRepository('desktop-app')
     const view = render(
       <RepositoryListItem
@@ -106,9 +105,7 @@ describe('RepositoryListItem', () => {
     fireEvent.mouseMove(row, { clientX: 20, clientY: 20 })
     advanceTimersBy(400)
 
-    await waitFor(() => {
-      assert.ok(screen.getByText('octocat/desktop', { selector: 'strong' }))
-      assert.ok(screen.getByText(fixtureRepositoryPath))
-    })
+    assert.ok(screen.getByText('octocat/desktop', { selector: 'strong' }))
+    assert.ok(screen.getByText(fixtureRepositoryPath))
   })
 })

@@ -9,7 +9,7 @@ import { ChooseTargetBranchDialog } from './choose-branch/choose-target-branch'
 import { CreateBranch } from '../create-branch'
 import { BaseMultiCommitOperation } from './base-multi-commit-operation'
 
-export abstract class CherryPick extends BaseMultiCommitOperation {
+export class CherryPick extends BaseMultiCommitOperation {
   protected onContinueAfterConflicts = async (): Promise<void> => {
     const { repository, dispatcher, workingDirectory, state, conflictState } =
       this.props
@@ -65,7 +65,7 @@ export abstract class CherryPick extends BaseMultiCommitOperation {
     this.onInvokeConflictsDialogDismissed('拣选提交')
   }
 
-  protected renderChooseBranch = (): JSX.Element | null => {
+  protected renderChooseBranch = (): React.JSX.Element | null => {
     const {
       state: { step, operationDetail },
     } = this.props
@@ -97,7 +97,7 @@ export abstract class CherryPick extends BaseMultiCommitOperation {
     )
   }
 
-  protected renderCreateBranch = (): JSX.Element | null => {
+  protected renderCreateBranch = (): React.JSX.Element | null => {
     const {
       repository,
       dispatcher,
@@ -142,7 +142,7 @@ export abstract class CherryPick extends BaseMultiCommitOperation {
     )
   }
 
-  protected onChooseBranch = (targetBranch: Branch) => {
+  private onChooseBranch = (targetBranch: Branch) => {
     const {
       dispatcher,
       repository,

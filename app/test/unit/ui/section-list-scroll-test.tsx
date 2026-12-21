@@ -1,6 +1,5 @@
 import assert from 'node:assert'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import * as React from 'react'
 
 import { SectionList } from '../../../src/ui/lib/list/section-list'
 import { RowIndexPath } from '../../../src/ui/lib/list/list-row-index-path'

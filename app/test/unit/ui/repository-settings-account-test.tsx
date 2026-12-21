@@ -1,6 +1,5 @@
 import assert from 'node:assert'
 import { before, beforeEach, describe, it, mock } from 'node:test'
-import * as React from 'react'
 import { Account, getAccountKey } from '../../../src/models/account'
 import { GitHubRepository } from '../../../src/models/github-repository'
 import { Owner } from '../../../src/models/owner'

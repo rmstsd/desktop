@@ -1,6 +1,5 @@
 import assert from 'node:assert'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import * as React from 'react'
 import { fireEvent, render, screen } from '../../helpers/ui/render'
 import type { IBYOKProvider } from '../../../src/lib/copilot/byok'
 import { CopilotCustomProvidersDialog } from '../../../src/ui/preferences/copilot-custom-providers-dialog'

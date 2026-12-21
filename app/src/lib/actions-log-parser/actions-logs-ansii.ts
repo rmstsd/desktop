@@ -16,7 +16,6 @@ export const UrlRegex =
  * (?:[0-9]{1,3})?: Match one or more occurrences of the simple format we want with out semicolon
  * (?:(?:;[0-9]{0,3})*)?: Match one or more occurrences of the format we want with semicolon
  */
-// eslint-disable-next-line no-control-regex
 export const _ansiEscapeCodeRegex =
   /(?:\u001b\[)(?:[?|#])?(?:(?:[0-9]{1,3})?(?:(?:;[0-9]{0,3})*)?[A-Z|a-z])/
 

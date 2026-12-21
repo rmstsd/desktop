@@ -8,7 +8,6 @@ import {
   it,
   mock,
 } from 'node:test'
-import * as React from 'react'
 import { Account } from '../../../src/models/account'
 import { GitHubRepository } from '../../../src/models/github-repository'
 import { Owner } from '../../../src/models/owner'
@@ -16,7 +15,7 @@ import { Repository } from '../../../src/models/repository'
 import type { Dispatcher } from '../../../src/ui/dispatcher'
 import { ManageAccountRepositoriesDialog } from '../../../src/ui/repository-account/manage-account-repositories-dialog'
 import { DialogStackContext } from '../../../src/ui/dialog/dialog'
-import { fireEvent, render, screen, within } from '../../helpers/ui/render'
+import { act, fireEvent, render, screen, within } from '../../helpers/ui/render'
 import {
   advanceTimersBy,
   enableTestTimers,
@@ -152,7 +151,7 @@ function button(name: string) {
 }
 
 async function flush() {
-  await new Promise<void>(resolve => setImmediate(resolve))
+  await act(() => new Promise<void>(resolve => setImmediate(resolve)))
 }
 
 describe('ManageAccountRepositoriesDialog', () => {

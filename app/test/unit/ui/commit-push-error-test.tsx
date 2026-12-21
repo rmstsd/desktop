@@ -1,7 +1,6 @@
 import { render, screen, fireEvent } from '../../helpers/ui/render'
 import assert from 'node:assert'
 import { it } from 'node:test'
-import * as React from 'react'
 import { ipcRenderer } from 'electron'
 import { AppError } from '../../../src/ui/app-error'
 import { ErrorWithMetadata } from '../../../src/lib/error-with-metadata'

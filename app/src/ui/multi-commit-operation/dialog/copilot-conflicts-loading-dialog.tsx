@@ -99,7 +99,6 @@ const ThemeLabels: Record<LoadingTheme, string> = {
 function randomDwell(): number {
   return (
     MinDwellSeconds +
-    // eslint-disable-next-line insecure-random
     Math.floor(Math.random() * (MaxDwellSeconds - MinDwellSeconds + 1))
   )
 }

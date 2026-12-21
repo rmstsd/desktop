@@ -1,6 +1,5 @@
 import * as React from 'react'
 
-import { encodePathAsUrl } from '../../lib/path'
 import { Repository } from '../../models/repository'
 import { LinkButton } from '../lib/link-button'
 import { MenuIDs } from '../../models/menu-ids'
@@ -32,6 +31,8 @@ import {
 } from '../../models/pull-request'
 import { KeyboardShortcut } from '../keyboard-shortcut/keyboard-shortcut'
 import { formatNumber } from '../../lib/format-number'
+import { Octicon } from '../octicons'
+import * as octicons from '../octicons/octicons.generated'
 
 function formatMenuItemLabel(text: string) {
   if (__WIN32__ || __LINUX__) {
@@ -50,8 +51,6 @@ function formatParentMenuLabel(menuItem: IMenuItemInfo) {
   const parentMenusText = menuItem.parentMenuLabels.join(' -> ')
   return formatMenuItemLabel(parentMenusText)
 }
-
-const PaperStackImage = encodePathAsUrl(__dirname, 'static/paper-stack.svg')
 
 interface INoChangesProps {
   readonly dispatcher: Dispatcher
@@ -240,7 +239,7 @@ export class NoChanges extends React.Component<
   private renderMenuBackedAction(
     itemId: MenuIDs,
     title: string,
-    description?: string | JSX.Element,
+    description?: string | React.JSX.Element,
     onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void
   ) {
     const menuItem = this.getMenuItemInfo(itemId)
@@ -748,13 +747,15 @@ export class NoChanges extends React.Component<
       <div className="changes-interstitial">
         <div className="content">
           <div className="interstitial-header">
+            <div className="status-mark">
+              <Octicon symbol={octicons.checkCircleFill} />
+            </div>
             <div className="text">
-          <h1>没有本地更改</h1>
+              <h1>没有本地更改</h1>
               <p>
-                此仓库没有未提交的更改。你可以尝试以下操作。
+                当前工作区干净。你可以在下方继续常用操作。
               </p>
             </div>
-            <img src={PaperStackImage} className="blankslate-image" alt="" />
           </div>
           {this.renderActions()}
         </div>

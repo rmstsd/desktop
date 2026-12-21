@@ -1,6 +1,5 @@
 import assert from 'node:assert'
 import { describe, it } from 'node:test'
-import * as React from 'react'
 
 import { DialogError } from '../../../src/ui/dialog/error'
 import { DialogSuccess } from '../../../src/ui/dialog/success'

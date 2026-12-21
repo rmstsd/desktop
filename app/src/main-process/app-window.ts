@@ -1,11 +1,4 @@
-import {
-  Menu,
-  app,
-  dialog,
-  BrowserWindow,
-  autoUpdater,
-  nativeTheme,
-} from 'electron'
+import { Menu, app, dialog, BrowserWindow, autoUpdater } from 'electron'
 import { shell } from '../lib/app-shell'
 import { Emitter, Disposable } from 'event-kit'
 import { encodePathAsUrl } from '../lib/path'
@@ -163,7 +156,6 @@ export class AppWindow {
         }
         return
       }
-      nativeTheme.removeAllListeners()
       autoUpdater.removeAllListeners()
       terminateDesktopNotifications()
     })
@@ -228,14 +220,6 @@ export class AppWindow {
       encodePathAsUrl(__dirname, 'index.html') +
         `#lc=${encodeURIComponent(localeCountryCode)}`
     )
-
-    nativeTheme.addListener('updated', () => {
-      ipcWebContents.send(this.window.webContents, 'native-theme-updated')
-    })
-
-    ipcMain.on('update-window-background-color', (_, color) => {
-      this.window.setBackgroundColor(color)
-    })
 
     this.setupAutoUpdater()
   }

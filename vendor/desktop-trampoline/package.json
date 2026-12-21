@@ -9,8 +9,6 @@
   "scripts": {
     "build": "tsc",
     "install": "node-gyp rebuild && tsc",
-    "lint": "prettier -c **/*.js **/*.md",
-    "lint:fix": "prettier --write **/*.js **/*.md",
     "test": "node script/test.mjs"
   },
   "dependencies": {
@@ -21,7 +19,6 @@
     "tsx": "^4.10.5",
     "node-gyp": "^10.1.0",
     "typescript": "^6.0.3",
-    "prettier": "^3.3.1",
     "split2": "^4.1.0"
   },
   "binary": {

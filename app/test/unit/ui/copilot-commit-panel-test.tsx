@@ -1,6 +1,5 @@
 import assert from 'node:assert'
 import { describe, it } from 'node:test'
-import * as React from 'react'
 import { CopilotCommitPanel } from '../../../src/ui/changes/copilot-commit-panel'
 import { AssistedCommitRunState } from '../../../src/models/assisted-commit-run'
 import { ErrorWithMetadata } from '../../../src/lib/error-with-metadata'

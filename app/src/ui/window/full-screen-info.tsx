@@ -55,6 +55,7 @@ export class FullScreenInfo extends React.Component<
     return null
   }
 
+  private readonly notificationRef = React.createRef<HTMLDivElement>()
   private infoDisappearTimeoutId: number | null = null
   private transitionGroupDisappearTimeoutId: number | null = null
 
@@ -146,13 +147,14 @@ export class FullScreenInfo extends React.Component<
 
     return (
       <CSSTransition
+        nodeRef={this.notificationRef}
         classNames="toast-animation"
         appear={true}
         enter={false}
         exit={true}
         timeout={toastTransitionTimeout}
       >
-        <div key="notification" className="toast-notification">
+        <div ref={this.notificationRef} className="toast-notification">
           Press <KeyboardShortcut darwinKeys={['^', '⌘', 'F']} keys={['F11']} />{' '}
           to exit fullscreen
         </div>

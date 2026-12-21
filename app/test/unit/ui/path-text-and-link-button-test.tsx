@@ -1,6 +1,5 @@
 import assert from 'node:assert'
 import { afterEach, describe, it } from 'node:test'
-import * as React from 'react'
 
 import { shell } from '../../../src/lib/app-shell'
 import { LinkButton } from '../../../src/ui/lib/link-button'

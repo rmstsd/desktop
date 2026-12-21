@@ -12,7 +12,6 @@ import { URLActionType } from './parse-app-url'
 import { Architecture } from './get-architecture'
 import { EndpointToken } from './endpoint-token'
 import { PathType } from '../ui/lib/app-proxy'
-import { ThemeSource } from '../ui/lib/theme-source'
 import { DesktopNotificationPermission } from 'desktop-notifications'
 import { NotificationCallback } from 'desktop-notifications'
 import { DesktopAliveEvent } from './stores/alive-store'
@@ -84,9 +83,6 @@ export type RequestChannels = {
   'auto-updater-update-available': () => void
   'auto-updater-update-not-available': () => void
   'auto-updater-update-downloaded': () => void
-  'native-theme-updated': () => void
-  'set-native-theme-source': (themeName: ThemeSource) => void
-  'update-window-background-color': (color: string) => void
   'focus-window': () => void
   'notification-event': NotificationCallback<DesktopAliveEvent>
   'set-window-zoom-factor': (zoomFactor: number) => void
@@ -133,7 +129,6 @@ export type RequestResponseChannels = {
   ) => Promise<string | null>
   'is-window-maximized': () => Promise<boolean>
   'get-apple-action-on-double-click': () => Promise<Electron.AppleActionOnDoubleClickPref>
-  'should-use-dark-colors': () => Promise<boolean>
   'save-guid': (guid: string) => Promise<void>
   'get-guid': () => Promise<string>
   'show-notification': (

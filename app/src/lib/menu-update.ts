@@ -138,6 +138,7 @@ const allMenuIds: ReadonlyArray<MenuIDs> = [
   'add-local-repository',
   'clone-repository',
   'about',
+  'check-for-updates',
   'create-pull-request',
   'preview-pull-request',
   'squash-and-merge-branch',
@@ -443,6 +444,7 @@ function getInWelcomeFlowBuilder(inWelcomeFlow: boolean): MenuStateBuilder {
     'clone-repository',
     'preferences',
     'about',
+    'check-for-updates',
   ]
 
   const menuStateBuilder = new MenuStateBuilder()

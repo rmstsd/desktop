@@ -1,6 +1,5 @@
 import assert from 'node:assert'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import * as React from 'react'
 import { Disposable } from 'event-kit'
 
 import { APICheckConclusion, APICheckStatus } from '../../../src/lib/api'

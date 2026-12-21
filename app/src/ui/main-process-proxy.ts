@@ -271,22 +271,11 @@ export function onAutoUpdaterUpdateDownloaded(eventHandler: () => void) {
   ipcRenderer.on('auto-updater-update-downloaded', eventHandler)
 }
 
-/** Subscribes to the native theme updated event originating from the main process */
-export function onNativeThemeUpdated(eventHandler: () => void) {
-  ipcRenderer.on('native-theme-updated', eventHandler)
-}
-
 /** Subscribes to the "show installing update dialog" event originating from the
  * main process */
 export function onShowInstallingUpdate(eventHandler: () => void) {
   ipcRenderer.on('show-installing-update', eventHandler)
 }
-
-/** Tell the main process to set the native theme source */
-export const setNativeThemeSource = sendProxy('set-native-theme-source', 1)
-
-/** Tell the main process to obtain wether the native theme uses dark colors */
-export const shouldUseDarkColors = invokeProxy('should-use-dark-colors', 0)
 
 /** Tell the main process to minimize the window */
 export const minimizeWindow = sendProxy('minimize-window', 0)
@@ -351,7 +340,6 @@ export const isRunningUnderARM64Translation = invokeProxy(
  * that would tell the app to quit.
  */
 export function sendWillQuitSync() {
-  // eslint-disable-next-line no-sync
   ipcRenderer.sendSync('will-quit')
 }
 
@@ -363,7 +351,6 @@ export function sendWillQuitSync() {
  * that would tell the app to quit.
  */
 export function sendWillQuitEvenIfUpdatingSync() {
-  // eslint-disable-next-line no-sync
   ipcRenderer.sendSync('will-quit-even-if-updating')
 }
 
@@ -374,7 +361,6 @@ export function sendWillQuitEvenIfUpdatingSync() {
  * that would tell the app to quit.
  */
 export function sendCancelQuittingSync() {
-  // eslint-disable-next-line no-sync
   ipcRenderer.sendSync('cancel-quitting')
 }
 

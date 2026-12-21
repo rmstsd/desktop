@@ -1390,7 +1390,7 @@ export class CommitMessage extends React.Component<
     )
   }
 
-  private renderSummaryLengthHint(): JSX.Element | null {
+  private renderSummaryLengthHint(): React.JSX.Element | null {
     const hint = this.props.summaryOnly
       ? '请用一句话概括这次更改。'
       : '请将其他信息填写在说明字段中。'
@@ -1414,7 +1414,7 @@ export class CommitMessage extends React.Component<
     )
   }
 
-  private renderRepoRuleCommitMessageFailureHint(): JSX.Element | null {
+  private renderRepoRuleCommitMessageFailureHint(): React.JSX.Element | null {
     // enableRepoRules FF is checked before this method
 
     if (this.state.repoRuleCommitMessageFailures.status === 'pass') {

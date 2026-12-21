@@ -11,7 +11,7 @@ import { AriaLiveContainer } from '../accessibility/aria-live-container'
 interface IToggledtippedContentProps
   extends Omit<ITooltipProps<HTMLElement>, 'target'> {
   /** The tooltip contents */
-  readonly tooltip: JSX.Element | string | undefined
+  readonly tooltip: React.JSX.Element | string | undefined
 
   /** Likely the tooltips content as a string - whatever needs to be
    * communicated to a screen reader user that is communicated through the

@@ -226,11 +226,11 @@ describe('gitignore', () => {
       const ignoreFile = `${path}/.gitignore`
       await writeFile(ignoreFile, 'node_modules\n')
 
-      await appendIgnoreRule(repo, ['yarn-error.log', '.eslintcache', 'dist/'])
+      await appendIgnoreRule(repo, ['yarn-error.log', '.cache', 'dist/'])
 
       const gitignore = await readFile(ignoreFile)
 
-      const expected = 'node_modules\nyarn-error.log\n.eslintcache\ndist/\n'
+      const expected = 'node_modules\nyarn-error.log\n.cache\ndist/\n'
       assert.equal(gitignore.toString('utf8'), expected)
     })
 

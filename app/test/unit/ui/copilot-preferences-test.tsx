@@ -1,6 +1,5 @@
 import assert from 'node:assert'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import * as React from 'react'
 import {
   render,
   screen,
@@ -937,7 +936,7 @@ describe('CopilotPreferences', () => {
     )
   })
 
-  it('shows usage billing below the selected model picker', async t => {
+  it('shows usage billing below the selected model picker', t => {
     enableTestTimers(['setTimeout'])
     t.after(resetTestTimers)
     const previousNumberFormat = localStorage.getItem('numberFormat')
@@ -1005,7 +1004,7 @@ describe('CopilotPreferences', () => {
     fireEvent.mouseMove(costsButton, { clientX: 20, clientY: 20 })
     advanceTimersBy(400)
 
-    await waitFor(() => assert.ok(screen.getByText('Show credit costs')))
+    assert.ok(screen.getByText('Show credit costs'))
     assert.strictEqual(
       costsButton.getAttribute('aria-describedby'),
       costsPopover.id

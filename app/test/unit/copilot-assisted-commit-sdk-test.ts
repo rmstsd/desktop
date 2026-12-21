@@ -61,7 +61,7 @@ class SyntheticModel extends CopilotRequestHandler {
     const body: unknown = JSON.parse(text)
     assert.ok(isRecord(body))
     const failure = this.onRequest?.(body)
-    if (failure !== undefined) {
+    if (failure instanceof Response) {
       return failure
     }
     const content = JSON.stringify(

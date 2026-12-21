@@ -9,6 +9,9 @@ const version = getVersion()
 
 const projectRoot = Path.join(__dirname, '..')
 
+/** Dependencies installed in the packaged app instead of being bundled. */
+export const externalDependencies = ['7zip']
+
 export function getDistRoot() {
   return Path.join(projectRoot, 'dist')
 }
@@ -40,15 +43,6 @@ export function getOSXZipPath() {
   return Path.join(getDistPath(), '..', getOSXZipName())
 }
 
-export function getWindowsInstallerName() {
-  const productName = getExecutableName()
-  return `${productName}Setup-${getDistArchitecture()}.msi`
-}
-
-export function getWindowsInstallerPath() {
-  return Path.join(getDistRoot(), getWindowsInstallerName())
-}
-
 export function getWindowsStandaloneName() {
   const productName = getExecutableName()
   return `${productName}Setup-${getDistArchitecture()}.exe`
@@ -73,9 +67,7 @@ export function getWindowsIdentifierName() {
 export function getBundleSizes() {
   const outPath = Path.join(projectRoot, 'out')
   return {
-    // eslint-disable-next-line no-sync
     rendererBundleSize: Fs.statSync(Path.join(outPath, 'renderer.js')).size,
-    // eslint-disable-next-line no-sync
     mainBundleSize: Fs.statSync(Path.join(outPath, 'main.js')).size,
   }
 }

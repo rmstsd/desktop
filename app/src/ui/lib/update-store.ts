@@ -97,8 +97,6 @@ class UpdateStore {
   }
 
   private onAutoUpdaterError = (e: Electron.IpcRendererEvent, error: Error) => {
-    this.status = UpdateStatus.UpdateNotAvailable
-
     if (__WIN32__) {
       const parsedError = parseError(error)
       this.emitError(parsedError || error)
@@ -108,6 +106,10 @@ class UpdateStore {
   }
 
   private onCheckingForUpdate = () => {
+    if (this.status === UpdateStatus.CheckingForUpdates) {
+      return
+    }
+
     this.status = UpdateStatus.CheckingForUpdates
     this.emitDidChange()
   }
@@ -170,6 +172,8 @@ class UpdateStore {
   }
 
   private emitError(error: Error) {
+    this.status = UpdateStatus.UpdateNotChecked
+    this.emitDidChange()
     const updatedError = new ErrorWithMetadata(error, {
       backgroundTask: !this.userInitiatedUpdate,
     })
@@ -208,17 +212,26 @@ class UpdateStore {
       return
     }
 
-    const updatesUrl = await this.getUpdatesUrl(skipGuidCheck)
-
-    if (updatesUrl === null) {
+    // A manual check can overlap the automatic launch check or its download.
+    if (
+      this.status === UpdateStatus.CheckingForUpdates ||
+      this.status === UpdateStatus.UpdateAvailable
+    ) {
+      if (!inBackground) {
+        this.userInitiatedUpdate = true
+      }
       return
     }
 
     this.userInitiatedUpdate = !inBackground
-
-    const error = await checkForUpdates(updatesUrl)
-
-    if (error !== undefined) {
+    this.onCheckingForUpdate()
+    try {
+      const updatesUrl = await this.getUpdatesUrl(skipGuidCheck)
+      const error = await checkForUpdates(updatesUrl)
+      if (error !== undefined) {
+        this.emitError(error)
+      }
+    } catch (error) {
       this.emitError(error)
     }
   }
@@ -269,7 +282,6 @@ class UpdateStore {
   public quitAndInstallUpdate() {
     // This is synchronous so that we can ensure the app will let itself be quit
     // before we call the function to quit.
-    // eslint-disable-next-line no-sync
     sendWillQuitSync()
     quitAndInstallUpdate()
   }

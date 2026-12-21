@@ -3,6 +3,8 @@ import { createUniqueId, releaseUniqueId } from './id-pool'
 import classNames from 'classnames'
 
 interface ISelectProps {
+  readonly children?: React.ReactNode
+
   /** The label for the select control. */
   readonly label?: string
 

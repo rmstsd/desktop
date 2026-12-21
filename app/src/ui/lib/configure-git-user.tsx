@@ -19,6 +19,8 @@ import { Select } from './select'
 import { GitEmailNotFoundWarning } from './git-email-not-found-warning'
 
 interface IConfigureGitUserProps {
+  readonly children?: React.ReactNode
+
   /** The logged-in accounts. */
   readonly accounts: ReadonlyArray<Account>
 

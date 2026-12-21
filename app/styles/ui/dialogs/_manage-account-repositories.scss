@@ -73,8 +73,7 @@
       border-bottom: var(--base-border);
     }
 
-    // --box-alt-background-color keeps secondary text above 4.5:1 in both
-    // themes, unlike --box-hover-background-color in the dark theme.
+    // Keep secondary text above 4.5:1 contrast on hover.
     &:hover {
       background: var(--box-alt-background-color);
     }

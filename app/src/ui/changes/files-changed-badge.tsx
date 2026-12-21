@@ -1,4 +1,4 @@
-import * as React from 'react'
+import { Chip } from '@heroui/react/chip'
 import { formatCompactNumber } from '../../lib/format-number'
 
 interface IFilesChangedBadgeProps {
@@ -6,15 +6,10 @@ interface IFilesChangedBadgeProps {
 }
 
 /** Displays number of files that have changed */
-export class FilesChangedBadge extends React.Component<
-  IFilesChangedBadgeProps,
-  {}
-> {
-  public render() {
-    return (
-      <span className="counter">
-        {formatCompactNumber(this.props.filesChangedCount)}
-      </span>
-    )
-  }
+export function FilesChangedBadge({ filesChangedCount }: IFilesChangedBadgeProps) {
+  return (
+    <Chip className="counter" color="accent" size="sm" variant="soft">
+      {formatCompactNumber(filesChangedCount)}
+    </Chip>
+  )
 }

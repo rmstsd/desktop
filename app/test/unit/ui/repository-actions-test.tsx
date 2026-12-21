@@ -1,6 +1,5 @@
 import assert from 'node:assert'
 import { describe, it, mock } from 'node:test'
-import * as React from 'react'
 
 import { shell } from '../../../src/lib/app-shell'
 import { Repository } from '../../../src/models/repository'

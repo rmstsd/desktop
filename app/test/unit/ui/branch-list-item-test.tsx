@@ -1,6 +1,5 @@
 import assert from 'node:assert'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import * as React from 'react'
 
 import { DragType } from '../../../src/models/drag-drop'
 import { dragAndDropManager } from '../../../src/lib/drag-and-drop-manager'

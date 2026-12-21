@@ -219,9 +219,7 @@ export class SandboxedMarkdown extends React.PureComponent<
    * markdown.css file that we added to app/static directory that we can read in
    * and provide to the iframe.
    *
-   * Additionally, the iframe will not be aware of light/dark theme variables,
-   * thus we will scrape the subset of them needed for the markdown css from the
-   * document body and provide them aswell.
+   * The iframe also needs a copy of the CSS variables used by markdown.css.
    */
   private async getInlineStyleSheet(): Promise<string> {
     const css = await readFile(
@@ -229,7 +227,6 @@ export class SandboxedMarkdown extends React.PureComponent<
       'utf8'
     )
 
-    // scrape theme variables so iframe theme will match app
     const docStyle = getComputedStyle(document.body)
 
     function scrapeVariable(variableName: string): string {
@@ -418,8 +415,7 @@ export class SandboxedMarkdown extends React.PureComponent<
           //    document's `<title>` entirely.
           // The attribute is always set (rather than only on Windows) so
           // the iframe has an accessible name before the sandboxed
-          // document finishes loading, and to satisfy the
-          // jsx-a11y/iframe-has-title lint rule.
+          // document finishes loading.
           title={this.props.title}
           className="sandboxed-markdown-component"
           sandbox="allow-same-origin"
@@ -427,7 +423,7 @@ export class SandboxedMarkdown extends React.PureComponent<
           onLoad={this.refreshHeight}
         />
         {tooltipElements.map(e => (
-          <Tooltip
+          <Tooltip<HTMLElement>
             target={createObservableRef(e)}
             key={getObjectId(e)}
             tooltipOffset={tooltipOffset}

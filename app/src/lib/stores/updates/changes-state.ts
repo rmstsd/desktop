@@ -282,9 +282,17 @@ export function updateConflictState(
     (prevConflictState == null || isMergeConflictState(prevConflictState)) &&
     (newConflictState == null || isMergeConflictState(newConflictState))
   ) {
+    const previousMergeState: MergeConflictState | null =
+      prevConflictState !== null && isMergeConflictState(prevConflictState)
+        ? prevConflictState
+        : null
+    const nextMergeState: MergeConflictState | null =
+      newConflictState !== null && isMergeConflictState(newConflictState)
+        ? newConflictState
+        : null
     performEffectsForMergeStateChange(
-      prevConflictState,
-      newConflictState,
+      previousMergeState,
+      nextMergeState,
       status,
       statsStore
     )
@@ -295,9 +303,17 @@ export function updateConflictState(
     (prevConflictState == null || isRebaseConflictState(prevConflictState)) &&
     (newConflictState == null || isRebaseConflictState(newConflictState))
   ) {
+    const previousRebaseState: RebaseConflictState | null =
+      prevConflictState !== null && isRebaseConflictState(prevConflictState)
+        ? prevConflictState
+        : null
+    const nextRebaseState: RebaseConflictState | null =
+      newConflictState !== null && isRebaseConflictState(newConflictState)
+        ? newConflictState
+        : null
     performEffectsForRebaseStateChange(
-      prevConflictState,
-      newConflictState,
+      previousRebaseState,
+      nextRebaseState,
       status,
       statsStore
     )

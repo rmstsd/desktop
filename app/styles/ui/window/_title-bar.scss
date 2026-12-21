@@ -119,7 +119,7 @@
   }
 }
 
-#desktop-app-title-bar.light-title-bar {
+#desktop-app-title-bar.overlay-title-bar {
   @include darwin {
     background: transparent;
     border-bottom: none;

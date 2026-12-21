@@ -1,6 +1,5 @@
 import assert from 'node:assert'
 import { afterEach, describe, it } from 'node:test'
-import * as React from 'react'
 
 import { DiffSelection, DiffSelectionType } from '../../../src/models/diff'
 import { GitHubRepository } from '../../../src/models/github-repository'

@@ -1,6 +1,5 @@
 import assert from 'node:assert'
 import { describe, it } from 'node:test'
-import * as React from 'react'
 
 import { getDotComAPIEndpoint, type IAPIEmail } from '../../../src/lib/api'
 import { Account } from '../../../src/models/account'

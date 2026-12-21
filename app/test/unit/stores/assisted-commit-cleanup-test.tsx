@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { TestContext, describe, it } from 'node:test'
 import { promises as FileSystem } from 'fs'
 import ChildProcess from 'child_process'
-import * as React from 'react'
 import { basename, join } from 'path'
 import {
   AssistedCommitError,
@@ -338,9 +337,9 @@ describe('AppStore owned temporary cleanup retry', () => {
           }
         />
       )
-      assert.equal(screen.queryByRole('button', { name: 'Dismiss' }), null)
+      assert.equal(screen.queryByRole('button', { name: '忽略' }), null)
       h.faults.failCleanup = false
-      fireEvent.click(screen.getByRole('button', { name: 'Retry rollback' }))
+      fireEvent.click(screen.getByRole('button', { name: '重试回滚' }))
       await waitFor(() => assert.ok(retry))
       await retry
       assert.equal(run.cleanupPending, false)

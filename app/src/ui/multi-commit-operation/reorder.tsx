@@ -1,7 +1,7 @@
 import { MultiCommitOperationKind } from '../../models/multi-commit-operation'
 import { BaseRebase } from './base-rebase'
 
-export abstract class Reorder extends BaseRebase {
+export class Reorder extends BaseRebase {
   protected conflictDialogOperationName = '调整提交顺序'
   protected rebaseKind = MultiCommitOperationKind.Reorder
 

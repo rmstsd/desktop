@@ -218,6 +218,28 @@ describe('main-process menu', () => {
       selectedExternalEditor: null,
     }
 
+    it('offers a direct update check in the Windows Help menu', t => {
+      const original = { __WIN32__, __DARWIN__, __RELEASE_CHANNEL__ }
+      t.after(() => {
+        Object.assign(globalThis, original)
+      })
+      Object.assign(globalThis, {
+        __WIN32__: true,
+        __DARWIN__: false,
+        __RELEASE_CHANNEL__: 'production',
+      })
+
+      const help = buildDefaultMenuTemplate(baseParams).find(
+        item => item.label === '帮助'
+      )
+      assert.ok(Array.isArray(help?.submenu))
+      const check = help.submenu.find(item => item.id === 'check-for-updates')
+      assert.strictEqual(check?.label, '检查更新')
+      assert.strictEqual(check.visible, true)
+      assert.strictEqual(typeof check.click, 'function')
+      assert.ok(help.submenu.some(item => item.id === 'about'))
+    })
+
     it('uses Chinese labels throughout the development Help menu', t => {
       const original = { __DEV__ }
       t.after(() => {

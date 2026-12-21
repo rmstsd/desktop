@@ -1,5 +1,4 @@
 import { RequestChannels, RequestResponseChannels } from '../lib/ipc-shared'
-// eslint-disable-next-line no-restricted-imports
 import { ipcMain } from 'electron'
 import { IpcMainEvent, IpcMainInvokeEvent } from 'electron/main'
 import { isTrustedIPCSender } from './trusted-ipc-sender'

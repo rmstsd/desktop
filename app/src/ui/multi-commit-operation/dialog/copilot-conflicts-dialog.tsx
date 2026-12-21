@@ -363,7 +363,7 @@ export class CopilotConflictsDialog extends React.Component<
     return false
   }
 
-  private renderResolvedFileRow(path: string): JSX.Element {
+  private renderResolvedFileRow(path: string): React.JSX.Element {
     return (
       <li key={path} className="copilot-conflicts-file-item">
         <div className="copilot-file-details">
@@ -381,11 +381,11 @@ export class CopilotConflictsDialog extends React.Component<
 
   private renderResolvedExternally(
     file: WorkingDirectoryFileChange
-  ): JSX.Element {
+  ): React.JSX.Element {
     return this.renderResolvedFileRow(file.path)
   }
 
-  private renderConflictedFile(file: WorkingDirectoryFileChange): JSX.Element {
+  private renderConflictedFile(file: WorkingDirectoryFileChange): React.JSX.Element {
     const resolution = this.getResolutionForPath(file.path)
     const choice = this.getResolutionForFile(file.path)
     const reasoning = resolution?.reasoning
@@ -471,7 +471,7 @@ export class CopilotConflictsDialog extends React.Component<
     )
   }
 
-  private renderResolutionSummary(): JSX.Element | null {
+  private renderResolutionSummary(): React.JSX.Element | null {
     const { copilotResolutionSummary, operationKind, repository } = this.props
     if (copilotResolutionSummary === null) {
       return null
@@ -492,7 +492,7 @@ export class CopilotConflictsDialog extends React.Component<
 
   private renderFileList(
     files: ReadonlyArray<WorkingDirectoryFileChange>
-  ): JSX.Element {
+  ): React.JSX.Element {
     const skippedPaths = this.skippedPaths
     const conflictedFiles = files.filter(
       f => isConflictedFile(f.status) && !skippedPaths.has(f.path)
@@ -515,7 +515,7 @@ export class CopilotConflictsDialog extends React.Component<
     )
   }
 
-  private renderSkippedFile(skipped: ICopilotSkippedFile): JSX.Element {
+  private renderSkippedFile(skipped: ICopilotSkippedFile): React.JSX.Element {
     const file = this.props.workingDirectory.files.find(
       f => f.path === skipped.path
     )
@@ -582,7 +582,7 @@ export class CopilotConflictsDialog extends React.Component<
     )
   }
 
-  private renderSkippedFileList(): JSX.Element | null {
+  private renderSkippedFileList(): React.JSX.Element | null {
     const skippedFiles = this.skippedFiles
     if (skippedFiles.length === 0) {
       return null
@@ -607,7 +607,7 @@ export class CopilotConflictsDialog extends React.Component<
 
   private renderSummaryContent(
     unmergedFiles: ReadonlyArray<WorkingDirectoryFileChange>
-  ): JSX.Element {
+  ): React.JSX.Element {
     return (
       <div className="copilot-conflicts-summary-content">
         {this.renderResolutionSummary()}
@@ -619,7 +619,7 @@ export class CopilotConflictsDialog extends React.Component<
 
   private renderTabContent(
     unmergedFiles: ReadonlyArray<WorkingDirectoryFileChange>
-  ): JSX.Element {
+  ): React.JSX.Element {
     switch (this.state.selectedTab) {
       case CopilotConflictsTab.Changes: {
         const conflictedFiles = unmergedFiles.filter(f =>

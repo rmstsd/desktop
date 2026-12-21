@@ -1,4 +1,3 @@
-import * as React from 'react'
 import { Commit } from '../../models/commit'
 
 interface ICommitGraphRow {

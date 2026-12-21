@@ -30,7 +30,7 @@ function getOperationPhrase(
   kind: MultiCommitOperationKind,
   ourLabel: string,
   theirLabel: string
-): JSX.Element {
+): React.JSX.Element {
   switch (kind) {
     case MultiCommitOperationKind.Merge:
       return (
@@ -134,7 +134,7 @@ export class CopilotConflictsResolutionSummary extends React.Component<ICopilotC
     )
   }
 
-  private renderMarkdownBody(): JSX.Element | null {
+  private renderMarkdownBody(): React.JSX.Element | null {
     const { markdown } = this.props.summary
     if (markdown === null || markdown.trim() === '') {
       return null
@@ -154,7 +154,7 @@ export class CopilotConflictsResolutionSummary extends React.Component<ICopilotC
     )
   }
 
-  private renderReferences(): JSX.Element | null {
+  private renderReferences(): React.JSX.Element | null {
     const { references } = this.props.summary
     if (references.length === 0) {
       return null
@@ -198,7 +198,7 @@ function buildCommitUrl(
  * Render a reference title as a link when we have a URL, or as plain
  * text otherwise.
  */
-function renderTitle(text: string, url: string | null): JSX.Element {
+function renderTitle(text: string, url: string | null): React.JSX.Element {
   if (url === null) {
     return (
       <span className="copilot-conflicts-summary-reference-title">{text}</span>
@@ -214,7 +214,7 @@ function renderTitle(text: string, url: string | null): JSX.Element {
 function renderReference(
   ref: IConflictContextReference,
   gitHubRepository: GitHubRepository | null
-): JSX.Element {
+): React.JSX.Element {
   switch (ref.kind) {
     case 'pullRequest':
       return (

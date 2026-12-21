@@ -85,7 +85,7 @@ const shouldAutoCheckForUpdatesOnLaunch =
 
 async function clickCheckForUpdatesIfAvailable(target: Page | Locator) {
   const checkBtn = target.locator(
-    'button.button-component:has-text("Check for Updates")'
+    'button.button-component:has-text("检查更新")'
   )
 
   if (
@@ -290,7 +290,7 @@ test.describe('Auto-update', () => {
       const versionText = await aboutDialog
         .locator('.selectable-text')
         .textContent()
-      expect(versionText).toMatch(/Version \d+\.\d+\.\d+/)
+      expect(versionText).toMatch(/版本 \d+\.\d+\.\d+/)
     })
 
     test('shows up-to-date status after no-update check', async ({
@@ -309,7 +309,7 @@ test.describe('Auto-update', () => {
           },
           { timeout: 15000, intervals: [1000] }
         )
-        .toContain('you have the latest version')
+        .toContain('已是最新版本')
     })
 
     test('closes the About dialog', async ({ mainWindow: page }) => {
@@ -329,14 +329,19 @@ test.describe('Auto-update', () => {
     test('triggers an update check and the app processes it', async ({
       mainWindow: page,
     }) => {
-      await page.evaluate(() => {
-        require('electron').ipcRenderer.emit('menu-event', {}, 'show-about')
-      })
+      await page.evaluate(
+        event => {
+          require('electron').ipcRenderer.emit('menu-event', {}, event)
+        },
+        process.platform === 'win32' ? 'check-for-updates' : 'show-about'
+      )
 
       const aboutDialog = page.locator('#about')
       await aboutDialog.waitFor({ state: 'visible', timeout: 5000 })
 
-      await clickCheckForUpdatesIfAvailable(aboutDialog)
+      if (process.platform !== 'win32') {
+        await clickCheckForUpdatesIfAvailable(aboutDialog)
+      }
 
       // Wait for status change
       const updateStatus = aboutDialog.locator('.update-status')
@@ -350,7 +355,7 @@ test.describe('Auto-update', () => {
           },
           { timeout: 15000, intervals: [1000] }
         )
-        .toMatch(/checking|downloading|ready to be installed/)
+        .toMatch(/正在检查更新|正在下载更新|更新已下载/)
 
       // Close dialog
       await page.locator('#about button[type="submit"]').click()
@@ -397,7 +402,7 @@ test.describe('Auto-update', () => {
           },
           { timeout: 15000, intervals: [1000] }
         )
-        .toContain('downloading update')
+        .toContain('正在下载更新')
 
       await page.locator('#about button[type="submit"]').click()
       await aboutDialog

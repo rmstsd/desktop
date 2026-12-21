@@ -1,0 +1,39 @@
+/* Use component styles without resetting the editor, menus or virtual lists. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "@heroui/styles/themes/default";
+@import "@heroui/styles/utilities";
+@import "@heroui/styles/variants";
+@import "@heroui/styles/components/button.css" layer(components);
+@import "@heroui/styles/components/input.css" layer(components);
+@import "@heroui/styles/components/textarea.css" layer(components);
+@import "@heroui/styles/components/card.css" layer(components);
+@import "@heroui/styles/components/chip.css" layer(components);
+@import "@heroui/styles/components/spinner.css" layer(components);
+
+/* Desktop uses --spacing for a 10px gutter. HeroUI uses it as a 4px unit. */
+:where(.button:not(.button-component), .input, .textarea, .chip, .card, .spinner) {
+  --spacing: 4px;
+}
+
+:root {
+  color-scheme: only light;
+  --accent: #0969e8;
+  --accent-foreground: #ffffff;
+  --background: #f6f8fb;
+  --foreground: #1f2937;
+  --surface: #ffffff;
+  --surface-foreground: #1f2937;
+  --surface-secondary: #f3f6fa;
+  --surface-secondary-foreground: #1f2937;
+  --overlay: #ffffff;
+  --overlay-foreground: #1f2937;
+  --muted: #687586;
+  --default: #f1f4f8;
+  --default-foreground: #273548;
+  --border: #dce3ec;
+  --focus: #0969e8;
+  --radius: 0.625rem;
+  --field-radius: 0.5rem;
+}

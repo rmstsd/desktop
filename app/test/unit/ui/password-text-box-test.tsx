@@ -1,6 +1,5 @@
 import assert from 'node:assert'
 import { describe, it } from 'node:test'
-import * as React from 'react'
 
 import { PasswordTextBox } from '../../../src/ui/lib/password-text-box'
 import { fireEvent, render, screen } from '../../helpers/ui/render'

@@ -74,7 +74,7 @@ export class BranchDropdown extends React.Component<IBranchDropdownProps> {
     }
   }
 
-  private renderBranchFoldout = (): JSX.Element | null => {
+  private renderBranchFoldout = (): React.JSX.Element | null => {
     const { branchesState } = this.props.repositoryState
     const { tip } = branchesState
     const currentBranch = tip.kind === TipState.Valid ? tip.branch : null

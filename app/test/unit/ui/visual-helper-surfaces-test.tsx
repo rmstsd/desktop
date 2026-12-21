@@ -1,6 +1,5 @@
 import assert from 'node:assert'
 import { describe, it } from 'node:test'
-import * as React from 'react'
 
 import { Branch, BranchType } from '../../../src/models/branch'
 import { Donut } from '../../../src/ui/donut'

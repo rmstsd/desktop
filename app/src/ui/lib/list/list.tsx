@@ -1,5 +1,4 @@
 import * as React from 'react'
-import * as ReactDOM from 'react-dom'
 import { Grid, AutoSizer } from 'react-virtualized'
 import { shallowEquals, arrayEquals } from '../../../lib/equality'
 import { FocusContainer } from '../../lib/focus-container'
@@ -68,7 +67,7 @@ interface IListProps {
    * of the row, only its contents and may return null although
    * that will result in an empty list item.
    */
-  readonly rowRenderer: (row: number) => JSX.Element | null
+  readonly rowRenderer: (row: number) => React.JSX.Element | null
 
   /**
    * The total number of rows in the list. This is used for
@@ -325,7 +324,7 @@ interface IListProps {
    */
   readonly keyboardInsertionElementRenderer?: (
     data: KeyboardInsertionData
-  ) => JSX.Element | null
+  ) => React.JSX.Element | null
 
   /**
    * Callback to fire when the index path of the position to insert items via
@@ -349,7 +348,7 @@ interface IListProps {
    */
   readonly renderRowFocusTooltip?: (
     indexPath: RowIndexPath
-  ) => JSX.Element | string | null
+  ) => React.JSX.Element | string | null
 }
 
 interface IListState {
@@ -410,6 +409,7 @@ export class List extends React.Component<IListProps, IListState> {
 
   private list: HTMLDivElement | null = null
   private grid: Grid | null = null
+  private readonly gridElement = React.createRef<HTMLDivElement>()
   private readonly resizeObserver: ResizeObserver | null = null
   private updateSizeTimeoutId: NodeJS.Immediate | null = null
 
@@ -1014,6 +1014,8 @@ export class List extends React.Component<IListProps, IListState> {
   }
 
   public componentDidMount() {
+    this.setState({ rowIdPrefix: createUniqueId('ListRow') })
+
     const { props, grid } = this
     const { selectedRows, scrollToRow, setScrollTop } = props
 
@@ -1093,10 +1095,6 @@ export class List extends React.Component<IListProps, IListState> {
     }
   }
 
-  public componentWillMount() {
-    this.setState({ rowIdPrefix: createUniqueId('ListRow') })
-  }
-
   public componentWillUnmount() {
     if (this.updateSizeTimeoutId !== null) {
       clearImmediate(this.updateSizeTimeoutId)
@@ -1126,10 +1124,7 @@ export class List extends React.Component<IListProps, IListState> {
       // The currently focused row is going being unmounted so we'll move focus
       // programmatically to the grid so that keyboard navigation still works
       if (element === null) {
-        const grid = ReactDOM.findDOMNode(this.grid)
-        if (grid instanceof HTMLElement) {
-          grid.focus({ preventScroll: true })
-        }
+        this.gridElement.current?.focus({ preventScroll: true })
       } else {
         // A previously focused row is being mounted again, we'll move focus
         // back to it
@@ -1249,7 +1244,7 @@ export class List extends React.Component<IListProps, IListState> {
   }
 
   public render() {
-    let content: JSX.Element[] | JSX.Element | null
+    let content: React.JSX.Element[] | React.JSX.Element | null
     if (this.resizeObserver) {
       content = this.renderContents(
         this.state.width ?? 0,
@@ -1420,6 +1415,7 @@ export class List extends React.Component<IListProps, IListState> {
           aria-label={this.props.ariaLabel}
           role={this.props.role ?? 'listbox'}
           ref={this.onGridRef}
+          elementRef={this.gridElement}
           autoContainerWidth={true}
           containerRole="presentation"
           containerProps={containerProps}
@@ -1769,12 +1765,7 @@ export class List extends React.Component<IListProps, IListState> {
     if (lastSelectedRow !== undefined && lastSelectedRow < rowCount) {
       this.scrollRowToVisible(lastSelectedRow)
     } else {
-      if (this.grid) {
-        const element = ReactDOM.findDOMNode(this.grid) as HTMLDivElement
-        if (element) {
-          element.focus()
-        }
-      }
+      this.gridElement.current?.focus()
     }
   }
 }

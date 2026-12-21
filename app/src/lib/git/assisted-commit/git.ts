@@ -633,7 +633,6 @@ export function verifySelectedFileVersionsSync(
   for (const file of data.files) {
     let current: Stats | null
     try {
-      // eslint-disable-next-line no-sync
       current = lstatSync(join(data.snapshot.repositoryPath, file.file.path))
     } catch (error) {
       if (isErrnoException(error) && error.code === 'ENOENT') {

@@ -1,7 +1,6 @@
 import * as React from 'react'
 import { OcticonSymbol, OcticonSymbolVariant } from '.'
 import classNames from 'classnames'
-import ReactDOM from 'react-dom'
 import { createObservableRef } from '../lib/observable-ref'
 import { Tooltip, TooltipDirection } from '../lib/tooltip'
 
@@ -29,6 +28,32 @@ interface IOcticonProps {
   readonly height?: number
 }
 
+function isSingleVariant(symbol: OcticonSymbol): symbol is OcticonSymbolVariant {
+  return Array.isArray(symbol.p)
+}
+
+/** Choose the largest natural size up to the requested height, or the smallest available. */
+function getIconVariant(
+  symbol: OcticonSymbol,
+  height = 16
+): OcticonSymbolVariant | undefined {
+  if (isSingleVariant(symbol)) {
+    return symbol
+  }
+
+  const sizes = Object.keys(symbol).map(Number)
+  const naturalHeight = sizes.reduce(
+    (closest, size) => (size <= height ? size : closest),
+    sizes[0]
+  )
+  const variant = symbol[naturalHeight]
+  if (variant === undefined || height === naturalHeight) {
+    return variant
+  }
+
+  return { p: variant.p, h: height, w: height * (variant.w / naturalHeight) }
+}
+
 /**
  * A React component for displaying octicon symbols in SVG format.
  *
@@ -42,32 +67,12 @@ export class Octicon extends React.Component<IOcticonProps, {}> {
   private svgRef = createObservableRef<SVGSVGElement>()
 
   public render() {
-    const { symbol } = this.props
-
-    if (this.isSingleVariant(symbol)) {
-      return this.renderIcon(symbol.p, symbol.h, symbol.w)
-    } else {
-      const height = this.props.height ?? 16
-      const naturalHeight = this.closestNaturalHeight(
-        Object.keys(symbol).map(h => parseInt(h, 10)) as Array<number>,
-        height
-      )
-
-      const scaledSymbol = symbol[naturalHeight]
-
-      if (scaledSymbol === undefined) {
-        // Should never happen, but if it does the app should still be usable
-        return null
-      }
-
-      const naturalWidth = scaledSymbol.w
-      const width = height * (naturalWidth / naturalHeight)
-
-      return this.renderIcon(scaledSymbol.p, height, width)
+    const icon = getIconVariant(this.props.symbol, this.props.height)
+    if (icon === undefined) {
+      return null
     }
-  }
 
-  private renderIcon(paths: string[], height: number, width: number) {
+    const { p: paths, h: height, w: width } = icon
     const { title, tooltipDirection } = this.props
     const viewBox = `0 0 ${width} ${height}`
     const className = classNames('octicon', this.props.className)
@@ -109,38 +114,6 @@ export class Octicon extends React.Component<IOcticonProps, {}> {
       </svg>
     )
   }
-
-  /**
-   * Determine if the given symbol is a single variant or a set of variants.
-   *
-   * @param symbol The symbol to check.
-   * @returns      True if the symbol is a single variant, false if it's a set.
-   */
-  private isSingleVariant(
-    symbol: OcticonSymbol
-  ): symbol is OcticonSymbolVariant {
-    return (
-      symbol instanceof Object &&
-      symbol.hasOwnProperty('p') &&
-      symbol.hasOwnProperty('h') &&
-      symbol.hasOwnProperty('w')
-    )
-  }
-
-  /**
-   * Find the closest natural height to the given height. Falls back to the
-   * first height in the list if none are larger or equal than the given height.
-   *
-   * @param naturalHeights The list of natural heights to choose from.
-   * @param height         The height to find the closest natural height to.
-   * @returns              The closest natural height to the given height.
-   */
-  private closestNaturalHeight(naturalHeights: Array<number>, height: number) {
-    return naturalHeights.reduce(
-      (acc, naturalHeight) => (naturalHeight <= height ? naturalHeight : acc),
-      naturalHeights[0]
-    )
-  }
 }
 
 /**
@@ -160,7 +133,25 @@ export function createOcticonElement(
   if (className !== undefined) {
     wrapper.classList.add(className)
   }
-  const octicon = <Octicon symbol={symbol} />
-  ReactDOM.render(octicon, wrapper)
+  const icon = getIconVariant(symbol)
+  if (icon === undefined) {
+    return wrapper
+  }
+
+  // Callers need a complete, detached element without a live React root.
+  const namespace = 'http://www.w3.org/2000/svg'
+  const svg = document.createElementNS(namespace, 'svg')
+  svg.classList.add('octicon')
+  svg.setAttribute('version', '1.1')
+  svg.setAttribute('viewBox', `0 0 ${icon.w} ${icon.h}`)
+  svg.setAttribute('width', String(icon.w))
+  svg.setAttribute('height', String(icon.h))
+  svg.tabIndex = -1
+  for (const d of icon.p) {
+    const path = document.createElementNS(namespace, 'path')
+    path.setAttribute('d', d)
+    svg.appendChild(path)
+  }
+  wrapper.appendChild(svg)
   return wrapper
 }

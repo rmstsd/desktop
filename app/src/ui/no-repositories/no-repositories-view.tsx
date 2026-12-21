@@ -1,12 +1,10 @@
 import * as React from 'react'
+import { Button as ActionButton } from '@heroui/react/button'
+import { Card } from '@heroui/react/card'
 import { UiView } from '../ui-view'
 import { Button } from '../lib/button'
 import { Octicon, OcticonSymbol } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
-import {
-  WelcomeLeftTopImageUri,
-  WelcomeLeftBottomImageUri,
-} from '../welcome/welcome'
 import { IAccountRepositories } from '../../lib/stores/api-repositories-store'
 import { Account, accountEquals } from '../../models/account'
 import { CloneableRepositoryFilterList } from '../clone-repository/cloneable-repository-filter-list'
@@ -94,27 +92,16 @@ export class NoRepositoriesView extends React.Component<
   public render() {
     return (
       <UiView id="no-repositories">
-        <section aria-label="开始使用">
+        <section>
           <header>
             <h1>开始使用</h1>
-            <p>向 GitHub Desktop 添加仓库，开始与他人协作</p>
+            <p>添加已有仓库，或从一个新项目开始。</p>
           </header>
 
           <div className="content">
             {this.renderRepositoryList()}
             {this.renderGetStartedActions()}
           </div>
-
-          <img
-            className="no-repositories-graphic-top"
-            src={WelcomeLeftTopImageUri}
-            alt=""
-          />
-          <img
-            className="no-repositories-graphic-bottom"
-            src={WelcomeLeftBottomImageUri}
-            alt=""
-          />
         </section>
       </UiView>
     )
@@ -285,12 +272,19 @@ export class NoRepositoriesView extends React.Component<
     autoFocus?: boolean
   ) {
     return (
-      <span>
-        <Button onClick={onClick} type={type} autoFocus={autoFocus}>
+      <ActionButton
+        className="repository-action"
+        onPress={onClick}
+        variant="ghost"
+        type={type ?? 'button'}
+        autoFocus={autoFocus}
+      >
+        <span className="action-icon">
           <Octicon symbol={symbol} />
-          <div>{title}</div>
-        </Button>
-      </span>
+        </span>
+        {title}
+        <Octicon symbol={octicons.chevronRight} className="action-arrow" />
+      </ActionButton>
     )
   }
 
@@ -346,16 +340,16 @@ export class NoRepositoriesView extends React.Component<
   private renderGetStartedActions() {
     return (
       <div className="content-pane">
-        <div className="button-group">
+        <Card className="repository-actions">
           {this.renderTutorialRepositoryButton()}
           {this.renderCloneButton()}
           {this.renderCreateRepositoryButton()}
           {this.renderAddExistingRepositoryButton()}
-        </div>
+        </Card>
 
         <div className="drag-drop-info">
-          <Octicon symbol={octicons.lightBulb} />
-          <div>将仓库文件夹拖到此处即可添加。</div>
+          <Octicon symbol={octicons.upload} />
+          将仓库文件夹拖到此处即可添加
         </div>
       </div>
     )

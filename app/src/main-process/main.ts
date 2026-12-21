@@ -341,6 +341,7 @@ app.on('ready', () => {
   }
 
   readyTime = now() - launchTime
+  nativeTheme.themeSource = 'light'
 
   possibleProtocols.forEach(protocol => setAsDefaultProtocolClient(protocol))
 
@@ -747,15 +748,6 @@ app.on('ready', () => {
   ipcMain.on('focus-window', () => {
     mainWindow?.focus()
   })
-
-  ipcMain.on('set-native-theme-source', (_, themeName) => {
-    nativeTheme.themeSource = themeName
-  })
-
-  ipcMain.handle(
-    'should-use-dark-colors',
-    async () => nativeTheme.shouldUseDarkColors
-  )
 
   ipcMain.handle('get-guid', () => getMainGUID())
 

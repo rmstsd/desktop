@@ -1,9 +1,7 @@
 import assert from 'node:assert'
 import { describe, it } from 'node:test'
-import * as React from 'react'
 import { render, screen, fireEvent } from '../../helpers/ui/render'
 import { Appearance } from '../../../src/ui/preferences/appearance'
-import { ApplicationTheme } from '../../../src/ui/lib/application-theme'
 import {
   getDateFormatPreference,
   getTimeFormatPreference,
@@ -13,8 +11,6 @@ import {
 function renderAppearance(alwaysShowWorktreeList = false) {
   const changes: boolean[] = []
   const props = {
-    selectedTheme: ApplicationTheme.Light,
-    onSelectedThemeChanged: () => {},
     selectedTabSize: 4,
     onSelectedTabSizeChanged: () => {},
     selectedDateFormat: getDateFormatPreference(),
@@ -33,6 +29,17 @@ function renderAppearance(alwaysShowWorktreeList = false) {
 }
 
 describe('Appearance preferences', () => {
+  it('shows formatting controls without a theme selector and reflects tab size changes', () => {
+    const { props, rerender } = renderAppearance()
+    assert.equal(screen.queryByRole('radio'), null)
+    const tabSize = screen.getByRole('combobox', { name: '差异视图制表符宽度' })
+    assert.ok(tabSize instanceof HTMLSelectElement)
+    assert.equal(tabSize.value, '4')
+
+    rerender(<Appearance {...props} selectedTabSize={8} />)
+    assert.equal(tabSize.value, '8')
+  })
+
   it('shows the worktree preference below Diff Tab Size in Miscellaneous', () => {
     renderAppearance()
 

@@ -3,6 +3,8 @@ import classNames from 'classnames'
 import { Button } from '../lib/button'
 
 interface IOkCancelButtonGroupProps {
+  readonly children?: React.ReactNode
+
   /**
    * An optional className to be applied to the rendered div element.
    */
@@ -16,7 +18,7 @@ interface IOkCancelButtonGroupProps {
   readonly destructive?: boolean
 
   /** An optional text/label for the Ok button, defaults to "确定" */
-  readonly okButtonText?: string | JSX.Element
+  readonly okButtonText?: string | React.JSX.Element
 
   /** An optional title (i.e. tooltip) for the Ok button, defaults to none */
   readonly okButtonTitle?: string
@@ -38,7 +40,7 @@ interface IOkCancelButtonGroupProps {
   readonly okButtonDisabled?: boolean
 
   /** An optional text/label for the Cancel button, defaults to "取消" */
-  readonly cancelButtonText?: string | JSX.Element
+  readonly cancelButtonText?: string | React.JSX.Element
 
   /** An optional title (i.e. tooltip) for the Cancel button, defaults to none */
   readonly cancelButtonTitle?: string
@@ -105,10 +107,7 @@ export class OkCancelButtonGroup extends React.Component<
     // so we flip the event we actually send to the dialog here.
     if (this.props.destructive === true) {
       event.preventDefault()
-      if (event.currentTarget.form) {
-        // https://stackoverflow.com/a/12820780/2114
-        event.currentTarget.form.dispatchEvent(new Event('submit'))
-      }
+      event.currentTarget.form?.requestSubmit()
     }
   }
 
@@ -128,10 +127,7 @@ export class OkCancelButtonGroup extends React.Component<
     // explanation for this in onOkButtonClick
     if (this.props.destructive === true) {
       event.preventDefault()
-      if (event.currentTarget.form) {
-        // https://stackoverflow.com/a/12820780/2114
-        event.currentTarget.form.dispatchEvent(new Event('reset'))
-      }
+      event.currentTarget.form?.reset()
     }
   }
 

@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { TextArea as HeroTextArea } from '@heroui/react/textarea'
 import classNames from 'classnames'
 import { showContextualMenu } from '../../lib/menu-item'
 
@@ -80,7 +81,7 @@ export class TextArea extends React.Component<ITextAreaProps, {}> {
       <label className={className}>
         {this.props.label}
 
-        <textarea
+        <HeroTextArea
           autoFocus={this.props.autoFocus}
           className={this.props.textareaClassName}
           disabled={this.props.disabled}

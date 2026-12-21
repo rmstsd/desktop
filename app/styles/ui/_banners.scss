@@ -53,26 +53,26 @@
   }
 
   // animations for entering and leaving
-  &.banner-enter {
+  .banner-enter & {
     height: 0px;
     opacity: 0;
-
-    &.banner-enter-active {
-      height: $banner-height;
-      opacity: 1;
-      transition: height 300ms ease-in-out, opacity 200ms ease-in 300ms;
-    }
   }
 
-  &.banner-exit {
+  .banner-enter-active & {
     height: $banner-height;
     opacity: 1;
+    transition: height 300ms ease-in-out, opacity 200ms ease-in 300ms;
+  }
 
-    &.banner-exit-active {
-      height: 0px;
-      opacity: 0;
-      transition: height 225ms ease-in-out 175ms, opacity 175ms ease-in;
-    }
+  .banner-exit & {
+    height: $banner-height;
+    opacity: 1;
+  }
+
+  .banner-exit-active & {
+    height: 0px;
+    opacity: 0;
+    transition: height 225ms ease-in-out 175ms, opacity 175ms ease-in;
   }
 
   // When zooming, give the banner more space to display.

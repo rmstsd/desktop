@@ -1,4 +1,3 @@
-import * as React from 'react'
 import { shell } from '../../lib/app-shell'
 import { getRemoteWebURL } from '../../lib/remote-parsing'
 import { getOpenInShellLabel } from '../../lib/shells/labels'

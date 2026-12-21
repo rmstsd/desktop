@@ -7,7 +7,7 @@ import { RepositoryPath } from '../../../src/ui/lib/repository-path'
 import { createAssistedCommitRunHarness } from '../../helpers/assisted-commit-run'
 import { seed } from '../../helpers/assisted-commit'
 import { deferred } from '../../helpers/copilot-assisted-commit'
-import { render, screen, waitFor } from '../../helpers/ui/render'
+import { fireEvent, render, screen, waitFor } from '../../helpers/ui/render'
 
 describe('add worktree dialog settlement', () => {
   it('clears creating before successful dismissal actually unmounts the dialog', async t => {
@@ -35,8 +35,11 @@ describe('add worktree dialog settlement', () => {
           const current = ref.current
           assert.ok(current)
           creatingAtDismiss = current.state.creating
-          view.unmount()
-          updatesAtUnmount = updates.mock.callCount()
+          // Allow the current React commit to finish before unmounting the root.
+          queueMicrotask(() => {
+            view.unmount()
+            updatesAtUnmount = updates.mock.callCount()
+          })
         }}
       />
     )
@@ -49,22 +52,18 @@ describe('add worktree dialog settlement', () => {
     const component = ref.current
     assert.ok(component)
     const updates = t.mock.method(component, 'setState')
-    const creating = component['onSubmit']()
+    const button = screen.getByRole('button', {
+      name: '创建工作树',
+      hidden: true,
+    })
+    fireEvent.click(button)
     await waitFor(() => assert.equal(create.mock.callCount(), 1))
     assert.equal(component.state.creating, true)
-    assert.equal(
-      screen
-        .getByRole('button', { name: '创建工作树', hidden: true })
-        .getAttribute('aria-disabled'),
-      'true'
-    )
+    assert.equal(button.getAttribute('aria-disabled'), 'true')
     assert.equal(creatingAtDismiss, undefined)
     finish.resolve()
-    await creating
-    assert.equal(
-      ref.current,
-      null,
-      'Successful dismissal must actually unmount'
+    await waitFor(() =>
+      assert.ok(ref.current === null, 'Successful dismissal must actually unmount')
     )
     assert.equal(creatingAtDismiss, false)
     assert.equal(
@@ -101,19 +100,18 @@ describe('add worktree dialog settlement', () => {
     await waitFor(() => assert.ok(ref.current?.state.fullPath))
     const component = ref.current
     assert.ok(component)
-    const creating = component['onSubmit']()
     const button = screen.getByRole('button', {
       name: '创建工作树',
       hidden: true,
     })
+    fireEvent.click(button)
     assert.equal(button.getAttribute('aria-disabled'), 'true')
     finish.resolve()
-    await creating
+    await waitFor(() => assert.equal(component.state.creating, false))
     assert.equal(dismissed.mock.callCount(), 0)
     assert.equal(postError.mock.callCount(), 1)
     assert.strictEqual(postError.mock.calls[0].arguments[0], failure)
     assert.strictEqual(ref.current, component)
-    assert.equal(component.state.creating, false)
     assert.notEqual(button.getAttribute('aria-disabled'), 'true')
   })
 })

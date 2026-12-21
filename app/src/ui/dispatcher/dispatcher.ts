@@ -106,7 +106,6 @@ import {
 import { TipState, IValidBranch } from '../../models/tip'
 import { Banner, BannerType } from '../../models/banner'
 
-import { ApplicationTheme } from '../lib/application-theme'
 import { installCLI } from '../lib/install-cli'
 import {
   executeMenuItem,
@@ -2873,13 +2872,6 @@ export class Dispatcher {
   }
 
   /**
-   * Set the application-wide theme
-   */
-  public setSelectedTheme(theme: ApplicationTheme) {
-    return this.appStore._setSelectedTheme(theme)
-  }
-
-  /**
    * Set the application-wide tab size
    */
   public setSelectedTabSize(tabSize: number) {
@@ -4193,7 +4185,7 @@ export class Dispatcher {
   /** Opens conflicts found banner for part of multi commit operation */
   public onConflictsFoundBanner = (
     repository: Repository,
-    operationDescription: string | JSX.Element,
+    operationDescription: string | React.JSX.Element,
     multiCommitOperationConflictState: MultiCommitOperationConflictState
   ) => {
     this.setBanner({

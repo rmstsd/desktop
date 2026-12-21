@@ -1,7 +1,7 @@
 import '../lib/logging/renderer/install'
+import '../../styles/heroui.css'
 
-import * as React from 'react'
-import * as ReactDOM from 'react-dom'
+import { createRoot } from 'react-dom/client'
 import * as Path from 'path'
 import { setCommitIdentityProvider } from '../lib/managed-commit-identity'
 import { App } from './app'
@@ -67,10 +67,6 @@ import { PullRequestCoordinator } from '../lib/stores/pull-request-coordinator'
 import { sendNonFatalException } from '../lib/helpers/non-fatal-exception'
 import { enableUnhandledRejectionReporting } from '../lib/feature-flag'
 import { AheadBehindStore } from '../lib/stores/ahead-behind-store'
-import {
-  ApplicationTheme,
-  supportsSystemThemeChanges,
-} from './lib/application-theme'
 import { trampolineUIHelper } from '../lib/trampoline/trampoline-ui-helper'
 import { AliveStore } from '../lib/stores/alive-store'
 import { NotificationsStore } from '../lib/stores/notifications-store'
@@ -109,8 +105,7 @@ delete process.env.GIT_EXEC_PATH
 const startTime = performance.now()
 
 if (!process.env.TEST_ENV) {
-  /* This is the magic trigger for webpack to go compile
-   * our sass into css and inject it into the DOM. */
+  // Load styles only when running the bundled app.
   require('../../styles/desktop.scss')
 }
 
@@ -179,11 +174,6 @@ const sendErrorWithContext = (
         extra.repositoryCount = `${currentState.repositories.length}`
         extra.windowState = currentState.windowState ?? 'Unknown'
         extra.accounts = `${currentState.accounts.length}`
-
-        extra.automaticallySwitchTheme = `${
-          currentState.selectedTheme === ApplicationTheme.System &&
-          supportsSystemThemeChanges()
-        }`
       }
     } catch {
       /* ignore */
@@ -422,7 +412,10 @@ ipcRenderer.on('cli-action', (_, action) =>
   })
 })(Grid.defaultProps, Grid.propTypes)
 
-ReactDOM.render(
+const root = createRoot(document.getElementById('desktop-app-container')!, {
+  onUncaughtError: onUncaughtException,
+})
+root.render(
   <App
     dispatcher={dispatcher}
     appStore={appStore}
@@ -432,6 +425,5 @@ ReactDOM.render(
     aheadBehindStore={aheadBehindStore}
     notificationsDebugStore={notificationsDebugStore}
     startTime={startTime}
-  />,
-  document.getElementById('desktop-app-container')!
+  />
 )

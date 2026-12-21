@@ -6,6 +6,8 @@ import { RelativeTime } from '../relative-time'
 import { Button } from '../lib/button'
 
 interface IUndoCommitProps {
+  readonly nodeRef?: React.Ref<HTMLDivElement>
+
   /** The function to call when the Undo button is clicked. */
   readonly onUndo: () => void
 
@@ -28,7 +30,7 @@ export class UndoCommit extends React.Component<IUndoCommitProps, {}> {
 
     const authorDate = this.props.commit.author.date
     return (
-      <div id="undo-commit" role="group" aria-label="撤销提交">
+      <div ref={this.props.nodeRef} id="undo-commit" role="group" aria-label="撤销提交">
         <div className="commit-info">
           <div className="ago">
             <RelativeTime date={authorDate} />

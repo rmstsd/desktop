@@ -2,6 +2,8 @@ import * as React from 'react'
 import classNames from 'classnames'
 
 interface IUIViewProps {
+  readonly children?: React.ReactNode
+
   readonly id: string
   readonly className?: string
 }

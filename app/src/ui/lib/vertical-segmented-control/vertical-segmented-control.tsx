@@ -15,7 +15,7 @@ export interface ISegmentedItem<T extends React.Key> {
    * An optional description which explains the consequences of
    * selecting this item.
    */
-  readonly description?: string | JSX.Element
+  readonly description?: string | React.JSX.Element
 
   /**
    * The key to use for that item. This key will be passed as
@@ -66,7 +66,7 @@ export class VerticalSegmentedControl<
   private onFieldsetRef = React.createRef<HTMLFieldSetElement>()
 
   private onRadioButtonDoubleClick = (key: T) => {
-    this.onFieldsetRef.current?.form?.dispatchEvent(new Event('submit'))
+    this.onFieldsetRef.current?.form?.requestSubmit()
   }
 
   private renderItem = (key: T) => {

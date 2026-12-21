@@ -1,8 +1,6 @@
 /// <reference path="./globals.d.ts" />
 
-// This doesn't import all of CodeMirror, instead it only imports
-// a small subset. This hack is brought to you by webpack and you
-// can read all about it in webpack.common.js.
+// The worker uses CodeMirror's DOM-free subset. See app/rsbuild.config.mts.
 import {
   getMode,
   innerMode,

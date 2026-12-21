@@ -20,7 +20,6 @@ import {
   InvalidGitAuthorNameMessage,
 } from '../lib/identifier-rules'
 import { Appearance } from './appearance'
-import { ApplicationTheme } from '../lib/application-theme'
 import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
 import { Integrations } from './integrations'
 import {
@@ -100,7 +99,6 @@ interface IPreferencesProps {
   readonly uncommittedChangesStrategy: UncommittedChangesStrategy
   readonly selectedExternalEditor: string | null
   readonly selectedShell: Shell
-  readonly selectedTheme: ApplicationTheme
   readonly selectedTabSize: number
   readonly alwaysShowWorktreeList: boolean
   readonly useCustomEditor: boolean
@@ -159,7 +157,6 @@ interface IPreferencesState {
   readonly existingLockFilePath?: string
   readonly repositoryIndicatorsEnabled: boolean
 
-  readonly initiallySelectedTheme: ApplicationTheme
   readonly initiallySelectedTabSize: number
   readonly alwaysShowWorktreeList: boolean
 
@@ -237,7 +234,6 @@ export class Preferences extends React.Component<
       availableShells: [],
       selectedShell: this.props.selectedShell,
       repositoryIndicatorsEnabled: this.props.repositoryIndicatorsEnabled,
-      initiallySelectedTheme: this.props.selectedTheme,
       initiallySelectedTabSize: this.props.selectedTabSize,
       alwaysShowWorktreeList: this.props.alwaysShowWorktreeList,
       isLoadingGitConfig: true,
@@ -323,9 +319,6 @@ export class Preferences extends React.Component<
   }
 
   private onCancel = () => {
-    if (this.state.initiallySelectedTheme !== this.props.selectedTheme) {
-      this.onSelectedThemeChanged(this.state.initiallySelectedTheme)
-    }
     if (this.state.initiallySelectedTabSize !== this.props.selectedTabSize) {
       this.onSelectedTabSizeChanged(this.state.initiallySelectedTabSize)
     }
@@ -559,8 +552,6 @@ export class Preferences extends React.Component<
       case PreferencesTab.Appearance:
         View = (
           <Appearance
-            selectedTheme={this.props.selectedTheme}
-            onSelectedThemeChanged={this.onSelectedThemeChanged}
             selectedTabSize={this.props.selectedTabSize}
             onSelectedTabSizeChanged={this.onSelectedTabSizeChanged}
             alwaysShowWorktreeList={this.state.alwaysShowWorktreeList}
@@ -818,10 +809,6 @@ export class Preferences extends React.Component<
 
   private onCustomShellChanged = (customShell: ICustomIntegration) => {
     this.setState({ customShell })
-  }
-
-  private onSelectedThemeChanged = (theme: ApplicationTheme) => {
-    this.props.dispatcher.setSelectedTheme(theme)
   }
 
   private onUnderlineLinksChanged = (underlineLinks: boolean) => {

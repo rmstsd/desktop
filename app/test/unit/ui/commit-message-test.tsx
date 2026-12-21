@@ -910,7 +910,6 @@ describe('CommitMessage', () => {
       fireEvent.click(
         screen.getByRole('button', {
           name: '提交 1 个文件到 main',
-          exact: true,
         })
       )
       await waitFor(() =>

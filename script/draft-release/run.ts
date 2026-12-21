@@ -10,7 +10,6 @@ import { execFileSync } from 'child_process'
 
 import { writeFileSync } from 'fs'
 import { join } from 'path'
-import { format } from 'prettier'
 import { assertNever } from '../../app/src/lib/fatal-error'
 import { sh } from '../sh'
 import { readFile } from 'fs/promises'
@@ -52,7 +51,7 @@ function parseChannel(arg: string): Channel {
 function printInstructions(nextVersion: string, entries: Array<string>) {
   const baseSteps = [
     'Revise the release notes according to https://github.com/desktop/desktop/blob/development/docs/process/writing-release-notes.md',
-    'Lint them with: npm run draft-release:format',
+    'Run npm run validate-changelog to check the release notes',
     'Commit these changes (on a "release" branch) and push them to GitHub',
     'See the deploy repo for details on performing the release: https://github.com/desktop/deploy',
   ]
@@ -63,12 +62,7 @@ function printInstructions(nextVersion: string, entries: Array<string>) {
   } else {
     const object = { [nextVersion]: entries.sort() }
     const steps = [
-      `Concatenate this to the beginning of the 'releases' element in the changelog.json as a starting point:\n${format(
-        JSON.stringify(object),
-        {
-          parser: 'json',
-        }
-      )}\n`,
+      `Add this entry to the beginning of 'releases' in changelog.json:\n${JSON.stringify(object, null, 2)}\n`,
       ...baseSteps,
     ]
     printSteps(steps)
@@ -176,12 +170,7 @@ export async function run(args: ReadonlyArray<string>): Promise<void> {
     )
     try {
       // this might throw
-      writeFileSync(
-        changelogPath,
-        format(JSON.stringify(changelog), {
-          parser: 'json',
-        })
-      )
+      writeFileSync(changelogPath, JSON.stringify(changelog, null, 2) + '\n')
       console.log('Added!')
       printInstructions(nextVersion, [])
     } catch (e) {

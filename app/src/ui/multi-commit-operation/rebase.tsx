@@ -6,7 +6,7 @@ import {
 import { BaseRebase } from './base-rebase'
 import { RebaseChooseBranchDialog } from './choose-branch/rebase-choose-branch-dialog'
 
-export abstract class Rebase extends BaseRebase {
+export class Rebase extends BaseRebase {
   protected conflictDialogOperationName = '变基'
   protected rebaseKind = MultiCommitOperationKind.Rebase
 
@@ -35,7 +35,7 @@ export abstract class Rebase extends BaseRebase {
     )
   }
 
-  protected renderChooseBranch = (): JSX.Element | null => {
+  protected renderChooseBranch = (): React.JSX.Element | null => {
     const { repository, dispatcher, state } = this.props
     const { step } = state
 

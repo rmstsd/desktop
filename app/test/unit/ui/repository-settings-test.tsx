@@ -12,7 +12,7 @@ import {
 import { createAssistedCommitRunHarness } from '../../helpers/assisted-commit-run'
 import { rawGit, seed } from '../../helpers/assisted-commit'
 import { isolateGitConfig } from '../../helpers/git-config'
-import { fireEvent, render, screen } from '../../helpers/ui/render'
+import { act, fireEvent, render, screen, waitFor } from '../../helpers/ui/render'
 
 async function setup(t: TestContext) {
   await isolateGitConfig(t)
@@ -61,10 +61,6 @@ async function setup(t: TestContext) {
   const update = t.mock.method(h.dispatcher, 'updateRepositoryCommitter')
   const dismissed = t.mock.fn()
   const ref = React.createRef<RepositorySettings>()
-  const mounting = t.mock.method(
-    RepositorySettings.prototype,
-    'componentWillMount'
-  )
   const element = (
     <RepositorySettings
       ref={ref}
@@ -78,10 +74,11 @@ async function setup(t: TestContext) {
     />
   )
   const view = render(element)
-  await mounting.mock.calls[0].result
-  const name = screen.getByLabelText('姓名')
-  assert.ok(name instanceof HTMLInputElement)
-  assert.equal(name.value, 'Original User')
+  await waitFor(() => {
+    const name = screen.getByLabelText('姓名')
+    assert.ok(name instanceof HTMLInputElement)
+    assert.equal(name.value, 'Original User')
+  })
   const component = ref.current
   assert.ok(component)
   const submitting = t.mock.fn(component['onSubmit'])
@@ -90,11 +87,13 @@ async function setup(t: TestContext) {
   const save = async () => {
     fireEvent.click(screen.getByRole('button', { name: '保存', hidden: true }))
     assert.equal(submitting.mock.callCount(), 1)
-    try {
-      await submitting.mock.calls[0].result
-    } finally {
-      await Promise.all(refresh.mock.calls.map(call => call.result))
-    }
+    await act(async () => {
+      try {
+        await submitting.mock.calls[0].result
+      } finally {
+        await Promise.all(refresh.mock.calls.map(call => call.result))
+      }
+    })
   }
   return { ...h, repository, refresh, update, dismissed, save }
 }

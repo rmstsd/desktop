@@ -1,4 +1,3 @@
-/* eslint-disable no-sync */
 /// <reference path="./globals.d.ts" />
 
 import * as cp from 'child_process'
@@ -6,7 +5,6 @@ import * as os from 'os'
 import * as path from 'path'
 import { getPrintenvzPath } from 'printenvz'
 import { getProxyCommandPath } from 'process-proxy'
-import { externals } from '../app/webpack.common'
 
 type DesktopPackageArch = 'arm64' | 'x64'
 type DesktopPackagePlatform = 'darwin' | 'linux' | 'win32'
@@ -29,6 +27,7 @@ import {
 
 import { isGitHubActions } from './build-platforms'
 import {
+  externalDependencies,
   getChannel,
   getDistArchitecture,
   getDistRoot,
@@ -63,9 +62,6 @@ const extendInfoPath = `${projectRoot}/script/info.plist`
 const outRoot = path.join(projectRoot, 'out')
 
 console.log(`Building for ${getChannel()}…`)
-
-console.log('Removing old distribution…')
-rmSync(getDistRoot(), { recursive: true, force: true })
 
 console.log('Copying dependencies…')
 copyDependencies()
@@ -249,7 +245,6 @@ function copyStaticResources() {
   const platformSpecific = path.join(projectRoot, 'app', 'static', dirName)
   const common = path.join(projectRoot, 'app', 'static', 'common')
   const destination = path.join(outRoot, 'static')
-  rmSync(destination, { recursive: true, force: true })
   if (existsSync(platformSpecific)) {
     cpSync(platformSpecific, destination, {
       recursive: true,
@@ -288,7 +283,7 @@ function copyDependencies() {
 
   const filterExternals = (dependencies: Record<string, string>) =>
     Object.fromEntries(
-      Object.entries(dependencies).filter(([k]) => externals.includes(k))
+      Object.entries(dependencies).filter(([k]) => externalDependencies.includes(k))
     )
 
   // The product name changes depending on whether it's a prod build or dev

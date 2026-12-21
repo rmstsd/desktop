@@ -1,7 +1,6 @@
 import { render, screen, fireEvent, waitFor } from '../../helpers/ui/render'
 import assert from 'node:assert'
 import { before, describe, it, mock } from 'node:test'
-import * as React from 'react'
 import { join } from 'path'
 import { Repository } from '../../../src/models/repository'
 import {

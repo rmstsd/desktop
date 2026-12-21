@@ -1,6 +1,5 @@
 import assert from 'node:assert'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import * as React from 'react'
 
 import { BranchAlreadyUpToDate } from '../../../src/ui/banners/branch-already-up-to-date-banner'
 import { Banner } from '../../../src/ui/banners/banner'

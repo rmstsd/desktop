@@ -175,7 +175,7 @@ export class TrampolineServer {
       log.error('Error processing trampoline command', e)
     )
 
-    if (result !== undefined) {
+    if (typeof result === 'string') {
       socket.end(result)
     } else {
       socket.end()

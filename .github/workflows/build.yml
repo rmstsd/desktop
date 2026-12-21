@@ -43,6 +43,9 @@ jobs:
       - name: 安装依赖
         run: npm ci --include=dev
 
+      - name: 检查 TypeScript 类型
+        run: npm run typecheck
+
       - name: 设置本次构建的版本号
         run: |
           $base = [version](Get-Content -Raw app/package.json | ConvertFrom-Json).version
@@ -76,7 +79,6 @@ jobs:
 
           $assets = @(
             'dist/GitHubDesktopSetup-x64.exe'
-            'dist/GitHubDesktopSetup-x64.msi'
             'dist/RELEASES'
             $package.FullName
           )

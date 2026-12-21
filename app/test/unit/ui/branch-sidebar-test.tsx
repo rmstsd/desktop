@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it, TestContext } from 'node:test'
 import { ipcRenderer } from 'electron'
-import * as React from 'react'
 import {
   ComparisonMode,
   FoldoutType,

@@ -62,9 +62,6 @@ describe('IPC channel contract', () => {
     'auto-updater-update-available',
     'auto-updater-update-not-available',
     'auto-updater-update-downloaded',
-    'native-theme-updated',
-    'set-native-theme-source',
-    'update-window-background-color',
     'focus-window',
     'notification-event',
     'set-window-zoom-factor',
@@ -96,7 +93,6 @@ describe('IPC channel contract', () => {
     'show-open-dialog',
     'is-window-maximized',
     'get-apple-action-on-double-click',
-    'should-use-dark-colors',
     'save-guid',
     'get-guid',
     'show-notification',
@@ -153,7 +149,6 @@ describe('IPC channel contract', () => {
         'open-external',
         'show-save-dialog',
         'show-open-dialog',
-        'should-use-dark-colors',
       ]
       for (const channel of critical) {
         assert.ok(

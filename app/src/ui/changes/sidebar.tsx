@@ -56,8 +56,6 @@ interface IChangesSidebarProps {
   readonly commitAuthor: CommitIdentity | null
   readonly branch: string | null
   readonly mostRecentLocalCommit: Commit | null
-  // Used in receiveProps, no-unused-prop-types doesn't know that
-  // eslint-disable-next-line react/no-unused-prop-types
   readonly issuesStore: IssuesStore
   readonly availableWidth: number
   readonly isCommitting: boolean
@@ -65,8 +63,6 @@ interface IChangesSidebarProps {
   readonly onShowCommitProgress: (() => void) | undefined
   readonly commitToAmend: Commit | null
   readonly isPushPullFetchInProgress: boolean
-  // Used in receiveProps, no-unused-prop-types doesn't know that
-  // eslint-disable-next-line react/no-unused-prop-types
   readonly gitHubUserStore: GitHubUserStore
   readonly focusCommitMessage: boolean
   readonly askForConfirmationOnDiscardChanges: boolean
@@ -129,6 +125,7 @@ export class ChangesSidebar extends React.Component<IChangesSidebarProps, {}> {
   private autocompletionProviders: ReadonlyArray<
     IAutocompletionProvider<any>
   > | null = null
+  private readonly undoCommitRef = React.createRef<HTMLDivElement>()
   private changesListRef = React.createRef<FilterChangesList>()
 
   public constructor(props: IChangesSidebarProps) {
@@ -374,7 +371,7 @@ export class ChangesSidebar extends React.Component<IChangesSidebarProps, {}> {
 
   private renderMostRecentLocalCommit() {
     const commit = this.props.mostRecentLocalCommit
-    let child: JSX.Element | null = null
+    let child: React.JSX.Element | null = null
 
     // We don't allow undoing commits that have tags associated to them, since then
     // the commit won't be completely deleted because the tag will still point to it.
@@ -386,11 +383,13 @@ export class ChangesSidebar extends React.Component<IChangesSidebarProps, {}> {
     ) {
       child = (
         <CSSTransition
+          nodeRef={this.undoCommitRef}
           classNames="undo"
           appear={true}
           timeout={UndoCommitAnimationTimeout}
         >
           <UndoCommit
+            nodeRef={this.undoCommitRef}
             isPushPullFetchInProgress={this.props.isPushPullFetchInProgress}
             commit={commit}
             onUndo={this.onUndo}
@@ -405,7 +404,7 @@ export class ChangesSidebar extends React.Component<IChangesSidebarProps, {}> {
 
   private renderUndoCommit = (
     rebaseConflictState: RebaseConflictState | null
-  ): JSX.Element | null => {
+  ): React.JSX.Element | null => {
     if (rebaseConflictState !== null) {
       return null
     }

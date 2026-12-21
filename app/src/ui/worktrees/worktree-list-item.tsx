@@ -28,7 +28,7 @@ interface IWorktreeListItemProps {
  */
 export function renderWorktreeListItemTooltip(
   worktree: WorktreeEntry
-): JSX.Element {
+): React.JSX.Element {
   return (
     <div className="worktree-list-item-tooltip list-item-tooltip">
       <div>

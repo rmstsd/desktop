@@ -10,7 +10,7 @@ GitHub Desktop 是一款开源的 Git 图形客户端，可帮助用户通过可
 
 ## 开发环境
 
-请先阅读项目的[开发环境搭建指南](./docs/contributing/setup.md)，并按照该版本要求安装 Node.js、npm 及其他必需工具。此项目包含原生模块，安装依赖时可能需要 Python 和 C++ 构建工具。
+请先安装与 `.nvmrc` 匹配的 Node.js 和 npm。此项目包含原生模块，安装依赖时可能需要 Python 和 C++ 构建工具。
 
 ## 安装依赖
 
@@ -24,11 +24,29 @@ npm install
 
 ## 启动开发版
 
-依赖安装成功后，在项目根目录运行：
+首次启动前，在项目根目录构建开发版并启动应用。
 
 ```shell
+npm run build:dev
 npm start
 ```
+
+之后运行 `npm start` 即可。Rsbuild 在本机 3000 端口提供渲染进程的脚本和样式，支持热更新。主进程、崩溃页面、命令行入口或语法高亮 Worker 改动后，请关闭开发版并重新运行 `npm run build:dev`。
+
+## 构建与检查
+
+Rsbuild 使用 Rspack 和 SWC 编译五个入口。编译和类型检查可以分别运行。
+
+| 命令 | 用途 |
+| --- | --- |
+| `npm run typecheck` | 检查应用、语法高亮 Worker 和构建脚本的 TypeScript 类型 |
+| `npm run compile:dev` | 编译开发版到 `out/`，不打包 |
+| `npm run build:prod` | 构建可独立运行的正式版，生成 `dist/renderer.report.html` 分析报告 |
+| `npm run package` | 基于上一步的正式版生成安装包 |
+
+## Windows x64 安装
+
+下载并运行 [GitHubDesktopSetup-x64.exe](https://github.com/rmstsd/desktop/releases/latest/download/GitHubDesktopSetup-x64.exe)，即可为当前用户安装。安装后可通过「帮助 → 检查更新」手动检查新版本。
 
 ## 官方下载
 
@@ -37,13 +55,12 @@ GitHub Desktop 官方安装包：
 - [macOS](https://central.github.com/deployments/desktop/desktop/latest/darwin)
 - [macOS（Apple 芯片）](https://central.github.com/deployments/desktop/desktop/latest/darwin-arm64)
 - [Windows](https://central.github.com/deployments/desktop/desktop/latest/win32)
-- [Windows（全局安装）](https://central.github.com/deployments/desktop/desktop/latest/win32?format=msi)
 
 Linux 暂无官方支持版本。社区维护的 Linux 安装包可参考 [shiftkey/desktop](https://github.com/shiftkey/desktop)。
 
 ## 参与开发
 
-开始开发前，请阅读[贡献指南](./.github/CONTRIBUTING.md)和[开发文档](./docs/)。
+开始开发前，请阅读[贡献指南](./.github/CONTRIBUTING.md)。
 
 ## 许可证
 

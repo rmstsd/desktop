@@ -1,9 +1,6 @@
-import * as React from 'react'
-import { Octicon, syncClockwise } from '../octicons'
+import { Spinner } from '@heroui/react/spinner'
 
 /** A Loading component. */
-export class Loading extends React.Component<{}, {}> {
-  public render() {
-    return <Octicon className="spin" symbol={syncClockwise} />
-  }
+export function Loading() {
+  return <Spinner size="sm" color="current" />
 }

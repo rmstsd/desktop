@@ -10,7 +10,7 @@ import {
 import { BaseMultiCommitOperation } from './base-multi-commit-operation'
 import { MergeChooseBranchDialog } from './choose-branch/merge-choose-branch-dialog'
 
-export abstract class Merge extends BaseMultiCommitOperation {
+export class Merge extends BaseMultiCommitOperation {
   protected onContinueAfterConflicts = async (): Promise<void> => {
     const {
       repository,
@@ -95,7 +95,7 @@ export abstract class Merge extends BaseMultiCommitOperation {
     this.onInvokeConflictsDialogDismissed('合并')
   }
 
-  protected renderChooseBranch = (): JSX.Element | null => {
+  protected renderChooseBranch = (): React.JSX.Element | null => {
     const { repository, dispatcher, state } = this.props
     const { step, operationDetail } = state
 

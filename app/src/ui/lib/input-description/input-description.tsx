@@ -12,6 +12,8 @@ export enum InputDescriptionType {
 }
 
 export interface IBaseInputDescriptionProps {
+  readonly children?: React.ReactNode
+
   /** The ID for description. This ID needs be linked to the associated input
    * using the `aria-describedby` attribute for screen reader users. */
   readonly id: string

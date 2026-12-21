@@ -547,6 +547,12 @@ export function buildDefaultMenuTemplate({
   ]
 
   helpItems.push(...buildTestMenu())
+  helpItems.push({
+    id: 'check-for-updates',
+    label: '检查更新',
+    visible: __WIN32__,
+    click: emit('check-for-updates'),
+  })
 
   if (__DARWIN__) {
     template.push({

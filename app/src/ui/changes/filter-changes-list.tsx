@@ -456,7 +456,7 @@ export class FilterChangesList extends React.Component<
     changeListItem: IChangesListItem,
     matches: IMatches,
     treeDepth?: number
-  ): JSX.Element | null => {
+  ): React.JSX.Element | null => {
     const { rebaseConflictState, onIncludeChanged, availableWidth } = this.props
 
     const file = changeListItem.change
@@ -904,7 +904,7 @@ export class FilterChangesList extends React.Component<
     this.props.onChangesListScrolled(scrollTop)
   }
 
-  private renderCommitMessageForm = (): JSX.Element => {
+  private renderCommitMessageForm = (): React.JSX.Element => {
     const {
       rebaseConflictState,
       workingDirectory,

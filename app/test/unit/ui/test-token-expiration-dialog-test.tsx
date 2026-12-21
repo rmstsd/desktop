@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import * as React from 'react'
 import { Account, getAccountKey } from '../../../src/models/account'
 import { IAccountTokenExpiration } from '../../../src/lib/credential-sessions'
 import { Dispatcher } from '../../../src/ui/dispatcher'

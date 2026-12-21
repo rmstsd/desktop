@@ -1,9 +1,3 @@
-/**
- * These a11y linter are false-positive as the element is facilitating our
- * ability mouse and keyboard events for closing the dropdown.
- */
-/* eslint-disable jsx-a11y/no-static-element-interactions */
-/* eslint-disable jsx-a11y/click-events-have-key-events */
 import * as React from 'react'
 import { Octicon, OcticonSymbol } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
@@ -11,7 +5,7 @@ import { assertNever } from '../../lib/fatal-error'
 import { ToolbarButton, ToolbarButtonStyle } from './button'
 import { rectEquals } from '../lib/rect'
 import classNames from 'classnames'
-import FocusTrap from 'focus-trap-react'
+import { FocusTrap } from 'focus-trap-react'
 import { Options as FocusTrapOptions } from 'focus-trap'
 import { TooltipTarget } from '../lib/tooltip'
 import { AriaHasPopupType } from '../lib/aria-types'
@@ -38,6 +32,8 @@ export enum ToolbarDropdownStyle {
 }
 
 export interface IToolbarDropdownProps {
+  readonly children?: React.ReactNode
+
   /** The style of the dropdown. Default: Foldout */
   readonly dropdownStyle?: ToolbarDropdownStyle
 
@@ -45,7 +41,7 @@ export interface IToolbarDropdownProps {
   readonly title?: string
 
   /** An optional description of the function of the button */
-  readonly description?: string | JSX.Element
+  readonly description?: string | React.JSX.Element
 
   /** The tooltip for the button. */
   readonly tooltip?: string
@@ -92,7 +88,7 @@ export interface IToolbarDropdownProps {
    * An render callback for when the dropdown is open.
    * Use this to render the contents of the fold out.
    */
-  readonly dropdownContentRenderer: () => JSX.Element | null
+  readonly dropdownContentRenderer: () => React.JSX.Element | null
 
   /**
    * A callback which is invoked when the button's context menu
@@ -249,6 +245,7 @@ export class ToolbarDropdown extends React.Component<
 > {
   private innerButton = React.createRef<ToolbarButton>()
   private rootDiv = React.createRef<HTMLDivElement>()
+  private readonly foldoutRef = React.createRef<HTMLDivElement>()
   private focusTrapOptions: FocusTrapOptions
 
   public constructor(props: IToolbarDropdownProps) {
@@ -257,6 +254,7 @@ export class ToolbarDropdown extends React.Component<
 
     this.focusTrapOptions = {
       allowOutsideClick: true,
+      fallbackFocus: () => this.foldoutRef.current ?? document.body,
 
       // Explicitly disable deactivation from the FocusTrap, since in that case
       // we would lose the "source" of the event (keyboard vs pointer).
@@ -283,7 +281,7 @@ export class ToolbarDropdown extends React.Component<
     }
   }
 
-  private renderDropdownArrow(): JSX.Element | null {
+  private renderDropdownArrow(): React.JSX.Element | null {
     if (this.props.showDisclosureArrow === false) {
       return null
     }
@@ -418,7 +416,7 @@ export class ToolbarDropdown extends React.Component<
     }
   }
 
-  private renderDropdownContents = (): JSX.Element | null => {
+  private renderDropdownContents = (): React.JSX.Element | null => {
     if (this.props.dropdownState !== 'open') {
       return null
     }
@@ -440,6 +438,7 @@ export class ToolbarDropdown extends React.Component<
           />
           <div
             className="foldout"
+            ref={this.foldoutRef}
             style={this.getFoldoutStyle()}
             tabIndex={-1}
             onKeyDown={this.onFoldoutKeyDown}

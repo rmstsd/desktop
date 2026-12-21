@@ -110,8 +110,6 @@ import { UpstreamAlreadyExists } from './upstream-already-exists'
 import { ReleaseNotes } from './release-notes'
 import { DeletePullRequest } from './delete-branch/delete-pull-request-dialog'
 import { CommitConflictsWarning } from './merge-conflicts'
-import { AppTheme } from './app-theme'
-import { ApplicationTheme } from './lib/application-theme'
 import { RepositoryStateCache } from '../lib/stores/repository-state-cache'
 import { PopupType, Popup } from '../models/popup'
 import { OversizedFiles } from './changes/oversized-files-warning'
@@ -279,6 +277,8 @@ export class App extends React.Component<IAppProps, IAppState> {
 
   private updateIntervalHandle?: number
 
+  private readonly popupRef = React.createRef<HTMLDivElement>()
+  private readonly bannerRef = React.createRef<HTMLDivElement>()
   private repositoryViewRef = React.createRef<RepositoryView>()
 
   /**
@@ -400,7 +400,10 @@ export class App extends React.Component<IAppProps, IAppState> {
       __RELEASE_CHANNEL__ !== 'development' &&
       __RELEASE_CHANNEL__ !== 'test'
     ) {
-      setInterval(() => this.checkForUpdates(true), UpdateCheckInterval)
+      this.updateIntervalHandle = window.setInterval(
+        () => this.checkForUpdates(true),
+        UpdateCheckInterval
+      )
       this.checkForUpdates(true)
     } else if (await updateStore.isUpdateShowcase()) {
       // The only purpose of this call is so we can see the showcase on dev/test
@@ -529,6 +532,9 @@ export class App extends React.Component<IAppProps, IAppState> {
         return this.showCloneRepo()
       case 'show-about':
         return this.showAbout()
+      case 'check-for-updates':
+        this.showAbout()
+        return this.onCheckForNonStaggeredUpdates()
       case 'go-to-commit-message':
         return this.goToCommitMessage()
       case 'open-pull-request':
@@ -1451,23 +1457,14 @@ export class App extends React.Component<IAppProps, IAppState> {
     }
 
     const showAppIcon = __WIN32__ && !this.state.showWelcomeFlow
-    const inWelcomeFlow = this.state.showWelcomeFlow
-    const inNoRepositoriesView = this.inNoRepositoriesViewState()
-
-    // The light title bar style should only be used while we're in
-    // the welcome flow as well as the no-repositories blank slate
-    // on macOS. The latter case has to do with the application menu
-    // being part of the title bar on Windows. We need to render
-    // the app menu in the no-repositories blank slate on Windows but
-    // the menu doesn't support the light style at the moment so we're
-    // forcing it to use the dark style.
-    const titleBarStyle =
-      inWelcomeFlow || (__DARWIN__ && inNoRepositoriesView) ? 'light' : 'dark'
+    const overlayContent =
+      this.state.showWelcomeFlow ||
+      (__DARWIN__ && this.inNoRepositoriesViewState())
 
     return (
       <TitleBar
         showAppIcon={showAppIcon}
-        titleBarStyle={titleBarStyle}
+        overlayContent={overlayContent}
         windowState={this.state.windowState}
         windowZoomFactor={this.state.windowZoomFactor}
       >
@@ -1528,7 +1525,7 @@ export class App extends React.Component<IAppProps, IAppState> {
   private onUpdateAvailableDismissed = () =>
     this.props.dispatcher.setUpdateBannerVisibility(false)
 
-  private allPopupContent(): JSX.Element | null {
+  private allPopupContent(): React.JSX.Element | null {
     const { allPopups } = this.state
 
     if (allPopups.length === 0) {
@@ -1614,7 +1611,7 @@ export class App extends React.Component<IAppProps, IAppState> {
     })
   }
 
-  private popupContent(popup: Popup, isTopMost: boolean): JSX.Element | null {
+  private popupContent(popup: Popup, isTopMost: boolean): React.JSX.Element | null {
     if (popup.id === undefined) {
       // Should not be possible... but if it does we want to know about it.
       sendNonFatalException(
@@ -1702,11 +1699,11 @@ export class App extends React.Component<IAppProps, IAppState> {
           />
         )
       case PopupType.Preferences:
-        let repository = this.getRepository()
-
-        if (repository instanceof CloningRepository) {
-          repository = null
-        }
+        const selectedRepository = this.getRepository()
+        const repository =
+          selectedRepository instanceof CloningRepository
+            ? null
+            : selectedRepository
 
         return (
           <Preferences
@@ -1746,7 +1743,6 @@ export class App extends React.Component<IAppProps, IAppState> {
             repository={repository}
             onDismissed={onPopupDismissedFn}
             selectedShell={this.state.selectedShell}
-            selectedTheme={this.state.selectedTheme}
             selectedTabSize={this.state.selectedTabSize}
             useCustomEditor={this.state.useCustomEditor}
             customEditor={this.state.customEditor}
@@ -2057,7 +2053,6 @@ export class App extends React.Component<IAppProps, IAppState> {
             key="generic-git-authentication"
             remoteUrl={popup.remoteUrl}
             username={popup.username}
-            // eslint-disable-next-line react/jsx-no-bind
             onDismiss={onDismiss}
             onSave={popup.onSubmit}
           />
@@ -2872,7 +2867,6 @@ export class App extends React.Component<IAppProps, IAppState> {
         return (
           <CopilotDisclaimer
             key="generate-commit-message-disclaimer"
-            // eslint-disable-next-line react/jsx-no-bind
             onAccepted={onAccepted}
             onDismissed={onPopupDismissedFn}
           >
@@ -2902,7 +2896,6 @@ export class App extends React.Component<IAppProps, IAppState> {
         return (
           <CopilotDisclaimer
             key="copilot-conflict-resolution-disclaimer"
-            // eslint-disable-next-line react/jsx-no-bind
             onAccepted={onAccepted}
             onDismissed={onPopupDismissedFn}
           >
@@ -2929,11 +2922,8 @@ export class App extends React.Component<IAppProps, IAppState> {
         return (
           <CopilotConflictResolutionAlwaysNudge
             key="copilot-conflict-resolution-always-nudge"
-            // eslint-disable-next-line react/jsx-no-bind
             onAlwaysUseCopilot={onAlwaysUseCopilot}
-            // eslint-disable-next-line react/jsx-no-bind
             onDecline={onDecline}
-            // eslint-disable-next-line react/jsx-no-bind
             onDismissed={onDecline}
           />
         )
@@ -3266,8 +3256,12 @@ export class App extends React.Component<IAppProps, IAppState> {
     return (
       <TransitionGroup>
         {popupContent && (
-          <CSSTransition classNames="modal" timeout={dialogTransitionTimeout}>
-            {popupContent}
+          <CSSTransition
+            nodeRef={this.popupRef}
+            classNames="modal"
+            timeout={dialogTransitionTimeout}
+          >
+            <div ref={this.popupRef}>{popupContent}</div>
           </CSSTransition>
         )}
       </TransitionGroup>
@@ -3282,7 +3276,7 @@ export class App extends React.Component<IAppProps, IAppState> {
    * Render the current drag element based on it's type. Used in conjunction
    * with the `Draggable` component.
    */
-  private renderCurrentDragElement(): JSX.Element | null {
+  private renderCurrentDragElement(): React.JSX.Element | null {
     const { currentDragElement } = this.state
     if (currentDragElement === null) {
       return null
@@ -3358,7 +3352,7 @@ export class App extends React.Component<IAppProps, IAppState> {
     )
   }
 
-  private renderRepositoryList = (): JSX.Element => {
+  private renderRepositoryList = (): React.JSX.Element => {
     const selectedRepository = this.state.selectedState
       ? this.state.selectedState.repository
       : null
@@ -3720,7 +3714,7 @@ export class App extends React.Component<IAppProps, IAppState> {
     }
   }
 
-  private renderWorktreeToolbarButton(): JSX.Element | null {
+  private renderWorktreeToolbarButton(): React.JSX.Element | null {
     const selection = this.state.selectedState
 
     if (selection == null || selection.type !== SelectionType.Repository) {
@@ -3767,7 +3761,7 @@ export class App extends React.Component<IAppProps, IAppState> {
   }
 
   // we currently only render one banner at a time
-  private renderBanner(): JSX.Element | null {
+  private renderBanner(): React.JSX.Element | null {
     // The inset light title bar style without the toolbar
     // can't support banners at the moment. So for the
     // no-repositories blank slate we'll have to live without
@@ -3794,10 +3788,11 @@ export class App extends React.Component<IAppProps, IAppState> {
         <TransitionGroup>
           {banner && (
             <CSSTransition
+              nodeRef={this.bannerRef}
               classNames="banner"
               timeout={bannerTransitionTimeout}
             >
-              {banner}
+              <div ref={this.bannerRef}>{banner}</div>
             </CSSTransition>
           )}
         </TransitionGroup>
@@ -3994,10 +3989,6 @@ export class App extends React.Component<IAppProps, IAppState> {
       }
     )
 
-    const currentTheme = this.state.showWelcomeFlow
-      ? ApplicationTheme.Light
-      : this.state.currentTheme
-
     const currentTabSize = this.state.selectedTabSize
 
     return (
@@ -4006,7 +3997,6 @@ export class App extends React.Component<IAppProps, IAppState> {
         className={className}
         style={{ tabSize: currentTabSize }}
       >
-        <AppTheme theme={currentTheme} />
         {this.renderTitlebar()}
         {this.state.showWelcomeFlow
           ? this.renderWelcomeFlow()

@@ -4,15 +4,14 @@ This repository contains GitHub Desktop, an open-source Electron-based GitHub ap
 
 ## Agent workflow
 
-Also follow the root [AGENTS.md](../AGENTS.md), including the shared
-PR-preparation skill.
+Also follow the root [AGENTS.md](../AGENTS.md).
 
 ## Technology Stack
 
 - **Language**: TypeScript (strict mode enabled)
 - **UI Framework**: React 16.x
 - **Runtime**: Electron > 38.x (see `app/.npmrc` for specific version)
-- **Build Tool**: Webpack with parallel builds
+- **Build Tool**: Rsbuild 2 with Rspack, SWC and five build environments
 - **Package Manager**: npm (bundled with the Node.js version in `.nvmrc`)
 - **Node Version**: >= 22.12.0 (see `.nvmrc` for the recommended version)
 - **Testing**: Node.js built-in test runner (run using `npm test`, optionally providing one or more test files e.g `npm test -- app/test/unit/repository-list-test.ts`)
@@ -75,7 +74,7 @@ GitHub Desktop has been developed for many years through many iterations of tech
 - **No `eval`**: Never use `eval()`
 - **No `var`**: Use `const` or `let`
 - **Async operations**: Use async/await, avoid synchronous Node.js APIs in application code (use `Sync` suffix when necessary)
-- **Git arguments**: Follow the [Git command argument conventions](../docs/contributing/styleguide.md#git-command-arguments) for option boundaries, revision and path separators, canonical refs, and caller-shaped tests.
+- **Git arguments**: Put options before `--` and file paths after it.
 
 ### Documentation
 
@@ -83,15 +82,6 @@ GitHub Desktop has been developed for many years through many iterations of tech
 - **Document public APIs**: All public classes, methods, and properties should have JSDoc comments
 - **Format**: Use a short title line followed by blank line before detailed description
 - **AppStore methods**: Internal methods called by Dispatcher should be prefixed with `_` and include comment: `/** This shouldn't be called directly. See 'Dispatcher'. */`
-
-### ESLint Rules
-
-The codebase uses comprehensive ESLint rules. Key custom rules:
-- `insecure-random`: Prevents use of insecure random number generation
-- `react-no-unbound-dispatcher-props`: Enforces proper dispatcher prop handling
-- `react-readonly-props-and-state`: Prevents mutation of React props and state
-- `react-proper-lifecycle-methods`: Enforces correct React lifecycle usage
-- `no-loosely-typed-webcontents-ipc`: Ensures type-safe IPC communication
 
 ## Building & Testing
 
@@ -119,9 +109,6 @@ npm test -- <directory>
 
 # Run script tests
 npm run test:script
-
-# Run ESLint tests
-npm run test:eslint
 ```
 
 **Test Conventions**:
@@ -129,28 +116,6 @@ npm run test:eslint
 - Test files should be in `app/test/unit/` directory
 - Use `.ts` or `.tsx` extensions
 - Avoid synchronous tests; use async/await.
-
-### Linting
-
-```bash
-# Run all linters
-npm run lint
-
-# Fix auto-fixable issues
-npm run lint:fix
-
-# Lint source code
-npm run lint:src
-
-# Check Markdown files
-npm run markdownlint
-
-# Format with Prettier
-npm run prettier
-
-# Fix Prettier issues
-npm run prettier -- --write
-```
 
 ## Security & Quality
 
@@ -174,11 +139,6 @@ npm run prettier -- --write
   - `app/static/`: Static assets
   - `app/styles/`: SASS stylesheets
 - **`script/`**: Build and utility scripts
-- **`docs/`**: Documentation
-  - `docs/contributing/`: Contributor guides
-  - `docs/process/`: Process documentation
-  - `docs/technical/`: Technical documentation
-- **`eslint-rules/`**: Custom ESLint rules
 - **`.github/`**: GitHub-specific files (workflows, issue templates, contributing guide)
 
 ## Development Tips
@@ -190,10 +150,10 @@ npm run prettier -- --write
 ## Contributing
 
 - See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed contribution guidelines
-- Follow the [Engineering Values](../docs/contributing/engineering-values.md)
+
 - Check [help wanted](https://github.com/desktop/desktop/issues?q=is%3Aissue+is%3Aopen+label%3A%22help%20wanted%22) label for good first issues
-- Review [Style Guide](../docs/contributing/styleguide.md) before submitting code
-- Setup instructions: [../docs/contributing/setup.md](../docs/contributing/setup.md)
+
+- Match the Node.js version in `.nvmrc` before installing dependencies
 
 ## Code of Conduct
 
@@ -204,16 +164,15 @@ This project adheres to the Contributor Covenant [Code of Conduct](../CODE_OF_CO
 - [Official website](https://desktop.github.com)
 - [Getting started docs](https://docs.github.com/en/desktop/overview/getting-started-with-github-desktop)
 - [Release notes](https://desktop.github.com/release-notes/)
-- [Known issues](../docs/known-issues.md)
+- [Open issues](https://github.com/rmstsd/desktop/issues)
 
 ## When Making Changes
 
 1. **Keep changes minimal**: Make the smallest possible changes to achieve the goal
 2. **Run tests frequently**: Test after each meaningful change
-3. **Run `npm run lint:fix` after any code change**: This runs Prettier and ESLint with auto-fix to ensure formatting and lint rules are satisfied before committing
-4. **Update documentation**: Update docs if changes affect documented behavior
-5. **Follow existing patterns**: Match the style and patterns already in the codebase
-6. **Don't remove working code**: Only modify what's necessary for the task
+3. **Update project guidance**: Update the README or GitHub guidance files when their instructions need to change
+4. **Follow existing patterns**: Match the style and patterns already in the codebase
+5. **Don't remove working code**: Only modify what's necessary for the task
 
 ### Usage Data Changes
 
@@ -221,6 +180,6 @@ When changing stats fields, dimensions, measures, serialization, or endpoint req
 
 1. Run `npm run generate-example-usage-data`.
 2. Run `npm test -- app/test/unit/usage-data-test.ts`.
-3. Commit the updated `docs/process/usage-data.json`.
+3. Commit the updated `app/test/fixtures/usage-data.json`.
 
-Never edit `docs/process/usage-data.json` manually. It must match the request body generated by `StatsStore`.
+Never edit `app/test/fixtures/usage-data.json` manually. It must match the request body generated by `StatsStore`.

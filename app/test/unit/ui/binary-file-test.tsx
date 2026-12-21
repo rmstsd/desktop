@@ -1,7 +1,6 @@
 import { render, screen, fireEvent } from '../../helpers/ui/render'
 import assert from 'node:assert'
 import { describe, it } from 'node:test'
-import * as React from 'react'
 import { join } from 'path'
 import { Repository } from '../../../src/models/repository'
 import { DiffType, ImageDiffType } from '../../../src/models/diff'

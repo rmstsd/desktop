@@ -1,4 +1,5 @@
-/* eslint-disable @typescript-eslint/naming-convention */
+declare module '*.css'
+
 /** Is the app running in dev mode? */
 declare const __DEV__: boolean
 

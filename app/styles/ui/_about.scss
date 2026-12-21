@@ -71,5 +71,44 @@ dialog#about {
       align-self: center;
       margin-right: 3px;
     }
+
+    .update-download-progress {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+      max-width: 260px;
+      color: var(--text-secondary-color);
+      font-size: var(--font-size-sm);
+      text-align: left;
+    }
+
+    .update-download-progress-track {
+      position: relative;
+      height: 6px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #e8eef7;
+    }
+
+    .update-download-progress-bar {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 38%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #0969e8, #5aa3ff);
+      animation: update-download-progress 1.35s ease-in-out infinite;
+    }
+  }
+}
+
+@keyframes update-download-progress {
+  from {
+    transform: translateX(-105%);
+  }
+
+  to {
+    transform: translateX(270%);
   }
 }

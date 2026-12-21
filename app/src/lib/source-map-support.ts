@@ -6,7 +6,7 @@ import { fileURLToPath } from 'url'
 /**
  * This array tells the source map logic which files that we can expect to
  * be able to resolve a source map for and they should reflect the chunks
- * entry names from our webpack config.
+ * entry names from our Rsbuild config.
  *
  * Note that we explicitly don't enable source maps for the crash process
  * since it's possible that the error which caused us to spawn the crash
@@ -47,13 +47,11 @@ function retrieveSourceMap(source: string) {
   //  https://github.com/v8/v8/wiki/Stack-Trace-API#customizing-stack-traces
   // This happens on-demand when someone accesses the stack
   // property on an error object and has to be synchronous :/
-  // eslint-disable-next-line no-sync
   if (!Fs.existsSync(path)) {
     return null
   }
 
   try {
-    // eslint-disable-next-line no-sync
     const map = Fs.readFileSync(path, 'utf8')
     return { url: Path.basename(path), map }
   } catch {

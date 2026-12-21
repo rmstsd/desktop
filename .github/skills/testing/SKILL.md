@@ -76,22 +76,6 @@ If any tests fail:
    new correct behavior.
 4. Re-run the suite until everything passes.
 
-Then verify linting:
-
-```bash
-npm run lint
-```
-
-If lint errors are reported and you want to auto-fix them:
-
-```bash
-npm run lint:fix
-```
-
-> **Note:** `npm run lint:fix` rewrites files across the repository (Prettier +
-> ESLint `--fix`). Only run it when you intend to apply those edits — do not
-> use it as a read-only check.
-
 ---
 
 ## Bug-First Testing
@@ -373,11 +357,6 @@ Calling `restore()` inline at the end of the test body is **not** safe — if
 any assertion before it throws, the global `clipboard.writeText` mock stays
 patched and will silently contaminate subsequent tests.
 
-### ESLint note
-
-The `react/jsx-no-bind` rule is disabled for test files, so inline arrow
-functions in JSX are fine in tests.
-
 ---
 
 ## Ad-hoc E2E Tests
@@ -542,7 +521,7 @@ DESKTOP_E2E_APP_MODE=unpackaged npx playwright test \
 
 > ⚠️ **Do NOT use `npm run build:dev` for E2E tests.** The development build
 > produces an `index.html` that loads the renderer bundle from
-> `http://localhost:3000/build/renderer.js` (the webpack dev server). Without
+> `http://localhost:3000/build/renderer.js` (the Rsbuild dev server). Without
 > the dev server running, the React app never mounts and the Playwright
 > `waitForFunction` on `desktop-app-container` will time out silently.
 >
@@ -621,7 +600,7 @@ conditions and show the full UI.
   being `false` in production E2E builds (`RELEASE_CHANNEL=production`).
 - **Watch out for tree-shaking.** The E2E build uses `NODE_ENV=production`.
   Constants like `__DEV__` are `false` in that mode, so any code guarded by
-  `if (__DEV__)` will be dead-code-eliminated by webpack. If you need the
+  `if (__DEV__)` will be dead-code-eliminated by Rspack. If you need the
   fake data to survive the production build, don't guard it.
 - **Verify the revert is complete.** After capturing artifacts, run
   `git diff -- <files you touched>` and confirm zero output before moving on.
@@ -653,7 +632,7 @@ This file is loaded automatically by the test runner. It:
 
 - Imports `fake-indexeddb/auto` and `global-jsdom/register` for browser API
   simulation.
-- Defines Webpack build-time constants (`__DEV__`, `__APP_NAME__`, etc.).
+- Defines Rsbuild build-time constants (`__DEV__`, `__APP_NAME__`, etc.).
 - Mocks the `electron` module (clipboard, shell, ipcRenderer).
 - Removes `MessageChannel`/`MessagePort`/`BroadcastChannel` to prevent test
   hangs (React 16 + Dexie cleanup issue).
@@ -676,6 +655,5 @@ When you are done implementing a feature or bugfix, verify:
 - [ ] Wrote UI component tests for new or changed React components.
 - [ ] Existing tests updated if behavior intentionally changed.
 - [ ] `npm test` passes with no failures.
-- [ ] `npm run lint` passes (run `npm run lint:fix` to auto-fix if needed).
 - [ ] (If applicable) Ran ad-hoc E2E test and captured screenshots/video.
 - [ ] (If applicable) Attached screenshots and video to the PR.

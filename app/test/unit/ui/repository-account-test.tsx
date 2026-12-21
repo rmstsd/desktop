@@ -19,8 +19,7 @@ import {
 } from '../../../src/models/repository'
 import { SignInResult } from '../../../src/lib/stores/sign-in-store'
 import type { Dispatcher } from '../../../src/ui/dispatcher'
-import { act } from 'react-dom/test-utils'
-import { fireEvent, render, screen } from '../../helpers/ui/render'
+import { act, fireEvent, render, screen } from '../../helpers/ui/render'
 import {
   advanceTimersBy,
   enableTestTimers,
@@ -203,8 +202,7 @@ async function renderAccountDialog(
 
 /** Let the account list measure itself, which it defers with setImmediate. */
 async function flushImmediate() {
-  await new Promise<void>(resolve => setImmediate(resolve))
-  act(() => {})
+  await act(() => new Promise<void>(resolve => setImmediate(resolve)))
 }
 
 async function openAccountPicker() {

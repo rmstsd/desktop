@@ -6,7 +6,6 @@ import { WorkingDirectoryStatus } from '../../models/status'
 import { Dispatcher } from '../dispatcher'
 import { getResolvedFiles } from '../../lib/status'
 import { ConflictState, IMultiCommitOperationState } from '../../lib/app-state'
-import { Branch } from '../../models/branch'
 import { MultiCommitOperationStepKind } from '../../models/multi-commit-operation'
 import { ConflictsDialog } from './dialog/conflicts-dialog'
 import { ConfirmAbortDialog } from './dialog/confirm-abort-dialog'
@@ -32,12 +31,8 @@ export interface IMultiCommitOperationProps {
   /** Whether user should be warned about force pushing */
   readonly askForConfirmationOnForcePush: boolean
 
-  // react/no-unused-prop-types doesn't understand abstract classes and
-  // thinks these are unused but they are used in the subclasses.
-  // eslint-disable-next-line react/no-unused-prop-types
   readonly accounts: ReadonlyArray<Account>
 
-  // eslint-disable-next-line react/no-unused-prop-types
   readonly cachedRepoRulesets: ReadonlyMap<number, IAPIRepoRuleset>
 
   /**
@@ -51,13 +46,14 @@ export interface IMultiCommitOperationProps {
 
 /** A base component for the shared logic of multi commit operations. */
 export abstract class BaseMultiCommitOperation extends React.Component<IMultiCommitOperationProps> {
-  protected abstract onBeginOperation: () => void
-  protected abstract onChooseBranch: (targetBranch: Branch) => void
   protected abstract onContinueAfterConflicts: () => Promise<void>
   protected abstract onAbort: () => Promise<void>
   protected abstract onConflictsDialogDismissed: () => void
-  protected abstract renderChooseBranch: () => JSX.Element | null
-  protected abstract renderCreateBranch: () => JSX.Element | null
+
+  // Only some operations support the branch and force-push steps.
+  protected onBeginOperation?: () => void
+  protected renderChooseBranch?: () => React.JSX.Element | null
+  protected renderCreateBranch?: () => React.JSX.Element | null
 
   protected onFlowEnded = () => {
     this.props.dispatcher.closePopup(PopupType.MultiCommitOperation)
@@ -169,7 +165,7 @@ export abstract class BaseMultiCommitOperation extends React.Component<IMultiCom
 
     switch (step.kind) {
       case MultiCommitOperationStepKind.ChooseBranch: {
-        return this.renderChooseBranch()
+        return this.renderChooseBranch?.() ?? null
       }
       case MultiCommitOperationStepKind.ShowProgress:
         return (
@@ -231,6 +227,9 @@ export abstract class BaseMultiCommitOperation extends React.Component<IMultiCom
           />
         )
       case MultiCommitOperationStepKind.WarnForcePush:
+        if (!this.onBeginOperation) {
+          return null
+        }
         const { dispatcher, askForConfirmationOnForcePush } = this.props
         return (
           <WarnForcePushDialog
@@ -242,7 +241,7 @@ export abstract class BaseMultiCommitOperation extends React.Component<IMultiCom
           />
         )
       case MultiCommitOperationStepKind.CreateBranch:
-        return this.renderCreateBranch()
+        return this.renderCreateBranch?.() ?? null
       case MultiCommitOperationStepKind.HideConflicts:
         return null
       default:

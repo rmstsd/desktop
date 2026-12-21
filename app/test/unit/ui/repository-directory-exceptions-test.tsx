@@ -1,12 +1,11 @@
 import assert from 'node:assert'
 import { before, beforeEach, describe, it, mock } from 'node:test'
 import * as Path from 'path'
-import * as React from 'react'
 
 import type { RepositoryType } from '../../../src/lib/git/rev-parse'
 import { Repository } from '../../../src/models/repository'
 import type { Dispatcher } from '../../../src/ui/dispatcher'
-import { fireEvent, render, screen, waitFor } from '../../helpers/ui/render'
+import { fireEvent, render, screen, waitFor, within } from '../../helpers/ui/render'
 
 const unsafePath = Path.resolve('repository with spaces')
 const requestedPath = Path.join(unsafePath, 'subdirectory')
@@ -262,13 +261,13 @@ describe('MissingRepository directory exceptions', () => {
     fireEvent.click(view.trustButton)
 
     assert.strictEqual(view.trustButton.getAttribute('aria-disabled'), 'true')
-    assert.ok(view.trustButton.querySelector('.spin'))
+    assert.ok(within(view.trustButton).getByRole('status'))
     assert.strictEqual(getRepositoryType.mock.callCount(), 1)
     assert.strictEqual(view.refreshRepository.mock.callCount(), 0)
 
     await waitFor(() => {
       assert.strictEqual(view.trustButton.hasAttribute('aria-disabled'), false)
-      assert.ok(view.trustButton.querySelector('.spin') === null)
+      assert.strictEqual(within(view.trustButton).queryByRole('status'), null)
       assert.deepStrictEqual(
         view.refreshRepository.mock.calls.map(c => c.arguments),
         [[repository]]
@@ -296,14 +295,14 @@ describe('MissingRepository directory exceptions', () => {
     fireEvent.click(view.trustButton)
 
     assert.strictEqual(view.trustButton.getAttribute('aria-disabled'), 'true')
-    assert.ok(view.trustButton.querySelector('.spin'))
+    assert.ok(within(view.trustButton).getByRole('status'))
     await waitFor(() => {
       assert.deepStrictEqual(
         view.postError.mock.calls.map(c => c.arguments),
         [[error]]
       )
       assert.strictEqual(view.trustButton.hasAttribute('aria-disabled'), false)
-      assert.ok(view.trustButton.querySelector('.spin') === null)
+      assert.strictEqual(within(view.trustButton).queryByRole('status'), null)
     })
 
     assert.deepStrictEqual(

@@ -1,5 +1,3 @@
-/* eslint-disable no-sync */
-
 import * as cp from 'child_process'
 import * as path from 'path'
 import * as electronInstaller from 'electron-winstaller'
@@ -9,7 +7,6 @@ import {
   getOSXZipPath,
   getWindowsIdentifierName,
   getWindowsStandaloneName,
-  getWindowsInstallerName,
   getBundleSizes,
   getDistRoot,
   getIconDirectory,
@@ -86,7 +83,7 @@ function packageWindows() {
     exe: `${nugetPkgName}.exe`,
     title: productName,
     setupExe: getWindowsStandaloneName(),
-    setupMsi: getWindowsInstallerName(),
+    noMsi: true,
     noDelta: true,
   }
 
@@ -95,7 +92,7 @@ function packageWindows() {
   console.log('Packaging for Windows…')
   electronInstaller
     .createWindowsInstaller(options)
-    .then(() => console.log(`Installers created in ${outputDir}`))
+    .then(() => console.log(`Installer created in ${outputDir}`))
     .catch(e => {
       console.error(`Error packaging: ${e}`)
       process.exit(1)

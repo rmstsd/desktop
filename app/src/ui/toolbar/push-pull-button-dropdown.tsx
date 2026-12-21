@@ -1,4 +1,3 @@
-import * as React from 'react'
 import { Button } from '../lib/button'
 import { Octicon, OcticonSymbolVariant } from '../octicons'
 

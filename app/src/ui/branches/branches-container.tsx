@@ -125,7 +125,7 @@ export class BranchesContainer extends React.Component<
     )
   }
 
-  private renderPullRequestQuickView = (): JSX.Element | null => {
+  private renderPullRequestQuickView = (): React.JSX.Element | null => {
     if (
       !enablePullRequestQuickView() ||
       this.state.pullRequestBeingViewed === null
@@ -304,11 +304,6 @@ export class BranchesContainer extends React.Component<
     const label = '新建分支'
 
     return (
-      /**
-       * This a11y linter is a false-positive as the element is a drop target
-       * facilitating our drag and drop functionality for cherry-picking.
-       */
-      // eslint-disable-next-line jsx-a11y/no-static-element-interactions
       <div
         className="branches-list-item new-branch-drop"
         onMouseEnter={this.onMouseEnterNewBranchDrop}

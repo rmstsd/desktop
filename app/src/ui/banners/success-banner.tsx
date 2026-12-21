@@ -5,6 +5,8 @@ import * as octicons from '../octicons/octicons.generated'
 import { Banner } from './banner'
 
 interface ISuccessBannerProps {
+  readonly children?: React.ReactNode
+
   readonly timeout: number
   readonly onDismissed: () => void
   readonly onUndo?: () => void

@@ -1,0 +1,267 @@
+// A light surface refresh that keeps Git's dense lists compact.
+:root {
+  color-scheme: only light;
+}
+
+#desktop-app-title-bar {
+  background: #f7f9fc;
+  border-bottom-color: #e4eaf2;
+
+  @include win32 {
+    .app-icon {
+      color: #64748b;
+    }
+  }
+}
+
+#app-menu-bar {
+  .toolbar-button > button {
+    border-radius: 6px;
+    margin: 3px 1px;
+    height: calc(100% - 6px);
+    padding-inline: 9px;
+  }
+
+  .toolbar-dropdown.open > .toolbar-button > button {
+    background-color: #edf4ff;
+    color: #0969e8;
+  }
+
+  #foldout-container .foldout .menu-pane {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    box-shadow: 0 12px 32px rgba(28, 43, 66, 0.15);
+    overflow: hidden;
+  }
+}
+
+#desktop-app-toolbar {
+  --toolbar-height: 48px;
+  border-bottom: 1px solid #e3e9f1;
+
+  .toolbar-button > button {
+    border: 0;
+    border-radius: 8px;
+    margin: 5px 2px;
+    height: calc(100% - 10px);
+    padding-inline: 10px;
+    gap: 7px;
+    transition: background-color 120ms ease, color 120ms ease;
+
+    > svg.octicon.icon {
+      flex: none;
+      width: 18px;
+      height: 18px;
+    }
+  }
+
+  .repository-toolbar-actions .toolbar-button > button {
+    border-right: 0;
+    padding-inline: 10px;
+  }
+
+  .repository-toolbar-actions .toolbar-button > button:not(:disabled):hover {
+    background-color: #eef4fc;
+  }
+
+  .repository-actions {
+    gap: 2px;
+    padding-inline: 8px;
+
+    .toolbar-button > button {
+      width: 36px;
+      height: 36px;
+      margin: 0;
+      padding: 8px;
+
+      > svg.octicon.icon {
+        width: 18px;
+        height: 18px;
+      }
+    }
+  }
+
+  @media (max-width: 850px) {
+    .repository-toolbar-actions .toolbar-button > button {
+      padding-inline: 7px;
+    }
+
+    .repository-actions {
+      gap: 0;
+      padding-inline: 4px;
+    }
+  }
+}
+
+.repository-tab-strip {
+  height: 38px;
+  padding: 3px 6px 0;
+  background: #f5f7fa;
+  border-bottom-color: #e2e8f0;
+
+  .tab-bar.tabs .tab-bar-item {
+    border: 0;
+    border-radius: 7px 7px 0 0;
+
+    &.selected {
+      color: #253449;
+      background: #ffffff;
+      box-shadow: inset 0 2px #0969e8, 0 0 0 1px #e2e8f0;
+    }
+  }
+}
+
+#repository {
+  border-top: 0;
+
+  &-sidebar {
+    border-right-color: #e2e8f0;
+
+    > .tab-bar.tabs:not(.vertical) {
+      margin: 8px 10px 7px;
+      padding: 3px;
+      height: 36px;
+      border: 1px solid #e5eaf1;
+      border-radius: 9px;
+      background: #f4f6f9;
+      gap: 2px;
+
+      .tab-bar-item {
+        border-radius: 6px;
+        border: 0;
+        box-shadow: none;
+        color: #667386;
+        background: transparent;
+        transition: background-color 120ms ease, color 120ms ease;
+
+        &.selected {
+          color: #1f2937;
+          background: #ffffff;
+          box-shadow: 0 1px 3px rgba(27, 42, 63, 0.12);
+        }
+
+        &:hover:not(.selected) {
+          background: #eaf0f8;
+        }
+      }
+
+      .counter {
+        color: #0969e8;
+        background: #edf4ff;
+      }
+    }
+  }
+}
+
+.branch-sidebar {
+  background: #ffffff;
+  border-right-color: #e2e8f0;
+
+  .branch-entry.viewing {
+    background: #edf4ff;
+    box-shadow: inset 3px 0 #0969e8;
+  }
+}
+
+.list-focus-container.focus-within .list-item.selected:not(.in-keyboard-insertion-mode) {
+  --text-color: #1f2937;
+  --text-secondary-color: #596579;
+  color: var(--text-color);
+  background-color: #eaf2ff;
+}
+
+.changes-list-container {
+  .header {
+    background: #ffffff;
+    border-bottom-color: #e7ebf1;
+  }
+}
+
+.commit-message-component {
+  border-top: 1px solid #e3e9f1;
+  background: #f7f9fc;
+  padding: 12px;
+
+  .description-focus-container {
+    border-color: #d5deea;
+    border-radius: 9px;
+    overflow: hidden;
+    background: #ffffff;
+  }
+
+  .commit-button {
+    width: 100%;
+    height: 34px;
+    border-radius: 8px;
+    justify-content: center;
+    font-weight: 600;
+  }
+}
+
+.button-component {
+  min-height: var(--button-height);
+  border-color: #d6dee8;
+  border-radius: var(--button-border-radius);
+  box-shadow: 0 1px 1px rgba(31, 41, 55, 0.04);
+  transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+
+  &:not([aria-disabled='true']):hover {
+    border-color: #b9c8da;
+    background-color: #f7f9fc;
+  }
+
+  &:focus-visible {
+    outline-offset: 2px;
+    box-shadow: 0 0 0 3px rgba(9, 105, 232, 0.16);
+  }
+}
+
+.button-component[type='submit'],
+.button-component-primary {
+  background-color: #0969e8;
+  border-color: #0969e8;
+  color: #ffffff;
+
+  &:not([aria-disabled='true']):hover {
+    background-color: #075ecf;
+    border-color: #075ecf;
+  }
+}
+
+.small-button {
+  min-height: 24px;
+  height: 24px;
+}
+
+.text-box-component input,
+.text-area-component textarea {
+  border-color: #d4deea;
+  border-radius: 8px;
+  background: #ffffff;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+
+  &:focus {
+    border-color: #6ca5ef;
+    box-shadow: 0 0 0 3px rgba(9, 105, 232, 0.12);
+  }
+}
+
+input[type='checkbox'] {
+  accent-color: #0969e8;
+}
+
+dialog {
+  border-color: #e0e6ee;
+  border-radius: 13px;
+  box-shadow: 0 18px 50px rgba(26, 42, 66, 0.2);
+
+  .dialog-header {
+    border-bottom-color: #e9edf3;
+  }
+}
+
+#foldout-container .foldout {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(28, 43, 66, 0.15);
+}

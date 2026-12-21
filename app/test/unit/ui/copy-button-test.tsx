@@ -1,8 +1,7 @@
 import assert from 'node:assert'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import * as React from 'react'
 
-import { fireEvent, render, screen, waitFor } from '../../helpers/ui/render'
+import { act, fireEvent, render, screen } from '../../helpers/ui/render'
 import { captureClipboardWrites } from '../../helpers/ui/electron'
 import {
   advanceTimersBy,
@@ -15,7 +14,7 @@ describe('CopyButton', () => {
   let clipboardCapture: ReturnType<typeof captureClipboardWrites>
 
   beforeEach(() => {
-    enableTestTimers(['setTimeout'])
+    enableTestTimers(['Date', 'setTimeout'], Date.now())
     clipboardCapture = captureClipboardWrites()
   })
 
@@ -31,21 +30,20 @@ describe('CopyButton', () => {
 
     const button = screen.getByRole('button', { name: 'Copy branch name' })
 
-    fireEvent.click(button)
+    await act(async () => {
+      fireEvent.click(button)
+    })
 
     assert.deepEqual(clipboardCapture.writes, ['refs/heads/main'])
 
     advanceTimersBy(1000)
 
-    await waitFor(() => {
-      const liveRegion = screen.getByText(/^已复制/, { selector: 'div' })
-      assert.ok(liveRegion.textContent?.startsWith('已复制'))
-    })
+    const liveRegion = screen.getByText(/^已复制/, { selector: '.sr-only' })
+    assert.ok(liveRegion.textContent?.startsWith('已复制'))
 
-    advanceTimersBy(2000)
-
-    await waitFor(() => {
-      assert.equal(screen.queryByText(/^已复制/, { selector: 'div' }), null)
-    })
+    // Let the button reset, then advance through the live region's debounce.
+    advanceTimersBy(1000)
+    advanceTimersBy(1000)
+    assert.equal(screen.queryByText(/^已复制/, { selector: '.sr-only' }), null)
   })
 })

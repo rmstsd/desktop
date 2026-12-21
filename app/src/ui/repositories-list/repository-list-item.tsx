@@ -117,10 +117,10 @@ export class RepositoryListItem extends React.Component<
   }
 }
 
-const renderRepoIndicators: React.FunctionComponent<{
+function renderRepoIndicators(props: {
   aheadBehind: IAheadBehind | null
   hasChanges: boolean
-}> = props => {
+}) {
   return (
     <div className="repo-indicators">
       {props.aheadBehind && renderAheadBehindIndicator(props.aheadBehind)}

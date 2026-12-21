@@ -1,6 +1,5 @@
 import assert from 'node:assert'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import * as React from 'react'
 
 import { CopilotAnimation } from '../../../src/ui/copilot-animation/copilot-animation'
 import { CopilotCommitPanel } from '../../../src/ui/changes/copilot-commit-panel'

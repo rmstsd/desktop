@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/naming-convention */
-
 declare namespace CodeMirror {
   interface EditorConfiguration {
     /** How many spaces a block (whatever that means in the edited language) should be indented. The default is 2. */

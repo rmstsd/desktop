@@ -32,13 +32,31 @@ export class Start extends React.Component<IStartProps, {}> {
         aria-describedby="start-description"
       >
         <div className="start-content">
+          <div className="welcome-eyebrow">
+            <span className="welcome-brand-mark">
+              <svg viewBox="0 0 18 18">
+                <path
+                  d="M5 3.5v11M5 6.5c0-1.7 1-2.5 2.6-2.5h4M5 11.5c0-1.7 1-2.5 2.6-2.5h3.8"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                />
+                <circle cx="5" cy="3.5" r="1.5" fill="currentColor" />
+                <circle cx="12" cy="4" r="1.5" fill="currentColor" />
+                <circle cx="11.5" cy="9" r="1.5" fill="currentColor" />
+                <circle cx="5" cy="14.5" r="1.5" fill="currentColor" />
+              </svg>
+            </span>
+            <span>桌面端 Git 工作流</span>
+          </div>
           <h1 className="welcome-title">
             欢迎使用 <span>GitHub Desktop</span>
           </h1>
           {!this.props.loadingBrowserAuth ? (
             <>
               <p id="start-description" className="welcome-text">
-                GitHub Desktop 帮你轻松参与 GitHub 和 GitHub Enterprise 上的项目。请在下方登录，开始使用现有项目。
+                管理仓库、跟踪更改并与团队协作。登录 GitHub 或 GitHub Enterprise，连接你的项目。
               </p>
             </>
           ) : (

@@ -1,10 +1,13 @@
 import * as React from 'react'
+import { buttonVariants } from '@heroui/styles'
 import classNames from 'classnames'
 import { Tooltip, TooltipDirection } from './tooltip'
 import { createObservableRef } from './observable-ref'
 import { AriaHasPopupType } from './aria-types'
 
 export interface IButtonProps {
+  readonly children?: React.ReactNode
+
   /**
    * A callback which is invoked when the button is clicked
    * using a pointer device or keyboard. The source event is
@@ -231,9 +234,19 @@ export class Button extends React.Component<IButtonProps, {}> {
   public render() {
     const { disabled, tooltip } = this.props
 
-    const className = classNames('button-component', this.props.className, {
-      'small-button': this.props.size === 'small',
-    })
+    // The native element keeps disabled buttons focusable for keyboard tooltips.
+    const primary =
+      this.props.type === 'submit' ||
+      this.props.className?.split(' ').includes('button-component-primary')
+    const className = classNames(
+      buttonVariants({
+        size: this.props.size === 'small' ? 'sm' : 'md',
+        variant: primary ? 'primary' : 'secondary',
+      }),
+      'button-component',
+      this.props.className,
+      { 'small-button': this.props.size === 'small' }
+    )
 
     return (
       <button

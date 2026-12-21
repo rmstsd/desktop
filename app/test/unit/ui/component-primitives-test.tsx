@@ -1,6 +1,5 @@
 import assert from 'node:assert'
 import { describe, it } from 'node:test'
-import * as React from 'react'
 
 import { FilesChangedBadge } from '../../../src/ui/changes/files-changed-badge'
 import { DialogFooter } from '../../../src/ui/dialog/footer'
@@ -11,10 +10,11 @@ import { Toolbar } from '../../../src/ui/toolbar/toolbar'
 import { render, screen } from '../../helpers/ui/render'
 
 describe('component primitives', () => {
-  it('renders the loading spinner octicon', () => {
+  it('renders a loading status with a decorative spinner icon', () => {
     const view = render(<Loading />)
 
-    const spinner = view.container.querySelector('svg.octicon.spin')
+    const status = view.getByRole('status')
+    const spinner = status.querySelector('svg[data-slot="spinner-icon"]')
 
     assert.notEqual(spinner, null)
     assert.equal(spinner?.getAttribute('aria-hidden'), 'true')

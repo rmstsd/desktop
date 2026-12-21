@@ -66,7 +66,7 @@ interface IAboutProps {
 
 interface IUpdateInfoProps {
   readonly message: string
-  readonly richMessage?: JSX.Element
+  readonly richMessage?: React.JSX.Element
   readonly loading?: boolean
 }
 
@@ -107,7 +107,7 @@ export class About extends React.Component<IAboutProps> {
         return (
           <Row>
             <Button onClick={this.props.onQuitAndInstall}>
-              Quit and Install Update
+              退出并安装更新
             </Button>
           </Row>
         )
@@ -121,15 +121,13 @@ export class About extends React.Component<IAboutProps> {
             UpdateStatus.UpdateNotAvailable,
           ].includes(updateStatus) || isOSNoLongerSupportedByElectron()
 
-        const buttonTitle = 'Check for Updates'
-
         return (
           <Row>
             <Button
               disabled={disabled}
               onClick={this.props.onCheckForNonStaggeredUpdates}
             >
-              {buttonTitle}
+              检查更新
             </Button>
           </Row>
         )
@@ -147,21 +145,28 @@ export class About extends React.Component<IAboutProps> {
     }
 
     if (!this.canCheckForUpdates) {
-      return (
-        <p>
-          The application is currently running in development and will not
-          receive any updates.
-        </p>
-      )
+      return <p>开发版不支持自动更新。请安装正式版后检查更新。</p>
     }
 
     const { status, lastSuccessfulCheck } = this.props.updateState
 
     switch (status) {
       case UpdateStatus.CheckingForUpdates:
-        return <UpdateInfo message="Checking for updates…" loading={true} />
+        return <UpdateInfo message="正在检查更新…" loading={true} />
       case UpdateStatus.UpdateAvailable:
-        return <UpdateInfo message="Downloading update…" loading={true} />
+        return (
+          <UpdateInfo
+            message="正在下载更新。"
+            richMessage={
+              <div className="update-download-progress">
+                <span>正在下载更新</span>
+                <div className="update-download-progress-track">
+                  <div className="update-download-progress-bar" />
+                </div>
+              </div>
+            }
+          />
+        )
       case UpdateStatus.UpdateNotAvailable:
         if (!lastSuccessfulCheck) {
           return null
@@ -169,8 +174,7 @@ export class About extends React.Component<IAboutProps> {
 
         const richMessage = (
           <p>
-            You have the latest version (last checked{' '}
-            <RelativeTime date={lastSuccessfulCheck} />)
+            已是最新版本，上次检查于 <RelativeTime date={lastSuccessfulCheck} />
           </p>
         )
 
@@ -178,14 +182,12 @@ export class About extends React.Component<IAboutProps> {
 
         return (
           <UpdateInfo
-            message={`You have the latest version (last checked ${absoluteDate})`}
+            message={`已是最新版本，上次检查于 ${absoluteDate}`}
             richMessage={richMessage}
           />
         )
       case UpdateStatus.UpdateReady:
-        return (
-          <UpdateInfo message="An update has been downloaded and is ready to be installed." />
-        )
+        return <UpdateInfo message="更新已下载，可以安装。" />
       case UpdateStatus.UpdateNotChecked:
         return null
       default:
@@ -205,21 +207,10 @@ export class About extends React.Component<IAboutProps> {
     if (isOSNoLongerSupportedByElectron()) {
       return (
         <DialogError>
-          This operating system is no longer supported. Software updates have
-          been disabled.{' '}
+          当前操作系统不再受支持，已停用软件更新。
           <LinkButton uri="https://docs.github.com/en/desktop/installing-and-configuring-github-desktop/overview/supported-operating-systems">
-            Supported operating systems
+            查看支持的操作系统
           </LinkButton>
-        </DialogError>
-      )
-    }
-
-    if (!this.props.updateState.lastSuccessfulCheck) {
-      return (
-        <DialogError>
-          Couldn't determine the last time an update check was performed. You
-          may be running an old version. Please try manually checking for
-          updates and contact GitHub Support if the problem persists
         </DialogError>
       )
     }
@@ -228,7 +219,7 @@ export class About extends React.Component<IAboutProps> {
   }
 
   private renderBetaLink() {
-    if (__RELEASE_CHANNEL__ === 'beta') {
+    if (__WIN32__ || __RELEASE_CHANNEL__ === 'beta') {
       return
     }
 
@@ -249,10 +240,10 @@ export class About extends React.Component<IAboutProps> {
     const name = this.props.applicationName
     const version = this.props.applicationVersion
     const releaseNotesLink = (
-      <LinkButton uri={ReleaseNotesUri}>release notes</LinkButton>
+      <LinkButton uri={ReleaseNotesUri}>更新日志</LinkButton>
     )
 
-    const versionText = __DEV__ ? `Build ${version}` : `Version ${version}`
+    const versionText = __DEV__ ? `开发版 ${version}` : `版本 ${version}`
     const titleId = 'Dialog_about'
 
     return (
@@ -272,7 +263,7 @@ export class About extends React.Component<IAboutProps> {
               height="64"
             />
           </Row>
-          <h1 id={titleId}>About {name}</h1>
+          <h1 id={titleId}>关于 {name}</h1>
           <p className="no-padding">
             <span className="selectable-text">
               {versionText} ({this.props.applicationArchitecture})
@@ -285,12 +276,12 @@ export class About extends React.Component<IAboutProps> {
           <div className="terms-and-license-container">
             <p className="no-padding terms-and-license">
               <LinkButton onClick={this.props.onShowTermsAndConditions}>
-                Terms and Conditions
+                服务条款
               </LinkButton>
             </p>
             <p className="no-padding terms-and-license">
               <LinkButton onClick={this.props.onShowAcknowledgements}>
-                License and Open Source Notices
+                许可证和开源声明
               </LinkButton>
             </p>
           </div>

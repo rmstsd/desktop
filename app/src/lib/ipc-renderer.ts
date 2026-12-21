@@ -1,5 +1,4 @@
 import { RequestResponseChannels, RequestChannels } from './ipc-shared'
-// eslint-disable-next-line no-restricted-imports
 import { ipcRenderer, IpcRendererEvent } from 'electron'
 
 /**
@@ -33,7 +32,6 @@ export function sendSync<T extends keyof RequestChannels>(
   channel: T,
   ...args: Parameters<RequestChannels[T]>
 ): void {
-  // eslint-disable-next-line no-sync
   return ipcRenderer.sendSync(channel, ...args) as any
 }
 

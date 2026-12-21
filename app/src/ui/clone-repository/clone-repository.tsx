@@ -236,7 +236,6 @@ export class CloneRepository extends React.Component<
     }
 
     this.gitHubTabAccount = this.getSelectedAccount()
-    this.initializePath()
   }
 
   public componentDidUpdate(prevProps: ICloneRepositoryProps) {
@@ -267,11 +266,7 @@ export class CloneRepository extends React.Component<
 
   public componentDidMount() {
     this.mounted = true
-    const initialURL = this.props.initialURL
-    if (initialURL) {
-      this.updateUrl(initialURL)
-    }
-
+    this.initializePath()
     this.checkIsTopMostDialog(this.props.isTopMost)
   }
 
@@ -282,14 +277,14 @@ export class CloneRepository extends React.Component<
 
   private initializePath = async () => {
     const initialPath = await getDefaultDir()
-    const gitHubTabState = { ...this.state.gitHubTabState, path: initialPath }
-    const urlTabState = { ...this.state.urlTabState, path: initialPath }
-    this.setState({ initialPath, gitHubTabState, urlTabState })
-
-    // Update the local path based on the current url now that we have an
-    // initial path
-    const selectedTabState = this.getSelectedTabState()
-    this.updateUrl(selectedTabState.url)
+    this.setState(
+      state => ({
+        initialPath,
+        gitHubTabState: { ...state.gitHubTabState, path: initialPath },
+        urlTabState: { ...state.urlTabState, path: initialPath },
+      }),
+      () => this.updateUrl(this.getSelectedTabState().url)
+    )
   }
 
   public render() {
@@ -608,6 +603,10 @@ export class CloneRepository extends React.Component<
   private validatePath = async () => {
     const tabState = this.getSelectedTabState()
     const { path, url, error } = tabState
+    if (path === null) {
+      return
+    }
+
     const { initialPath } = this.state
     const isDefaultPath = initialPath === path
     const isURLNotEntered = url === ''
@@ -623,7 +622,7 @@ export class CloneRepository extends React.Component<
       // changed since we went async
       const newTabState = this.getSelectedTabState()
       if (newTabState.path === path) {
-        this.setSelectedTabState({ error: pathValidation, path })
+        this.setSelectedTabState({ error: pathValidation })
       }
     }
   }

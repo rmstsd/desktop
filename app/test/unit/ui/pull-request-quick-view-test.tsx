@@ -1,6 +1,5 @@
 import assert from 'node:assert'
 import { before, it, mock } from 'node:test'
-import * as React from 'react'
 import { Disposable } from 'event-kit'
 import { GitHubRepository } from '../../../src/models/github-repository'
 import { Owner } from '../../../src/models/owner'

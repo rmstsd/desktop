@@ -2,6 +2,8 @@ import * as React from 'react'
 import classNames from 'classnames'
 
 interface IRowProps {
+  readonly children?: React.ReactNode
+
   /** The id of the internal element */
   readonly id?: string
 

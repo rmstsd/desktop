@@ -1,8 +1,6 @@
 import assert from 'node:assert'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import * as React from 'react'
-import { act } from 'react-dom/test-utils'
-import { render, fireEvent } from '../../helpers/ui/render'
+import { act, render, fireEvent } from '../../helpers/ui/render'
 import {
   enableTestTimers,
   advanceTimersBy,

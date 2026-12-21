@@ -1,6 +1,5 @@
 import assert from 'node:assert'
 import { describe, it } from 'node:test'
-import * as React from 'react'
 
 import { ComputedAction } from '../../../src/models/computed-action'
 import { GitHubRepository } from '../../../src/models/github-repository'

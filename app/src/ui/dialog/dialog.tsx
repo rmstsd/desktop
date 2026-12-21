@@ -57,6 +57,8 @@ const DisableClickDismissalDelay = 500
 const titleBarHeight = getTitleBarHeight()
 
 interface IDialogProps {
+  readonly children?: React.ReactNode
+
   /**
    * An optional dialog title. Most, if not all dialogs should have
    * this. When present the Dialog renders a DialogHeader element
@@ -66,7 +68,7 @@ interface IDialogProps {
    * By omitting this consumers may use their own custom DialogHeader
    * for when the default component doesn't cut it.
    */
-  readonly title?: string | JSX.Element
+  readonly title?: string | React.JSX.Element
 
   /**
    * Typically, a titleId is automatically generated based on the title
@@ -83,7 +85,7 @@ interface IDialogProps {
    * This can be used to render additional controls that don't belong to the
    * heading element itself, but are still part of the header (visually).
    */
-  readonly renderHeaderAccessory?: () => JSX.Element
+  readonly renderHeaderAccessory?: () => React.JSX.Element
 
   /**
    * Whether or not the dialog should be dismissable by clicking on the
@@ -925,11 +927,6 @@ export class Dialog extends React.Component<DialogProps, IDialogState> {
     )
 
     return (
-      /**
-       * This a11y linter is a false-positive as the mousedown and keydown
-       * listeners facilitate expected behaviors around dismissing the dialog.
-       */
-      // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
       <dialog
         ref={this.onDialogRef}
         id={this.props.id}

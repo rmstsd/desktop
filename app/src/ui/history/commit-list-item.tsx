@@ -1,9 +1,3 @@
-/**
- * This a11y linter is a false-positive as the element is a drop target
- * facilitating our drag and drop functionality for reordering, squashing, and
- * cherry-picking.
- */
-/* eslint-disable jsx-a11y/no-static-element-interactions */
 import * as React from 'react'
 import { Commit } from '../../models/commit'
 import { GitHubRepository } from '../../models/github-repository'
@@ -29,7 +23,7 @@ import { formatCommitDate } from '../../lib/format-date'
 interface ICommitProps {
   readonly gitHubRepository: GitHubRepository | null
   readonly commit: Commit
-  readonly graph?: JSX.Element
+  readonly graph?: React.JSX.Element
   readonly branchNames?: ReadonlyArray<string>
   readonly selectedCommits: ReadonlyArray<Commit>
   readonly onRenderCommitDragElement?: (commit: Commit) => void

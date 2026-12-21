@@ -1,6 +1,5 @@
 import assert from 'node:assert'
 import { describe, it } from 'node:test'
-import * as React from 'react'
 
 import { DefaultDialogFooter } from '../../../src/ui/dialog/default-dialog-footer'
 import { DialogHeader } from '../../../src/ui/dialog/header'

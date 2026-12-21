@@ -12,7 +12,7 @@ const execFileP = promisify(execFile)
 describe('npm commands', () => {
   it('uses Node and preserves arguments without a shell', () => {
     const cli = 'C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js'
-    const args = ['run', 'prettier', '--', '--write', 'path with spaces.json']
+    const args = ['run', 'test:unit', '--', 'path with spaces.ts']
 
     assert.deepEqual(getNpmCommand(args, cli), {
       executable: process.execPath,
@@ -22,16 +22,6 @@ describe('npm commands', () => {
 
   it('fails explicitly when the npm CLI is missing', () => {
     assert.throws(() => getNpmCommand([], ''), /Cannot find the npm CLI/)
-  })
-
-  it('validates webpack loader options with compatible Ajv peers', async () => {
-    const { validate } = await import('schema-utils')
-    const schema: Parameters<typeof validate>[0] = {
-      type: 'object',
-      properties: { enabled: { type: 'boolean' } },
-    }
-    validate(schema, { enabled: true })
-    assert.throws(() => validate(schema, { enabled: 'invalid' }), /boolean/)
   })
 
   it('downloads legacy registry prebuilds without npm _from metadata', async t => {

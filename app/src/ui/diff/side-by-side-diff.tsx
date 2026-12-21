@@ -68,9 +68,7 @@ import {
 } from './text-diff-expansion'
 import { IMenuItem } from '../../lib/menu-item'
 import { DiffContentsWarning } from './diff-contents-warning'
-import { findDOMNode } from 'react-dom'
 import escapeRegExp from 'lodash/escapeRegExp'
-import ReactDOM from 'react-dom'
 import { AriaLiveContainer } from '../accessibility/aria-live-container'
 
 const DefaultRowHeight = 20
@@ -226,6 +224,7 @@ export class SideBySideDiff extends React.Component<
   ISideBySideDiffState
 > {
   private virtualListRef = React.createRef<List>()
+  private listElement: HTMLDivElement | null = null
   private diffContainer: HTMLDivElement | null = null
 
   /** Diff to restore when "Collapse all expanded lines" option is used */
@@ -280,20 +279,12 @@ export class SideBySideDiff extends React.Component<
     document.addEventListener('copy', this.onCutOrCopy)
 
     document.addEventListener('selectionchange', this.onDocumentSelectionChange)
-
-    this.addContextMenuListenerToDiff()
   }
 
-  private addContextMenuListenerToDiff = () => {
-    const diffNode = findDOMNode(this.virtualListRef.current)
-    const diff = diffNode instanceof HTMLElement ? diffNode : null
-    diff?.addEventListener('contextmenu', this.onContextMenuText)
-  }
-
-  private removeContextMenuListenerFromDiff = () => {
-    const diffNode = findDOMNode(this.virtualListRef.current)
-    const diff = diffNode instanceof HTMLElement ? diffNode : null
-    diff?.removeEventListener('contextmenu', this.onContextMenuText)
+  private onListElementRef = (element: HTMLDivElement | null) => {
+    this.listElement?.removeEventListener('contextmenu', this.onContextMenuText)
+    this.listElement = element
+    element?.addEventListener('contextmenu', this.onContextMenuText)
   }
 
   private onCutOrCopy = (ev: ClipboardEvent) => {
@@ -415,7 +406,6 @@ export class SideBySideDiff extends React.Component<
       this.onDocumentSelectionChange
     )
     document.removeEventListener('mousemove', this.onUpdateSelection)
-    this.removeContextMenuListenerFromDiff()
   }
 
   public componentDidUpdate(
@@ -466,9 +456,7 @@ export class SideBySideDiff extends React.Component<
   }
 
   private focusListElement = () => {
-    const diffNode = findDOMNode(this.virtualListRef.current)
-    const diff = diffNode instanceof HTMLElement ? diffNode : null
-    diff?.focus()
+    this.listElement?.focus()
   }
 
   /**
@@ -596,12 +584,6 @@ export class SideBySideDiff extends React.Component<
     })
 
     return (
-      /**
-       * This a11y linter is a false-positive as the mousedown facilitates our
-       * drag selection functionality and the keydown facilitates our select all
-       * keyboard shortcut.
-       */
-      // eslint-disable-next-line jsx-a11y/no-static-element-interactions
       <div
         className={containerClassName}
         onMouseDown={this.onMouseDown}
@@ -633,6 +615,7 @@ export class SideBySideDiff extends React.Component<
                 rowRenderer={this.renderRow}
                 onRowsRendered={this.onRowsRendered}
                 ref={this.virtualListRef}
+                elementRef={this.onListElementRef}
                 overscanIndicesGetter={this.overscanIndicesGetter}
                 // The following properties are passed to the list
                 // to make sure that it gets re-rendered when any of
@@ -1256,12 +1239,8 @@ export class SideBySideDiff extends React.Component<
   private onUpdateSelection = (ev: MouseEvent) => {
     const { temporarySelection } = this.state
     const list = this.virtualListRef.current
-    if (!temporarySelection || !list) {
-      return
-    }
-
-    const listNode = ReactDOM.findDOMNode(list)
-    if (!(listNode instanceof Element)) {
+    const listNode = this.listElement
+    if (!temporarySelection || !list || !listNode) {
       return
     }
 

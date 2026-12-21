@@ -1,5 +1,3 @@
-/* eslint-disable no-sync */
-
 /**
  * Shared Playwright fixtures for GitHub Desktop e2e tests.
  *

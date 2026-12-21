@@ -1,4 +1,3 @@
-/* eslint-disable no-sync */
 import { cpSync, rmSync, statSync } from 'fs'
 import { dirname, join } from 'path'
 import { getCopilotRuntimePath } from '../app/src/lib/copilot-runtime'

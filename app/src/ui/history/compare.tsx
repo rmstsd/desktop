@@ -249,7 +249,7 @@ export class CompareSidebar extends React.Component<
     const value = historyValue(formState)
     const isCurrent = value === 'current'
 
-    let emptyListMessage: string | JSX.Element
+    let emptyListMessage: string | React.JSX.Element
     if (formState.kind === HistoryTabMode.History) {
       emptyListMessage = '暂无提交记录'
     } else {
@@ -801,8 +801,8 @@ const HistoryScopePicker = React.memo(function HistoryScopePicker({
   branches,
   onChange,
 }: IHistoryScopePickerProps) {
-  const local = new Array<JSX.Element>()
-  const remote = new Array<JSX.Element>()
+  const local = new Array<React.JSX.Element>()
+  const remote = new Array<React.JSX.Element>()
   for (const branch of branches) {
     if (branch.ref === currentBranch?.ref && branch.ref !== value) {
       continue

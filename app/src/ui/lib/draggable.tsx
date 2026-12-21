@@ -5,6 +5,8 @@ import { sleep } from '../../lib/promise'
 import { DropTargetSelector } from '../../models/drag-drop'
 
 interface IDraggableProps {
+  readonly children?: React.ReactNode
+
   /**
    * Callback for when a drag starts - user must hold down (mouse down event)
    * and move the mouse (mouse move event)
@@ -195,12 +197,6 @@ export class Draggable extends React.Component<IDraggableProps> {
 
   public render() {
     return (
-      /**
-       * This a11y linter is a false-positive as the element is facilitating our
-       * drag and drop functionality for reordering, squashing, and
-       * cherry-picking.
-       */
-      // eslint-disable-next-line jsx-a11y/no-static-element-interactions
       <div className="draggable" onMouseDown={this.onMouseDown}>
         {this.props.children}
       </div>

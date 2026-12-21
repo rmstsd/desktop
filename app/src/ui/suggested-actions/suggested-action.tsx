@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { Card } from '@heroui/react/card'
 import classNames from 'classnames'
 import { Button } from '../lib/button'
 
@@ -13,19 +14,19 @@ interface ISuggestedActionProps {
    * An optional description to be rendered directly
    * underneath the title.
    */
-  readonly description?: string | JSX.Element
+  readonly description?: string | React.JSX.Element
 
   /**
    * A text or set of elements used to present information
    * to the user about how and where to access the action
    * outside of the suggested action.
    */
-  readonly discoverabilityContent?: string | JSX.Element
+  readonly discoverabilityContent?: string | React.JSX.Element
 
   /**
    * The text, or "label", for the action button.
    */
-  readonly buttonText: string | JSX.Element
+  readonly buttonText: string | React.JSX.Element
 
   /**
    * A callback which is invoked when the user clicks
@@ -51,7 +52,7 @@ interface ISuggestedActionProps {
   /**
    * An image to illustrate what this component's action does
    */
-  readonly image?: JSX.Element
+  readonly image?: React.JSX.Element
 }
 
 /**
@@ -70,7 +71,7 @@ export class SuggestedAction extends React.Component<ISuggestedActionProps> {
         <p className="description">{this.props.description}</p>
       )
     return (
-      <div className={cn}>
+      <Card className={cn}>
         {this.props.image && (
           <div className="image-wrapper">{this.props.image}</div>
         )}
@@ -90,7 +91,7 @@ export class SuggestedAction extends React.Component<ISuggestedActionProps> {
         >
           {this.props.buttonText}
         </Button>
-      </div>
+      </Card>
     )
   }
 }

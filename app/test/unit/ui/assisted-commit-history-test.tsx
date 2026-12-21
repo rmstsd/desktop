@@ -1,7 +1,6 @@
 import assert from 'node:assert'
 import { before, describe, it, TestContext } from 'node:test'
 import * as React from 'react'
-import { act } from 'react-dom/test-utils'
 import { ipcRenderer } from 'electron'
 import { join } from 'path'
 import {
@@ -28,6 +27,7 @@ import { createAssistedCommitRunHarness } from '../../helpers/assisted-commit-ru
 import { setupEmptyRepository } from '../../helpers/repositories'
 import { captureClipboardWrites } from '../../helpers/ui/electron'
 import {
+  act,
   fireEvent,
   render,
   screen,

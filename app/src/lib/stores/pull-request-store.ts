@@ -8,7 +8,12 @@ import {
 } from '../databases/pull-request-database'
 import { GitHubRepository } from '../../models/github-repository'
 import { Account } from '../../models/account'
-import { API, IAPIPullRequest, MaxResultsError } from '../api'
+import {
+  API,
+  IAPIRepository,
+  IAPIPullRequest,
+  MaxResultsError,
+} from '../api'
 import { fatalError } from '../fatal-error'
 import { RepositoriesStore } from './repositories-store'
 import { PullRequest, PullRequestRef } from '../../models/pull-request'
@@ -172,7 +177,10 @@ export class PullRequestStore {
     // a repository with a huge number of open PRs from forks) this
     // will reduce the N+2 to N+1.
     const store = this.repositoryStore
-    const getRepo = mem(store.findGitHubRepositoryByID.bind(store))
+    const getRepo = mem(
+      (id: number): Promise<GitHubRepository | null> =>
+        store.findGitHubRepositoryByID(id)
+    )
 
     for (const record of records) {
       const headRepository = await getRepo(record.head.repoId)
@@ -252,7 +260,11 @@ export class PullRequestStore {
     // and reuse the same object without going to the database for all that
     // follow.
     const upsertRepo = mem(
-      store.upsertGitHubRepositoryLightForRepository.bind(store),
+      (
+        context: GitHubRepository,
+        apiRepository: IAPIRepository
+      ): Promise<GitHubRepository> =>
+        store.upsertGitHubRepositoryLightForRepository(context, apiRepository),
       {
         // The first argument is the account-qualified repository context,
         // which is constant throughout the lifetime of this function.

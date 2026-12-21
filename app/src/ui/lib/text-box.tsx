@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { Input } from '@heroui/react/input'
 import classNames from 'classnames'
 import { createUniqueId, releaseUniqueId } from './id-pool'
 import { showContextualMenu } from '../../lib/menu-item'
@@ -8,7 +9,7 @@ import { AriaLiveContainer } from '../accessibility/aria-live-container'
 
 export interface ITextBoxProps {
   /** The label for the input field. */
-  readonly label?: string | JSX.Element
+  readonly label?: string | React.JSX.Element
 
   /**
    * An optional className to be applied to the rendered
@@ -309,7 +310,7 @@ export class TextBox extends React.Component<ITextBoxProps, ITextBoxState> {
         {prefixedIcon && (
           <Octicon className="prefixed-icon" symbol={prefixedIcon} />
         )}
-        <input
+        <Input
           id={inputId}
           ref={this.onInputRef}
           onFocus={this.onFocus}

@@ -1,4 +1,3 @@
-/* eslint-disable no-sync */
 import assert from 'node:assert'
 import { describe, it } from 'node:test'
 import { existsSync } from 'fs'

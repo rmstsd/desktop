@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import * as React from 'react'
 import { InvalidatedToken } from '../../../src/ui/invalidated-token/invalidated-token'
 import { Accounts } from '../../../src/ui/preferences/accounts'
 import { Account } from '../../../src/models/account'

@@ -1,4 +1,3 @@
-/* eslint-disable no-sync */
 /// <reference path="./globals.d.ts" />
 
 import { readFileSync } from 'fs'

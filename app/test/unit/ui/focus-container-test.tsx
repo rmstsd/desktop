@@ -1,6 +1,5 @@
 import assert from 'node:assert'
 import { it } from 'node:test'
-import * as React from 'react'
 import { FocusContainer } from '../../../src/ui/lib/focus-container'
 import { fireEvent, render, screen } from '../../helpers/ui/render'
 

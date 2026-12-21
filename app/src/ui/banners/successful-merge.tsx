@@ -1,4 +1,3 @@
-import * as React from 'react'
 import { SuccessBanner } from './success-banner'
 
 export function SuccessfulMerge({

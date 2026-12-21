@@ -7,6 +7,7 @@ import { Checkbox, CheckboxValue } from '../../../src/ui/lib/checkbox'
 import { RadioButton } from '../../../src/ui/lib/radio-button'
 import { RadioGroup } from '../../../src/ui/lib/radio-group'
 import { Select } from '../../../src/ui/lib/select'
+import { VerticalSegmentedControl } from '../../../src/ui/lib/vertical-segmented-control'
 import { fireEvent, render, screen } from '../../helpers/ui/render'
 
 describe('control primitives', () => {
@@ -205,6 +206,28 @@ describe('control primitives', () => {
 
     assert.deepEqual(selections, ['stash'])
     assert.deepEqual(doubleClicks, ['stash'])
+  })
+
+  it('submits the parent form when a segmented option is double-clicked', () => {
+    let submissions = 0
+    render(
+      <form
+        onSubmit={event => {
+          event.preventDefault()
+          submissions++
+        }}
+      >
+        <VerticalSegmentedControl
+          label="Action"
+          items={[{ key: 'open', title: 'Open' }]}
+          selectedKey="open"
+          onSelectionChanged={() => {}}
+        />
+      </form>
+    )
+
+    fireEvent.doubleClick(screen.getByText('Open'))
+    assert.equal(submissions, 1)
   })
 
   it('renders radio groups with one tabbable selected option and selection callbacks', () => {

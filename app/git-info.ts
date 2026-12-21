@@ -7,14 +7,12 @@ interface IGitDirectories {
 }
 
 function resolveGitDirectories(gitPath: string): IGitDirectories {
-  // eslint-disable-next-line no-sync
   const gitPathStat = Fs.statSync(gitPath)
 
   if (gitPathStat.isDirectory()) {
     return { gitDir: gitPath, commonGitDir: gitPath }
   }
 
-  // eslint-disable-next-line no-sync
   const gitFileContents = Fs.readFileSync(gitPath, 'utf8')
   const gitDirMatch = /^gitdir:\s*(.+)\s*$/m.exec(gitFileContents)
 
@@ -28,7 +26,6 @@ function resolveGitDirectories(gitPath: string): IGitDirectories {
   const commonDirPath = Path.join(gitDir, 'commondir')
 
   try {
-    // eslint-disable-next-line no-sync
     const commonDir = Fs.readFileSync(commonDirPath, 'utf8').trim()
     return {
       gitDir,
@@ -43,13 +40,11 @@ function readRefFile(gitDir: string, ref: string): string | null {
   const refPath = Path.join(gitDir, ref)
 
   try {
-    // eslint-disable-next-line no-sync
     Fs.statSync(refPath)
   } catch (err) {
     return null
   }
 
-  // eslint-disable-next-line no-sync
   return Fs.readFileSync(refPath, 'utf8')
 }
 
@@ -67,14 +62,12 @@ function readPackedRefsFile(gitDir: string, ref: string): string | null {
   const packedRefsPath = Path.join(gitDir, 'packed-refs')
 
   try {
-    // eslint-disable-next-line no-sync
     Fs.statSync(packedRefsPath)
   } catch (err) {
     // fail quietly if packed-refs not found
     return null
   }
 
-  // eslint-disable-next-line no-sync
   const packedRefsContents = Fs.readFileSync(packedRefsPath, 'utf8')
 
   // we need to build up the regex on the fly using the ref

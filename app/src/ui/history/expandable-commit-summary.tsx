@@ -128,7 +128,7 @@ export class ExpandableCommitSummary extends React.Component<IExpandableCommitSu
     )
   }
 
-  private renderAuthor(user: IAvatarUser): string | JSX.Element {
+  private renderAuthor(user: IAvatarUser): string | React.JSX.Element {
     if (!user) {
       return '未知用户'
     }

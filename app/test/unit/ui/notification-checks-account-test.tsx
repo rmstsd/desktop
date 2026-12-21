@@ -1,6 +1,5 @@
 import assert from 'node:assert'
 import { before, beforeEach, describe, it, mock } from 'node:test'
-import * as React from 'react'
 import { API, APICheckConclusion, APICheckStatus } from '../../../src/lib/api'
 import * as checksModule from '../../../src/lib/ci-checks/ci-checks'
 import { Account } from '../../../src/models/account'

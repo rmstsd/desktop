@@ -1,7 +1,6 @@
 import assert from 'node:assert'
 import { describe, it, TestContext } from 'node:test'
 import { join } from 'node:path'
-import * as React from 'react'
 
 import { Account } from '../../../src/models/account'
 import { Repository } from '../../../src/models/repository'

@@ -4,6 +4,8 @@ import { Button } from './button'
 import classNames from 'classnames'
 
 interface ICallToActionProps {
+  readonly children?: React.ReactNode
+
   /** The action title. */
   readonly actionTitle: string
 

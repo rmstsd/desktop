@@ -249,7 +249,6 @@ describe('AppStore assisted commit cancellation', () => {
         changed = true
         const next = [...current]
         next[1] = 'new earlier unselected\n'
-        // eslint-disable-next-line no-sync
         writeFileSync(join(repository.path, 'file'), next.join(''))
       }
     }

@@ -1,7 +1,6 @@
 import assert from 'node:assert'
 import { before, describe, it, TestContext } from 'node:test'
 import { ipcRenderer } from 'electron'
-import * as React from 'react'
 import { writeFile } from 'fs/promises'
 import { join } from 'path'
 import { ChangesSidebar } from '../../../src/ui/changes/sidebar'

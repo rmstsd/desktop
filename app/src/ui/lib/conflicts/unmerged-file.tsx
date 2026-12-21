@@ -37,7 +37,7 @@ const defaultConflictsResolvedMessage = 'No conflicts remaining'
  * Renders an unmerged file status and associated buttons for the merge conflicts modal
  * (An "unmerged file" can be conflicted _and_ resolved or _just_ conflicted)
  */
-export const renderUnmergedFile: React.FunctionComponent<{
+export function renderUnmergedFile(props: {
   /** repository this file is in (for pathing and git operations) */
   readonly repository: Repository
   /** file path relative to repository */
@@ -82,7 +82,7 @@ export const renderUnmergedFile: React.FunctionComponent<{
   ) => void
   /** whether this is the first conflicted file in the dialog (for focus management) */
   readonly isFirstConflictedFile?: boolean
-}> = props => {
+}) {
   if (
     isConflictWithMarkers(props.status) &&
     hasUnresolvedConflicts(props.status, props.manualResolution)
@@ -132,14 +132,14 @@ export const renderUnmergedFile: React.FunctionComponent<{
 }
 
 /** renders the status of a resolved file (of a manual or markered conflict) and associated buttons for the merge conflicts modal */
-const renderResolvedFile: React.FunctionComponent<{
+function renderResolvedFile(props: {
   readonly repository: Repository
   readonly path: string
   readonly status: ConflictedFileStatus
   readonly manualResolution?: ManualConflictResolution
   readonly branch?: string
   readonly dispatcher: Dispatcher
-}> = props => {
+}) {
   const fileStatusSummary = getResolvedFileStatusSummary(
     props.status,
     props.manualResolution,
@@ -173,7 +173,7 @@ const renderResolvedFile: React.FunctionComponent<{
 }
 
 /** renders the status of a manually conflicted file and associated buttons for the merge conflicts modal */
-const renderManualConflictedFile: React.FunctionComponent<{
+function renderManualConflictedFile(props: {
   readonly path: string
   readonly status: ManualConflict
   readonly repository: Repository
@@ -181,7 +181,7 @@ const renderManualConflictedFile: React.FunctionComponent<{
   readonly theirBranch?: string
   readonly dispatcher: Dispatcher
   readonly isFirstConflictedFile?: boolean
-}> = props => {
+}) {
   const onDropdownClick = makeManualConflictDropdownClickHandler(
     props.path,
     props.status,
@@ -245,8 +245,8 @@ const renderManualConflictedFile: React.FunctionComponent<{
 
 function renderConflictedFileWrapper(
   path: string,
-  content: JSX.Element
-): JSX.Element {
+  content: React.JSX.Element
+): React.JSX.Element {
   return (
     <li key={path} className="unmerged-file-status-conflicts">
       <Octicon symbol={octicons.fileCode} className="file-octicon" />
@@ -255,7 +255,7 @@ function renderConflictedFileWrapper(
   )
 }
 
-const renderConflictedFileWithConflictMarkers: React.FunctionComponent<{
+function renderConflictedFileWithConflictMarkers(props: {
   readonly path: string
   readonly status: ConflictsWithMarkers
   readonly resolvedExternalEditor: string | null
@@ -269,7 +269,7 @@ const renderConflictedFileWithConflictMarkers: React.FunctionComponent<{
     isFileResolutionOptionsMenuOpen: boolean
   ) => void
   readonly isFirstConflictedFile?: boolean
-}> = props => {
+}) {
   const humanReadableConflicts = calculateConflicts(
     props.status.conflictMarkerCount
   )

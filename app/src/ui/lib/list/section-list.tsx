@@ -1,5 +1,4 @@
 import * as React from 'react'
-import * as ReactDOM from 'react-dom'
 import { Grid, AutoSizer, Index } from 'react-virtualized'
 import { shallowEquals, structuralEquals } from '../../../lib/equality'
 import { FocusContainer } from '../../lib/focus-container'
@@ -86,7 +85,7 @@ interface ISectionListProps {
    * of the row, only its contents and may return null although
    * that will result in an empty list item.
    */
-  readonly rowRenderer: (indexPath: RowIndexPath) => JSX.Element | null
+  readonly rowRenderer: (indexPath: RowIndexPath) => React.JSX.Element | null
 
   /**
    * Optional render function for the keyboard focus tooltip
@@ -98,7 +97,7 @@ interface ISectionListProps {
    */
   readonly renderRowFocusTooltip?: (
     indexPath: RowIndexPath
-  ) => JSX.Element | string | null
+  ) => React.JSX.Element | string | null
 
   /**
    * Whether or not a given section has a header row at the beginning. When
@@ -440,6 +439,7 @@ export class SectionList extends React.Component<
 
   private list: HTMLDivElement | null = null
   private rootGrid: Grid | null = null
+  private readonly rootGridElement = React.createRef<HTMLDivElement>()
   private grids = new Map<number, Grid>()
   private readonly resizeObserver: ResizeObserver | null = null
   private updateSizeTimeoutId: NodeJS.Immediate | null = null
@@ -659,7 +659,10 @@ export class SectionList extends React.Component<
   ) {
     const { selectedRows } = this.props
     const newSelection = this.getNextPageRowIndexPath(direction)
-    const firstSelection = selectedRows[0] ?? 0
+    const firstSelection: RowIndexPath = selectedRows[0] ?? {
+      row: 0,
+      section: 0,
+    }
     const range = createSelectionBetween(
       firstSelection,
       newSelection,
@@ -999,7 +1002,8 @@ export class SectionList extends React.Component<
   }
 
   private scrollRowToVisible(indexPath: RowIndexPath, moveFocus = true) {
-    if (this.rootGrid === null) {
+    const grid = this.rootGridElement.current
+    if (this.rootGrid === null || grid === null) {
       return
     }
 
@@ -1012,10 +1016,6 @@ export class SectionList extends React.Component<
       indexPath
     )
 
-    const grid = ReactDOM.findDOMNode(this.rootGrid)
-    if (!(grid instanceof HTMLElement)) {
-      return
-    }
     const gridHeight = grid.getBoundingClientRect().height
 
     const minCellOffset =
@@ -1033,7 +1033,7 @@ export class SectionList extends React.Component<
       Math.min(maxCellOffset, scrollTop)
     )
 
-    this.rootGrid?.scrollToPosition({
+    this.rootGrid.scrollToPosition({
       scrollLeft: 0,
       scrollTop: newScrollTop,
     })
@@ -1045,6 +1045,8 @@ export class SectionList extends React.Component<
   }
 
   public componentDidMount() {
+    this.setState({ rowIdPrefix: createUniqueId('ListRow') })
+
     const { props } = this
     const { selectedRows, scrollToRow, setScrollTop } = props
 
@@ -1133,10 +1135,6 @@ export class SectionList extends React.Component<
     }
   }
 
-  public componentWillMount() {
-    this.setState({ rowIdPrefix: createUniqueId('ListRow') })
-  }
-
   public componentWillUnmount() {
     if (this.updateSizeTimeoutId !== null) {
       clearImmediate(this.updateSizeTimeoutId)
@@ -1166,13 +1164,8 @@ export class SectionList extends React.Component<
       // The currently focused row is going being unmounted so we'll move focus
       // programmatically to the grid so that keyboard navigation still works
       if (element === null) {
-        const rowGrid = this.grids.get(rowIndex.section)
-        if (rowGrid === undefined) {
-          const grid = ReactDOM.findDOMNode(rowGrid)
-          if (grid instanceof HTMLElement) {
-            grid.focus({ preventScroll: true })
-          }
-        }
+        // The section grid may be unmounting along with the row.
+        this.rootGridElement.current?.focus({ preventScroll: true })
       } else {
         // A previously focused row is being mounted again, we'll move focus
         // back to it
@@ -1290,7 +1283,7 @@ export class SectionList extends React.Component<
   }
 
   public render() {
-    let content: JSX.Element[] | JSX.Element | null
+    let content: React.JSX.Element[] | React.JSX.Element | null
     if (this.resizeObserver) {
       content = this.renderContents(
         this.state.width ?? 0,
@@ -1495,6 +1488,7 @@ export class SectionList extends React.Component<
           id={this.props.accessibleListId}
           role="presentation"
           ref={this.onRootGridRef}
+          elementRef={this.rootGridElement}
           autoContainerWidth={true}
           containerRole="presentation"
           containerProps={containerProps}
@@ -1820,13 +1814,7 @@ export class SectionList extends React.Component<
     ) {
       this.scrollRowToVisible(lastSelectedRow)
     } else {
-      // TODO: decide which grid to focus
-      // if (this.grid) {
-      //   const element = ReactDOM.findDOMNode(this.grid) as HTMLDivElement
-      //   if (element) {
-      //     element.focus()
-      //   }
-      // }
+      this.rootGridElement.current?.focus()
     }
   }
 }

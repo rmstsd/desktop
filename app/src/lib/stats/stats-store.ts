@@ -9,7 +9,6 @@ import {
 import { getOS } from '../get-os'
 import { Repository } from '../../models/repository'
 import { merge } from '../../lib/merge'
-import { getPersistedThemeName } from '../../ui/lib/application-theme'
 import { IUiActivityMonitor } from '../../ui/lib/ui-activity-monitor'
 import { Disposable } from 'event-kit'
 import {
@@ -485,12 +484,6 @@ interface ICalculatedStats {
   /** Whether any currently signed-in account uses refreshable OAuth credentials. */
   readonly usesShortLivedToken: boolean
 
-  /**
-   * The name of the currently selected theme/application appearance as set at
-   * time of stats submission.
-   */
-  readonly theme: string
-
   /** The selected terminal emulator at the time of stats submission */
   readonly selectedTerminalEmulator: string
 
@@ -628,7 +621,6 @@ export function buildStatsPayload(body: StatsPayload): ITelemetryPayload {
     platform,
     architecture,
     guid,
-    theme,
     selectedTerminalEmulator,
     selectedTextEditor,
     diffMode,
@@ -668,7 +660,6 @@ export function buildStatsPayload(body: StatsPayload): ITelemetryPayload {
     platform,
     architecture,
     guid,
-    theme,
     selectedTerminalEmulator,
     selectedTextEditor,
     diffMode,
@@ -960,7 +951,6 @@ export class StatsStore implements IStatsStore {
       osVersion: getOS(),
       platform: process.platform,
       architecture: await getAppArchitecture(),
-      theme: getPersistedThemeName(),
       selectedTerminalEmulator,
       selectedTextEditor,
       notificationsEnabled: getNotificationsEnabled(),

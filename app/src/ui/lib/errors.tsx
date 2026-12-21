@@ -2,6 +2,8 @@ import * as React from 'react'
 import classNames from 'classnames'
 
 interface IErrorsProps {
+  readonly children?: React.ReactNode
+
   /** The class name for the internal element. */
   readonly className?: string
 }

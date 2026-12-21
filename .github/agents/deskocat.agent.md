@@ -58,7 +58,6 @@ Write the code. Follow all conventions in `.github/copilot-instructions.md`. Key
 Before opening a PR, run and confirm:
 
 ```bash
-npm run lint       # All linting passes
 npm test           # All unit tests pass
 npm run build:dev  # Development build succeeds
 ```
@@ -278,7 +277,7 @@ it('commits files', async t => {
 - Electron's `shell` and `ipcRenderer` (not available in Node.js)
 - IndexedDB (via `fake-indexeddb`)
 - DOM globals (via `global-jsdom`)
-- Webpack globals: `__DEV__`, `__TEST__`, `__DARWIN__`, `__WIN32__`, `__LINUX__`
+- Rsbuild globals: `__DEV__`, `__TEST__`, `__DARWIN__`, `__WIN32__`, `__LINUX__`
 
 ---
 

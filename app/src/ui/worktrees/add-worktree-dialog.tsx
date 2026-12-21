@@ -103,10 +103,10 @@ export class AddWorktreeDialog extends React.Component<
       fullPath,
       options
     )
-    this.setState({ creating: false })
-    if (created) {
-      this.props.onDismissed()
-    }
+    this.setState(
+      { creating: false },
+      created ? this.props.onDismissed : undefined
+    )
   }
 
   private renderBranchStatus() {

@@ -34,6 +34,11 @@
   // swallows every mouse event over it before it reaches the renderer.
   #foldout-container {
     -webkit-app-region: no-drag;
+
+    // Keep outside clicks dismissing the menu without dimming the window.
+    > .overlay {
+      background: transparent;
+    }
   }
 
   #foldout-container .foldout {

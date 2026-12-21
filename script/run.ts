@@ -26,7 +26,6 @@ if (process.platform === 'darwin') {
 
 export function run(spawnOptions: SpawnOptions) {
   try {
-    // eslint-disable-next-line no-sync
     const stats = Fs.statSync(binaryPath)
     if (!stats.isFile()) {
       return null
@@ -35,11 +34,8 @@ export function run(spawnOptions: SpawnOptions) {
     return null
   }
 
-  const opts = Object.assign({}, spawnOptions)
-
-  opts.env = Object.assign(opts.env || {}, process.env, {
-    NODE_ENV: 'development',
-  })
-
-  return spawn(binaryPath, [], opts)
+  const env = { ...process.env, ...spawnOptions.env }
+  // Integrated terminals may otherwise launch Electron as a Node CLI.
+  delete env.ELECTRON_RUN_AS_NODE
+  return spawn(binaryPath, [], { ...spawnOptions, env })
 }

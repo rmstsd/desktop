@@ -144,14 +144,6 @@ import {
   IMultiCommitOperationProgress,
 } from '../../models/progress'
 import { Popup, PopupType } from '../../models/popup'
-import { themeChangeMonitor } from '../../ui/lib/theme-change-monitor'
-import {
-  ApplicableTheme,
-  ApplicationTheme,
-  getCurrentlyAppliedTheme,
-  getPersistedThemeName,
-  setPersistedTheme,
-} from '../../ui/lib/application-theme'
 import {
   getAppMenu,
   getCurrentWindowState,
@@ -761,8 +753,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
   private selectedCloneAccount: IAccountIdentity | null = null
 
   private selectedBranchesTab = BranchesTab.Branches
-  private selectedTheme = ApplicationTheme.System
-  private currentTheme: ApplicableTheme = ApplicationTheme.Light
   private selectedTabSize = tabSizeDefault
 
   private useWindowsOpenSSH: boolean = false
@@ -1459,8 +1449,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
       selectedCloneRepositoryTab: this.selectedCloneRepositoryTab,
       selectedCloneAccount: this.selectedCloneAccount,
       selectedBranchesTab: this.selectedBranchesTab,
-      selectedTheme: this.selectedTheme,
-      currentTheme: this.currentTheme,
       selectedTabSize: this.selectedTabSize,
       apiRepositories: this.apiRepositoriesStore.getState(),
       useWindowsOpenSSH: this.useWindowsOpenSSH,
@@ -2862,18 +2850,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
     )
     this.showSideBySideDiff = getShowSideBySideDiff()
 
-    this.selectedTheme = getPersistedThemeName()
-    // Make sure the persisted theme is applied
-    setPersistedTheme(this.selectedTheme)
-
-    this.currentTheme = await getCurrentlyAppliedTheme()
-
     this.selectedTabSize = getNumber(tabSizeKey, tabSizeDefault)
-
-    themeChangeMonitor.onThemeChanged(theme => {
-      this.currentTheme = theme
-      this.emitUpdate()
-    })
 
     this.lastThankYou = getObject<ILastThankYou>(lastThankYouKey)
 
@@ -5905,7 +5882,10 @@ export class AppStore extends TypedBaseStore<IAppState> {
           gitStore.remotes.find(r => r.name === remoteName) ??
           (await getRemoteURL(repository, remoteName)
             .then(url => (url ? { name: remoteName, url } : undefined))
-            .catch(e => log.debug(`Could not get remote URL`, e)))
+            .catch(e => {
+              log.debug(`Could not get remote URL`, e)
+              return undefined
+            }))
 
         if (remote === undefined) {
           throw new Error(`Could not determine remote url from: ${branch.ref}.`)
@@ -10807,17 +10787,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
     }
 
     return existingBranch
-  }
-
-  /**
-   * Set the application-wide theme
-   */
-  public _setSelectedTheme(theme: ApplicationTheme) {
-    setPersistedTheme(theme)
-    this.selectedTheme = theme
-    this.emitUpdate()
-
-    return Promise.resolve()
   }
 
   /**

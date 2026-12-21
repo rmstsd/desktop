@@ -4,6 +4,9 @@ import { writeFile, unlink, readFile } from 'fs/promises'
 import { promises as FileSystem } from 'fs'
 import { join } from 'path'
 import type { ICommitContext } from '../../../src/models/commit'
+import type { PushOptions } from '../../../src/lib/git/push'
+import type { Repository } from '../../../src/models/repository'
+import type { IAssistedCommitRun } from '../../../src/lib/assisted-commit/types'
 import type { createAssistedCommitRunHarness as Harness } from '../../helpers/assisted-commit-run'
 let remotes: typeof import('../../helpers/assisted-commit-push')
 let fixtures: typeof import('../../helpers/assisted-commit')
@@ -124,8 +127,8 @@ describe('automatic commit publication uses ordinary Push', () => {
       const ordinaryPush = t.mock.method(
         h.appStore,
         '_push',
-        async (...args: Parameters<typeof push>) => {
-          assert.strictEqual(args[0].id, repository.id)
+        async (target: Repository, options?: PushOptions) => {
+          assert.strictEqual(target.id, repository.id)
           assert.strictEqual(
             operations.isRepositoryAffectedByAssistedCommit(source.path),
             false
@@ -139,7 +142,7 @@ describe('automatic commit publication uses ordinary Push', () => {
             h.assisted.state.runs.get(repository.id)?.lease,
             undefined
           )
-          return push(...args)
+          return push(target, options)
         }
       )
       if (mode === 'manual') {
@@ -567,7 +570,7 @@ describe('automatic commit publication uses ordinary Push', () => {
   it('ends cancellation at fenced local acceptance, before handoff or any network prompt', async t => {
     const h = await setup(t, 'copilot')
     const accept = h.assisted.acceptLocal.bind(h.assisted)
-    let accepted: Parameters<typeof accept>[0] | undefined
+    let accepted: IAssistedCommitRun | undefined
     h.assisted.acceptLocal = (run, result) => {
       accept(run, result)
       accepted = run

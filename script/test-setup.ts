@@ -1,5 +1,3 @@
-/* eslint-disable no-sync */
-
 import * as cp from 'child_process'
 import { getProductName } from '../app/package-info'
 import { getDistPath, isPublishable } from './dist-info'

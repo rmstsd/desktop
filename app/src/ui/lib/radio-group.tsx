@@ -34,7 +34,7 @@ interface IRadioGroupProps<T> {
   ) => void
 
   /** Render radio button label contents */
-  readonly renderRadioButtonLabelContents: (key: T) => JSX.Element | string
+  readonly renderRadioButtonLabelContents: (key: T) => React.JSX.Element | string
 
   /**
    * Optional: Render supporting text shown below a radio button's label and
@@ -42,7 +42,7 @@ interface IRadioGroupProps<T> {
    */
   readonly renderRadioButtonDescription?: (
     key: T
-  ) => JSX.Element | string | undefined
+  ) => React.JSX.Element | string | undefined
 }
 
 /**

@@ -1,6 +1,5 @@
 import assert from 'node:assert'
 import { afterEach, describe, it, mock } from 'node:test'
-import * as React from 'react'
 
 import { CICheckRunNoStepItem } from '../../../src/ui/check-runs/ci-check-run-no-steps'
 import { fireEvent, render, screen } from '../../helpers/ui/render'
@@ -24,14 +23,10 @@ describe('small action and dialog surfaces', () => {
       <CICheckRunNoStepItem onViewCheckExternally={onViewCheckExternally} />
     )
 
-    const button = screen.getByRole('link', { name: 'View check details' })
+    const button = screen.getByRole('link', { name: '查看检查详情' })
     const image = view.container.querySelector('.ci-check-run-no-steps img')
 
-    assert.ok(
-      screen.getByText('There are no steps to display for this check.', {
-        exact: false,
-      })
-    )
+    assert.ok(screen.getByText('此检查没有可显示的步骤。'))
     assert.notEqual(image, null)
     assert.equal(image?.getAttribute('alt'), '')
 

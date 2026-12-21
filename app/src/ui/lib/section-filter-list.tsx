@@ -59,14 +59,13 @@ interface ISectionFilterListProps<T extends IFilterListItem, GroupIdentifier> {
     | ((info: ISectionFilterListRowHeightInfo<T>) => number)
 
   /** The ordered groups to display in the list. */
-  // eslint-disable-next-line react/no-unused-prop-types
   readonly groups: ReadonlyArray<IFilterListGroup<T, GroupIdentifier>>
 
   /** The selected item. */
   readonly selectedItem: T | null
 
   /** Called to render each visible item. */
-  readonly renderItem: (item: T, matches: IMatches) => JSX.Element | null
+  readonly renderItem: (item: T, matches: IMatches) => React.JSX.Element | null
 
   /**
    * Optional render function for the keyboard focus tooltip
@@ -76,15 +75,15 @@ interface ISectionFilterListProps<T extends IFilterListItem, GroupIdentifier> {
    * only accessible via the mouse. The content in the mouse tooltip(s) will
    * need to be in the keyboard focus tooltip as well.
    */
-  readonly renderRowFocusTooltip?: (item: T) => JSX.Element | string | null
+  readonly renderRowFocusTooltip?: (item: T) => React.JSX.Element | string | null
 
   /** Called to render header for the group with the given identifier. */
   readonly renderGroupHeader?: (
     identifier: GroupIdentifier
-  ) => JSX.Element | null
+  ) => React.JSX.Element | null
 
   /** Called to render content before/above the filter and list. */
-  readonly renderPreList?: () => JSX.Element | null
+  readonly renderPreList?: () => React.JSX.Element | null
 
   /**
    * This function will be called when a pointer device is pressed and then
@@ -150,13 +149,13 @@ interface ISectionFilterListProps<T extends IFilterListItem, GroupIdentifier> {
   readonly invalidationProps: any
 
   /** Called to render content before the filter. */
-  readonly renderPreFilter?: () => JSX.Element | null
+  readonly renderPreFilter?: () => React.JSX.Element | null
 
   /** Called to render content after the filter. */
-  readonly renderPostFilter?: () => JSX.Element | null
+  readonly renderPostFilter?: () => React.JSX.Element | null
 
   /** Called when there are no items to render.  */
-  readonly renderNoItems?: () => JSX.Element | null
+  readonly renderNoItems?: () => React.JSX.Element | null
 
   /**
    * A reference to a TextBox that will be used to control this component.
@@ -476,7 +475,7 @@ export class SectionFilterList<
 
   private renderRowFocusTooltip = (
     index: RowIndexPath
-  ): JSX.Element | string | null => {
+  ): React.JSX.Element | string | null => {
     const row = this.state.rows[index.section][index.row]
     if (row.kind !== 'item' || !this.props.renderRowFocusTooltip) {
       return null

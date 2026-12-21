@@ -1,5 +1,5 @@
 import * as React from 'react'
-import FocusTrap from 'focus-trap-react'
+import { FocusTrap } from 'focus-trap-react'
 import { Options as FocusTrapOptions } from 'focus-trap'
 import classNames from 'classnames'
 import {
@@ -68,6 +68,8 @@ const hasPopoverTip = (decoration: PopoverDecoration | undefined) =>
   decoration === PopoverDecoration.Balloon
 
 interface IPopoverProps {
+  readonly children?: React.ReactNode
+
   readonly onClickOutside?: (event?: MouseEvent) => void
   readonly onMousedownOutside?: (event?: MouseEvent) => void
   /** Element to anchor the popover to */
@@ -114,6 +116,8 @@ export class Popover extends React.Component<IPopoverProps, IPopoverState> {
     this.focusTrapOptions = {
       allowOutsideClick: true,
       escapeDeactivates: true,
+      // The popover may have no tabbable controls while its content loads.
+      fallbackFocus: () => this.containerDivRef.current ?? document.body,
       onDeactivate: this.props.onMousedownOutside ?? this.props.onClickOutside,
     }
 
@@ -364,6 +368,7 @@ export class Popover extends React.Component<IPopoverProps, IPopoverState> {
         className={cn}
         style={style}
         ref={this.containerDivRef}
+        tabIndex={trapFocus === false ? undefined : -1}
         {...this.getAriaAttributes()}
         role={isDialog === false ? undefined : 'dialog'}
       >

@@ -1,6 +1,5 @@
 import assert from 'node:assert'
 import { describe, it, TestContext } from 'node:test'
-import * as React from 'react'
 
 import { API, IAPIOrganization } from '../../../src/lib/api'
 import { SignInResult } from '../../../src/lib/stores/sign-in-store'

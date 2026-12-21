@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import { describe, it, mock } from 'node:test'
-import * as React from 'react'
 import { Branch, BranchType } from '../../../src/models/branch'
 import { DiffSelection, DiffSelectionType } from '../../../src/models/diff'
 import { FetchType } from '../../../src/models/fetch'

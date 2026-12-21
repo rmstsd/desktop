@@ -1,20 +1,23 @@
 import * as React from 'react'
 
-import ReactCSSTransitionReplace from 'react-css-transition-replace'
+import { CSSTransition, TransitionGroup } from 'react-transition-group'
+import type { TransitionProps } from 'react-transition-group/Transition'
 
 interface ISuggestedActionGroup {
+  readonly children?: React.ReactNode
+
   /**
    * `primary` groups are visually distinct from `normal`
    * ones for emphasis. Defaults to `normal`.
    */
-  type?: 'normal' | 'primary'
+  readonly type?: 'normal' | 'primary'
 
   /**
    * What animation, if any, should be applied to the group.
    * `replace` animation should only be used with a single
    * component at once.
    */
-  transitions?: 'replace'
+  readonly transitions?: 'replace'
 
   /**
    * Pass `false` to skip enter/exit transitions, which
@@ -23,7 +26,31 @@ interface ISuggestedActionGroup {
    *
    * Defaults to `true` (enabled transitions)
    */
-  enableTransitions?: boolean
+  readonly enableTransitions?: boolean
+}
+
+// TransitionGroup keeps the outgoing action mounted while the new one enters.
+// Each keyed action needs its own DOM ref throughout that overlap.
+function ActionTransition({
+  children,
+  ...transition
+}: React.PropsWithChildren<
+  Pick<
+    TransitionProps<HTMLDivElement>,
+    'in' | 'appear' | 'enter' | 'exit' | 'onExited'
+  >
+>) {
+  const nodeRef = React.useRef<HTMLDivElement>(null)
+  return (
+    <CSSTransition
+      {...transition}
+      nodeRef={nodeRef}
+      classNames="replace"
+      timeout={{ enter: 750, exit: 500 }}
+    >
+      <div ref={nodeRef}>{children}</div>
+    </CSSTransition>
+  )
 }
 
 /**
@@ -35,22 +62,17 @@ export const SuggestedActionGroup: React.FunctionComponent<
 > = props => {
   const cn = 'suggested-action-group ' + (props.type ? props.type : 'normal')
   if (props.transitions === 'replace') {
-    const enableTransitions =
-      props.enableTransitions !== undefined ? props.enableTransitions : true
+    const enableTransitions = props.enableTransitions ?? true
     return (
-      <ReactCSSTransitionReplace
-        transitionAppear={false}
-        overflowHidden={false}
-        transitionEnter={enableTransitions}
-        transitionLeave={enableTransitions}
-        transitionName={props.transitions}
-        component="div"
-        className={cn}
-        transitionEnterTimeout={750}
-        transitionLeaveTimeout={500}
+      <TransitionGroup
+        enter={enableTransitions}
+        exit={enableTransitions}
+        className={cn + ' replace'}
       >
-        {props.children}
-      </ReactCSSTransitionReplace>
+        {React.Children.map(props.children, action =>
+          action == null ? null : <ActionTransition>{action}</ActionTransition>
+        )}
+      </TransitionGroup>
     )
   }
   return <div className={cn}>{props.children}</div>

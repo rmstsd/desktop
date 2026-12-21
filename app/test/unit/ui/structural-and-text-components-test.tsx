@@ -1,6 +1,5 @@
 import assert from 'node:assert'
 import { describe, it } from 'node:test'
-import * as React from 'react'
 
 import type { IAvatarUser } from '../../../src/models/avatar'
 import { DialogContent } from '../../../src/ui/dialog/content'

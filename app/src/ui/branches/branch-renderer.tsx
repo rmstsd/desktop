@@ -15,7 +15,7 @@ export function renderDefaultBranch(
   authorDate: Date | undefined,
   onDropOntoBranch?: (branchName: string) => void,
   onDropOntoCurrentBranch?: () => void
-): JSX.Element {
+): React.JSX.Element {
   const branch = item.branch
   return (
     <BranchListItem

@@ -209,7 +209,7 @@ export class CrashApp extends React.Component<CrashAppProps, ICrashAppState> {
       <div id="crash-app">
         <TitleBar
           showAppIcon={false}
-          titleBarStyle="light"
+          overlayContent={true}
           windowState={this.state.windowState}
         />
         <main>

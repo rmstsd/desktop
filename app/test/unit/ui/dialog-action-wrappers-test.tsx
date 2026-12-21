@@ -1,6 +1,5 @@
 import assert from 'node:assert'
 import { describe, it } from 'node:test'
-import * as React from 'react'
 
 import { DialogContent } from '../../../src/ui/dialog/content'
 import { DialogFooter } from '../../../src/ui/dialog/footer'
@@ -97,7 +96,13 @@ describe('dialog action wrappers', () => {
     }
 
     const view = render(
-      <form>
+      <form
+        onSubmit={event => {
+          event.preventDefault()
+          submitted.push('submit')
+        }}
+        onReset={() => reset.push('reset')}
+      >
         <OkCancelButtonGroup
           destructive={true}
           okButtonText="Delete"
@@ -107,15 +112,6 @@ describe('dialog action wrappers', () => {
         />
       </form>
     )
-
-    const form = view.container.querySelector('form') as HTMLFormElement
-    form.addEventListener('submit', event => {
-      event.preventDefault()
-      submitted.push('submit')
-    })
-    form.addEventListener('reset', () => {
-      reset.push('reset')
-    })
 
     const deleteButton = screen.getByRole('button', { name: 'Delete' })
     const keepButton = screen.getByRole('button', { name: 'Keep' })

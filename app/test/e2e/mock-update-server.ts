@@ -1,5 +1,3 @@
-/* eslint-disable no-sync */
-
 import http from 'http'
 import type net from 'net'
 import {
