@@ -1,12 +1,26 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
+import { Link } from '@heroui/react/link'
+import { openExternalLink } from '../lib/open-external-link'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import {
+  cancelOnSubmit,
+  interceptFormClick,
+  confirmAction,
+} from '../dialog/form-actions'
 import * as React from 'react'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
-import { LinkButton } from '../lib/link-button'
+
 import { PathText } from '../lib/path-text'
 import { Dispatcher } from '../dispatcher'
 import { Repository } from '../../models/repository'
 import { ICommitContext } from '../../models/commit'
 import { DefaultCommitMessage } from '../../models/commit-message'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
 
 const GitLFSWebsiteURL =
   'https://help.github.com/articles/versioning-large-files/'
@@ -27,34 +41,76 @@ export class OversizedFiles extends React.Component<IOversizedFilesProps> {
 
   public render() {
     return (
-      <Dialog
+      <ModalHost
         id="oversized-files"
-        title={__DARWIN__ ? 'Files Too Large' : 'Files too large'}
-        onSubmit={this.onSubmit}
         onDismissed={this.props.onDismissed}
-        type="warning"
+        onSubmit={this.onSubmit}
+        className="warning"
       >
-        <DialogContent>
-          <p>
-            以下文件超过 100 MB。{' '}
-            <strong>
-              如果提交这些文件，你将无法再向 GitHub.com 推送此仓库。
-            </strong>
-          </p>
-          {this.renderFileList()}
-          <p className="recommendation">
-            建议不要提交这些文件，或使用{' '}
-            <LinkButton uri={GitLFSWebsiteURL}>Git LFS</LinkButton> 在 GitHub 上存储大文件。
-          </p>
-        </DialogContent>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                {__DARWIN__ ? 'Files Too Large' : 'Files too large'}
+              </Modal.Heading>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <p>
+                    以下文件超过 100 MB。{' '}
+                    <strong>
+                      如果提交这些文件，你将无法再向 GitHub.com 推送此仓库。
+                    </strong>
+                  </p>
+                  {this.renderFileList()}
+                  <p className="recommendation">
+                    建议不要提交这些文件，或使用{' '}
+                    <Link
+                      href={GitLFSWebsiteURL}
+                      className="link-button-component"
+                      onClick={openExternalLink}
+                    >
+                      Git LFS
+                    </Link>{' '}
+                    在 GitHub 上存储大文件。
+                  </p>
+                </Modal.Body>
 
-        <DialogFooter>
-          <OkCancelButtonGroup
-            destructive={true}
-            okButtonText="仍然提交"
-          />
-        </DialogFooter>
-      </Dialog>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group destructive">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="submit"
+                      render={interceptFormClick(cancelOnSubmit)}
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="button"
+                      onClick={confirmAction}
+                    >
+                      仍然提交
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 

@@ -1,13 +1,14 @@
+import { Tooltip } from '@heroui/react/tooltip'
+import { Checkbox } from '@heroui/react/checkbox'
 import * as React from 'react'
 
 import { PathLabel } from '../lib/path-label'
 import { fileTreeIndent, FileTreeLabel } from '../lib/file-tree'
 import { Octicon, iconForStatus } from '../octicons'
-import { Checkbox, CheckboxValue } from '../lib/checkbox'
+
 import { mapStatus } from '../../lib/status'
 import { WorkingDirectoryFileChange } from '../../models/status'
-import { TooltipDirection } from '../lib/tooltip'
-import { TooltippedContent } from '../lib/tooltipped-content'
+
 import { AriaLiveContainer } from '../accessibility/aria-live-container'
 import { IMatches } from '../../lib/fuzzy-find'
 
@@ -36,13 +37,13 @@ export class ChangedFile extends React.Component<IChangedFileProps, {}> {
     this.props.onIncludeChanged(this.props.file, include)
   }
 
-  private get checkboxValue(): CheckboxValue {
+  private get checkboxValue(): boolean | 'mixed' {
     if (this.props.include === true) {
-      return CheckboxValue.On
+      return true
     } else if (this.props.include === false) {
-      return CheckboxValue.Off
+      return false
     } else {
-      return CheckboxValue.Mixed
+      return 'mixed'
     }
   }
 
@@ -75,8 +76,8 @@ export class ChangedFile extends React.Component<IChangedFileProps, {}> {
       this.props.include === true
         ? 'included'
         : this.props.include === undefined
-        ? 'partially included'
-        : 'not included'
+          ? 'partially included'
+          : 'not included'
 
     const pathScreenReaderMessage = `${path} ${mapStatus(
       status
@@ -84,21 +85,28 @@ export class ChangedFile extends React.Component<IChangedFileProps, {}> {
 
     return (
       <div className="file" style={fileTreeIndent(treeDepth)}>
-        <TooltippedContent
-          tooltip={checkboxTooltip}
-          direction={TooltipDirection.EAST}
-          tagName="div"
-        >
-          <Checkbox
-            // The checkbox doesn't need to be tab reachable since we emulate
-            // checkbox behavior on the list item itself, ie hitting space bar
-            // while focused on a row will toggle selection.
-            tabIndex={-1}
-            value={this.checkboxValue}
-            onChange={this.handleCheckboxChange}
-            disabled={disableSelection}
-          />
-        </TooltippedContent>
+        <Tooltip delay={400} isDisabled={!checkboxTooltip}>
+          <Tooltip.Trigger role="presentation" tabIndex={-1}>
+            <Checkbox
+              className="checkbox-component"
+              isSelected={this.checkboxValue !== false}
+              isIndeterminate={this.checkboxValue === 'mixed'}
+              isDisabled={disableSelection}
+              onChange={this.handleCheckboxChange}
+              onDoubleClick={event => event.stopPropagation()}
+              excludeFromTabOrder
+            >
+              <Checkbox.Content>
+                <Checkbox.Control>
+                  <Checkbox.Indicator />
+                </Checkbox.Control>
+              </Checkbox.Content>
+            </Checkbox>
+          </Tooltip.Trigger>
+          <Tooltip.Content placement="right">
+            <div className="tooltip-content">{checkboxTooltip}</div>
+          </Tooltip.Content>
+        </Tooltip>
 
         {treeDepth !== undefined ? (
           <FileTreeLabel path={path} status={status} matches={matches} />
@@ -107,23 +115,31 @@ export class ChangedFile extends React.Component<IChangedFileProps, {}> {
             path={path}
             status={status}
             availableWidth={availablePathWidth}
-            ariaHidden={true}
+            ariaHidden
             matches={matches}
           />
         )}
 
         <AriaLiveContainer message={pathScreenReaderMessage} />
-        <TooltippedContent
-          ancestorFocused={focused}
-          openOnFocus={true}
-          tooltip={fileStatus}
-          direction={TooltipDirection.EAST}
+        <Tooltip
+          delay={400}
+          isDisabled={!fileStatus}
+          isOpen={focused || undefined}
         >
-          <Octicon
-            symbol={iconForStatus(status)}
-            className={'status status-' + fileStatus.toLowerCase()}
-          />
-        </TooltippedContent>
+          <Tooltip.Trigger
+            role="presentation"
+            tabIndex={-1}
+            render={props => <span {...props} />}
+          >
+            <Octicon
+              symbol={iconForStatus(status)}
+              className={'status status-' + fileStatus.toLowerCase()}
+            />
+          </Tooltip.Trigger>
+          <Tooltip.Content placement="right">
+            <div className="tooltip-content">{fileStatus}</div>
+          </Tooltip.Content>
+        </Tooltip>
       </div>
     )
   }

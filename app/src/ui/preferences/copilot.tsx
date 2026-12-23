@@ -1,3 +1,6 @@
+import { Modal } from '@heroui/react/modal'
+import { Button } from '@heroui/react/button'
+import classNames from 'classnames'
 import * as React from 'react'
 import type { IBYOKProvider } from '../../lib/copilot/byok'
 import { isGHES } from '../../lib/endpoint-capabilities'
@@ -16,8 +19,8 @@ import {
   isEnterpriseAccount,
   type Account,
 } from '../../models/account'
-import { DialogContent, DialogPreferredFocusClassName } from '../dialog'
-import { CallToAction } from '../lib/call-to-action'
+import { DialogPreferredFocusClassName } from '../window/modal-host'
+
 import type { Model } from '../../lib/copilot/types'
 import { CopilotUserSettings } from './copilot-user-settings'
 import { SnapshotCard } from './snapshot-card'
@@ -57,30 +60,30 @@ export class CopilotPreferences extends React.Component<ICopilotPreferencesProps
 
     if (accounts.length === 1) {
       return (
-        <DialogContent className="copilot-tab">
+        <Modal.Body className="dialog-content copilot-tab">
           {this.renderUserSettings(accounts[0])}
-        </DialogContent>
+        </Modal.Body>
       )
     }
 
     if (accounts.length > 1) {
       return (
-        <DialogContent className="copilot-tab">
+        <Modal.Body className="dialog-content copilot-tab">
           {this.renderAccountSnapshotCards(accounts)}
-        </DialogContent>
+        </Modal.Body>
       )
     }
 
     const accessState = this.getCopilotAccessState()
 
     return (
-      <DialogContent className="copilot-tab">
+      <Modal.Body className="dialog-content copilot-tab">
         <div className="copilot-tab-content">
           <div className="copilot-access-state">
             {this.renderAccessState(accessState)}
           </div>
         </div>
-      </DialogContent>
+      </Modal.Body>
     )
   }
 
@@ -229,7 +232,9 @@ export class CopilotPreferences extends React.Component<ICopilotPreferencesProps
     return 'checking'
   }
 
-  private renderAccessState(accessState: CopilotAccessState): React.JSX.Element {
+  private renderAccessState(
+    accessState: CopilotAccessState
+  ): React.JSX.Element {
     switch (accessState) {
       case 'signed-out':
         return this.renderAccessCallToAction(
@@ -263,13 +268,19 @@ export class CopilotPreferences extends React.Component<ICopilotPreferencesProps
   ): React.JSX.Element {
     return (
       <div className="copilot-access-call-to-action">
-        <CallToAction
-          actionTitle={actionTitle}
-          onAction={onAction}
-          buttonClassName={buttonClassName}
-        >
+        <div className="row-component call-to-action">
           <div>{message}</div>
-        </CallToAction>
+          <Button
+            variant="primary"
+            className={classNames(
+              'button-component action-button',
+              buttonClassName
+            )}
+            onPress={onAction}
+          >
+            {actionTitle}
+          </Button>
+        </div>
       </div>
     )
   }

@@ -1,3 +1,9 @@
+import { showEditMenu } from './edit-menu'
+import { TextField } from '@heroui/react/textfield'
+import { Input } from '@heroui/react/input'
+import { Button } from '@heroui/react/button'
+import { x as clearIcon } from '../octicons/octicons.generated'
+import { Octicon } from '../octicons'
 import * as React from 'react'
 import classnames from 'classnames'
 
@@ -10,8 +16,6 @@ import {
   isUpKeyEvent,
   isDownKeyEvent,
 } from '../lib/list'
-import { TextBox } from '../lib/text-box'
-import { Row } from '../lib/row'
 
 import { match, IMatch, IMatches } from '../../lib/fuzzy-find'
 import { AriaLiveContainer } from '../accessibility/aria-live-container'
@@ -28,7 +32,7 @@ export interface IFilterListItem {
 /** A group of items in the list. */
 export interface IFilterListGroup<
   Item extends IFilterListItem,
-  Identifier = string
+  Identifier = string,
 > {
   /** The identifier for this group. */
   readonly identifier: Identifier
@@ -148,12 +152,12 @@ interface IFilterListProps<T extends IFilterListItem, GroupIdentifier> {
   readonly renderNoItems?: () => React.JSX.Element | null
 
   /**
-   * A reference to a TextBox that will be used to control this component.
+   * A reference to a HTMLInputElement that will be used to control this component.
    *
    * See https://github.com/desktop/desktop/issues/4317 for refactoring work to
    * make this more composable which should make this unnecessary.
    */
-  readonly filterTextBox?: TextBox
+  readonly filterTextBox?: HTMLInputElement
 
   /**
    * Callback to fire when the items in the filter list are updated
@@ -202,13 +206,13 @@ export type SelectionSource = ListSelectionSource | IFilterSelectionSource
 /** A List which includes the ability to filter based on its contents. */
 export class FilterList<
   T extends IFilterListItem,
-  GroupIdentifier = string
+  GroupIdentifier = string,
 > extends React.Component<
   IFilterListProps<T, GroupIdentifier>,
   IFilterListState<T, GroupIdentifier>
 > {
   private list: List | null = null
-  private filterTextBox: TextBox | null = null
+  private filterTextBox: HTMLInputElement | null = null
 
   public constructor(props: IFilterListProps<T, GroupIdentifier>) {
     super(props)
@@ -269,24 +273,47 @@ export class FilterList<
 
   public componentDidMount() {
     if (this.filterTextBox !== null) {
-      this.filterTextBox.selectAll()
+      this.filterTextBox.select()
     }
   }
 
   public renderTextBox() {
     return (
-      <TextBox
-        ref={this.onTextBoxRef}
-        displayClearButton={true}
-        autoFocus={true}
-        placeholder={this.props.placeholderText || 'Filter'}
-        className="filter-list-filter-field"
-        onValueChanged={this.onFilterValueChanged}
-        onEnterPressed={this.onEnterPressed}
-        onKeyDown={this.onKeyDown}
+      <TextField
+        className="text-box-component filter-list-filter-field display-clear-button"
+        onChange={this.onFilterValueChanged}
+        autoFocus
+        isDisabled={this.props.disabled}
         value={this.props.filterText}
-        disabled={this.props.disabled}
-      />
+      >
+        <Input
+          ref={this.onTextBoxRef}
+          placeholder={this.props.placeholderText || 'Filter'}
+          spellCheck={false}
+          onKeyDown={event => {
+            if (event.key === 'Enter' && event.currentTarget.value) {
+              this.onEnterPressed(event.currentTarget.value)
+            }
+            this.onKeyDown(event)
+          }}
+          onContextMenu={showEditMenu}
+        />
+        {this.props.filterText && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="clear-button"
+            onPress={event => {
+              const input = event.target.parentElement?.querySelector('input')
+              this.onFilterValueChanged('')
+              input?.focus()
+            }}
+          >
+            <span className="sr-only">清空</span>
+            <Octicon symbol={clearIcon} />
+          </Button>
+        )}
+      </TextField>
     )
   }
 
@@ -313,10 +340,10 @@ export class FilterList<
     }
 
     return (
-      <Row className="filter-field-row">
+      <div className="row-component filter-field-row">
         {this.props.filterTextBox === undefined ? this.renderTextBox() : null}
         {this.props.renderPostFilter ? this.props.renderPostFilter() : null}
-      </Row>
+      </div>
     )
   }
 
@@ -413,7 +440,7 @@ export class FilterList<
     }
   }
 
-  private onTextBoxRef = (component: TextBox | null) => {
+  private onTextBoxRef = (component: HTMLInputElement | null) => {
     this.filterTextBox = component
   }
 

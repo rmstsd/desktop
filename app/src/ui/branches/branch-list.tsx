@@ -1,3 +1,4 @@
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
 
 import { Branch } from '../../models/branch'
@@ -6,8 +7,6 @@ import { assertNever } from '../../lib/fatal-error'
 
 import { SelectionSource } from '../lib/filter-list'
 import { IMatches } from '../../lib/fuzzy-find'
-import { Button } from '../lib/button'
-import { TextBox } from '../lib/text-box'
 
 import {
   groupBranches,
@@ -98,7 +97,7 @@ interface IBranchListProps {
    */
   readonly onCreateNewBranch?: (name: string) => void
 
-  readonly textbox?: TextBox
+  readonly textbox?: HTMLInputElement
 
   /** Aria label for a specific row */
   readonly getBranchAriaLabel: (
@@ -416,7 +415,11 @@ export class BranchList extends React.Component<
 
   private onRenderNewButton = () => {
     return this.props.canCreateNewBranch ? (
-      <Button className="new-branch-button" onClick={this.onCreateNewBranch}>
+      <Button
+        variant="secondary"
+        className="button-component new-branch-button"
+        onClick={this.onCreateNewBranch}
+      >
         新建分支
       </Button>
     ) : null

@@ -1,10 +1,20 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
+import { Tabs } from '@heroui/react/tabs'
+import { Label } from '@heroui/react/label'
+import { showEditMenu } from '../lib/edit-menu'
+import { TextField } from '@heroui/react/textfield'
+import { Input } from '@heroui/react/input'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
 import { Dispatcher } from '../dispatcher'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
-import { TabBar } from '../tab-bar'
-import { TextBox } from '../lib/text-box'
-import { Row } from '../lib/row'
+
 import { CLIAction } from '../../lib/cli-action'
 import { assertNever } from '../../lib/fatal-error'
 
@@ -58,29 +68,73 @@ export class TestCLIActionDialog extends React.Component<
 
   public render() {
     return (
-      <Dialog
+      <ModalHost
         id="test-cli-action"
-        title="Dispatch CLI Action"
-        onSubmit={this.onSubmit}
         onDismissed={this.props.onDismissed}
+        onSubmit={this.onSubmit}
       >
-        <TabBar
-          onTabClicked={this.onTabClicked}
-          selectedIndex={this.state.selectedTabIndex}
-        >
-          <span>Open repository</span>
-          <span>Clone URL</span>
-        </TabBar>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                Dispatch CLI Action
+              </Modal.Heading>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Tabs
+                  className="desktop-tabs"
+                  orientation="horizontal"
+                  selectedKey={this.state.selectedTabIndex}
+                  onSelectionChange={key => this.onTabClicked(Number(key))}
+                >
+                  <Tabs.List className="tab-bar tabs">
+                    <Tabs.Tab id={0} className="tab-bar-item">
+                      <span>Open repository</span>
+                    </Tabs.Tab>
+                    <Tabs.Tab id={1} className="tab-bar-item">
+                      <span>Clone URL</span>
+                    </Tabs.Tab>
+                  </Tabs.List>
+                </Tabs>
 
-        <DialogContent>{this.renderActiveTab()}</DialogContent>
+                <Modal.Body className="dialog-content">
+                  {this.renderActiveTab()}
+                </Modal.Body>
 
-        <DialogFooter>
-          <OkCancelButtonGroup
-            okButtonText="Dispatch"
-            okButtonDisabled={!this.isActionValid()}
-          />
-        </DialogFooter>
-      </Dialog>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="reset"
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                      isDisabled={!this.isActionValid()}
+                    >
+                      Dispatch
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 
@@ -90,36 +144,54 @@ export class TestCLIActionDialog extends React.Component<
     switch (kind) {
       case 'open-repository':
         return (
-          <Row>
-            <TextBox
-              label="Path"
-              placeholder="/path/to/repository"
+          <div className="row-component">
+            <TextField
+              className="text-box-component"
+              onChange={this.onPathChanged}
+              autoFocus
               value={this.state.path}
-              onValueChanged={this.onPathChanged}
-              autoFocus={true}
-            />
-          </Row>
+            >
+              <Label>Path</Label>
+              <Input
+                placeholder="/path/to/repository"
+                spellCheck={false}
+                onContextMenu={showEditMenu}
+              />
+            </TextField>
+          </div>
         )
       case 'clone-url':
         return (
           <>
-            <Row>
-              <TextBox
-                label="URL"
-                placeholder="https://github.com/desktop/desktop"
+            <div className="row-component">
+              <TextField
+                className="text-box-component"
+                onChange={this.onUrlChanged}
+                autoFocus
                 value={this.state.url}
-                onValueChanged={this.onUrlChanged}
-                autoFocus={true}
-              />
-            </Row>
-            <Row>
-              <TextBox
-                label="Branch (optional)"
-                placeholder="main"
+              >
+                <Label>URL</Label>
+                <Input
+                  placeholder="https://github.com/desktop/desktop"
+                  spellCheck={false}
+                  onContextMenu={showEditMenu}
+                />
+              </TextField>
+            </div>
+            <div className="row-component">
+              <TextField
+                className="text-box-component"
+                onChange={this.onBranchChanged}
                 value={this.state.branch}
-                onValueChanged={this.onBranchChanged}
-              />
-            </Row>
+              >
+                <Label>Branch (optional)</Label>
+                <Input
+                  placeholder="main"
+                  spellCheck={false}
+                  onContextMenu={showEditMenu}
+                />
+              </TextField>
+            </div>
           </>
         )
       default:

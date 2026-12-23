@@ -1,11 +1,14 @@
+import { Button } from '@heroui/react/button'
+import { Link } from '@heroui/react/link'
+import { openExternalLink } from '../lib/open-external-link'
+import { Spinner } from '@heroui/react/spinner'
 import * as React from 'react'
 import { WelcomeStep } from './welcome'
-import { LinkButton } from '../lib/link-button'
+
 import { Dispatcher } from '../dispatcher'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
-import { Button } from '../lib/button'
-import { Loading } from '../lib/loading'
+
 import { BrowserRedirectMessage } from '../lib/authentication-form'
 import { SamplesURL } from '../../lib/stats'
 
@@ -56,7 +59,8 @@ export class Start extends React.Component<IStartProps, {}> {
           {!this.props.loadingBrowserAuth ? (
             <>
               <p id="start-description" className="welcome-text">
-                管理仓库、跟踪更改并与团队协作。登录 GitHub 或 GitHub Enterprise，连接你的项目。
+                管理仓库、跟踪更改并与团队协作。登录 GitHub 或 GitHub
+                Enterprise，连接你的项目。
               </p>
             </>
           ) : (
@@ -65,21 +69,39 @@ export class Start extends React.Component<IStartProps, {}> {
 
           <div className="welcome-main-buttons">
             <Button
+              variant="primary"
+              className="button-component button-with-icon"
               type="submit"
-              className="button-with-icon"
-              disabled={this.props.loadingBrowserAuth}
-              onClick={this.signInWithBrowser}
-              autoFocus={true}
-              role="link"
+              autoFocus
+              isDisabled={this.props.loadingBrowserAuth}
+              render={props => (
+                <button
+                  {...props}
+                  role="link"
+                  onClickCapture={this.signInWithBrowser}
+                />
+              )}
             >
-              {this.props.loadingBrowserAuth && <Loading />}
+              {this.props.loadingBrowserAuth && (
+                <Spinner size="sm" color="current" />
+              )}
               登录 GitHub.com
               <Octicon symbol={octicons.linkExternal} />
             </Button>
             {this.props.loadingBrowserAuth ? (
-              <Button onClick={this.cancelBrowserAuth}>取消</Button>
+              <Button
+                variant="secondary"
+                className="button-component"
+                onClick={this.cancelBrowserAuth}
+              >
+                取消
+              </Button>
             ) : (
-              <Button onClick={this.signInToEnterprise}>
+              <Button
+                variant="secondary"
+                className="button-component"
+                onClick={this.signInToEnterprise}
+              >
                 登录 GitHub Enterprise
               </Button>
             )}
@@ -87,35 +109,52 @@ export class Start extends React.Component<IStartProps, {}> {
           <div className="skip-action-container">
             <p className="welcome-text">
               还没有 GitHub 账户？{' '}
-              <LinkButton
-                uri={CreateAccountURL}
-                className="create-account-link"
+              <Link
+                href={CreateAccountURL}
+                className="link-button-component create-account-link"
+                onClick={openExternalLink}
               >
                 免费创建账户。
-              </LinkButton>
+              </Link>
             </p>
-            <LinkButton className="skip-button" onClick={this.skip}>
+            <Button
+              variant="ghost"
+              className="link-button-component skip-button"
+              onClick={this.skip}
+            >
               跳过此步骤
-            </LinkButton>
+            </Button>
           </div>
         </div>
 
         <div className="start-footer">
           <p>
             创建账户即表示你同意{' '}
-            <LinkButton uri={'https://github.com/site/terms'}>
+            <Link
+              href="https://github.com/site/terms"
+              className="link-button-component"
+              onClick={openExternalLink}
+            >
               服务条款
-            </LinkButton>
+            </Link>
             。如需了解 GitHub 如何保护隐私，请参阅{' '}
-            <LinkButton uri={'https://github.com/site/privacy'}>
+            <Link
+              href="https://github.com/site/privacy"
+              className="link-button-component"
+              onClick={openExternalLink}
+            >
               GitHub 隐私声明。
-            </LinkButton>
+            </Link>
           </p>
           <p>
             GitHub Desktop 会发送使用情况统计，以改进产品并为功能决策提供参考。{' '}
-            <LinkButton uri={SamplesURL}>
+            <Link
+              href={SamplesURL}
+              className="link-button-component"
+              onClick={openExternalLink}
+            >
               详细了解用户统计信息。
-            </LinkButton>
+            </Link>
           </p>
         </div>
       </section>

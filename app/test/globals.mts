@@ -2,6 +2,22 @@ import 'fake-indexeddb/auto'
 import 'global-jsdom/register'
 import { mock } from 'node:test'
 
+// React Aria chooses its input event listeners when modules are loaded.
+// jsdom lacks PointerEvent in this version.
+if (typeof window.PointerEvent === 'undefined') {
+  class TestPointerEvent extends window.MouseEvent {
+    readonly pointerType: string
+    readonly pointerId: number
+    constructor(type: string, options: PointerEventInit = {}) {
+      super(type, options)
+      this.pointerType = options.pointerType ?? 'mouse'
+      this.pointerId = options.pointerId ?? 1
+    }
+  }
+  Object.assign(window, { PointerEvent: TestPointerEvent })
+  Object.assign(globalThis, { PointerEvent: TestPointerEvent })
+}
+
 // Tests run without Rsbuild, so define the build-time constants here.
 const packageInfo = await import('../package.json')
 

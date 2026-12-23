@@ -80,7 +80,7 @@
 
     &:hover,
     &:focus-visible,
-    &:not([aria-disabled='true']):hover {
+    &:not(:is(:disabled, [data-disabled], [aria-disabled='true'])):hover {
       border-color: var(--box-border-color);
       background: var(--box-selected-background-color);
     }

@@ -259,6 +259,13 @@ export class AppMenu extends React.Component<IAppMenuProps, {}> {
     return <div id="app-menu-foldout">{panes}</div>
   }
 
+  public componentDidMount() {
+    // A menu with no enabled items has no row to receive Escape or arrow keys.
+    if (!this.props.state[0]?.selectedItem) {
+      this.menuPaneRefs.get(0)?.focus()
+    }
+  }
+
   public componentWillUnmount() {
     this.clearExpandCollapseTimer()
   }

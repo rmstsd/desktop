@@ -1,10 +1,12 @@
+import { Label } from '@heroui/react/label'
+import { showEditMenu } from '../lib/edit-menu'
+import { TextField } from '@heroui/react/textfield'
+import { Input } from '@heroui/react/input'
+import { Button } from '@heroui/react/button'
+import { Modal } from '@heroui/react/modal'
 import * as React from 'react'
 
 import { Account } from '../../models/account'
-import { DialogContent } from '../dialog'
-import { TextBox } from '../lib/text-box'
-import { Row } from '../lib/row'
-import { Button } from '../lib/button'
 
 import { IAPIRepository } from '../../lib/api'
 import { CloneableRepositoryFilterList } from './cloneable-repository-filter-list'
@@ -94,18 +96,20 @@ export class CloneGithubRepository extends React.PureComponent<ICloneGithubRepos
         selectedAccount={this.props.account}
         onSelectedAccountChanged={this.props.onSelectedAccountChanged}
         openButtonClassName="dialog-preferred-focus"
-        groupByHost={true}
+        groupByHost
       />
     )
   }
 
   public render() {
     return (
-      <DialogContent className="clone-github-repository-content">
+      <Modal.Body className="dialog-content clone-github-repository-content">
         {this.props.accounts.length > 1 && (
-          <Row className="account-picker-row">{this.renderAccountPicker()}</Row>
+          <div className="row-component account-picker-row">
+            {this.renderAccountPicker()}
+          </div>
         )}
-        <Row>
+        <div className="row-component">
           <CloneableRepositoryFilterList
             account={this.props.account}
             selectedItem={this.props.selectedItem}
@@ -117,18 +121,30 @@ export class CloneGithubRepository extends React.PureComponent<ICloneGithubRepos
             onRefreshRepositories={this.props.onRefreshRepositories}
             onItemClicked={this.props.onItemClicked}
           />
-        </Row>
+        </div>
 
-        <Row className="local-path-field">
-          <TextBox
+        <div className="row-component local-path-field">
+          <TextField
+            className="text-box-component"
+            onChange={this.props.onPathChanged}
             value={this.props.path}
-            label="本地路径"
-            placeholder="仓库路径"
-            onValueChanged={this.props.onPathChanged}
-          />
-          <Button onClick={this.props.onChooseDirectory}>选择</Button>
-        </Row>
-      </DialogContent>
+          >
+            <Label>本地路径</Label>
+            <Input
+              placeholder="仓库路径"
+              spellCheck={false}
+              onContextMenu={showEditMenu}
+            />
+          </TextField>
+          <Button
+            variant="secondary"
+            className="button-component"
+            onClick={this.props.onChooseDirectory}
+          >
+            选择
+          </Button>
+        </div>
+      </Modal.Body>
     )
   }
 }

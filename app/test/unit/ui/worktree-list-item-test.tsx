@@ -97,6 +97,12 @@ describe('WorktreeListItem', () => {
       throw new Error('Expected worktree row to be rendered')
     }
 
+    fireEvent.pointerMove(document.body, { pointerType: 'mouse' })
+    fireEvent.pointerEnter(row, {
+      pointerType: 'mouse',
+      clientX: 20,
+      clientY: 20,
+    })
     fireEvent.mouseEnter(row, { clientX: 20, clientY: 20 })
     fireEvent.mouseMove(row, { clientX: 20, clientY: 20 })
     advanceTimersBy(400)

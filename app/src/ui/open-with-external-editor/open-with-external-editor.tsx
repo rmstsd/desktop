@@ -1,9 +1,18 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
+import { ListBox } from '@heroui/react/list-box'
+import { Select } from '@heroui/react/select'
+import { Label } from '@heroui/react/label'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import { interceptFormClick } from '../dialog/form-actions'
 import * as React from 'react'
 
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
-import { Row } from '../lib/row'
-import { Select, SelectItem } from '../lib/select'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
 import { CustomIntegrationForm } from '../preferences/custom-integration-form'
 import {
   ICustomIntegration,
@@ -100,22 +109,47 @@ export class OpenWithExternalEditor extends React.Component<
 
     return (
       <Select
-        label="Select an editor"
+        className="select-component"
         value={
-          this.state.useCustomEditor
+          (this.state.useCustomEditor
             ? CustomIntegrationValue
-            : this.state.selectedEditor ?? undefined
+            : (this.state.selectedEditor ?? undefined)) ?? null
         }
-        onChange={this.onSelectedEditorChanged}
+        onChange={key => {
+          if (key !== null) {
+            this.onSelectedEditorChanged(String(key))
+          }
+        }}
       >
-        {options.map(n => (
-          <SelectItem key={n} value={n}>
-            {n}
-          </SelectItem>
-        ))}
-        <SelectItem key={CustomIntegrationValue} value={CustomIntegrationValue}>
-          {__DARWIN__ ? 'Configure Custom Editor…' : 'Configure custom editor…'}
-        </SelectItem>
+        <Label>Select an editor</Label>
+        <Select.Trigger>
+          <Select.Value />
+          <Select.Indicator />
+        </Select.Trigger>
+        <Select.Popover>
+          <ListBox>
+            {options.map(n => (
+              <ListBox.Item key={n} id={String(n)} textValue={String(n)}>
+                {n}
+                <ListBox.ItemIndicator />
+              </ListBox.Item>
+            ))}
+            <ListBox.Item
+              key={CustomIntegrationValue}
+              id={String(CustomIntegrationValue)}
+              textValue={String(
+                __DARWIN__
+                  ? 'Configure Custom Editor…'
+                  : 'Configure custom editor…'
+              )}
+            >
+              {__DARWIN__
+                ? 'Configure Custom Editor…'
+                : 'Configure custom editor…'}
+              <ListBox.ItemIndicator />
+            </ListBox.Item>
+          </ListBox>
+        </Select.Popover>
       </Select>
     )
   }
@@ -126,7 +160,7 @@ export class OpenWithExternalEditor extends React.Component<
     }
 
     return (
-      <Row>
+      <div className="row-component">
         <CustomIntegrationForm
           id="custom-editor-open-with"
           path={this.state.customEditor.path ?? ''}
@@ -134,7 +168,7 @@ export class OpenWithExternalEditor extends React.Component<
           onPathChanged={this.onCustomEditorPathChanged}
           onArgumentsChanged={this.onCustomEditorArgumentsChanged}
         />
-      </Row>
+      </div>
     )
   }
 
@@ -145,24 +179,60 @@ export class OpenWithExternalEditor extends React.Component<
       (this.state.useCustomEditor && !this.state.customEditor.path)
 
     return (
-      <Dialog
+      <ModalHost
         id="open-with-external-editor"
-        title={title}
         onDismissed={this.props.onDismissed}
         onSubmit={this.onSubmit}
       >
-        <DialogContent>
-          <Row>{this.renderEditorSelect()}</Row>
-          {this.renderCustomEditor()}
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup
-            okButtonText="Open"
-            okButtonDisabled={disabled}
-            onCancelButtonClick={this.props.onDismissed}
-          />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                {title}
+              </Modal.Heading>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <div className="row-component">
+                    {this.renderEditorSelect()}
+                  </div>
+                  {this.renderCustomEditor()}
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="reset"
+                      render={interceptFormClick(this.props.onDismissed)}
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                      isDisabled={disabled}
+                    >
+                      Open
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 }

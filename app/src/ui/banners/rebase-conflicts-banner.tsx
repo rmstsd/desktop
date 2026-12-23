@@ -1,9 +1,9 @@
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 import { Banner } from './banner'
 import { Dispatcher } from '../dispatcher'
-import { LinkButton } from '../lib/link-button'
 
 interface IRebaseConflictsBannerProps {
   readonly dispatcher: Dispatcher
@@ -44,7 +44,13 @@ export class RebaseConflictsBanner extends React.Component<
             解决冲突后，才能继续对 <strong>{this.props.targetBranch}</strong>{' '}
             变基。
           </span>
-          <LinkButton onClick={this.openDialog}>查看冲突</LinkButton>
+          <Button
+            variant="ghost"
+            className="link-button-component"
+            onClick={this.openDialog}
+          >
+            查看冲突
+          </Button>
         </div>
       </Banner>
     )

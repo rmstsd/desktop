@@ -323,7 +323,7 @@
     background: transparent;
     color: var(--text-secondary-color);
 
-    &:not([aria-disabled='true']):hover {
+    &:not(:is(:disabled, [data-disabled], [aria-disabled='true'])):hover {
       border: none;
       background: var(--input-icon-hover-background-color);
       color: var(--text-color);

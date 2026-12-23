@@ -1,3 +1,15 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
+import { Radio } from '@heroui/react/radio'
+import { Label } from '@heroui/react/label'
+import { RadioGroup } from '@heroui/react/radio-group'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
 
 import {
@@ -5,12 +17,9 @@ import {
   getForkContributionTarget,
 } from '../../models/repository'
 import { Dispatcher } from '../dispatcher'
-import { Row } from '../lib/row'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
 
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
 import { ForkContributionTarget } from '../../models/workflow-preferences'
-import { VerticalSegmentedControl } from '../lib/vertical-segmented-control'
+
 import { ForkSettingsDescription } from '../repository-settings/fork-contribution-target-description'
 import { ForkLabel } from '../forks/fork-label'
 
@@ -75,38 +84,116 @@ export class ChooseForkSettings extends React.Component<
     ]
 
     return (
-      <Dialog
+      <ModalHost
         id="fork-settings"
-        title={
-          <>
-            你打算如何使用这个
-            <ForkLabel />？
-          </>
-        }
-        onSubmit={this.onSubmit}
         onDismissed={this.props.onDismissed}
+        onSubmit={this.onSubmit}
       >
-        <DialogContent>
-          <Row>
-            <VerticalSegmentedControl
-              label="请选择此仓库的用途"
-              items={items}
-              selectedKey={this.state.forkContributionTarget}
-              onSelectionChanged={this.onSelectionChanged}
-            />
-          </Row>
-          <Row>
-            <ForkSettingsDescription
-              repository={this.props.repository}
-              forkContributionTarget={this.state.forkContributionTarget}
-            />
-          </Row>
-        </DialogContent>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                <>
+                  你打算如何使用这个
+                  <ForkLabel />？
+                </>
+              </Modal.Heading>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <div className="row-component">
+                    <Fieldset className="vertical-segmented-control">
+                      <Fieldset.Legend id="vertical-segment-control-label">
+                        请选择此仓库的用途
+                      </Fieldset.Legend>
+                      <RadioGroup
+                        className="vertical-segmented-control"
+                        value={String(this.state.forkContributionTarget)}
+                        onChange={value => {
+                          const selected = items.find(
+                            option => String(option.key) === value
+                          )
+                          if (selected !== undefined) {
+                            this.onSelectionChanged(selected.key)
+                          }
+                        }}
+                      >
+                        {items.map(item => (
+                          <Radio
+                            className="radio-button-component"
+                            key={item.key}
+                            value={String(item.key)}
+                            inputRef={input => {
+                              if (input)
+                                input.tabIndex =
+                                  item.key === this.state.forkContributionTarget
+                                    ? 0
+                                    : -1
+                            }}
+                          >
+                            <Radio.Content
+                              onDoubleClick={event =>
+                                event.currentTarget
+                                  .closest('form')
+                                  ?.requestSubmit()
+                              }
+                            >
+                              <Radio.Control>
+                                <Radio.Indicator />
+                              </Radio.Control>
+                              <Label>
+                                <div className="title">{item.title}</div>
+                                {'description' in item && item.description && (
+                                  <p>{item.description}</p>
+                                )}
+                              </Label>
+                            </Radio.Content>
+                          </Radio>
+                        ))}
+                      </RadioGroup>
+                    </Fieldset>
+                  </div>
+                  <div className="row-component">
+                    <ForkSettingsDescription
+                      repository={this.props.repository}
+                      forkContributionTarget={this.state.forkContributionTarget}
+                    />
+                  </div>
+                </Modal.Body>
 
-        <DialogFooter>
-          <OkCancelButtonGroup okButtonText="继续" />
-        </DialogFooter>
-      </Dialog>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="reset"
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                    >
+                      继续
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 

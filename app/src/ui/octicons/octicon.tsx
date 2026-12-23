@@ -2,7 +2,7 @@ import * as React from 'react'
 import { OcticonSymbol, OcticonSymbolVariant } from '.'
 import classNames from 'classnames'
 import { createObservableRef } from '../lib/observable-ref'
-import { Tooltip, TooltipDirection } from '../lib/tooltip'
+import { Tooltip } from '@heroui/react/tooltip'
 
 interface IOcticonProps {
   /**
@@ -23,12 +23,14 @@ interface IOcticonProps {
    */
   readonly title?: string
 
-  readonly tooltipDirection?: TooltipDirection
+  readonly tooltipDirection?: 'top' | 'bottom' | 'left' | 'right'
 
   readonly height?: number
 }
 
-function isSingleVariant(symbol: OcticonSymbol): symbol is OcticonSymbolVariant {
+function isSingleVariant(
+  symbol: OcticonSymbol
+): symbol is OcticonSymbolVariant {
   return Array.isArray(symbol.p)
 }
 
@@ -84,9 +86,9 @@ export class Octicon extends React.Component<IOcticonProps, {}> {
 
     // Octicons are typically very small so having an explicit direction makes
     // more sense
-    const direction = tooltipDirection ?? TooltipDirection.NORTH
+    const direction = tooltipDirection ?? 'top'
 
-    return (
+    const svg = (
       <svg
         aria-hidden={ariaHidden}
         aria-label={title}
@@ -98,20 +100,24 @@ export class Octicon extends React.Component<IOcticonProps, {}> {
         height={height}
         width={width}
       >
-        {title !== undefined && (
-          <Tooltip
-            target={this.svgRef}
-            direction={direction}
-            applyAriaDescribedBy={false}
-          >
-            {title}
-          </Tooltip>
-        )}
-
         {paths.map((d, i) => (
           <path key={i} d={d} />
         ))}
       </svg>
+    )
+    return title === undefined ? (
+      svg
+    ) : (
+      <Tooltip delay={400}>
+        <Tooltip.Trigger
+          role="presentation"
+          tabIndex={-1}
+          className="icon-tooltip"
+        >
+          {svg}
+        </Tooltip.Trigger>
+        <Tooltip.Content placement={direction}>{title}</Tooltip.Content>
+      </Tooltip>
     )
   }
 }

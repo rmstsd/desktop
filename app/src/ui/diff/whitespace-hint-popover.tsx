@@ -1,15 +1,13 @@
+import { Popover } from '@heroui/react/popover'
+import { controlAttributes } from '../lib/aria-types'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import { interceptFormClick } from '../dialog/form-actions'
 import * as React from 'react'
-import {
-  Popover,
-  PopoverAnchorPosition,
-  PopoverAppearEffect,
-  PopoverDecoration,
-} from '../lib/popover'
-import { OkCancelButtonGroup } from '../dialog'
 
 interface IWhitespaceHintPopoverProps {
   readonly anchor: HTMLElement | null
-  readonly anchorPosition: PopoverAnchorPosition
+  readonly anchorPosition: 'left top' | 'right top'
   /** Called when the user changes the hide whitespace in diffs setting. */
   readonly onHideWhitespaceInDiffChanged: (checked: boolean) => void
   readonly onDismissed: () => void
@@ -18,29 +16,50 @@ interface IWhitespaceHintPopoverProps {
 export class WhitespaceHintPopover extends React.Component<IWhitespaceHintPopoverProps> {
   public render() {
     return (
-      <Popover
-        anchor={this.props.anchor}
-        anchorPosition={this.props.anchorPosition}
-        decoration={PopoverDecoration.Balloon}
-        onMousedownOutside={this.onDismissed}
-        className={'whitespace-hint'}
-        appearEffect={PopoverAppearEffect.Shake}
-        ariaLabelledby="whitespace-hint-header"
-        ariaDescribedBy="whitespace-hint-message"
+      <Popover.Content
+        isOpen
+        triggerRef={{ current: this.props.anchor }}
+        placement={this.props.anchorPosition}
+        containerPadding={10}
+        onOpenChange={open => {
+          if (!open) this.onDismissed()
+        }}
+        className="popover popover-component whitespace-hint appear-shake"
       >
-        <h3 id="whitespace-hint-header">要显示空白字符更改吗？</h3>
-        <p id="whitespace-hint-message" className="byline">
-          隐藏空白字符更改时，无法选择代码行。
-        </p>
-        <div className="popover-footer">
-          <OkCancelButtonGroup
-            okButtonText="是"
-            cancelButtonText="否"
-            onCancelButtonClick={this.onDismissed}
-            onOkButtonClick={this.onShowWhitespaceChanges}
-          />
-        </div>
-      </Popover>
+        <Popover.Arrow />
+        <Popover.Dialog
+          className="popover-content"
+          {...controlAttributes({
+            labelledby: 'whitespace-hint-header',
+            describedby: 'whitespace-hint-message',
+          })}
+        >
+          <h3 id="whitespace-hint-header">要显示空白字符更改吗？</h3>
+          <p id="whitespace-hint-message" className="byline">
+            隐藏空白字符更改时，无法选择代码行。
+          </p>
+          <div className="popover-footer">
+            <ButtonGroup className="button-group">
+              <Button
+                variant="secondary"
+                className="button-component"
+                type="reset"
+                render={interceptFormClick(this.onDismissed)}
+              >
+                否
+              </Button>
+              <Button
+                variant="primary"
+                className="button-component"
+                type="submit"
+                render={interceptFormClick(this.onShowWhitespaceChanges)}
+              >
+                是
+              </Button>
+            </ButtonGroup>
+          </div>
+        </Popover.Dialog>
+      </Popover.Content>
     )
   }
 

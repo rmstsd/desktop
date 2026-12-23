@@ -1,9 +1,22 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
+import { showEditMenu } from '../lib/edit-menu'
+import { TextField } from '@heroui/react/textfield'
+import { Input } from '@heroui/react/input'
+import { Tooltip } from '@heroui/react/tooltip'
+import { ToggleButton } from '@heroui/react/toggle-button'
+import { eye, eyeClosed } from '../octicons/octicons.generated'
+import { Octicon } from '../octicons'
+import { Checkbox } from '@heroui/react/checkbox'
+import { Label } from '@heroui/react/label'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import { interceptFormClick } from '../dialog/form-actions'
 import * as React from 'react'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
-import { Row } from '../lib/row'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
-import { Checkbox, CheckboxValue } from '../lib/checkbox'
-import { PasswordTextBox } from '../lib/password-text-box'
 
 interface ISSHUserPasswordProps {
   readonly username: string
@@ -15,6 +28,7 @@ interface ISSHUserPasswordProps {
 }
 
 interface ISSHUserPasswordState {
+  readonly showPassword?: boolean
   readonly password: string
   readonly rememberPassword: boolean
 }
@@ -33,41 +47,110 @@ export class SSHUserPassword extends React.Component<
 
   public render() {
     return (
-      <Dialog
+      <ModalHost
         id="ssh-user-password"
-        type="normal"
-        title="SSH User Password"
-        backdropDismissable={false}
-        onSubmit={this.onSubmit}
         onDismissed={this.onCancel}
+        onSubmit={this.onSubmit}
+        backdropDismissable={false}
+        className=""
       >
-        <DialogContent>
-          <Row>
-            <PasswordTextBox
-              label={`Enter password for '${this.props.username}':`}
-              value={this.state.password}
-              onValueChanged={this.onValueChanged}
-            />
-          </Row>
-          <Row>
-            <Checkbox
-              label="Remember password"
-              value={
-                this.state.rememberPassword
-                  ? CheckboxValue.On
-                  : CheckboxValue.Off
-              }
-              onChange={this.onRememberPasswordChanged}
-            />
-          </Row>
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup
-            onCancelButtonClick={this.onCancel}
-            okButtonDisabled={this.state.password.length === 0}
-          />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                SSH User Password
+              </Modal.Heading>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <div className="row-component">
+                    <div className="password-text-box">
+                      <TextField
+                        className="text-box-component"
+                        type={this.state.showPassword ? 'text' : 'password'}
+                        onChange={this.onValueChanged}
+                        value={this.state.password}
+                      >
+                        <Label>{`Enter password for '${this.props.username}':`}</Label>
+                        <Input
+                          spellCheck={false}
+                          onContextMenu={showEditMenu}
+                        />
+                      </TextField>
+                      <Tooltip delay={400}>
+                        <ToggleButton
+                          className="button-component"
+                          onChange={showPassword =>
+                            this.setState({ showPassword })
+                          }
+                          onPress={event =>
+                            event.target.parentElement
+                              ?.querySelector('input')
+                              ?.focus()
+                          }
+                        >
+                          {({ isSelected }) => (
+                            <>
+                              <span className="sr-only">显示或隐藏密码</span>
+                              <Octicon symbol={isSelected ? eye : eyeClosed} />
+                            </>
+                          )}
+                        </ToggleButton>
+                        <Tooltip.Content>显示或隐藏密码</Tooltip.Content>
+                      </Tooltip>
+                    </div>
+                  </div>
+                  <div className="row-component">
+                    <Checkbox
+                      className="checkbox-component"
+                      isSelected={this.state.rememberPassword}
+                      onChange={this.onRememberPasswordChanged}
+                      onDoubleClick={event => event.stopPropagation()}
+                    >
+                      <Checkbox.Content>
+                        <Checkbox.Control>
+                          <Checkbox.Indicator />
+                        </Checkbox.Control>
+                        <Label>Remember password</Label>
+                      </Checkbox.Content>
+                    </Checkbox>
+                  </div>
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="reset"
+                      render={interceptFormClick(this.onCancel)}
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                      isDisabled={this.state.password.length === 0}
+                    >
+                      确定
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 

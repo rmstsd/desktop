@@ -1,3 +1,11 @@
+import { Tooltip } from '@heroui/react/tooltip'
+import {
+  copy as copyIcon,
+  check as copiedIcon,
+} from '../octicons/octicons.generated'
+import { copyText } from '../lib/copy-text'
+import { controlAttributes } from '../lib/aria-types'
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
 import classNames from 'classnames'
 
@@ -11,11 +19,11 @@ import { Tokenizer } from '../../lib/text-token-parser'
 import { wrapRichTextCommitMessage } from '../../lib/wrap-rich-text-commit-message'
 import { IChangesetData } from '../../lib/git'
 import uniqWith from 'lodash/uniqWith'
-import { LinkButton } from '../lib/link-button'
+
 import { UnreachableCommitsTab } from './unreachable-commits-dialog'
 import memoizeOne from 'memoize-one'
 import { Avatar } from '../lib/avatar'
-import { CopyButton } from '../copy-button'
+
 import { Account } from '../../models/account'
 
 interface IExpandableCommitSummaryProps {
@@ -117,13 +125,17 @@ export class ExpandableCommitSummary extends React.Component<IExpandableCommitSu
       <div className="commit-unreachable-info">
         <Octicon symbol={octicons.info} />
         未包含{' '}
-        <LinkButton
-          onClick={this.showUnreachableCommits}
+        <Button
           onMouseOver={this.onHighlightShasNotInDiff}
           onMouseOut={this.onRemoveHighlightOfShas}
+          onFocus={this.onHighlightShasNotInDiff}
+          onBlur={this.onRemoveHighlightOfShas}
+          variant="ghost"
+          className="link-button-component"
+          onClick={this.showUnreachableCommits}
         >
           {excludedCommitsCount} 个不可达的提交
-        </LinkButton>
+        </Button>
       </div>
     )
   }
@@ -173,7 +185,23 @@ export class ExpandableCommitSummary extends React.Component<IExpandableCommitSu
       <div className="ecs-meta-item commit-ref">
         <Octicon symbol={octicons.gitCommit} />
         <div className="ref selectable">{sha}</div>
-        <CopyButton key={sha} ariaLabel="复制完整 SHA" copyContent={sha} />
+        <Tooltip key={sha} delay={400}>
+          <Button
+            variant="ghost"
+            className="button-component copy-button"
+            onPress={event => copyText(event.target, sha)}
+            {...controlAttributes({ label: '复制完整 SHA' })}
+          >
+            <Octicon symbol={copyIcon} className="copy-icon" height={24} />
+            <Octicon
+              symbol={copiedIcon}
+              className="copied-icon"
+              height={24}
+            />
+            <span role="status" className="sr-only" />
+          </Button>
+          <Tooltip.Content>{'复制完整 SHA'}</Tooltip.Content>
+        </Tooltip>
       </div>
     )
   }
@@ -205,14 +233,17 @@ export class ExpandableCommitSummary extends React.Component<IExpandableCommitSu
       <>
         显示{' '}
         {commitsNotInDiff > 0 ? (
-          <LinkButton
-            className="commits-in-diff"
+          <Button
             onMouseOver={this.onHighlightShasInDiff}
             onMouseOut={this.onRemoveHighlightOfShas}
+            onFocus={this.onHighlightShasInDiff}
+            onBlur={this.onRemoveHighlightOfShas}
+            variant="ghost"
+            className="link-button-component commits-in-diff"
             onClick={this.showReachableCommits}
           >
             {commitCount}
-          </LinkButton>
+          </Button>
         ) : (
           commitCount
         )}
@@ -234,11 +265,27 @@ export class ExpandableCommitSummary extends React.Component<IExpandableCommitSu
       <div className={summaryClassNames}>
         {this.renderSummaryText()}
         {message && (
-          <CopyButton
-            key={selectedCommits[0].sha}
-            ariaLabel="复制提交信息"
-            copyContent={message}
-          />
+          <Tooltip key={selectedCommits[0].sha} delay={400}>
+            <Button
+              variant="ghost"
+              className="button-component copy-button"
+              onPress={event => copyText(event.target, message)}
+              {...controlAttributes({ label: '复制提交信息' })}
+            >
+              <Octicon
+                symbol={copyIcon}
+                className="copy-icon"
+                height={24}
+              />
+              <Octicon
+                symbol={copiedIcon}
+                className="copied-icon"
+                height={24}
+              />
+              <span role="status" className="sr-only" />
+            </Button>
+            <Tooltip.Content>{'复制提交信息'}</Tooltip.Content>
+          </Tooltip>
         )}
       </div>
     )

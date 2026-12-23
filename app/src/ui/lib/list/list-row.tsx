@@ -1,8 +1,10 @@
+import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 import classNames from 'classnames'
+import { mergeProps } from 'react-aria/mergeProps'
+import { mergeRefs } from 'react-aria/mergeRefs'
 import { RowIndexPath } from './list-row-index-path'
-import { Tooltip } from '../tooltip'
-import { createObservableRef, ObservableRef } from '../observable-ref'
+import { Tooltip } from '@heroui/react/tooltip'
 import { enableAccessibleListToolTips } from '../../../lib/feature-flag'
 
 interface IListRowProps {
@@ -145,46 +147,24 @@ export class ListRow extends React.Component<IListRowProps, {}> {
   // event, with no keyDown events (since that keyDown event should've happened
   // in the component that previously had focus).
   private keyboardFocusDetectionState: 'ready' | 'failed' | 'focused' = 'ready'
-  private listItemRef: ObservableRef<HTMLDivElement> | null = null
-
   private renderFocusTooltip() {
     if (!enableAccessibleListToolTips()) {
       return null
     }
 
-    if (
-      !this.listItemRef ||
-      !this.props.renderRowFocusTooltip ||
-      !this.props.renderRowFocusTooltip(this.props.rowIndex)
-    ) {
+    if (!this.props.renderRowFocusTooltip) {
       return null
     }
 
+    const content = this.props.renderRowFocusTooltip(this.props.rowIndex)
+    if (!content) return null
+
     return (
-      <Tooltip
-        ancestorFocused={this.props.hasKeyboardFocus}
-        target={this.listItemRef}
-        openOnFocus={true}
-        positionRelativeToTarget={true}
-        delay={this.props.hasKeyboardFocus ? 1000 : undefined}
-        tooltipOffset={
-          new DOMRect(
-            this.listItemRef.current
-              ? this.listItemRef.current?.clientWidth / -2 + 20
-              : 0,
-            0
-          )
-        }
-      >
-        {this.props.renderRowFocusTooltip(this.props.rowIndex)}
-      </Tooltip>
+      <Tooltip.Content placement="top start">{content}</Tooltip.Content>
     )
   }
 
   private onRowRef = (elem: HTMLDivElement | null) => {
-    if (elem) {
-      this.listItemRef = createObservableRef(elem)
-    }
     this.props.onRowRef?.(this.props.rowIndex, elem)
   }
 
@@ -279,46 +259,65 @@ export class ListRow extends React.Component<IListRowProps, {}> {
       }
     }
 
+    const rowRole =
+      sectionHasHeader && rowIndex.row === 0 ? 'presentation' : (role ?? 'option')
+    const focusTooltip = this.renderFocusTooltip()
+    const rowProps = {
+      id,
+      role: rowRole,
+      'aria-setsize': ariaSetSize,
+      'aria-posinset': ariaPosInSet,
+      'aria-selected': selectable ? selected : undefined,
+      'aria-label': this.props.ariaLabel,
+      tabIndex,
+      onMouseDown: this.onRowMouseDown,
+      onMouseUp: this.onRowMouseUp,
+      onClick: this.onRowClick,
+      onDoubleClick: this.onRowDoubleClick,
+      onKeyDown: this.onRowKeyDown,
+      onKeyUp: this.onRowKeyUp,
+      style: fullWidthStyle,
+      onFocus: this.onFocus,
+      onBlur: this.onBlur,
+      onContextMenu: this.onContextMenu,
+    }
+
+    const renderRow = (
+      triggerProps: React.JSX.IntrinsicElements['div'] = {}
+    ) => {
+      const { className: triggerClassName, ref: triggerRef, ...rest } =
+        triggerProps
+      return (
+        <Surface
+          {...mergeProps(rest, rowProps)}
+          className={classNames(rowClassName, triggerClassName)}
+          ref={mergeRefs(triggerRef, this.onRowRef)}
+        >
+          {
+            // HACK: When we have an ariaLabel we need to make sure that the
+            // child elements are not exposed to the screen reader, otherwise
+            // VoiceOver will decide to read the children elements instead of the
+            // ariaLabel.
+            <div
+              className="list-item-content-wrapper"
+              aria-hidden={this.props.ariaLabel !== undefined}
+            >
+              {children}
+            </div>
+          }
+        </Surface>
+      )
+    }
+
+    if (!focusTooltip) {
+      return renderRow()
+    }
+
     return (
-      <div
-        id={id}
-        role={
-          sectionHasHeader && rowIndex.row === 0
-            ? 'presentation'
-            : role ?? 'option'
-        }
-        aria-setsize={ariaSetSize}
-        aria-posinset={ariaPosInSet}
-        aria-selected={selectable ? selected : undefined}
-        aria-label={this.props.ariaLabel}
-        className={rowClassName}
-        tabIndex={tabIndex}
-        ref={this.onRowRef}
-        onMouseDown={this.onRowMouseDown}
-        onMouseUp={this.onRowMouseUp}
-        onClick={this.onRowClick}
-        onDoubleClick={this.onRowDoubleClick}
-        onKeyDown={this.onRowKeyDown}
-        onKeyUp={this.onRowKeyUp}
-        style={fullWidthStyle}
-        onFocus={this.onFocus}
-        onBlur={this.onBlur}
-        onContextMenu={this.onContextMenu}
-      >
-        {this.renderFocusTooltip()}
-        {
-          // HACK: When we have an ariaLabel we need to make sure that the
-          // child elements are not exposed to the screen reader, otherwise
-          // VoiceOver will decide to read the children elements instead of the
-          // ariaLabel.
-          <div
-            className="list-item-content-wrapper"
-            aria-hidden={this.props.ariaLabel !== undefined}
-          >
-            {children}
-          </div>
-        }
-      </div>
+      <Tooltip isOpen={this.props.hasKeyboardFocus}>
+        <Tooltip.Trigger role={rowRole} tabIndex={tabIndex} render={renderRow} />
+        {focusTooltip}
+      </Tooltip>
     )
   }
 }

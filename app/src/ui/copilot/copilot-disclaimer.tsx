@@ -1,11 +1,20 @@
-import * as React from 'react'
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
+import { Link } from '@heroui/react/link'
+import { openExternalLink } from '../lib/open-external-link'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
 import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  OkCancelButtonGroup,
-} from '../dialog'
-import { LinkButton } from '../lib/link-button'
+  cancelOnSubmit,
+  interceptFormClick,
+  confirmAction,
+} from '../dialog/form-actions'
+import * as React from 'react'
 
 interface ICopilotDisclaimerProps {
   readonly children?: React.ReactNode
@@ -38,27 +47,69 @@ export class CopilotDisclaimer extends React.Component<ICopilotDisclaimerProps> 
   public render() {
     const { children, onDismissed } = this.props
     return (
-      <Dialog
-        title="GitHub Copilot"
-        type="warning"
+      <ModalHost
         onDismissed={onDismissed}
         onSubmit={this.onSubmit}
-        ariaDescribedBy="copilot-disclaimer-body"
         role="alertdialog"
+        ariaDescribedBy="copilot-disclaimer-body"
+        className="warning"
       >
-        <DialogContent>
-          <p id="copilot-disclaimer-body">
-            Copilot 由人工智能驱动，生成的内容可能有误。
-            {children !== undefined && <> {children}</>}{' '}
-            <LinkButton uri="https://gh.io/copilot-for-desktop-transparency">
-              了解 GitHub Desktop 中的 Copilot。
-            </LinkButton>
-          </p>
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup destructive={true} okButtonText="我已了解" />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                GitHub Copilot
+              </Modal.Heading>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <p id="copilot-disclaimer-body">
+                    Copilot 由人工智能驱动，生成的内容可能有误。
+                    {children !== undefined && <> {children}</>}{' '}
+                    <Link
+                      href="https://gh.io/copilot-for-desktop-transparency"
+                      className="link-button-component"
+                      onClick={openExternalLink}
+                    >
+                      了解 GitHub Desktop 中的 Copilot。
+                    </Link>
+                  </p>
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group destructive">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="submit"
+                      render={interceptFormClick(cancelOnSubmit)}
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="button"
+                      onClick={confirmAction}
+                    >
+                      我已了解
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 

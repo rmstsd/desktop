@@ -1,3 +1,6 @@
+import { Button } from '@heroui/react/button'
+import { controlAttributes } from '../lib/aria-types'
+import { Tooltip } from '@heroui/react/tooltip'
 import * as React from 'react'
 import {
   IFilterListGroup,
@@ -16,7 +19,7 @@ import {
   RepositoryWithGitHubRepository,
   getNonForkGitHubRepository,
 } from '../../models/repository'
-import { Button } from '../lib/button'
+
 import { Octicon, syncClockwise } from '../octicons'
 import { FoldoutType } from '../../lib/app-state'
 import { startTimer } from '../lib/timing'
@@ -137,8 +140,8 @@ export class PullRequestList extends React.Component<
     const screenReaderStateMessage = loadingStarted
       ? '正在加载拉取请求…'
       : loadingComplete
-      ? `找到 ${nextProps.pullRequests.length} 个拉取请求`
-      : null
+        ? `找到 ${nextProps.pullRequests.length} 个拉取请求`
+        : null
 
     this.setState({
       groupedItems: [group],
@@ -335,17 +338,21 @@ export class PullRequestList extends React.Component<
     const tooltip = '刷新拉取请求列表'
 
     return (
-      <Button
-        disabled={this.props.isLoadingPullRequests}
-        onClick={this.onRefreshPullRequests}
-        ariaLabel={tooltip}
-        tooltip={tooltip}
-      >
-        <Octicon
-          symbol={syncClockwise}
-          className={this.props.isLoadingPullRequests ? 'spin' : undefined}
-        />
-      </Button>
+      <Tooltip delay={400} isDisabled={!tooltip}>
+        <Button
+          variant="secondary"
+          className="button-component"
+          isDisabled={this.props.isLoadingPullRequests}
+          onClick={this.onRefreshPullRequests}
+          {...controlAttributes({ label: tooltip })}
+        >
+          <Octicon
+            symbol={syncClockwise}
+            className={this.props.isLoadingPullRequests ? 'spin' : undefined}
+          />
+        </Button>
+        <Tooltip.Content>{tooltip}</Tooltip.Content>
+      </Tooltip>
     )
   }
 

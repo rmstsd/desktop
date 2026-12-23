@@ -1,12 +1,11 @@
+import { UNSAFE_PortalProvider } from 'react-aria/PortalProvider'
 import { modalVariants } from '@heroui/styles'
-import { Form as HeroForm } from '@heroui/react/form'
-import { Fieldset } from '@heroui/react/fieldset'
 import * as React from 'react'
 import classNames from 'classnames'
-import { DialogHeader } from './header'
+
 import { createUniqueId, releaseUniqueId } from '../lib/id-pool'
-import { getTitleBarHeight } from '../window/title-bar'
-import { isTopMostDialog } from './is-top-most'
+import { getTitleBarHeight } from './title-bar'
+import { isTopMostDialog } from '../dialog/is-top-most'
 import { isMacOSSonomaOrLater, isMacOSVentura } from '../../lib/get-os'
 import { sendDialogDidOpen } from '../main-process-proxy'
 
@@ -23,20 +22,6 @@ export interface IDialogStackContext {
   isTopMost: boolean
 }
 
-/**
- * The DialogStackContext is used to communicate between the `Dialog` and the
- * `App` information that is mostly unique to the `Dialog` component such as
- * whether it is at the top of the popup stack. Some, but not the vast majority,
- * custom popup components in between may also utilize this to enable and
- * disable event listeners in response to changes in whether it is the top most
- * popup.
- *
- * NB *** React.Context is not the preferred method of passing data to child
- * components for this code base. We are choosing to use it here as implementing
- * prop drilling would be extremely tedious and would lead to adding  `Dialog`
- * props on 60+ components that would not otherwise use them. ***
- *
- */
 export const DialogStackContext = React.createContext<IDialogStackContext>({
   isTopMost: false,
 })
@@ -44,7 +29,7 @@ export const DialogStackContext = React.createContext<IDialogStackContext>({
 /**
  * The time (in milliseconds) from when the dialog is mounted
  * until it can be dismissed. See the isAppearing property in
- * IDialogState for more information.
+ * IWindowState for more information.
  */
 const dismissGracePeriodMs = 250
 
@@ -59,196 +44,40 @@ const DisableClickDismissalDelay = 500
  */
 const titleBarHeight = getTitleBarHeight()
 
-interface IDialogProps {
-  readonly children?: React.ReactNode
+interface IWindowActions {
+  readonly headingId: string
+  readonly dismiss: () => void
+  readonly submit: (event: React.FormEvent<HTMLFormElement>) => void
+}
 
-  /**
-   * An optional dialog title. Most, if not all dialogs should have
-   * this. When present the Dialog renders a DialogHeader element
-   * containing an icon (if the type prop warrants it), the title itself
-   * and a close button (if the dialog is dismissable).
-   *
-   * By omitting this consumers may use their own custom DialogHeader
-   * for when the default component doesn't cut it.
-   */
-  readonly title?: string | React.JSX.Element
-
-  /**
-   * Typically, a titleId is automatically generated based on the title
-   * attribute if it is a string. If it is not provided, we must assume the
-   * responsibility of providing a titleID that is used as the id of the h1 in
-   * the custom header and used in the aria attributes in this dialog component.
-   * By providing this titleID, the state.titleID will be set to this value and
-   * used in the aria attributes.
-   * */
-  readonly titleId?: string
-
-  /**
-   * An optional element to render to the right of the dialog title.
-   * This can be used to render additional controls that don't belong to the
-   * heading element itself, but are still part of the header (visually).
-   */
-  readonly renderHeaderAccessory?: () => React.JSX.Element
-
-  /**
-   * Whether or not the dialog should be dismissable by clicking on the
-   * backdrop. Dismissal will trigger the onDismissed event which callers
-   * must handle and pass on to the dispatcher in order to close the dialog.
-   *
-   * Defaults to true if omitted.
-   */
-  readonly backdropDismissable?: boolean
-
-  /**
-   * Whether or not the dialog should be dismissable by any built-in means
-   * (like pressing Escape, clicking on the close button, or clicking on the
-   * backdrop -if enabled-).
-   *
-   * Defaults to false if omitted.
-   */
-  readonly dismissDisabled?: boolean
-
-  /**
-   * Event triggered when the dialog is dismissed by the user in the
-   * ways described in the dismissable prop.
-   */
-  readonly onDismissed?: () => void
-
-  /**
-   * An optional id for the rendered dialog element.
-   */
+interface IWindowProps {
+  readonly children: (actions: IWindowActions) => React.ReactNode
   readonly id?: string
-
-  /**
-   * An optional dialog type. A warning or error dialog type triggers custom
-   * styling of the dialog, see _dialog.scss for more detail.
-   *
-   * Defaults to 'normal' if omitted
-   */
-  readonly type?: 'normal' | 'warning' | 'error'
-
-  /**
-   * An event triggered when the dialog form is submitted. All dialogs contain
-   * a top-level form element which can be triggered through a submit button.
-   *
-   * Consumers should handle this rather than subscribing to the onClick event
-   * on the button itself since there may be other ways of submitting a specific
-   * form (such as Ctrl+Enter).
-   */
+  readonly titleId?: string
+  readonly backdropDismissable?: boolean
+  readonly dismissDisabled?: boolean
+  readonly onDismissed?: () => void
   readonly onSubmit?: () => void
-
-  /**
-   * An optional className to be applied to the rendered dialog element.
-   */
   readonly className?: string
-
-  /**
-   * Whether or not the dialog should be disabled. All dialogs wrap their
-   * content in a <fieldset> element which, when disabled, causes all descendant
-   * form elements and buttons to also become disabled. This is useful for
-   * consumers implementing a typical save dialog where the save action isn't
-   * instantaneous (such as a sign in dialog) and they need to ensure that the
-   * user doesn't continue mutating the form state or click buttons while the
-   * save/submit action is in progress. Note that this does not prevent the
-   * dialog from being dismissed.
-   */
-  readonly disabled?: boolean
-
-  /**
-   * Whether or not the dialog contents are currently involved in processing
-   * data, executing an asynchronous operation or by other means working.
-   * Setting this value will render a spinning progress icon in the dialog
-   * header (if the dialog has a header). Note that the spinning icon
-   * will temporarily replace the dialog icon (if present) for the duration
-   * of the loading operation.
-   */
-  readonly loading?: boolean
-
-  /** Whether or not to override focus of first element with close button */
   readonly focusCloseButtonOnOpen?: boolean
-
   readonly onDialogRef?: (ref: HTMLDialogElement | null) => void
 }
 
-/**
- * If role is alertdialog, ariaDescribedBy is required.
- */
-interface IAlertDialogProps extends IDialogProps {
-  /** This is used to point to an element containing content pertinent to the
-   * users workflow. This should be provided for dialogs that are alerts or
-   * confirmations so that that the information that is interrupting the user's
-   * workflow is screen reader announced and acquire a response */
-  readonly ariaDescribedBy: string
+type WindowProps = IWindowProps &
+  (
+    | { readonly role: 'alertdialog'; readonly ariaDescribedBy: string }
+    | { readonly role?: 'dialog'; readonly ariaDescribedBy?: string }
+  )
 
-  /** By default, a dialog has role of "dialog" and requires the use of an
-   * "aria-label" or "aria-labelledby" to accessibily announce the title or
-   * purpose of the header. This is typically accomplished by providing the
-   * `title` prop and the dialog component will take care of adding the
-   * `aria-labelledby` attribute.
-   *
-   * However, if the dialog is an alert or confirmation dialog we should use the
-   * role of `alertdialog` AND the `ariaDescribedBy` prop should be provided
-   * containing the id of the element with the information required by the user
-   * to proceed or be made aware of to ensure it is also read by screen readers.
-   *
-   *
-   * https://www.w3.org/TR/wai-aria-1.1/#alertdialog
-   * "An alert dialog is a modal dialog that interrupts the user's workflow to
-   * communicate an important message and acquire a response. Examples include
-   * action confirmation prompts and error message confirmations. The
-   * alertdialog role enables assistive technologies and browsers to distinguish
-   * alert dialogs from other dialogs so they have the option of giving alert
-   * dialogs special treatment, such as playing a system alert sound."
-   * */
-  readonly role: 'alertdialog'
-}
-
-/**
- * If role is undefined or dialog, ariaDescribedBy is optional.
- */
-interface IDescribedByDialogProps extends IDialogProps {
-  /** This is used to point to an element containing content pertinent to the
-   * users workflow. This should be provided for dialogs that are alerts or
-   * confirmations so that that the information that is interrupting the user's
-   * workflow is screen reader announced and acquire a response */
-  readonly ariaDescribedBy?: string
-
-  /** By default, a dialog has role of "dialog". This is only required for a
-   * role of 'alertdialog' in which case  `ariaDescribedBy` must also be
-   * provided */
-  readonly role?: 'dialog'
-}
-
-/** Interface union to force usage of `ariaDescribedBy` if role of `alertdialog`
- * is used */
-type DialogProps = IAlertDialogProps | IDescribedByDialogProps
-
-interface IDialogState {
-  /**
-   * When a dialog is shown we wait for a few hundred milliseconds before
-   * acknowledging a dismissal in order to avoid people accidentally dismissing
-   * dialogs that appear as they're doing other things. Since the entire
-   * backdrop of a dialog can be clicked to dismiss all it takes is one rogue
-   * click and the dialog is gone. This is less than ideal if we're in the
-   * middle of displaying an important error message.
-   *
-   * This state boolean is used to keep track of whether we're still in that
-   * grace period or not.
-   */
+interface IWindowState {
   readonly isAppearing: boolean
 }
 
-/**
- * A general purpose, versatile, dialog component which utilizes the new
- * <dialog> element. See https://demo.agektmr.com/dialog/
- *
- * A dialog is opened as a modal that prevents keyboard or pointer access to
- * underlying elements. It's not possible to use the tab key to move focus
- * out of the dialog without first dismissing it.
- */
-export class Dialog extends React.Component<DialogProps, IDialogState> {
+/** Owns the Chromium top layer, Electron focus and native dismissal events.
+ * HeroUI overlays must share the active dialog's portal container. */
+export class ModalHost extends React.Component<WindowProps, IWindowState> {
   public static contextType = DialogStackContext
-  public declare context: React.ContextType<typeof DialogStackContext>
+  declare public context: React.ContextType<typeof DialogStackContext>
 
   private checkIsTopMostDialog = isTopMostDialog(
     () => {
@@ -281,7 +110,7 @@ export class Dialog extends React.Component<DialogProps, IDialogState> {
   private readonly resizeObserver: ResizeObserver
   private resizeDebounceId: number | null = null
 
-  public constructor(props: DialogProps) {
+  public constructor(props: WindowProps) {
     super(props)
     this.state = { isAppearing: true }
 
@@ -365,10 +194,7 @@ export class Dialog extends React.Component<DialogProps, IDialogState> {
   )
 
   private get titleId() {
-    return (
-      this.props.titleId ??
-      (this.props.title ? this.generatedTitleId : undefined)
-    )
+    return this.props.titleId ?? this.generatedTitleId
   }
 
   public componentDidMount() {
@@ -806,23 +632,6 @@ export class Dialog extends React.Component<DialogProps, IDialogState> {
     }
   }
 
-  private renderHeader() {
-    if (!this.props.title) {
-      return null
-    }
-
-    return (
-      <DialogHeader
-        title={this.props.title}
-        titleId={this.titleId}
-        showCloseButton={this.isDismissable()}
-        onCloseButtonClick={this.onDismiss}
-        renderAccessory={this.props.renderHeaderAccessory}
-        loading={this.props.loading}
-      />
-    )
-  }
-
   /**
    * Gets the aria-labelledby and aria-describedby attributes for the dialog
    * element.
@@ -888,16 +697,6 @@ export class Dialog extends React.Component<DialogProps, IDialogState> {
   }
 
   public render() {
-    const className = classNames(
-      {
-        error: this.props.type === 'error',
-        warning: this.props.type === 'warning',
-      },
-      this.props.className,
-      'tooltip-host',
-      modalVariants().dialog()
-    )
-
     return (
       <dialog
         ref={this.onDialogRef}
@@ -905,23 +704,17 @@ export class Dialog extends React.Component<DialogProps, IDialogState> {
         role={this.props.role}
         onMouseDown={this.onDialogMouseDown}
         onKeyDown={this.onKeyDown}
-        className={className}
+        className={classNames(modalVariants().dialog(), this.props.className)}
         {...this.getAriaAttributes()}
         tabIndex={-1}
       >
-        {this.renderHeader()}
-
-        <HeroForm onSubmit={this.onSubmit} onReset={this.onDismiss}>
-          {/* Keep the same children mounted when the native fieldset is disabled.
-              Toggling Fieldset's provider would discard input state and focus. */}
-          <Fieldset
-            render={props => (
-              <fieldset {...props} disabled={this.props.disabled} />
-            )}
-          >
-            {this.props.children}
-          </Fieldset>
-        </HeroForm>
+        <UNSAFE_PortalProvider getContainer={() => this.dialogElement}>
+          {this.props.children({
+            headingId: this.titleId,
+            dismiss: this.onDismiss,
+            submit: this.onSubmit,
+          })}
+        </UNSAFE_PortalProvider>
       </dialog>
     )
   }

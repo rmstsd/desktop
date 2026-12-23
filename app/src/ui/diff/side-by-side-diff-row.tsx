@@ -1,3 +1,6 @@
+import { Button } from '@heroui/react/button'
+import { controlAttributes } from '../lib/aria-types'
+import { Tooltip } from '@heroui/react/tooltip'
 import { Input } from '@heroui/react/input'
 import { Label } from '@heroui/react/label'
 import * as React from 'react'
@@ -16,10 +19,9 @@ import { Octicon, OcticonSymbolVariant } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 import { shallowEquals, structuralEquals } from '../../lib/equality'
 import { DiffHunkExpansionType, DiffSelectionType } from '../../models/diff'
-import { PopoverAnchorPosition } from '../lib/popover'
+
 import { WhitespaceHintPopover } from './whitespace-hint-popover'
-import { TooltipDirection } from '../lib/tooltip'
-import { Button } from '../lib/button'
+
 import { diffCheck, diffDash } from '../octicons/diff'
 
 // This is a custom version of the no-newline octicon that's exactly as
@@ -537,16 +539,21 @@ export class SideBySideDiffRow extends React.Component<
         className="hunk-expansion-handle selectable hoverable"
         style={{ width }}
       >
-        <Button
-          onClick={elementInfo.handler}
-          onContextMenu={this.props.onContextMenuExpandHunk}
-          tooltip={elementInfo.title}
-          toolTipDirection={TooltipDirection.SOUTH}
-          ariaLabel={elementInfo.title}
-          onButtonRef={this.getOnHunkExpansionRef(hunkIndex, expansionType)}
-        >
-          <Octicon symbol={elementInfo.icon} />
-        </Button>
+        <Tooltip delay={400} isDisabled={!elementInfo.title}>
+          <Button
+            variant="secondary"
+            className="button-component"
+            ref={this.getOnHunkExpansionRef(hunkIndex, expansionType)}
+            onClick={elementInfo.handler}
+            onContextMenu={this.props.onContextMenuExpandHunk}
+            {...controlAttributes({ label: elementInfo.title })}
+          >
+            <Octicon symbol={elementInfo.icon} />
+          </Button>
+          <Tooltip.Content placement="bottom">
+            {elementInfo.title}
+          </Tooltip.Content>
+        </Tooltip>
       </div>
     )
   }
@@ -651,8 +658,8 @@ export class SideBySideDiffRow extends React.Component<
               {diffType === DiffRowType.Added
                 ? '已添加'
                 : diffType === DiffRowType.Deleted
-                ? '已删除'
-                : '已修改'}
+                  ? '已删除'
+                  : '已修改'}
             </span>
           )}
         </span>
@@ -669,8 +676,8 @@ export class SideBySideDiffRow extends React.Component<
           selectionState === DiffSelectionType.All
             ? true
             : selectionState === DiffSelectionType.Partial
-            ? 'mixed'
-            : false
+              ? 'mixed'
+              : false
         }
         onChange={this.onClickHunk}
         onFocus={this.onHunkFocus}
@@ -837,9 +844,7 @@ export class SideBySideDiffRow extends React.Component<
     }
 
     const anchorPosition =
-      column === DiffColumn.Before
-        ? PopoverAnchorPosition.LeftTop
-        : PopoverAnchorPosition.RightTop
+      column === DiffColumn.Before ? 'left top' : 'right top'
 
     return (
       <WhitespaceHintPopover

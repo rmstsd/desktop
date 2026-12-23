@@ -610,7 +610,7 @@ describe('CommitMessage', () => {
             ),
           })
           await waitFor(() =>
-            assert.strictEqual(submit.getAttribute('aria-disabled'), null)
+            assert.strictEqual(submit.hasAttribute('disabled'), false)
           )
           fireEvent.click(submit)
           assert.strictEqual(requests.length, 1)
@@ -751,7 +751,7 @@ describe('CommitMessage', () => {
       const button = screen.getByRole('button', {
         name: '配置提交选项',
       })
-      assert.strictEqual(button.getAttribute('aria-disabled'), 'true')
+      assert.strictEqual(button.hasAttribute('disabled'), true)
       fireEvent.click(button)
       assert.strictEqual(menus.length, 1)
       rerender({ isCommitting: false })

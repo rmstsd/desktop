@@ -1,10 +1,11 @@
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
 import { clamp } from '../lib/clamp'
 import { PullRequest } from '../models/pull-request'
 import { Repository } from '../models/repository'
 import { PullRequestBadge } from './branches'
 import { Dispatcher } from './dispatcher'
-import { Button } from './lib/button'
+
 import { SandboxedMarkdown } from './lib/sandboxed-markdown'
 import { Octicon } from './octicons'
 import * as octicons from './octicons/octicons.generated'
@@ -165,9 +166,10 @@ export class PullRequestQuickView extends React.Component<
         <Octicon symbol={octicons.listUnordered} />
         <div className="action-needed">已请求审阅</div>
         <Button
-          className="button-with-icon"
+          variant="secondary"
+          className="button-component button-with-icon"
           onClick={this.onViewOnGitHub}
-          role="link"
+          render={props => <button {...props} role="link" />}
         >
           在 GitHub 上查看
           <Octicon symbol={octicons.linkExternal} />
@@ -214,7 +216,7 @@ export class PullRequestQuickView extends React.Component<
           markdown={displayBody}
           baseHref={base.gitHubRepository.htmlURL ?? undefined}
           repository={base.gitHubRepository}
-          markdownContext={'PullRequest'}
+          markdownContext="PullRequest"
           onMarkdownLinkClicked={this.onMarkdownLinkClicked}
           onMarkdownParsed={this.onMarkdownParsed}
           underlineLinks={this.props.underlineLinks}

@@ -1,7 +1,15 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Button } from '@heroui/react/button'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
+import { Modal } from '@heroui/react/modal'
 import * as React from 'react'
 import { DesktopFakeRepository } from '../../lib/desktop-fake-repository'
 import { ReleaseNote } from '../../models/release-notes'
-import { Dialog, DialogContent } from '../dialog'
+
 import { RichText } from '../lib/rich-text'
 import Confetti from 'react-confetti'
 
@@ -36,7 +44,7 @@ export class ThankYou extends React.Component<IThankYouProps, IThankYouState> {
         <li key={i}>
           <RichText
             text={entry.message}
-            renderUrlsAsLinks={true}
+            renderUrlsAsLinks
             repository={DesktopFakeRepository}
           />
         </li>
@@ -95,23 +103,47 @@ export class ThankYou extends React.Component<IThankYouProps, IThankYouState> {
     )
 
     return (
-      <Dialog
+      <ModalHost
         id="thank-you-notes"
-        onDismissed={this.props.onDismissed}
-        title={`Thank you ${this.props.friendlyName}! 🎉`}
         onDialogRef={this.onDialogRef}
+        onDismissed={this.props.onDismissed}
       >
-        <DialogContent>
-          <div className="container">
-            <div className="thank-you-note">{thankYouNote}</div>
-            <div className="contributions-heading">You contributed:</div>
-            <div className="contributions">
-              {this.renderList(this.props.userContributions)}
-            </div>
-            {this.renderConfetti()}
-          </div>
-        </DialogContent>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading
+                level={1}
+                id={headingId}
+              >{`Thank you ${this.props.friendlyName}! 🎉`}</Modal.Heading>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <div className="container">
+                    <div className="thank-you-note">{thankYouNote}</div>
+                    <div className="contributions-heading">
+                      You contributed:
+                    </div>
+                    <div className="contributions">
+                      {this.renderList(this.props.userContributions)}
+                    </div>
+                    {this.renderConfetti()}
+                  </div>
+                </Modal.Body>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 }

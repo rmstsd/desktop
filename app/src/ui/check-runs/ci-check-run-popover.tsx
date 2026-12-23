@@ -1,3 +1,5 @@
+import { Popover } from '@heroui/react/popover'
+import { controlAttributes } from '../lib/aria-types'
 import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 import { GitHubRepository } from '../../models/github-repository'
@@ -18,11 +20,7 @@ import {
   APICheckStatus,
   IAPIWorkflowJobStep,
 } from '../../lib/api'
-import {
-  Popover,
-  PopoverAnchorPosition,
-  PopoverDecoration,
-} from '../lib/popover'
+
 import { CICheckRunList } from './ci-check-run-list'
 import { encodePathAsUrl } from '../../lib/path'
 import { PopupType } from '../../models/popup'
@@ -272,14 +270,14 @@ export class CICheckRunPopover extends React.PureComponent<
       case allSuccess:
         return (
           <Octicon
-            className={'completeness-indicator-success'}
+            className="completeness-indicator-success"
             symbol={octicons.checkCircleFill}
           />
         )
       case allFailure: {
         return (
           <Octicon
-            className={'completeness-indicator-error'}
+            className="completeness-indicator-error"
             symbol={octicons.xCircleFill}
           />
         )
@@ -411,18 +409,27 @@ export class CICheckRunPopover extends React.PureComponent<
   public render() {
     return (
       <Surface className="ci-check-list-popover">
-        <Popover
-          anchor={this.props.anchor}
-          anchorPosition={PopoverAnchorPosition.Bottom}
-          decoration={PopoverDecoration.Balloon}
-          ariaLabelledby="ci-check-run-header"
-          onClickOutside={this.props.closePopover}
+        <Popover.Content
+          isOpen
+          triggerRef={{ current: this.props.anchor }}
+          placement="bottom"
+          containerPadding={10}
+          onOpenChange={open => {
+            if (!open) this.props.closePopover()
+          }}
+          className="popover popover-component ci-check-run-popover-overlay"
         >
-          <div className="ci-check-run-list-wrapper">
-            {this.renderHeader()}
-            {this.renderList()}
-          </div>
-        </Popover>
+          <Popover.Arrow />
+          <Popover.Dialog
+            className="popover-content"
+            {...controlAttributes({ labelledby: 'ci-check-run-header' })}
+          >
+            <div className="ci-check-run-list-wrapper">
+              {this.renderHeader()}
+              {this.renderList()}
+            </div>
+          </Popover.Dialog>
+        </Popover.Content>
       </Surface>
     )
   }

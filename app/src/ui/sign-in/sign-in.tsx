@@ -1,3 +1,21 @@
+import { Chip } from "@heroui/react/chip"
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { x as closeIcon } from '../octicons/octicons.generated'
+import { Spinner } from '@heroui/react/spinner'
+
+import { Label } from '@heroui/react/label'
+import { showEditMenu } from '../lib/edit-menu'
+import { TextField } from '@heroui/react/textfield'
+import { Input } from '@heroui/react/input'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import { interceptFormClick } from '../dialog/form-actions'
+import { Modal } from '@heroui/react/modal'
+import { Alert } from '@heroui/react/alert'
+import { stop as stopIcon } from '../octicons/octicons.generated'
+import { Octicon } from '../octicons'
 import * as React from 'react'
 import { Dispatcher } from '../dispatcher'
 import {
@@ -7,12 +25,8 @@ import {
   IAuthenticationState,
 } from '../../lib/stores'
 import { assertNever } from '../../lib/fatal-error'
-import { Row } from '../lib/row'
-import { TextBox } from '../lib/text-box'
-import { Dialog, DialogError, DialogContent, DialogFooter } from '../dialog'
 
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
-import { Ref } from '../lib/ref'
+
 import { PopupType } from '../../models/popup'
 import { getHTMLURL } from '../../lib/api'
 import {
@@ -30,20 +44,19 @@ interface ISignInState {
   readonly endpoint: string
 }
 
-const SignInWithBrowserTitle = __DARWIN__
-  ? '使用浏览器登录'
-  : '使用浏览器登录'
+const SignInWithBrowserTitle = __DARWIN__ ? '使用浏览器登录' : '使用浏览器登录'
 
 const DefaultTitle = '登录'
 
 const browserSignInInfoContent = (
   <p>
-    登录后，浏览器会自动返回 GitHub Desktop。如果浏览器询问是否允许启动 GitHub Desktop，请允许。
+    登录后，浏览器会自动返回 GitHub Desktop。如果浏览器询问是否允许启动 GitHub
+    Desktop，请允许。
   </p>
 )
 
 export class SignIn extends React.Component<ISignInProps, ISignInState> {
-  private readonly dialogRef = React.createRef<Dialog>()
+  private readonly dialogRef = React.createRef<ModalHost>()
 
   public constructor(props: ISignInProps) {
     super(props)
@@ -130,52 +143,70 @@ export class SignIn extends React.Component<ISignInProps, ISignInState> {
     }
 
     return (
-      <DialogFooter>
-        <OkCancelButtonGroup
-          okButtonText={primaryButtonText}
-          okButtonDisabled={disableSubmit || state.loading}
-          cancelButtonDisabled={false}
-          onCancelButtonClick={this.onDismissed}
-        />
-      </DialogFooter>
+      <Modal.Footer className="dialog-footer">
+        <ButtonGroup className="button-group">
+          <Button
+            variant="secondary"
+            className="button-component"
+            type="reset"
+            render={interceptFormClick(this.onDismissed)}
+          >
+            取消
+          </Button>
+          <Button
+            variant="primary"
+            className="button-component"
+            type="submit"
+            isDisabled={disableSubmit || state.loading}
+          >
+            {primaryButtonText}
+          </Button>
+        </ButtonGroup>
+      </Modal.Footer>
     )
   }
 
   private renderEndpointEntryStep(state: IEndpointEntryState) {
     return (
-      <DialogContent>
-        <Row>
-          <TextBox
-            label="企业服务器地址"
+      <Modal.Body className="dialog-content">
+        <div className="row-component">
+          <TextField
+            className="text-box-component"
+            onChange={this.onEndpointChanged}
             value={this.state.endpoint}
-            onValueChanged={this.onEndpointChanged}
-            placeholder="https://example.ghe.com"
-          />
-        </Row>
-      </DialogContent>
+          >
+            <Label>企业服务器地址</Label>
+            <Input
+              placeholder="https://example.ghe.com"
+              spellCheck={false}
+              onContextMenu={showEditMenu}
+            />
+          </TextField>
+        </div>
+      </Modal.Body>
     )
   }
 
   private renderAuthenticationStep(state: IAuthenticationState) {
     if (state.isUnrecognizedEnterpriseServer) {
       return (
-        <DialogContent>
+        <Modal.Body className="dialog-content">
           <EnterpriseServerConfirmation endpoint={state.endpoint} />
           {browserSignInInfoContent}
-        </DialogContent>
+        </Modal.Body>
       )
     }
 
     return (
-      <DialogContent>
+      <Modal.Body className="dialog-content">
         {state.expectedLogin !== undefined && (
           <p>
-            请使用账户 <Ref>{state.expectedLogin}</Ref> 登录{' '}
-            <Ref>{new URL(getHTMLURL(state.endpoint)).host}</Ref> 以继续。
+            请使用账户 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{state.expectedLogin}</Chip> 登录{' '}
+            <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{new URL(getHTMLURL(state.endpoint)).host}</Chip> 以继续。
           </p>
         )}
         {browserSignInInfoContent}
-      </DialogContent>
+      </Modal.Body>
     )
   }
 
@@ -208,7 +239,14 @@ export class SignIn extends React.Component<ISignInProps, ISignInState> {
     }
 
     const errors = state.error ? (
-      <DialogError>{state.error.message}</DialogError>
+      <Alert
+        status="danger"
+        className="dialog-banner dialog-error"
+        role="alert"
+      >
+        <Octicon symbol={stopIcon} />
+        <Alert.Content>{state.error.message}</Alert.Content>
+      </Alert>
     ) : null
 
     const title =
@@ -226,20 +264,40 @@ export class SignIn extends React.Component<ISignInProps, ISignInState> {
         : {}
 
     return (
-      <Dialog
+      <ModalHost
         id="sign-in"
-        title={title}
-        disabled={false}
+        ref={this.dialogRef}
         onDismissed={this.onDismissed}
         onSubmit={this.onSubmit}
-        loading={state.loading}
-        ref={this.dialogRef}
         {...confirmationDialogProps}
       >
-        {errors}
-        {this.renderStep()}
-        {this.renderFooter()}
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                {title}
+              </Modal.Heading>
+              {state.loading && <Spinner className="icon" size="sm" />}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                {errors}
+                {this.renderStep()}
+                {this.renderFooter()}
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 

@@ -1,10 +1,25 @@
+import { Chip } from "@heroui/react/chip"
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+import { Spinner } from '@heroui/react/spinner'
+
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import {
+  cancelOnSubmit,
+  interceptFormClick,
+  confirmAction,
+} from '../dialog/form-actions'
 import * as React from 'react'
 
 import { Dispatcher } from '../dispatcher'
 import { Repository } from '../../models/repository'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
-import { Ref } from '../lib/ref'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
+
+
 
 interface IDeleteTagProps {
   readonly dispatcher: Dispatcher
@@ -31,26 +46,67 @@ export class DeleteTag extends React.Component<
 
   public render() {
     return (
-      <Dialog
+      <ModalHost
         id="delete-tag"
-        title="删除标签"
-        type="warning"
-        onSubmit={this.DeleteTag}
         onDismissed={this.props.onDismissed}
-        disabled={this.state.isDeleting}
-        loading={this.state.isDeleting}
+        onSubmit={this.DeleteTag}
         role="alertdialog"
         ariaDescribedBy="delete-tag-confirmation"
+        className="warning"
       >
-        <DialogContent>
-          <p id="delete-tag-confirmation">
-            确定要删除标签 <Ref>{this.props.tagName}</Ref> 吗？
-          </p>
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup destructive={true} okButtonText="删除" />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                删除标签
+              </Modal.Heading>
+              {this.state.isDeleting && <Spinner className="icon" size="sm" />}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset
+                render={props => (
+                  <fieldset {...props} disabled={this.state.isDeleting} />
+                )}
+              >
+                <Modal.Body className="dialog-content">
+                  <p id="delete-tag-confirmation">
+                    确定要删除标签 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{this.props.tagName}</Chip> 吗？
+                  </p>
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group destructive">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="submit"
+                      render={interceptFormClick(cancelOnSubmit)}
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="button"
+                      onClick={confirmAction}
+                    >
+                      删除
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 

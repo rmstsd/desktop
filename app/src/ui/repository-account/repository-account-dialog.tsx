@@ -1,3 +1,12 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button as HeroButton } from '@heroui/react/button'
 import * as React from 'react'
 import memoizeOne from 'memoize-one'
 import { SignInResult } from '../../lib/stores/sign-in-store'
@@ -12,10 +21,8 @@ import {
   getRepositoryAccountIdentity,
 } from '../../models/repository'
 import { AccountPicker } from '../account-picker'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
+
 import { Dispatcher } from '../dispatcher'
-import { Button } from '../lib/button'
 
 interface IRepositoryAccountDialogProps {
   readonly repository: RepositoryWithGitHubRepository
@@ -119,7 +126,13 @@ export class RepositoryAccountDialog extends React.Component<
           {this.props.repository.login}。请登录以继续使用此账户。
         </p>
         {this.accounts.length > 0 && (
-          <Button onClick={this.onChooseAnotherAccount}>选择其他账户</Button>
+          <HeroButton
+            variant="secondary"
+            className="button-component"
+            onClick={this.onChooseAnotherAccount}
+          >
+            选择其他账户
+          </HeroButton>
         )}
       </>
     )
@@ -147,26 +160,60 @@ export class RepositoryAccountDialog extends React.Component<
     const requiresSignIn = this.requiresSignIn
     const friendlyEndpoint = getFriendlyEndpoint(this.endpoint)
     return (
-      <Dialog
+      <ModalHost
         id="repository-account"
-        title="仓库账户"
         onDismissed={this.onDismissed}
         onSubmit={this.onSubmit}
       >
-        <DialogContent>
-          {requiresSignIn
-            ? this.renderRequiresSignIn(friendlyEndpoint)
-            : this.renderChooseAccount(friendlyEndpoint)}
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup
-            okButtonText={requiresSignIn ? '登录' : '使用此账户'}
-            okButtonDisabled={
-              !requiresSignIn && this.state.selectedAccount === null
-            }
-          />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                仓库账户
+              </Modal.Heading>
+              <HeroButton
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </HeroButton>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  {requiresSignIn
+                    ? this.renderRequiresSignIn(friendlyEndpoint)
+                    : this.renderChooseAccount(friendlyEndpoint)}
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    <HeroButton
+                      variant="secondary"
+                      className="button-component"
+                      type="reset"
+                    >
+                      取消
+                    </HeroButton>
+                    <HeroButton
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                      isDisabled={
+                        !requiresSignIn && this.state.selectedAccount === null
+                      }
+                    >
+                      {requiresSignIn ? '登录' : '使用此账户'}
+                    </HeroButton>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 }

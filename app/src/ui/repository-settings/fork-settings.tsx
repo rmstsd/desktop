@@ -1,10 +1,15 @@
+import { Radio } from '@heroui/react/radio'
+import { Label } from '@heroui/react/label'
+import { RadioGroup } from '@heroui/react/radio-group'
+import { controlAttributes } from '../lib/aria-types'
+import { Modal } from '@heroui/react/modal'
 import * as React from 'react'
-import { DialogContent } from '../dialog'
+
 import { ForkContributionTarget } from '../../models/workflow-preferences'
 import { RepositoryWithForkedGitHubRepository } from '../../models/repository'
 import { ForkSettingsDescription } from './fork-contribution-target-description'
 import { ForkLabel } from '../forks/fork-label'
-import { RadioGroup } from '../lib/radio-group'
+
 import { assertNever } from '../../lib/fatal-error'
 
 interface IForkSettingsProps {
@@ -35,25 +40,46 @@ export class ForkSettings extends React.Component<IForkSettingsProps, {}> {
       ForkContributionTarget.Parent
 
     return (
-      <DialogContent>
+      <Modal.Body className="dialog-content">
         <h2 id="fork-usage-heading">
           你打算如何使用这个
           <ForkLabel />？
         </h2>
 
-        <RadioGroup<ForkContributionTarget>
-          ariaLabelledBy="fork-usage-heading"
-          selectedKey={selectionOption}
-          radioButtonKeys={options}
-          onSelectionChanged={this.onForkContributionTargetChanged}
-          renderRadioButtonLabelContents={this.renderForkOptionsLabel}
-        />
+        <RadioGroup
+          value={String(selectionOption)}
+          onChange={value => {
+            const selected = options.find(option => String(option) === value)
+            if (selected !== undefined) {
+              this.onForkContributionTargetChanged(selected)
+            }
+          }}
+          {...controlAttributes({ labelledby: 'fork-usage-heading' })}
+        >
+          {options.map(key => (
+            <Radio
+              className="radio-button-component"
+              key={key}
+              value={String(key)}
+              inputRef={input => {
+                if (input) input.tabIndex = key === selectionOption ? 0 : -1
+              }}
+            >
+              <Radio.Content>
+                <Radio.Control>
+                  <Radio.Indicator />
+                </Radio.Control>
+                <Label>{this.renderForkOptionsLabel(key)}</Label>
+              </Radio.Content>
+            </Radio>
+          ))}
+        </RadioGroup>
 
         <ForkSettingsDescription
           repository={this.props.repository}
           forkContributionTarget={this.props.forkContributionTarget}
         />
-      </DialogContent>
+      </Modal.Body>
     )
   }
 

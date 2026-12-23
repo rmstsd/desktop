@@ -1,6 +1,8 @@
+import { Chip } from "@heroui/react/chip"
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
-import { Ref } from './ref'
-import { LinkButton } from './link-button'
+
+
 import { unlink } from 'fs/promises'
 
 interface IConfigLockFileExistsProps {
@@ -42,15 +44,19 @@ export class ConfigLockFileExists extends React.Component<IConfigLockFileExistsP
       <div className="config-lock-file-exists-component">
         <p>
           Failed to update Git configuration file. A lock file already exists at{' '}
-          <Ref>{this.props.lockFilePath}</Ref>.
+          <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{this.props.lockFilePath}</Chip>.
         </p>
         <p>
           This can happen if another tool is currently modifying the Git
           configuration or if a Git process has terminated earlier without
           cleaning up the lock file. Do you want to{' '}
-          <LinkButton onClick={this.onDeleteLockFile}>
+          <Button
+            variant="ghost"
+            className="link-button-component"
+            onClick={this.onDeleteLockFile}
+          >
             delete the lock file
-          </LinkButton>{' '}
+          </Button>{' '}
           and try again?
         </p>
       </div>

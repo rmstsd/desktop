@@ -3,13 +3,16 @@
   flex-direction: column;
   align-items: center;
   width: 100%;
-  min-height: 100%;
-  padding: 32px 40px;
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(16px, 4%, 32px) clamp(12px, 4%, 40px);
   overflow-x: hidden;
   overflow-y: auto;
   background: var(--background);
 
-  .content {
+  > .content {
+    container-type: inline-size;
+    flex: none;
     width: 100%;
     max-width: 720px;
   }
@@ -52,7 +55,7 @@
 
       p {
         margin: 0;
-        color: #68778b;
+        color: var(--muted);
         font-size: 12px;
         line-height: 1.55;
       }
@@ -67,22 +70,14 @@
     }
   }
 
-  @media (max-width: 640px) {
-    padding: 22px 20px;
-
-    .content {
-      max-width: none;
-    }
-
+  @container (max-width: 520px) {
     .interstitial-header {
       gap: 12px;
       margin-bottom: 16px;
     }
   }
 
-  @media (max-width: 420px) {
-    padding: 16px 12px;
-
+  @container (max-width: 360px) {
     .interstitial-header {
       align-items: flex-start;
 

@@ -1,3 +1,4 @@
+import { Popover } from '@heroui/react/popover'
 import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 import memoize from 'memoize-one'
@@ -19,11 +20,7 @@ import { assertNever } from '../../lib/fatal-error'
 import { CommitDragElement } from '../drag-elements/commit-drag-element'
 import { AriaLiveContainer } from '../accessibility/aria-live-container'
 import debounce from 'lodash/debounce'
-import {
-  Popover,
-  PopoverAnchorPosition,
-  PopoverScreenBorderPadding,
-} from '../lib/popover'
+
 import { KeyboardShortcut } from '../keyboard-shortcut/keyboard-shortcut'
 import { Account } from '../../models/account'
 import { getAvatarUsersForCommit, IAvatarUser } from '../../models/avatar'
@@ -666,27 +663,30 @@ export class CommitList extends React.Component<
     const containerWidth = this.containerRef.current?.clientWidth ?? 0
 
     return (
-      <Popover
-        className="reorder-commits-hint-popover"
-        anchor={this.containerRef.current}
-        anchorOffset={PopoverScreenBorderPadding}
-        anchorPosition={PopoverAnchorPosition.Top}
-        isDialog={false}
-        trapFocus={false}
+      <Popover.Content
+        isOpen
+        triggerRef={{ current: this.containerRef.current }}
+        placement="top"
+        containerPadding={10}
+        offset={10}
         style={{
-          width: `${containerWidth - 2 * PopoverScreenBorderPadding}px`,
+          width: `${containerWidth - 2 * 10}px`,
         }}
+        isNonModal
+        className="popover popover-component reorder-commits-hint-popover"
       >
-        <h4>调整提交顺序</h4>
-        <p>
-          使用 <KeyboardShortcut darwinKeys={['↑']} keys={['↑']} />
-          <KeyboardShortcut darwinKeys={['↓']} keys={['↓']} /> 选择新位置。
-        </p>
-        <p>
-          按 <KeyboardShortcut darwinKeys={['⏎']} keys={['⏎']} /> 确认，按{' '}
-          <KeyboardShortcut darwinKeys={['Esc']} keys={['Esc']} /> 取消。
-        </p>
-      </Popover>
+        <div className="popover-content">
+          <h4>调整提交顺序</h4>
+          <p>
+            使用 <KeyboardShortcut darwinKeys={['↑']} keys={['↑']} />
+            <KeyboardShortcut darwinKeys={['↓']} keys={['↓']} /> 选择新位置。
+          </p>
+          <p>
+            按 <KeyboardShortcut darwinKeys={['⏎']} keys={['⏎']} /> 确认，按{' '}
+            <KeyboardShortcut darwinKeys={['Esc']} keys={['Esc']} /> 取消。
+          </p>
+        </div>
+      </Popover.Content>
     )
   }
 
@@ -707,7 +707,7 @@ export class CommitList extends React.Component<
             gitHubRepository={gitHubRepository}
             commit={commits[0]}
             selectedCommits={commits}
-            isKeyboardInsertion={true}
+            isKeyboardInsertion
             accounts={this.props.accounts}
           />
         )

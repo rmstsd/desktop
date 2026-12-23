@@ -1,212 +1,63 @@
 import assert from 'node:assert'
-import { afterEach, beforeEach, describe, it } from 'node:test'
-import { act, render, fireEvent } from '../../helpers/ui/render'
-import {
-  enableTestTimers,
-  advanceTimersBy,
-  resetTestTimers,
-} from '../../helpers/ui/timers'
-import { createObservableRef } from '../../../src/ui/lib/observable-ref'
-import { Tooltip, TooltipDirection } from '../../../src/ui/lib/tooltip'
+import { describe, it } from 'node:test'
+import { Button } from '@heroui/react/button'
+import { Tooltip } from '@heroui/react/tooltip'
+import { ListRow } from '../../../src/ui/lib/list/list-row'
+import { render, screen } from '../../helpers/ui/render'
 
-class CapturingResizeObserver {
-  public static instances: Array<CapturingResizeObserver> = []
-
-  public readonly observed = new Set<Element>()
-  public disconnected = false
-
-  public constructor(private readonly callback: ResizeObserverCallback) {
-    CapturingResizeObserver.instances.push(this)
-  }
-
-  public observe(target: Element) {
-    this.observed.add(target)
-  }
-
-  public unobserve(target: Element) {
-    this.observed.delete(target)
-  }
-
-  public disconnect() {
-    this.disconnected = true
-    this.observed.clear()
-  }
-
-  public trigger(target: Element) {
-    const entry = { target } as ResizeObserverEntry
-    this.callback([entry], this)
-  }
-}
-
-describe('Tooltip', () => {
-  let originalGlobalResizeObserver: typeof ResizeObserver | undefined
-  let originalWindowResizeObserver: typeof ResizeObserver | undefined
-  let originalRequestAnimationFrame: typeof requestAnimationFrame | undefined
-  let originalCancelAnimationFrame: typeof cancelAnimationFrame | undefined
-  let nextFrameId = 1
-  let pendingFrames: Map<number, FrameRequestCallback>
-  let cancelledFrameIds: Array<number>
-
-  beforeEach(() => {
-    enableTestTimers(['setTimeout'])
-    CapturingResizeObserver.instances = []
-    nextFrameId = 1
-    pendingFrames = new Map()
-    cancelledFrameIds = []
-
-    originalGlobalResizeObserver = globalThis.ResizeObserver
-    originalWindowResizeObserver = window.ResizeObserver
-    originalRequestAnimationFrame = globalThis.requestAnimationFrame
-    originalCancelAnimationFrame = globalThis.cancelAnimationFrame
-
-    Object.assign(globalThis, { ResizeObserver: CapturingResizeObserver })
-    Object.assign(window, { ResizeObserver: CapturingResizeObserver })
-
-    const fakeRequestAnimationFrame = (cb: FrameRequestCallback) => {
-      const id = nextFrameId++
-      pendingFrames.set(id, cb)
-      return id
-    }
-    const fakeCancelAnimationFrame = (id: number) => {
-      cancelledFrameIds.push(id)
-      pendingFrames.delete(id)
-    }
-
-    Object.assign(globalThis, {
-      requestAnimationFrame: fakeRequestAnimationFrame,
-      cancelAnimationFrame: fakeCancelAnimationFrame,
-    })
-    Object.assign(window, {
-      requestAnimationFrame: fakeRequestAnimationFrame,
-      cancelAnimationFrame: fakeCancelAnimationFrame,
-    })
-  })
-
-  afterEach(() => {
-    resetTestTimers()
-    Object.assign(globalThis, { ResizeObserver: originalGlobalResizeObserver })
-    Object.assign(window, { ResizeObserver: originalWindowResizeObserver })
-    Object.assign(globalThis, {
-      requestAnimationFrame: originalRequestAnimationFrame,
-      cancelAnimationFrame: originalCancelAnimationFrame,
-    })
-    Object.assign(window, {
-      requestAnimationFrame: originalRequestAnimationFrame,
-      cancelAnimationFrame: originalCancelAnimationFrame,
-    })
-  })
-
-  function flushAnimationFrames() {
-    const callbacks = [...pendingFrames.values()]
-    pendingFrames.clear()
-    act(() => {
-      for (const callback of callbacks) {
-        callback(0)
-      }
-    })
-  }
-
-  function renderTooltip() {
-    const targetRef = createObservableRef<HTMLButtonElement>()
+describe('HeroUI tooltips', () => {
+  it('places the hint in an overlay and cleans up on unmount', () => {
     const view = render(
-      <div>
-        <button ref={targetRef}>Target</button>
-        <Tooltip
-          target={targetRef}
-          delay={0}
-          direction={TooltipDirection.NORTH}
-        >
-          Tooltip content
-        </Tooltip>
-      </div>
+      <Tooltip delay={400} isOpen>
+        <Button>Fetch</Button>
+        <Tooltip.Content placement="bottom">Fetch changes</Tooltip.Content>
+      </Tooltip>
     )
-
-    const target = targetRef.current
-    assert.ok(target !== null)
-    target.getBoundingClientRect = () => new DOMRect(200, 200, 80, 30)
-
-    fireEvent.mouseEnter(target)
-    advanceTimersBy(0)
-
-    const tooltip = document.body.querySelector<HTMLDivElement>(
-      'div[role="tooltip"]'
-    )
-    assert.ok(tooltip !== null)
-
-    return { view, target, tooltip }
-  }
-
-  it('defers ResizeObserver state updates until the next animation frame', () => {
-    const { tooltip } = renderTooltip()
-    const observer = CapturingResizeObserver.instances[0]
-    assert.ok(observer !== undefined)
-
-    let currentRect = new DOMRect(0, 0, 100, 20)
-    tooltip.getBoundingClientRect = () => currentRect
-
-    // Establish baseline size via an initial resize pass if needed.
-    act(() => {
-      observer.trigger(tooltip)
-    })
-    flushAnimationFrames()
-
-    const initialTransform = tooltip.style.transform
-    assert.ok(initialTransform.startsWith('translate('))
-
-    // Grow tooltip width and trigger ResizeObserver twice before the next frame.
-    currentRect = new DOMRect(0, 0, 220, 20)
-    act(() => {
-      observer.trigger(tooltip)
-      observer.trigger(tooltip)
-    })
-
-    // Must not synchronously mutate tooltip layout inside the ResizeObserver callback.
-    assert.strictEqual(tooltip.style.transform, initialTransform)
-    assert.strictEqual(pendingFrames.size, 1)
-
-    flushAnimationFrames()
-
-    assert.notStrictEqual(tooltip.style.transform, initialTransform)
-  })
-
-  it('cancels pending resize animation frames and disconnects when hidden', () => {
-    const { target, tooltip } = renderTooltip()
-    const observer = CapturingResizeObserver.instances[0]
-    assert.ok(observer !== undefined)
-
-    tooltip.getBoundingClientRect = () => new DOMRect(0, 0, 160, 24)
-    act(() => {
-      observer.trigger(tooltip)
-    })
-
-    assert.strictEqual(pendingFrames.size, 1)
-    const [scheduledId] = [...pendingFrames.keys()]
-
-    fireEvent.mouseLeave(target)
-
-    assert.strictEqual(document.body.querySelector('div[role="tooltip"]'), null)
-    assert.ok(cancelledFrameIds.includes(scheduledId))
-    assert.strictEqual(pendingFrames.size, 0)
-    assert.strictEqual(observer.disconnected, true)
-  })
-
-  it('cancels pending resize animation frames and disconnects when unmounted', () => {
-    const { view, tooltip } = renderTooltip()
-    const observer = CapturingResizeObserver.instances[0]
-    assert.ok(observer !== undefined)
-
-    tooltip.getBoundingClientRect = () => new DOMRect(0, 0, 160, 24)
-    act(() => {
-      observer.trigger(tooltip)
-    })
-
-    assert.strictEqual(pendingFrames.size, 1)
-    const [scheduledId] = [...pendingFrames.keys()]
-
+    const hint = screen.getByRole('tooltip')
+    assert.equal(hint.textContent, 'Fetch changes')
+    assert.equal(view.container.contains(hint), false)
     view.unmount()
+    assert.equal(screen.queryByRole('tooltip'), null)
+  })
 
-    assert.ok(cancelledFrameIds.includes(scheduledId))
-    assert.strictEqual(pendingFrames.size, 0)
-    assert.strictEqual(observer.disconnected, true)
+  it('does not render a tooltip until its trigger is active', () => {
+    render(
+      <Tooltip delay={400}>
+        <Button>Push</Button>
+        <Tooltip.Content>Push changes</Tooltip.Content>
+      </Tooltip>
+    )
+    assert.equal(screen.queryByRole('tooltip'), null)
+    assert.ok(screen.getByRole('button', { name: 'Push' }))
+  })
+
+  it('keeps keyboard list tooltips inside a Tooltip context', () => {
+    const previousDev = __DEV__
+    Object.assign(globalThis, { __DEV__: true })
+    try {
+      render(
+        <ListRow
+          sectionHasHeader={false}
+          rowCount={1}
+          rowIndex={{ section: 0, row: 0 }}
+          inKeyboardInsertionMode={false}
+          selectable={true}
+          tabIndex={0}
+          onRowMouseDown={() => {}}
+          onRowMouseUp={() => {}}
+          onRowClick={() => {}}
+          onRowDoubleClick={() => {}}
+          onRowKeyDown={() => {}}
+          renderRowFocusTooltip={() => 'Focused row'}
+          hasKeyboardFocus={true}
+        >
+          <span>Row</span>
+        </ListRow>
+      )
+
+      assert.equal(screen.getByRole('tooltip').textContent, 'Focused row')
+    } finally {
+      Object.assign(globalThis, { __DEV__: previousDev })
+    }
   })
 })

@@ -1,9 +1,13 @@
+import { Chip } from "@heroui/react/chip"
+import { Label } from '@heroui/react/label'
+import { showEditMenu } from '../lib/edit-menu'
+import { TextField } from '@heroui/react/textfield'
+import { Input } from '@heroui/react/input'
+import { Button } from '@heroui/react/button'
+import { Modal } from '@heroui/react/modal'
 import * as React from 'react'
-import { TextBox } from '../lib/text-box'
-import { Button } from '../lib/button'
-import { Row } from '../lib/row'
-import { DialogContent } from '../dialog'
-import { Ref } from '../lib/ref'
+
+
 
 interface ICloneGenericRepositoryProps {
   /** The URL to clone. */
@@ -31,34 +35,52 @@ export class CloneGenericRepository extends React.Component<
 > {
   public render() {
     return (
-      <DialogContent className="clone-generic-repository-content">
-        <Row>
-          <TextBox
-            placeholder="仓库 URL 或用户名/仓库名"
+      <Modal.Body className="dialog-content clone-generic-repository-content">
+        <div className="row-component">
+          <TextField
+            className="text-box-component"
+            onChange={this.onUrlChanged}
+            autoFocus
             value={this.props.url}
-            onValueChanged={this.onUrlChanged}
-            autoFocus={true}
-            label={
+          >
+            <Label>
               <div className="clone-url-textbox-label">
                 <span>仓库 URL 或用户名/仓库名</span>
                 <span>
-                  （如 <Ref>hubot/cool-repo</Ref>）
+                  （如 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>hubot/cool-repo</Chip>）
                 </span>
               </div>
-            }
-          />
-        </Row>
+            </Label>
+            <Input
+              placeholder="仓库 URL 或用户名/仓库名"
+              spellCheck={false}
+              onContextMenu={showEditMenu}
+            />
+          </TextField>
+        </div>
 
-        <Row>
-          <TextBox
+        <div className="row-component">
+          <TextField
+            className="text-box-component"
+            onChange={this.props.onPathChanged}
             value={this.props.path}
-            label="本地路径"
-            placeholder="仓库路径"
-            onValueChanged={this.props.onPathChanged}
-          />
-          <Button onClick={this.props.onChooseDirectory}>选择</Button>
-        </Row>
-      </DialogContent>
+          >
+            <Label>本地路径</Label>
+            <Input
+              placeholder="仓库路径"
+              spellCheck={false}
+              onContextMenu={showEditMenu}
+            />
+          </TextField>
+          <Button
+            variant="secondary"
+            className="button-component"
+            onClick={this.props.onChooseDirectory}
+          >
+            选择
+          </Button>
+        </div>
+      </Modal.Body>
     )
   }
 

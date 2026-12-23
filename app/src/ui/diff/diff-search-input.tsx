@@ -1,5 +1,10 @@
+import { showEditMenu } from '../lib/edit-menu'
+import { TextField } from '@heroui/react/textfield'
+import { Input } from '@heroui/react/input'
+import { Button } from '@heroui/react/button'
+import { x as clearIcon } from '../octicons/octicons.generated'
+import { Octicon } from '../octicons'
 import * as React from 'react'
-import { TextBox } from '../lib/text-box'
 
 interface IDiffSearchInputProps {
   /**
@@ -31,15 +36,35 @@ export class DiffSearchInput extends React.Component<
   public render() {
     return (
       <div className="diff-search">
-        <TextBox
-          placeholder="搜索…"
-          displayClearButton={true}
-          autoFocus={true}
-          onValueChanged={this.onChange}
-          onKeyDown={this.onKeyDown}
-          onBlur={this.onBlur}
+        <TextField
+          className="text-box-component display-clear-button"
+          onChange={this.onChange}
+          autoFocus
           value={this.state.value}
-        />
+        >
+          <Input
+            placeholder="搜索…"
+            onBlur={this.onBlur}
+            spellCheck={false}
+            onKeyDown={this.onKeyDown}
+            onContextMenu={showEditMenu}
+          />
+          {this.state.value && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="clear-button"
+              onPress={event => {
+                const input = event.target.parentElement?.querySelector('input')
+                this.onChange('')
+                input?.focus()
+              }}
+            >
+              <span className="sr-only">清空</span>
+              <Octicon symbol={clearIcon} />
+            </Button>
+          )}
+        </TextField>
       </div>
     )
   }

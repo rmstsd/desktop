@@ -12,7 +12,13 @@ import {
 import { createAssistedCommitRunHarness } from '../../helpers/assisted-commit-run'
 import { rawGit, seed } from '../../helpers/assisted-commit'
 import { isolateGitConfig } from '../../helpers/git-config'
-import { act, fireEvent, render, screen, waitFor } from '../../helpers/ui/render'
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '../../helpers/ui/render'
 
 async function setup(t: TestContext) {
   await isolateGitConfig(t)
@@ -171,8 +177,8 @@ describe('repository settings Git identity refresh', () => {
       assert.notEqual(
         screen
           .getByRole('button', { name: '保存', hidden: true })
-          .getAttribute('aria-disabled'),
-        'true'
+          .hasAttribute('disabled'),
+        true
       )
     })
   }

@@ -1,12 +1,19 @@
+import { Description } from '@heroui/react/description'
+import { Octicon } from '../octicons'
+import { alert as warningIcon } from '../octicons/octicons.generated'
+import { AriaLiveContainer } from '../accessibility/aria-live-container'
+
+import { Label } from '@heroui/react/label'
+import { showEditMenu } from './edit-menu'
+import { TextField } from '@heroui/react/textfield'
+import { Input } from '@heroui/react/input'
+import { controlAttributes } from './aria-types'
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
 import * as Path from 'path'
 
-import { TextBox } from './text-box'
-import { Button } from './button'
-import { Row } from './row'
 import { getDefaultDir, setDefaultDir } from './default-dir'
 import { showOpenDialog } from '../main-process-proxy'
-import { InputWarning } from './input-description/input-warning'
 
 // We use this instead of sanitizedRepositoryName because it deals with
 // valid repository names on GitHub.com but here we only care about whether
@@ -161,14 +168,23 @@ export class RepositoryPath extends React.Component<
     }
 
     return (
-      <InputWarning
-        id="repo-sanitized-name-warning"
-        trackedUserInput={this.state.name}
-        ariaLiveMessage={`文件夹将命名为“${sanitizedName}”。无效字符已替换为连字符。`}
-      >
-        <p>文件夹将命名为“{sanitizedName}”</p>
-        <span className="sr-only">无效字符已替换为连字符。</span>
-      </InputWarning>
+      <>
+        {' '}
+        <Description
+          id="repo-sanitized-name-warning"
+          className="input-description input-description-warning"
+        >
+          <Octicon symbol={warningIcon} />
+          <span className="input-description-content">
+            <p>文件夹将命名为“{sanitizedName}”</p>
+            <span className="sr-only">无效字符已替换为连字符。</span>
+          </span>
+        </Description>
+        <AriaLiveContainer
+          message={`文件夹将命名为“${sanitizedName}”。无效字符已替换为连字符。`}
+          trackedUserInput={this.state.name}
+        />
+      </>
     )
   }
 
@@ -177,31 +193,52 @@ export class RepositoryPath extends React.Component<
 
     return (
       <>
-        <Row>
-          <TextBox
+        <div className="row-component">
+          <TextField
+            className="text-box-component"
+            onChange={this.onNameChanged}
             value={this.state.name}
-            label={this.props.nameLabel ?? '名称'}
-            placeholder={this.props.namePlaceholder ?? '名称'}
-            onValueChanged={this.onNameChanged}
-            ariaDescribedBy={this.props.nameAriaDescribedBy}
-          />
-        </Row>
+            {...controlAttributes({
+              describedby: this.props.nameAriaDescribedBy,
+            })}
+          >
+            <Label>{this.props.nameLabel ?? '名称'}</Label>
+            <Input
+              placeholder={this.props.namePlaceholder ?? '名称'}
+              spellCheck={false}
+              onContextMenu={showEditMenu}
+            />
+          </TextField>
+        </div>
 
         {this.renderSanitizedName()}
 
-        <Row>
-          <TextBox
+        <div className="row-component">
+          <TextField
+            className="text-box-component"
+            onChange={this.onPathChanged}
+            isDisabled={loadingPath}
             value={this.state.path ?? ''}
-            label={this.props.pathLabel ?? '本地路径'}
-            placeholder={this.props.pathPlaceholder ?? '路径'}
-            onValueChanged={this.onPathChanged}
-            disabled={loadingPath}
-            ariaDescribedBy={this.props.pathAriaDescribedBy}
-          />
-          <Button onClick={this.showFilePicker} disabled={loadingPath}>
+            {...controlAttributes({
+              describedby: this.props.pathAriaDescribedBy,
+            })}
+          >
+            <Label>{this.props.pathLabel ?? '本地路径'}</Label>
+            <Input
+              placeholder={this.props.pathPlaceholder ?? '路径'}
+              spellCheck={false}
+              onContextMenu={showEditMenu}
+            />
+          </TextField>
+          <Button
+            variant="secondary"
+            className="button-component"
+            isDisabled={loadingPath}
+            onClick={this.showFilePicker}
+          >
             选择
           </Button>
-        </Row>
+        </div>
       </>
     )
   }

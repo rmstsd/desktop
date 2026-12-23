@@ -1,12 +1,21 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+import { Spinner } from '@heroui/react/spinner'
+
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import {
+  cancelOnSubmit,
+  afterClick,
+  interceptFormClick,
+  confirmAction,
+} from '../dialog/form-actions'
 import * as React from 'react'
 
-import { Row } from '../lib/row'
-import {
-  Dialog,
-  DialogContent,
-  OkCancelButtonGroup,
-  DialogFooter,
-} from '../dialog'
 import { updateStore, IUpdateState, UpdateStatus } from '../lib/update-store'
 import { Disposable } from 'event-kit'
 import { Dispatcher } from '../dispatcher'
@@ -63,30 +72,68 @@ export class InstallingUpdate extends React.Component<IInstallingUpdateProps> {
 
   public render() {
     return (
-      <Dialog
+      <ModalHost
         id="installing-update"
-        title={__DARWIN__ ? 'Installing Update…' : 'Installing update…'}
-        loading={true}
+        onDismissed={this.props.onDismissed}
         onSubmit={this.props.onDismissed}
         backdropDismissable={false}
-        type="warning"
-        onDismissed={this.props.onDismissed}
+        className="warning"
       >
-        <DialogContent>
-          <Row className="updating-message">
-            Do not close GitHub Desktop while the update is in progress. Closing
-            now may break your installation.
-          </Row>
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup
-            okButtonText={__DARWIN__ ? 'Quit Anyway' : 'Quit anyway'}
-            onOkButtonClick={this.onQuitAnywayButtonClicked}
-            onCancelButtonClick={this.props.onDismissed}
-            destructive={true}
-          />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                {__DARWIN__ ? 'Installing Update…' : 'Installing update…'}
+              </Modal.Heading>
+              {true && <Spinner className="icon" size="sm" />}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <div className="row-component updating-message">
+                    Do not close GitHub Desktop while the update is in progress.
+                    Closing now may break your installation.
+                  </div>
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group destructive">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="submit"
+                      render={interceptFormClick(
+                        afterClick(this.props.onDismissed, cancelOnSubmit)
+                      )}
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="button"
+                      onClick={afterClick(
+                        this.onQuitAnywayButtonClicked,
+                        confirmAction
+                      )}
+                    >
+                      {__DARWIN__ ? 'Quit Anyway' : 'Quit anyway'}
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 }

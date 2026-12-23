@@ -2,7 +2,34 @@
 
 #app-menu-foldout {
   display: flex;
-  max-height: 95%; // When at 100%, can cause some brief shifting of components
+  min-height: 0;
+  min-width: min(16em, 40vw);
+
+  .menu-pane {
+    flex: 1 1 auto;
+    min-width: min(12em, 25vw);
+    padding: 4px;
+    background: var(--overlay);
+    color: inherit;
+    scroll-padding-block: 4px;
+
+    .menu-item {
+      margin: 0;
+      border-radius: 6px;
+
+      &:focus-visible {
+        outline-offset: -2px;
+      }
+
+      .label {
+        margin-right: var(--spacing-double);
+      }
+    }
+
+    &:not(:has(.checked)) .label {
+      margin-left: var(--spacing);
+    }
+  }
 }
 
 .menu-pane {
@@ -35,7 +62,7 @@
     border-radius: var(--field-radius);
 
     &.disabled {
-      opacity: 0.3;
+      opacity: var(--disabled-opacity);
     }
 
     &.selected {
@@ -87,10 +114,11 @@
     }
   }
 
-  hr {
-    width: 100%;
+  .separator {
+    width: auto;
+    margin: 4px;
     border: none;
     height: 1px;
-    border-bottom: 1px solid var(--app-menu-divider-color);
+    background: var(--app-menu-divider-color);
   }
 }

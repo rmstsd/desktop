@@ -1,3 +1,5 @@
+import { Tooltip } from '@heroui/react/tooltip'
+import { whenClipped } from '../lib/when-clipped'
 import * as React from 'react'
 
 import { IMatches } from '../../lib/fuzzy-find'
@@ -9,7 +11,7 @@ import { dragAndDropManager } from '../../lib/drag-and-drop-manager'
 import { DragType, DropTargetType } from '../../models/drag-drop'
 import { RelativeTime } from '../relative-time'
 import classNames from 'classnames'
-import { TooltippedContent } from '../lib/tooltipped-content'
+
 import { enableAccessibleListToolTips } from '../../lib/feature-flag'
 import { getPreferAbsoluteDates } from '../../models/formatting-preferences'
 import { formatDate } from '../../lib/format-date'
@@ -108,15 +110,29 @@ export class BranchListItem extends React.Component<
         onMouseUp={this.onMouseUp}
       >
         <Octicon className="icon" symbol={icon} />
-        <TooltippedContent
-          className="name"
-          tooltip={name}
-          onlyWhenOverflowed={true}
-          tagName="div"
-          disabled={enableAccessibleListToolTips()}
+        <Tooltip
+          delay={400}
+          isDisabled={enableAccessibleListToolTips() || !name}
         >
-          <HighlightText text={name} highlight={this.props.matches.title} />
-        </TooltippedContent>
+          <Tooltip.Trigger
+            role="presentation"
+            tabIndex={-1}
+            className="name"
+            render={props => (
+              <div
+                {...props}
+                onMouseEnter={whenClipped(props.onMouseEnter)}
+                onPointerEnter={whenClipped(props.onPointerEnter)}
+                onFocus={whenClipped(props.onFocus)}
+              />
+            )}
+          >
+            <HighlightText text={name} highlight={this.props.matches.title} />
+          </Tooltip.Trigger>
+          <Tooltip.Content>
+            <div className="tooltip-content">{name}</div>
+          </Tooltip.Content>
+        </Tooltip>
         {authorDate &&
           (getPreferAbsoluteDates() ? (
             <span className="description">{formatDate(authorDate)}</span>
@@ -124,7 +140,7 @@ export class BranchListItem extends React.Component<
             <RelativeTime
               className="description"
               date={authorDate}
-              onlyRelative={true}
+              onlyRelative
               tooltip={!enableAccessibleListToolTips()}
             />
           ))}

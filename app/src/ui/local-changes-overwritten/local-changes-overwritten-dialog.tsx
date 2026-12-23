@@ -1,11 +1,16 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+import { Spinner } from '@heroui/react/spinner'
+
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import { Tooltip } from '@heroui/react/tooltip'
 import * as React from 'react'
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DefaultDialogFooter,
-} from '../dialog'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
+
 import { Repository } from '../../models/repository'
 import { RetryAction, RetryActionType } from '../../models/retry-actions'
 import { Dispatcher } from '../dispatcher'
@@ -53,29 +58,53 @@ export class LocalChangesOverwrittenDialog extends React.Component<
       this.props.files.length > 0 ? '继续操作会覆盖以下文件。' : null
 
     return (
-      <Dialog
-        title="本地更改将被覆盖"
+      <ModalHost
         id="local-changes-overwritten"
-        loading={this.state.stashing}
-        disabled={this.state.stashing}
         onDismissed={this.onDismissPopup}
         onSubmit={this.onSubmit}
-        type="error"
         role="alertdialog"
         ariaDescribedBy="local-changes-error-description"
+        className="error"
       >
-        <DialogContent>
-          <div id="local-changes-error-description">
-            <p>
-              当前分支有未提交的更改，无法{this.getRetryActionName()}。
-              {overwrittenText}
-            </p>
-            {this.renderFiles()}
-            {this.renderStashText()}
-          </div>
-        </DialogContent>
-        {this.renderFooter()}
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                本地更改将被覆盖
+              </Modal.Heading>
+              {this.state.stashing && <Spinner className="icon" size="sm" />}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset
+                render={props => (
+                  <fieldset {...props} disabled={this.state.stashing} />
+                )}
+              >
+                <Modal.Body className="dialog-content">
+                  <div id="local-changes-error-description">
+                    <p>
+                      当前分支有未提交的更改，无法{this.getRetryActionName()}。
+                      {overwrittenText}
+                    </p>
+                    {this.renderFiles()}
+                    {this.renderStashText()}
+                  </div>
+                </Modal.Body>
+                {this.renderFooter()}
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 
@@ -116,17 +145,41 @@ export class LocalChangesOverwrittenDialog extends React.Component<
 
   private renderFooter() {
     if (!this.canStashChanges) {
-      return <DefaultDialogFooter />
+      return (
+        <Modal.Footer className="dialog-footer">
+          <ButtonGroup className="button-group">
+            <Button
+              variant="primary"
+              className="button-component"
+              type="submit"
+            >
+              关闭
+            </Button>
+          </ButtonGroup>
+        </Modal.Footer>
+      )
     }
 
     return (
-      <DialogFooter>
-        <OkCancelButtonGroup
-          okButtonText="贮藏更改并继续"
-          okButtonTitle="将当前更改保存到贮藏中，稍后可以恢复。"
-          cancelButtonText="关闭"
-        />
-      </DialogFooter>
+      <Modal.Footer className="dialog-footer">
+        <ButtonGroup className="button-group">
+          <Button variant="secondary" className="button-component" type="reset">
+            关闭
+          </Button>
+          <Tooltip delay={400}>
+            <Button
+              variant="primary"
+              className="button-component"
+              type="submit"
+            >
+              贮藏更改并继续
+            </Button>
+            <Tooltip.Content>
+              将当前更改保存到贮藏中，稍后可以恢复。
+            </Tooltip.Content>
+          </Tooltip>
+        </ButtonGroup>
+      </Modal.Footer>
     )
   }
 

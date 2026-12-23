@@ -1,9 +1,20 @@
+import { Chip } from "@heroui/react/chip"
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+import { Spinner } from '@heroui/react/spinner'
+
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
+
 import { Dispatcher } from '../dispatcher'
-import { Ref } from '../lib/ref'
+
 import { RepositoryWithGitHubRepository } from '../../models/repository'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
+
 import { SignInResult } from '../../lib/stores'
 
 const okButtonText = __DARWIN__ ? 'Continue in Browser' : 'Continue in browser'
@@ -32,30 +43,67 @@ export class WorkflowPushRejectedDialog extends React.Component<
 
   public render() {
     return (
-      <Dialog
+      <ModalHost
         id="workflow-push-rejected"
-        title={__DARWIN__ ? 'Push Rejected' : 'Push rejected'}
-        loading={this.state.loading}
         onDismissed={this.props.onDismissed}
         onSubmit={this.onSignIn}
-        type="error"
+        className="error"
       >
-        <DialogContent>
-          <p>
-            The push was rejected by the server for containing a modification to
-            the workflow file <Ref>{this.props.rejectedPath}</Ref>. In order to
-            be able to push to workflow files GitHub Desktop needs to request
-            additional permissions.
-          </p>
-          <p>
-            Would you like to open a browser to grant GitHub Desktop permission
-            to update workflow files?
-          </p>
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup okButtonText={okButtonText} />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                {__DARWIN__ ? 'Push Rejected' : 'Push rejected'}
+              </Modal.Heading>
+              {this.state.loading && <Spinner className="icon" size="sm" />}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <p>
+                    The push was rejected by the server for containing a
+                    modification to the workflow file{' '}
+                    <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{this.props.rejectedPath}</Chip>. In order to be able to
+                    push to workflow files GitHub Desktop needs to request
+                    additional permissions.
+                  </p>
+                  <p>
+                    Would you like to open a browser to grant GitHub Desktop
+                    permission to update workflow files?
+                  </p>
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="reset"
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                    >
+                      {okButtonText}
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 

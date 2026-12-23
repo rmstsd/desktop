@@ -1,11 +1,26 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+import { Spinner } from '@heroui/react/spinner'
+
+import { Checkbox } from '@heroui/react/checkbox'
+import { Label } from '@heroui/react/label'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import {
+  cancelOnSubmit,
+  interceptFormClick,
+  confirmAction,
+} from '../dialog/form-actions'
 import * as React from 'react'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
+
 import { Repository } from '../../models/repository'
 import { Dispatcher } from '../dispatcher'
-import { Row } from '../lib/row'
+
 import { IStashEntry } from '../../models/stash-entry'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
-import { Checkbox, CheckboxValue } from '../lib/checkbox'
 
 interface IConfirmDiscardStashProps {
   readonly dispatcher: Dispatcher
@@ -37,37 +52,87 @@ export class ConfirmDiscardStashDialog extends React.Component<
 
   public render() {
     return (
-      <Dialog
+      <ModalHost
         id="discard-stash"
-        type="warning"
-        title="丢弃贮藏？"
-        loading={this.state.isDiscarding}
-        disabled={this.state.isDiscarding}
-        onSubmit={this.onSubmit}
         onDismissed={this.props.onDismissed}
+        onSubmit={this.onSubmit}
         role="alertdialog"
         ariaDescribedBy="discard-stash-warning-message"
+        className="warning"
       >
-        <DialogContent>
-          <Row id="discard-stash-warning-message">
-            确定要丢弃这些已贮藏的更改吗？
-          </Row>
-          <Row>
-            <Checkbox
-              label="不再显示此提示"
-              value={
-                this.state.confirmDiscardStash
-                  ? CheckboxValue.Off
-                  : CheckboxValue.On
-              }
-              onChange={this.onAskForConfirmationOnDiscardStashChanged}
-            />
-          </Row>
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup destructive={true} okButtonText="丢弃" />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                丢弃贮藏？
+              </Modal.Heading>
+              {this.state.isDiscarding && (
+                <Spinner className="icon" size="sm" />
+              )}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset
+                render={props => (
+                  <fieldset {...props} disabled={this.state.isDiscarding} />
+                )}
+              >
+                <Modal.Body className="dialog-content">
+                  <div
+                    id="discard-stash-warning-message"
+                    className="row-component"
+                  >
+                    确定要丢弃这些已贮藏的更改吗？
+                  </div>
+                  <div className="row-component">
+                    <Checkbox
+                      className="checkbox-component"
+                      isSelected={!this.state.confirmDiscardStash}
+                      onChange={this.onAskForConfirmationOnDiscardStashChanged}
+                      onDoubleClick={event => event.stopPropagation()}
+                    >
+                      <Checkbox.Content>
+                        <Checkbox.Control>
+                          <Checkbox.Indicator />
+                        </Checkbox.Control>
+                        <Label>不再显示此提示</Label>
+                      </Checkbox.Content>
+                    </Checkbox>
+                  </div>
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group destructive">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="submit"
+                      render={interceptFormClick(cancelOnSubmit)}
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="button"
+                      onClick={confirmAction}
+                    >
+                      丢弃
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 

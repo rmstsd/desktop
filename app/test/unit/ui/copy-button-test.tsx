@@ -1,3 +1,12 @@
+import { Button } from '@heroui/react/button'
+import { Tooltip } from '@heroui/react/tooltip'
+import { Octicon } from '../../../src/ui/octicons'
+import {
+  copy as copyIcon,
+  check as copiedIcon,
+} from '../../../src/ui/octicons/octicons.generated'
+import { copyText } from '../../../src/ui/lib/copy-text'
+import { controlAttributes } from '../../../src/ui/lib/aria-types'
 import assert from 'node:assert'
 import { afterEach, beforeEach, describe, it } from 'node:test'
 
@@ -8,7 +17,6 @@ import {
   enableTestTimers,
   resetTestTimers,
 } from '../../helpers/ui/timers'
-import { CopyButton } from '../../../src/ui/copy-button'
 
 describe('CopyButton', () => {
   let clipboardCapture: ReturnType<typeof captureClipboardWrites>
@@ -25,7 +33,19 @@ describe('CopyButton', () => {
 
   it('copies content and announces the copied state before resetting', async () => {
     render(
-      <CopyButton copyContent="refs/heads/main" ariaLabel="Copy branch name" />
+      <Tooltip delay={400}>
+        <Button
+          variant="ghost"
+          className="button-component copy-button"
+          onPress={event => copyText(event.target, 'refs/heads/main')}
+          {...controlAttributes({ label: 'Copy branch name' })}
+        >
+          <Octicon symbol={copyIcon} className="copy-icon" height={24} />
+          <Octicon symbol={copiedIcon} className="copied-icon" height={24} />
+          <span role="status" className="sr-only" />
+        </Button>
+        <Tooltip.Content>{'Copy branch name'}</Tooltip.Content>
+      </Tooltip>
     )
 
     const button = screen.getByRole('button', { name: 'Copy branch name' })

@@ -1,10 +1,10 @@
+import { Tooltip } from '@heroui/react/tooltip'
 import { Avatar as HeroAvatar } from '@heroui/react/avatar'
 import * as React from 'react'
 import { IAvatarUser } from '../../models/avatar'
 import { Octicon, OcticonSymbolVariant } from '../octicons'
 import { API, getDotComAPIEndpoint, getHTMLURL } from '../../lib/api'
-import { TooltippedContent } from './tooltipped-content'
-import { TooltipDirection } from './tooltip'
+
 import {
   isGHE,
   isGHES,
@@ -376,15 +376,21 @@ export class Avatar extends React.Component<IAvatarProps, IAvatarState> {
     }
 
     return (
-      <TooltippedContent
-        className="avatar-container"
-        tooltipClassName={this.props.title ? undefined : 'user-info'}
-        tooltip={title}
-        direction={TooltipDirection.NORTH}
-        tagName="div"
-      >
-        {this.renderAvatar()}
-      </TooltippedContent>
+      <Tooltip delay={400} isDisabled={!title}>
+        <Tooltip.Trigger
+          role="presentation"
+          tabIndex={-1}
+          className="avatar-container"
+        >
+          {this.renderAvatar()}
+        </Tooltip.Trigger>
+        <Tooltip.Content
+          className={this.props.title ? undefined : 'user-info'}
+          placement="top"
+        >
+          <div className="tooltip-content">{title}</div>
+        </Tooltip.Content>
+      </Tooltip>
     )
   }
 

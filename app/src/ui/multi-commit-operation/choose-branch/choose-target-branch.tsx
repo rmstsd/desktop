@@ -1,12 +1,17 @@
+import { ModalHost } from '../../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../../octicons'
+import { x as closeIcon } from '../../octicons/octicons.generated'
+
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import { Tooltip } from '@heroui/react/tooltip'
 import * as React from 'react'
 import { Branch } from '../../../models/branch'
 import { IMatches } from '../../../lib/fuzzy-find'
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  OkCancelButtonGroup,
-} from '../../dialog'
+
 import {
   BranchList,
   IBranchListItem,
@@ -185,44 +190,70 @@ export class ChooseTargetBranchDialog extends React.Component<
 
     const pluralize = this.props.commitCount > 1 ? 'commits' : 'commit'
     return (
-      <Dialog
+      <ModalHost
         id="cherry-pick"
         onDismissed={this.props.onDismissed}
         onSubmit={this.onSubmit}
-        title={
-          <strong>
-            Cherry-pick {this.props.commitCount} {pluralize} to a branch
-          </strong>
-        }
       >
-        <DialogContent>
-          <BranchList
-            repository={this.props.repository}
-            allBranches={this.props.allBranches}
-            currentBranch={this.props.currentBranch}
-            defaultBranch={this.props.defaultBranch}
-            recentBranches={this.props.recentBranches}
-            filterText={this.state.filterText}
-            onFilterTextChanged={this.onFilterTextChanged}
-            onFilterListResultsChanged={this.onFilterListResultsChanged}
-            selectedBranch={this.state.selectedBranch}
-            onSelectionChanged={this.onSelectionChanged}
-            canCreateNewBranch={true}
-            onCreateNewBranch={this.props.onCreateNewBranch}
-            renderBranch={this.renderBranch}
-            getBranchAriaLabel={this.getBranchAriaLabel}
-            onItemClick={this.onEnterPressed}
-          />
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup
-            okButtonText={this.renderOkButtonText()}
-            okButtonDisabled={!this.canCherryPickOntoSelectedBranch()}
-            okButtonTitle={tooltip}
-            cancelButtonVisible={false}
-          />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                <strong>
+                  Cherry-pick {this.props.commitCount} {pluralize} to a branch
+                </strong>
+              </Modal.Heading>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <BranchList
+                    repository={this.props.repository}
+                    allBranches={this.props.allBranches}
+                    currentBranch={this.props.currentBranch}
+                    defaultBranch={this.props.defaultBranch}
+                    recentBranches={this.props.recentBranches}
+                    filterText={this.state.filterText}
+                    onFilterTextChanged={this.onFilterTextChanged}
+                    onFilterListResultsChanged={this.onFilterListResultsChanged}
+                    selectedBranch={this.state.selectedBranch}
+                    onSelectionChanged={this.onSelectionChanged}
+                    canCreateNewBranch
+                    onCreateNewBranch={this.props.onCreateNewBranch}
+                    renderBranch={this.renderBranch}
+                    getBranchAriaLabel={this.getBranchAriaLabel}
+                    onItemClick={this.onEnterPressed}
+                  />
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    <Tooltip delay={400} isDisabled={!tooltip}>
+                      <Button
+                        variant="primary"
+                        className="button-component"
+                        type="submit"
+                        isDisabled={!this.canCherryPickOntoSelectedBranch()}
+                      >
+                        {this.renderOkButtonText()}
+                      </Button>
+                      <Tooltip.Content>{tooltip}</Tooltip.Content>
+                    </Tooltip>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 

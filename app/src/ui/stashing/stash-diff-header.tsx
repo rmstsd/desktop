@@ -1,9 +1,13 @@
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import { interceptFormClick } from '../dialog/form-actions'
+import { controlAttributes } from '../lib/aria-types'
 import * as React from 'react'
 import { IStashEntry } from '../../models/stash-entry'
 import { Dispatcher } from '../dispatcher'
 import { Repository } from '../../models/repository'
 import { PopupType } from '../../models/popup'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
+
 import { ErrorWithMetadata } from '../../lib/error-with-metadata'
 import { RetryActionType } from '../../models/retry-actions'
 
@@ -43,15 +47,27 @@ export class StashDiffHeader extends React.Component<
       <div className="header">
         <h3>已贮藏的更改</h3>
         <div className="row">
-          <OkCancelButtonGroup
-            okButtonText="恢复"
-            okButtonDisabled={isRestoring || isDiscarding}
-            onOkButtonClick={this.onRestoreClick}
-            cancelButtonText="丢弃"
-            cancelButtonDisabled={isRestoring || isDiscarding}
-            onCancelButtonClick={this.onDiscardClick}
-            okButtonAriaDescribedBy="restore-description"
-          />
+          <ButtonGroup className="button-group">
+            <Button
+              variant="secondary"
+              className="button-component"
+              type="reset"
+              isDisabled={isRestoring || isDiscarding}
+              render={interceptFormClick(this.onDiscardClick)}
+            >
+              丢弃
+            </Button>
+            <Button
+              variant="primary"
+              className="button-component"
+              type="submit"
+              isDisabled={isRestoring || isDiscarding}
+              render={interceptFormClick(this.onRestoreClick)}
+              {...controlAttributes({ describedby: 'restore-description' })}
+            >
+              恢复
+            </Button>
+          </ButtonGroup>
           <div className="explanatory-text" id="restore-description">
             <span className="text">
               点击<strong>恢复</strong>，已贮藏的文件将重新出现在“更改”列表中。

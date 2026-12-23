@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import * as React from 'react'
-import { render, screen, fireEvent, within } from '../../helpers/ui/render'
+import {
+  render,
+  screen,
+  fireEvent,
+  within,
+  waitFor,
+} from '../../helpers/ui/render'
 import { Git } from '../../../src/ui/preferences/git'
 import {
   CommitIdentityMode,
@@ -70,8 +76,8 @@ describe('managed authorship preferences', () => {
     assert.match(descriptionOf(desktopRadio), /未关联账户的仓库仍使用 Git 配置/)
     assert.ok(screen.getByText('Git name'))
     assert.ok(screen.getByText('git@example.com'))
-    assert.equal(screen.queryByRole('textbox'), null)
-    assert.equal(screen.queryByDisplayValue('Managed name'), null)
+    assert.ok(screen.queryByRole('textbox') === null)
+    assert.ok(screen.queryByDisplayValue('Managed name') === null)
     fireEvent.click(desktopRadio)
     assert.equal(selected, 'desktop')
   })
@@ -123,11 +129,7 @@ describe('managed authorship preferences', () => {
     fireEvent.click(checkbox)
     assert.equal(enabled, true)
     view.rerender(
-      <Git
-        {...initial}
-        commitIdentityMode="git"
-        manageExternalApplications={true}
-      />
+      <Git {...initial} commitIdentityMode="git" manageExternalApplications />
     )
     assert.equal(
       screen.queryByRole('checkbox', {
@@ -139,7 +141,7 @@ describe('managed authorship preferences', () => {
       <Git
         {...initial}
         commitIdentityMode="desktop"
-        manageExternalApplications={true}
+        manageExternalApplications
       />
     )
     const remembered = screen.getByRole('checkbox', {
@@ -185,7 +187,7 @@ describe('managed authorship preferences', () => {
 
     view.rerender(<Git {...initial} name={name} email={email} />)
     fireEvent.click(done)
-    assert.equal(screen.queryByRole('textbox'), null)
+    assert.ok(screen.queryByRole('textbox') === null)
     assert.ok(screen.getByText('Updated name'))
     assert.ok(screen.getByText('updated@example.com'))
     fireEvent.click(
@@ -199,23 +201,23 @@ describe('managed authorship preferences', () => {
   it('waits for Git configuration to load before allowing edits', () => {
     const initial = props()
     const view = render(
-      <Git {...initial} name="" email="" isLoadingGitConfig={true} />
+      <Git {...initial} name="" email="" isLoadingGitConfig />
     )
     const edit = screen.getByRole('button', {
       name: '编辑全局 Git 提交身份',
     })
-    assert.equal(edit.getAttribute('aria-disabled'), 'true')
+    assert.equal(edit.hasAttribute('disabled'), true)
     assert.ok(screen.getByText('正在加载 Git 配置…'))
-    assert.equal(screen.queryByText('未设置姓名'), null)
+    assert.ok(screen.queryByText('未设置姓名') === null)
     fireEvent.click(edit)
-    assert.equal(screen.queryByRole('textbox'), null)
+    assert.ok(screen.queryByRole('textbox') === null)
     view.rerender(<Git {...initial} />)
-    assert.equal(edit.getAttribute('aria-disabled'), null)
+    assert.equal(edit.hasAttribute('disabled'), false)
     fireEvent.click(edit)
     assert.ok(screen.getByDisplayValue('Git name'))
   })
 
-  it('shows compact rows and edits one signed-out identity in place', () => {
+  it('shows compact rows and edits one signed-out identity in place', async () => {
     const edits: ICommitIdentityEdit[] = []
     render(
       <Git
@@ -224,8 +226,8 @@ describe('managed authorship preferences', () => {
         onManagedIdentityChanged={edit => edits.push(edit)}
       />
     )
-    assert.equal(screen.queryByDisplayValue('Git name'), null)
-    assert.equal(screen.queryByRole('textbox'), null)
+    assert.ok(screen.queryByDisplayValue('Git name') === null)
+    assert.ok(screen.queryByRole('textbox') === null)
     const row = screen.getByRole('listitem')
     assert.ok(within(row).getByText('Managed name'))
     assert.ok(within(row).getByText('managed@example.com'))
@@ -241,7 +243,9 @@ describe('managed authorship preferences', () => {
       name: '完成编辑 GitHub.com 上 @alice 的提交身份',
     })
     assert.equal(done.getAttribute('aria-expanded'), 'true')
-    assert.equal(document.activeElement, screen.getByLabelText('姓名'))
+    await waitFor(() =>
+      assert.ok(document.activeElement === screen.getByLabelText('姓名'))
+    )
     assert.equal(screen.getAllByText('来自个人资料').length, 2)
 
     fireEvent.change(screen.getByLabelText('邮箱'), {
@@ -259,7 +263,7 @@ describe('managed authorship preferences', () => {
     )
 
     fireEvent.click(done)
-    assert.equal(screen.queryByRole('textbox'), null)
+    assert.ok(screen.queryByRole('textbox') === null)
   })
 
   it('expands only one identity at a time and marks custom fields', () => {
@@ -319,7 +323,7 @@ describe('managed authorship preferences', () => {
         name: '编辑 GitHub.com 上 @alice 的提交身份',
       })
     )
-    assert.equal(screen.queryByText('请输入有效的姓名和邮箱'), null)
+    assert.ok(screen.queryByText('请输入有效的姓名和邮箱') === null)
     const nameError = screen.getByText('请输入姓名。', {
       selector: '.input-description-content',
     })

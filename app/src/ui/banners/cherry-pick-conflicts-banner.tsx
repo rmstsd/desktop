@@ -1,8 +1,8 @@
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 import { Banner } from './banner'
-import { LinkButton } from '../lib/link-button'
 
 interface ICherryPickConflictsBannerProps {
   /** branch the user is rebasing into */
@@ -41,7 +41,13 @@ export class CherryPickConflictsBanner extends React.Component<
             解决冲突后，才能继续将提交拣选到{' '}
             <strong>{this.props.targetBranchName}</strong>。
           </span>
-          <LinkButton onClick={this.openDialog}>查看冲突</LinkButton>
+          <Button
+            variant="ghost"
+            className="link-button-component"
+            onClick={this.openDialog}
+          >
+            查看冲突
+          </Button>
         </div>
       </Banner>
     )

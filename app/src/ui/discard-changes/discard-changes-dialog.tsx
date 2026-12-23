@@ -1,13 +1,29 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+import { Spinner } from '@heroui/react/spinner'
+
+import { Checkbox } from '@heroui/react/checkbox'
+import { Label } from '@heroui/react/label'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import {
+  cancelOnSubmit,
+  interceptFormClick,
+  confirmAction,
+} from '../dialog/form-actions'
 import * as React from 'react'
 
 import { Repository } from '../../models/repository'
 import { Dispatcher } from '../dispatcher'
 import { WorkingDirectoryFileChange } from '../../models/status'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
+
 import { PathText } from '../lib/path-text'
-import { Checkbox, CheckboxValue } from '../lib/checkbox'
+
 import { TrashNameLabel } from '../lib/context-menu'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
 
 interface IDiscardChangesProps {
   readonly repository: Repository
@@ -73,35 +89,75 @@ export class DiscardChanges extends React.Component<
     const isDiscardingChanges = this.state.isDiscardingChanges
 
     return (
-      <Dialog
+      <ModalHost
         id="discard-changes"
-        title={this.getDialogTitle()}
         onDismissed={this.props.onDismissed}
         onSubmit={this.discard}
         dismissDisabled={isDiscardingChanges}
-        loading={isDiscardingChanges}
-        disabled={isDiscardingChanges}
-        type="warning"
         role="alertdialog"
         ariaDescribedBy="discard-changes-confirmation-file-list discard-changes-confirmation-message"
+        className="warning"
       >
-        <DialogContent>
-          {this.renderFileList()}
-          <p id="discard-changes-confirmation-message">
-            你可以从{TrashNameLabel}中还原文件，恢复这些更改。
-          </p>
-          {this.renderConfirmDiscardChanges()}
-        </DialogContent>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                {this.getDialogTitle()}
+              </Modal.Heading>
+              {isDiscardingChanges && <Spinner className="icon" size="sm" />}
+              {!isDiscardingChanges && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="close"
+                  onPress={dismiss}
+                >
+                  <span className="sr-only">关闭</span>
+                  <Octicon symbol={closeIcon} />
+                </Button>
+              )}
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset
+                render={props => (
+                  <fieldset {...props} disabled={isDiscardingChanges} />
+                )}
+              >
+                <Modal.Body className="dialog-content">
+                  {this.renderFileList()}
+                  <p id="discard-changes-confirmation-message">
+                    你可以从{TrashNameLabel}中还原文件，恢复这些更改。
+                  </p>
+                  {this.renderConfirmDiscardChanges()}
+                </Modal.Body>
 
-        <DialogFooter>
-          <OkCancelButtonGroup
-            destructive={true}
-            okButtonText={this.getOkButtonLabel()}
-            okButtonDisabled={isDiscardingChanges}
-            cancelButtonDisabled={isDiscardingChanges}
-          />
-        </DialogFooter>
-      </Dialog>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group destructive">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="submit"
+                      isDisabled={isDiscardingChanges}
+                      render={interceptFormClick(cancelOnSubmit)}
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="button"
+                      isDisabled={isDiscardingChanges}
+                      onClick={confirmAction}
+                    >
+                      {this.getOkButtonLabel()}
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 
@@ -109,14 +165,18 @@ export class DiscardChanges extends React.Component<
     if (this.props.showDiscardChangesSetting) {
       return (
         <Checkbox
-          label="不再显示此提示"
-          value={
-            this.state.confirmDiscardChanges
-              ? CheckboxValue.Off
-              : CheckboxValue.On
-          }
+          className="checkbox-component"
+          isSelected={!this.state.confirmDiscardChanges}
           onChange={this.onConfirmDiscardChangesChanged}
-        />
+          onDoubleClick={event => event.stopPropagation()}
+        >
+          <Checkbox.Content>
+            <Checkbox.Control>
+              <Checkbox.Indicator />
+            </Checkbox.Control>
+            <Label>不再显示此提示</Label>
+          </Checkbox.Content>
+        </Checkbox>
       )
     } else {
       // since we ignore the users option to not show

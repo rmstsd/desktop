@@ -1,3 +1,5 @@
+import { Alert } from '@heroui/react/alert'
+
 import assert from 'node:assert'
 import { describe, it } from 'node:test'
 
@@ -6,18 +8,23 @@ import {
   CommitWarningIcon,
 } from '../../../src/ui/changes/commit-warning'
 import { KeyboardShortcut } from '../../../src/ui/keyboard-shortcut/keyboard-shortcut'
-import { Errors } from '../../../src/ui/lib/errors'
-import { Row } from '../../../src/ui/lib/row'
+
 import { render, screen } from '../../helpers/ui/render'
 
 describe('layout and message components', () => {
   it('renders row and errors wrappers with expected semantics', () => {
     const view = render(
       <>
-        <Row id="branch-row" className="spaced-row">
+        <div id="branch-row" className="row-component spaced-row">
           <span>Row contents</span>
-        </Row>
-        <Errors className="inline-errors">Fetch failed.</Errors>
+        </div>
+        <Alert
+          status="danger"
+          className="errors-component inline-errors"
+          role="alert"
+        >
+          Fetch failed.
+        </Alert>
       </>
     )
 

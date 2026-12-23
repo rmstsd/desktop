@@ -53,7 +53,7 @@ it('disables the switch button after clicking it', async t => {
     hidden: true,
   })
 
-  assert.equal(button.getAttribute('aria-disabled'), null)
+  assert.equal(button.hasAttribute('disabled'), false)
   fireEvent.click(button)
-  assert.equal(button.getAttribute('aria-disabled'), 'true')
+  assert.equal(button.hasAttribute('disabled'), true)
 })

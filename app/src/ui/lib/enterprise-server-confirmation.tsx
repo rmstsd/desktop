@@ -1,6 +1,7 @@
+import { Chip } from "@heroui/react/chip"
 import * as React from 'react'
 import { getHTMLURL } from '../../lib/api'
-import { Ref } from './ref'
+
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 
@@ -21,7 +22,7 @@ export class EnterpriseServerConfirmation extends React.Component<IEnterpriseSer
       >
         <p>Git is requesting permission to sign in to this server:</p>
         <p>
-          <Ref>{getHTMLURL(this.props.endpoint)}</Ref>
+          <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{getHTMLURL(this.props.endpoint)}</Chip>
         </p>
         <div className="enterprise-server-warning">
           <Octicon symbol={octicons.alert} />

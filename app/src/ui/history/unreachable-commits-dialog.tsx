@@ -1,10 +1,20 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
+import { Tabs } from '@heroui/react/tabs'
+import { Link } from '@heroui/react/link'
+import { openExternalLink } from '../lib/open-external-link'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import { Modal } from '@heroui/react/modal'
 import * as React from 'react'
-import { Dialog, DialogFooter } from '../dialog'
-import { TabBar } from '../tab-bar'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
+
 import { Commit } from '../../models/commit'
 import { CommitList } from './commit-list'
-import { LinkButton } from '../lib/link-button'
+
 import { Account } from '../../models/account'
 
 export enum UnreachableCommitsTab {
@@ -85,13 +95,21 @@ export class UnreachableCommitsDialog extends React.Component<
 
   private renderTabs() {
     return (
-      <TabBar
-        onTabClicked={this.onTabClicked}
-        selectedIndex={this.state.selectedTab}
+      <Tabs
+        className="desktop-tabs"
+        orientation="horizontal"
+        selectedKey={this.state.selectedTab}
+        onSelectionChange={key => this.onTabClicked(Number(key))}
       >
-        <span>不可达</span>
-        <span>可达</span>
-      </TabBar>
+        <Tabs.List className="tab-bar tabs">
+          <Tabs.Tab id={0} className="tab-bar-item">
+            <span>不可达</span>
+          </Tabs.Tab>
+          <Tabs.Tab id={1} className="tab-bar-item">
+            <span>可达</span>
+          </Tabs.Tab>
+        </Tabs.List>
+      </Tabs>
     )
   }
 
@@ -104,14 +122,14 @@ export class UnreachableCommitsDialog extends React.Component<
         <div className="unreachable-commit-list">
           <CommitList
             gitHubRepository={null}
-            isLocalRepository={true}
+            isLocalRepository
             commitLookup={commitLookup}
             commitSHAs={this.getShasToDisplay()}
             selectedSHAs={this.state.selectedSHAs}
             localCommitSHAs={[]}
             onCommitsSelected={this.onCommitsSelected}
             accounts={this.props.accounts}
-            isInformationalView={true}
+            isInformationalView
           />
         </div>
       </>
@@ -120,9 +138,13 @@ export class UnreachableCommitsDialog extends React.Component<
 
   private renderFooter() {
     return (
-      <DialogFooter>
-        <OkCancelButtonGroup cancelButtonVisible={false} />
-      </DialogFooter>
+      <Modal.Footer className="dialog-footer">
+        <ButtonGroup className="button-group">
+          <Button variant="primary" className="button-component" type="submit">
+            确定
+          </Button>
+        </ButtonGroup>
+      </Modal.Footer>
     )
   }
 
@@ -132,25 +154,50 @@ export class UnreachableCommitsDialog extends React.Component<
         {this.state.selectedTab === UnreachableCommitsTab.Unreachable
           ? '从所选的最新提交向前追溯，无法到达以下提交，因此差异视图中不显示它们的更改。'
           : '从所选的最新提交向前追溯，可以到达以下提交，因此差异视图中会显示它们的更改。'}
-        <LinkButton uri="https://github.com/desktop/desktop/blob/development/docs/learn-more/unreachable-commits.md">
+        <Link
+          href="https://github.com/desktop/desktop/blob/development/docs/learn-more/unreachable-commits.md"
+          className="link-button-component"
+          onClick={openExternalLink}
+        >
           了解不可达的提交
-        </LinkButton>
+        </Link>
       </div>
     )
   }
 
   public render() {
     return (
-      <Dialog
-        className="unreachable-commits"
-        title="提交可达性"
-        onSubmit={this.props.onDismissed}
+      <ModalHost
         onDismissed={this.props.onDismissed}
+        onSubmit={this.props.onDismissed}
+        className="unreachable-commits"
       >
-        {this.renderTabs()}
-        {this.renderActiveTab()}
-        {this.renderFooter()}
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                提交可达性
+              </Modal.Heading>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                {this.renderTabs()}
+                {this.renderActiveTab()}
+                {this.renderFooter()}
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 }

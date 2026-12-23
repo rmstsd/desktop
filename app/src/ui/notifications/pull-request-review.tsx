@@ -1,6 +1,10 @@
+import { Link } from '@heroui/react/link'
+import { openExternalLink } from '../lib/open-external-link'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import { interceptFormClick } from '../dialog/form-actions'
 import * as React from 'react'
-import { Row } from '../lib/row'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
+
 import { PullRequest } from '../../models/pull-request'
 import { Dispatcher } from '../dispatcher'
 import { RepositoryWithGitHubRepository } from '../../models/repository'
@@ -8,7 +12,7 @@ import {
   getPullRequestReviewStateIcon,
   getVerbForPullRequestReview,
 } from './pull-request-review-helpers'
-import { LinkButton } from '../lib/link-button'
+
 import { ValidNotificationPullRequestReview } from '../../lib/valid-notification-pull-request-review'
 import { PullRequestCommentLike } from './pull-request-comment-like'
 import { Account } from '../../models/account'
@@ -107,27 +111,44 @@ export class PullRequestReview extends React.Component<
     }
 
     const okCancelButtonGroup = (
-      <OkCancelButtonGroup
-        onCancelButtonClick={this.props.onDismissed}
-        cancelButtonText="Dismiss"
-        // If there is nothing special about the OK button, just hide the cancel
-        // button, since they will both just dismiss the dialog.
-        cancelButtonVisible={okButtonTitle !== undefined}
-        okButtonText={okButtonTitle}
-        okButtonDisabled={this.state.switchingToPullRequest}
-        onOkButtonClick={this.onSubmit}
-      />
+      <ButtonGroup className="button-group">
+        {okButtonTitle !== undefined && (
+          <Button
+            variant="secondary"
+            className="button-component"
+            type="reset"
+            render={interceptFormClick(this.props.onDismissed)}
+          >
+            Dismiss
+          </Button>
+        )}
+        <Button
+          variant="primary"
+          className="button-component"
+          type="submit"
+          isDisabled={this.state.switchingToPullRequest}
+          render={interceptFormClick(this.onSubmit)}
+        >
+          {okButtonTitle}
+        </Button>
+      </ButtonGroup>
     )
 
     const openInBrowserText = __DARWIN__ ? 'Open in Browser' : 'Open in browser'
 
     return (
-      <Row>
+      <div className="row-component">
         <div className="footer-links">
-          <LinkButton uri={review.html_url}>{openInBrowserText}</LinkButton>
+          <Link
+            href={review.html_url}
+            className="link-button-component"
+            onClick={openExternalLink}
+          >
+            {openInBrowserText}
+          </Link>
         </div>
         {okCancelButtonGroup}
-      </Row>
+      </div>
     )
   }
 

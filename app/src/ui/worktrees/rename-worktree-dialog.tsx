@@ -1,11 +1,22 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+import { Spinner } from '@heroui/react/spinner'
+
+import { Label } from '@heroui/react/label'
+import { showEditMenu } from '../lib/edit-menu'
+import { TextField } from '@heroui/react/textfield'
+import { Input } from '@heroui/react/input'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
 import * as Path from 'path'
 
 import { Repository } from '../../models/repository'
 import { Dispatcher } from '../dispatcher'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
-import { TextBox } from '../lib/text-box'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
 
 interface IRenameWorktreeDialogProps {
   readonly repository: Repository
@@ -64,28 +75,63 @@ export class RenameWorktreeDialog extends React.Component<
       this.state.renaming
 
     return (
-      <Dialog
+      <ModalHost
         id="rename-worktree"
-        title="重命名工作树"
-        loading={this.state.renaming}
-        onSubmit={this.onSubmit}
         onDismissed={this.props.onDismissed}
+        onSubmit={this.onSubmit}
       >
-        <DialogContent>
-          <TextBox
-            label="工作树名称"
-            value={this.state.newName}
-            onValueChanged={this.onNameChanged}
-          />
-        </DialogContent>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                重命名工作树
+              </Modal.Heading>
+              {this.state.renaming && <Spinner className="icon" size="sm" />}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <TextField
+                    className="text-box-component"
+                    onChange={this.onNameChanged}
+                    value={this.state.newName}
+                  >
+                    <Label>工作树名称</Label>
+                    <Input spellCheck={false} onContextMenu={showEditMenu} />
+                  </TextField>
+                </Modal.Body>
 
-        <DialogFooter>
-          <OkCancelButtonGroup
-            okButtonText={`重命名 ${currentName}`}
-            okButtonDisabled={disabled}
-          />
-        </DialogFooter>
-      </Dialog>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="reset"
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                      isDisabled={disabled}
+                    >{`重命名 ${currentName}`}</Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 }

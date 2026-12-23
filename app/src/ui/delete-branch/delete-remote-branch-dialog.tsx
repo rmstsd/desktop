@@ -1,11 +1,26 @@
+import { Chip } from "@heroui/react/chip"
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+import { Spinner } from '@heroui/react/spinner'
+
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import {
+  cancelOnSubmit,
+  interceptFormClick,
+  confirmAction,
+} from '../dialog/form-actions'
 import * as React from 'react'
 
 import { Dispatcher } from '../dispatcher'
 import { Repository } from '../../models/repository'
 import { Branch } from '../../models/branch'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
-import { Ref } from '../lib/ref'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
+
+
 
 interface IDeleteRemoteBranchProps {
   readonly dispatcher: Dispatcher
@@ -31,33 +46,75 @@ export class DeleteRemoteBranch extends React.Component<
 
   public render() {
     return (
-      <Dialog
+      <ModalHost
         id="delete-branch"
-        title="删除远程分支"
-        type="warning"
-        onSubmit={this.deleteBranch}
         onDismissed={this.props.onDismissed}
-        disabled={this.state.isDeleting}
-        loading={this.state.isDeleting}
+        onSubmit={this.deleteBranch}
         role="alertdialog"
         ariaDescribedBy="delete-branch-confirmation-message"
+        className="warning"
       >
-        <DialogContent>
-          <div id="delete-branch-confirmation-message">
-            <p>
-              确定要删除远程分支 <Ref>{this.props.branch.name}</Ref> 吗？
-            </p>
-            <p>此操作无法撤销。</p>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                删除远程分支
+              </Modal.Heading>
+              {this.state.isDeleting && <Spinner className="icon" size="sm" />}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset
+                render={props => (
+                  <fieldset {...props} disabled={this.state.isDeleting} />
+                )}
+              >
+                <Modal.Body className="dialog-content">
+                  <div id="delete-branch-confirmation-message">
+                    <p>
+                      确定要删除远程分支 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{this.props.branch.name}</Chip>{' '}
+                      吗？
+                    </p>
+                    <p>此操作无法撤销。</p>
 
-            <p>
-              删除远程分支不会删除本地分支，但可能影响使用该分支的其他协作者。
-            </p>
-          </div>
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup destructive={true} okButtonText="删除" />
-        </DialogFooter>
-      </Dialog>
+                    <p>
+                      删除远程分支不会删除本地分支，但可能影响使用该分支的其他协作者。
+                    </p>
+                  </div>
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group destructive">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="submit"
+                      render={interceptFormClick(cancelOnSubmit)}
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="button"
+                      onClick={confirmAction}
+                    >
+                      删除
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 

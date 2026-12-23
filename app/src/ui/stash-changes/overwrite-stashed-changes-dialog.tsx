@@ -1,10 +1,24 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+import { Spinner } from '@heroui/react/spinner'
+
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import {
+  cancelOnSubmit,
+  interceptFormClick,
+  confirmAction,
+} from '../dialog/form-actions'
 import * as React from 'react'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
+
 import { Repository } from '../../models/repository'
 import { Branch } from '../../models/branch'
 import { Dispatcher } from '../dispatcher'
-import { Row } from '../lib/row'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
+
 import { UncommittedChangesStrategy } from '../../models/uncommitted-changes-strategy'
 
 interface IOverwriteStashProps {
@@ -32,26 +46,70 @@ export class OverwriteStash extends React.Component<
 
   public render() {
     return (
-      <Dialog
+      <ModalHost
         id="overwrite-stash"
-        type="warning"
-        title="覆盖现有贮藏？"
-        loading={this.state.isLoading}
-        disabled={this.state.isLoading}
-        onSubmit={this.onSubmit}
         onDismissed={this.props.onDismissed}
+        onSubmit={this.onSubmit}
         role="alertdialog"
         ariaDescribedBy="overwrite-stash-warning-message"
+        className="warning"
       >
-        <DialogContent>
-          <Row id="overwrite-stash-warning-message">
-            当前更改将覆盖此分支上已贮藏的更改。确定要继续吗？
-          </Row>
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup destructive={true} okButtonText="覆盖" />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                覆盖现有贮藏？
+              </Modal.Heading>
+              {this.state.isLoading && <Spinner className="icon" size="sm" />}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset
+                render={props => (
+                  <fieldset {...props} disabled={this.state.isLoading} />
+                )}
+              >
+                <Modal.Body className="dialog-content">
+                  <div
+                    id="overwrite-stash-warning-message"
+                    className="row-component"
+                  >
+                    当前更改将覆盖此分支上已贮藏的更改。确定要继续吗？
+                  </div>
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group destructive">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="submit"
+                      render={interceptFormClick(cancelOnSubmit)}
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="button"
+                      onClick={confirmAction}
+                    >
+                      覆盖
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 

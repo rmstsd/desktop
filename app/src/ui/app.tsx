@@ -1,3 +1,14 @@
+import { Button } from '@heroui/react/button'
+import {
+  positionFoldout,
+  dismissFoldout,
+  foldoutFocusOptions,
+} from './window/foldout'
+import { FocusTrap } from 'focus-trap-react'
+import { Octicon } from './octicons'
+import { Tooltip } from '@heroui/react/tooltip'
+import { controlAttributes } from './lib/aria-types'
+import { Toolbar } from '@heroui/react/toolbar'
 import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 import * as Path from 'path'
@@ -52,8 +63,6 @@ import { RenameBranch } from './rename-branch'
 import { DeleteBranch, DeleteRemoteBranch } from './delete-branch'
 import { CloningRepositoryView } from './cloning-repository'
 import {
-  Toolbar,
-  ToolbarDropdown,
   DropdownState,
   RepositoryToolbarActions,
   BranchDropdown,
@@ -184,7 +193,7 @@ import { sendNonFatalException } from '../lib/helpers/non-fatal-exception'
 import { ICustomIntegration } from '../lib/custom-integration'
 import { createCommitURL } from '../lib/commit-url'
 import { InstallingUpdate } from './installing-update/installing-update'
-import { DialogStackContext } from './dialog'
+import { DialogStackContext } from './window/modal-host'
 import { TestNotifications } from './test-notifications/test-notifications'
 import { NotificationsDebugStore } from '../lib/stores/notifications-debug-store'
 import { PullRequestComment } from './notifications/pull-request-comment'
@@ -1373,7 +1382,7 @@ export class App extends React.Component<IAppProps, IAppState> {
   private get externalEditorLabel() {
     return this.state.useCustomEditor
       ? undefined
-      : this.state.selectedExternalEditor ?? undefined
+      : (this.state.selectedExternalEditor ?? undefined)
   }
 
   private openCurrentRepositoryInExternalEditor() {
@@ -1612,7 +1621,10 @@ export class App extends React.Component<IAppProps, IAppState> {
     })
   }
 
-  private popupContent(popup: Popup, isTopMost: boolean): React.JSX.Element | null {
+  private popupContent(
+    popup: Popup,
+    isTopMost: boolean
+  ): React.JSX.Element | null {
     if (popup.id === undefined) {
       // Should not be possible... but if it does we want to know about it.
       sendNonFatalException(
@@ -1769,7 +1781,7 @@ export class App extends React.Component<IAppProps, IAppState> {
               popup.account
             )}
             byokProviders={this.state.byokProviders}
-            showBYOKSettings={true}
+            showBYOKSettings
             alwaysUseCopilotForConflictResolution={
               this.state.alwaysUseCopilotForConflictResolution
             }
@@ -3513,20 +3525,71 @@ export class App extends React.Component<IAppProps, IAppState> {
 
   private renderRepositoryTabs() {
     const { selectedState, currentFoldout, repositories } = this.state
+    const repositoriesOpen = currentFoldout?.type === FoldoutType.Repository
     return (
       <div className="repository-tab-strip">
-        <ToolbarDropdown
-          icon={octicons.listUnordered}
-          title="仓库"
-          tooltip="仓库列表"
-          foldoutStyleOverrides={{ width: clamp(this.state.sidebarWidth) }}
-          onDropdownStateChanged={this.onRepositoryDropdownStateChanged}
-          dropdownContentRenderer={this.renderRepositoryList}
-          dropdownState={
-            currentFoldout?.type === FoldoutType.Repository ? 'open' : 'closed'
-          }
-          enableFocusTrap={this.state.currentPopup === null}
-        />
+        <div
+          className={classNames(
+            'toolbar-dropdown foldout-style',
+            repositoriesOpen ? 'open' : 'closed'
+          )}
+        >
+          {repositoriesOpen && (
+            <FocusTrap
+              active={this.state.currentPopup === null}
+              focusTrapOptions={foldoutFocusOptions}
+            >
+              <div id="foldout-container" ref={positionFoldout}>
+                <div
+                  className="overlay"
+                  tabIndex={-1}
+                  onClick={() =>
+                    this.onRepositoryDropdownStateChanged('closed')
+                  }
+                />
+                <Surface
+                  className="foldout"
+                  style={{ width: clamp(this.state.sidebarWidth) }}
+                  tabIndex={-1}
+                  onKeyDown={event =>
+                    dismissFoldout(event, () =>
+                      this.onRepositoryDropdownStateChanged('closed')
+                    )
+                  }
+                >
+                  {this.renderRepositoryList()}
+                </Surface>
+              </div>
+            </FocusTrap>
+          )}
+          <div className="toolbar-button">
+            <Tooltip delay={400} isDisabled={repositoriesOpen}>
+              <Button
+                variant="ghost"
+                onPress={() =>
+                  this.onRepositoryDropdownStateChanged(
+                    repositoriesOpen ? 'closed' : 'open'
+                  )
+                }
+                {...controlAttributes({ expanded: repositoriesOpen })}
+              >
+                <Octicon symbol={octicons.listUnordered} className="icon" />
+                <div className="text">
+                  <div className="title">{'仓库'}</div>
+                </div>
+                <Octicon
+                  className="dropdownArrow"
+                  symbol={
+                    repositoriesOpen
+                      ? octicons.triangleUp
+                      : octicons.triangleDown
+                  }
+                />
+              </Button>
+              <Tooltip.Content placement="bottom">{'仓库列表'}</Tooltip.Content>
+            </Tooltip>
+          </div>
+        </div>
         <RepositoryTabs
           repositories={repositories}
           selectedRepository={selectedState?.repository ?? null}
@@ -3813,7 +3876,7 @@ export class App extends React.Component<IAppProps, IAppState> {
         prioritizeUpdateInfoUrl={updateStore.state.prioritizeUpdateInfoUrl}
         onDismissed={this.onUpdateAvailableDismissed}
         isUpdateShowcaseVisible={this.state.isUpdateShowcaseVisible}
-        key={'update-available'}
+        key="update-available"
       />
     )
   }
@@ -3836,7 +3899,9 @@ export class App extends React.Component<IAppProps, IAppState> {
       <>
         {this.renderRepositoryTabs()}
         {selectedState?.type === SelectionType.Repository && (
-          <Toolbar id="desktop-app-toolbar">
+          <Toolbar
+            render={props => <div {...props} id="desktop-app-toolbar" />}
+          >
             {this.renderRepositoryToolbarActions()}
             {this.renderWorktreeToolbarButton()}
             <BranchDropdown

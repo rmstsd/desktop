@@ -1,3 +1,10 @@
+import { Description } from '@heroui/react/description'
+import { Octicon } from '../octicons'
+import {
+  alert as warningIcon,
+  stop as errorIcon,
+} from '../octicons/octicons.generated'
+
 import * as React from 'react'
 
 import {
@@ -8,9 +15,6 @@ import { API, APIRepoRuleType, IAPIRepoRuleset } from '../../lib/api'
 import { Account } from '../../models/account'
 import { getAccountForRepository } from '../../lib/get-account-for-repository'
 import { parseRepoRules, useRepoRulesLogic } from '../../lib/helpers/repo-rules'
-import { InputError } from './input-description/input-error'
-import { InputWarning } from './input-description/input-warning'
-import { Row } from './row'
 
 /** The result of a branch name rule check. */
 export interface IBranchRuleError {
@@ -125,19 +129,31 @@ export function renderBranchNameRuleError(
 
   if (currentError.isWarning) {
     return (
-      <Row>
-        <InputWarning id={errorsId} trackedUserInput={trackedUserInput}>
-          {currentError.error.message}
-        </InputWarning>
-      </Row>
+      <div className="row-component">
+        <Description
+          id={errorsId}
+          className="input-description input-description-warning"
+        >
+          <Octicon symbol={warningIcon} />
+          <span className="input-description-content">
+            {currentError.error.message}
+          </span>
+        </Description>
+      </div>
     )
   }
 
   return (
-    <Row>
-      <InputError id={errorsId} trackedUserInput={trackedUserInput}>
-        {currentError.error.message}
-      </InputError>
-    </Row>
+    <div className="row-component">
+      <Description
+        id={errorsId}
+        className="input-description input-description-error"
+      >
+        <Octicon symbol={errorIcon} />
+        <span className="input-description-content">
+          {currentError.error.message}
+        </span>
+      </Description>
+    </div>
   )
 }

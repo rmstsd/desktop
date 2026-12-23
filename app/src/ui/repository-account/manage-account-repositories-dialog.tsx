@@ -1,3 +1,18 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Spinner } from '@heroui/react/spinner'
+
+import { SearchField } from '@heroui/react/search-field'
+import { showEditMenu } from '../lib/edit-menu'
+import { x as clearIcon } from '../octicons/octicons.generated'
+import { Checkbox } from '@heroui/react/checkbox'
+import { Label } from '@heroui/react/label'
+import { controlAttributes } from '../lib/aria-types'
+import { Alert } from '@heroui/react/alert'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button as HeroButton } from '@heroui/react/button'
 import * as React from 'react'
 import memoizeOne from 'memoize-one'
 import {
@@ -11,18 +26,9 @@ import {
   RepositoryWithGitHubRepository,
   getRepositoryAccountIdentity,
 } from '../../models/repository'
-import {
-  DefaultDialogFooter,
-  Dialog,
-  DialogContent,
-  DialogError,
-  DialogFooter,
-} from '../dialog'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
+
 import { Dispatcher } from '../dispatcher'
-import { Button } from '../lib/button'
-import { Checkbox, CheckboxValue } from '../lib/checkbox'
-import { TextBox } from '../lib/text-box'
+
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 
@@ -118,11 +124,19 @@ class AccountRepositoryRow extends React.Component<IAccountRepositoryRowProps> {
     return (
       <li className="account-repository">
         <Checkbox
-          value={selected ? CheckboxValue.On : CheckboxValue.Off}
+          className="checkbox-component"
+          isSelected={selected}
           onChange={this.onChange}
-          ariaDescribedBy={descriptionId}
-          label={repository.alias ?? repository.name}
-        />
+          onDoubleClick={event => event.stopPropagation()}
+          {...controlAttributes({ describedby: descriptionId })}
+        >
+          <Checkbox.Content>
+            <Checkbox.Control>
+              <Checkbox.Indicator />
+            </Checkbox.Control>
+            <Label>{repository.alias ?? repository.name}</Label>
+          </Checkbox.Content>
+        </Checkbox>
         <div id={descriptionId} className="account-repository-details">
           <span className="account-repository-full-name">
             {repository.gitHubRepository.fullName}
@@ -323,27 +337,46 @@ export class ManageAccountRepositoriesDialog extends React.Component<
           Git 远程仓库配置。如果你在 Git
           设置中为每个账户单独配置了提交者姓名和邮箱，所选仓库也会使用此账户的姓名和邮箱提交更改。
         </p>
-        <TextBox
-          className="account-repositories-filter"
-          type="search"
-          placeholder="筛选仓库"
-          ariaLabel="筛选仓库"
-          prefixedIcon={octicons.search}
+        <SearchField
+          className="text-box-component account-repositories-filter display-clear-button display-prefixed-icon"
+          onChange={this.onFilterTextChanged}
           value={this.state.filterText}
-          onValueChanged={this.onFilterTextChanged}
-          displayClearButton={true}
-        />
+          {...controlAttributes({ label: '筛选仓库' })}
+        >
+          <SearchField.Group>
+            <SearchField.SearchIcon className="prefixed-icon" />
+            <SearchField.Input
+              placeholder="筛选仓库"
+              spellCheck={false}
+              onContextMenu={showEditMenu}
+            />
+            <SearchField.ClearButton
+              className="clear-button"
+              {...controlAttributes({ label: '清空' })}
+            />
+          </SearchField.Group>
+        </SearchField>
         <div className="account-repositories-box">
           <div className="account-repositories-header">
             <span className="account-repositories-count">
               已选择 {selectedCount} 个，共 {total} 个
             </span>
-            <Button size="small" onClick={this.onSelectAll}>
+            <HeroButton
+              variant="secondary"
+              className="button-component small-button"
+              size="sm"
+              onClick={this.onSelectAll}
+            >
               全选
-            </Button>
-            <Button size="small" onClick={this.onSelectNone}>
+            </HeroButton>
+            <HeroButton
+              variant="secondary"
+              className="button-component small-button"
+              size="sm"
+              onClick={this.onSelectNone}
+            >
               全不选
-            </Button>
+            </HeroButton>
           </div>
           {repositories.length === 0 ? (
             <p className="account-repositories-no-matches">
@@ -370,29 +403,86 @@ export class ManageAccountRepositoriesDialog extends React.Component<
     const isEmpty = this.hostRepositories.length === 0
     const { isSubmitting, error } = this.state
     return (
-      <Dialog
+      <ModalHost
         id="manage-account-repositories"
-        title={`管理 @${this.props.account.login} 的仓库`}
         onDismissed={this.props.onDismissed}
         onSubmit={isEmpty ? this.props.onDismissed : this.onSubmit}
-        loading={isSubmitting}
-        disabled={isSubmitting}
       >
-        {error !== null && <DialogError>{error}</DialogError>}
-        <DialogContent>
-          {isEmpty ? this.renderEmpty() : this.renderRepositories()}
-        </DialogContent>
-        {isEmpty ? (
-          <DefaultDialogFooter />
-        ) : (
-          <DialogFooter>
-            <OkCancelButtonGroup
-              okButtonText="关联所选仓库"
-              okButtonDisabled={!this.hasChanges}
-            />
-          </DialogFooter>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading
+                level={1}
+                id={headingId}
+              >{`管理 @${this.props.account.login} 的仓库`}</Modal.Heading>
+              {isSubmitting && <Spinner className="icon" size="sm" />}
+              <HeroButton
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={clearIcon} />
+              </HeroButton>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset
+                render={props => (
+                  <fieldset {...props} disabled={isSubmitting} />
+                )}
+              >
+                {error !== null && (
+                  <Alert
+                    status="danger"
+                    className="dialog-banner dialog-error"
+                    role="alert"
+                  >
+                    <Octicon symbol={octicons.stop} />
+                    <Alert.Content>{error}</Alert.Content>
+                  </Alert>
+                )}
+                <Modal.Body className="dialog-content">
+                  {isEmpty ? this.renderEmpty() : this.renderRepositories()}
+                </Modal.Body>
+                {isEmpty ? (
+                  <Modal.Footer className="dialog-footer">
+                    <ButtonGroup className="button-group">
+                      <HeroButton
+                        variant="primary"
+                        className="button-component"
+                        type="submit"
+                      >
+                        关闭
+                      </HeroButton>
+                    </ButtonGroup>
+                  </Modal.Footer>
+                ) : (
+                  <Modal.Footer className="dialog-footer">
+                    <ButtonGroup className="button-group">
+                      <HeroButton
+                        variant="secondary"
+                        className="button-component"
+                        type="reset"
+                      >
+                        取消
+                      </HeroButton>
+                      <HeroButton
+                        variant="primary"
+                        className="button-component"
+                        type="submit"
+                        isDisabled={!this.hasChanges}
+                      >
+                        关联所选仓库
+                      </HeroButton>
+                    </ButtonGroup>
+                  </Modal.Footer>
+                )}
+              </Fieldset>
+            </Form>
+          </>
         )}
-      </Dialog>
+      </ModalHost>
     )
   }
 }

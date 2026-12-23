@@ -1,3 +1,4 @@
+import { Button } from '@heroui/react/button'
 import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 import {
@@ -11,7 +12,7 @@ import {
   WorktreeListItem,
   renderWorktreeListItemTooltip,
 } from './worktree-list-item'
-import { Button } from '../lib/button'
+
 import { IMatches } from '../../lib/fuzzy-find'
 import { ClickSource } from '../lib/list'
 import memoizeOne from 'memoize-one'
@@ -122,7 +123,8 @@ export class WorktreeList extends React.Component<IWorktreeListProps> {
     }
     return (
       <Button
-        className="new-worktree-button"
+        variant="secondary"
+        className="button-component new-worktree-button"
         onClick={this.props.onCreateNewWorktree}
       >
         新建工作树

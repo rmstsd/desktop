@@ -47,6 +47,7 @@
   // automatically even for borderless window so we only render
   // controls on Windows.
   .window-controls {
+    display: flex;
     flex-grow: 0;
     flex-shrink: 0;
     margin-left: auto;
@@ -56,7 +57,8 @@
     button {
       -webkit-app-region: no-drag;
 
-      display: inline-block;
+      display: grid;
+      place-items: center;
       position: relative;
       width: 45px;
       height: 100%;
@@ -72,10 +74,6 @@
       color: var(--toolbar-text-secondary-color);
       background-color: transparent;
       transition: background-color 0.25s ease;
-
-      // Explicitly setting the line height to the height
-      // of the SVG illustrations helps with vertical alignment.
-      line-height: 10px;
 
       &:focus {
         outline: none;
@@ -113,6 +111,10 @@
 
       /* https://css-tricks.com/cascading-svg-fill-color/ */
       svg {
+        // Window control paths use a native 10 x 10 coordinate system.
+        width: 10px;
+        height: 10px;
+        margin: 0;
         fill: currentColor;
       }
     }

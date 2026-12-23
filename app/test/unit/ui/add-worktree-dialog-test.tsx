@@ -59,11 +59,14 @@ describe('add worktree dialog settlement', () => {
     fireEvent.click(button)
     await waitFor(() => assert.equal(create.mock.callCount(), 1))
     assert.equal(component.state.creating, true)
-    assert.equal(button.getAttribute('aria-disabled'), 'true')
+    assert.equal(button.hasAttribute('disabled'), true)
     assert.equal(creatingAtDismiss, undefined)
     finish.resolve()
     await waitFor(() =>
-      assert.ok(ref.current === null, 'Successful dismissal must actually unmount')
+      assert.ok(
+        ref.current === null,
+        'Successful dismissal must actually unmount'
+      )
     )
     assert.equal(creatingAtDismiss, false)
     assert.equal(
@@ -105,13 +108,13 @@ describe('add worktree dialog settlement', () => {
       hidden: true,
     })
     fireEvent.click(button)
-    assert.equal(button.getAttribute('aria-disabled'), 'true')
+    assert.equal(button.hasAttribute('disabled'), true)
     finish.resolve()
     await waitFor(() => assert.equal(component.state.creating, false))
     assert.equal(dismissed.mock.callCount(), 0)
     assert.equal(postError.mock.callCount(), 1)
     assert.strictEqual(postError.mock.calls[0].arguments[0], failure)
     assert.strictEqual(ref.current, component)
-    assert.notEqual(button.getAttribute('aria-disabled'), 'true')
+    assert.notEqual(button.hasAttribute('disabled'), true)
   })
 })

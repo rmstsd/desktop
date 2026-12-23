@@ -1,13 +1,20 @@
+import {
+  copy as copyIcon,
+  check as copiedIcon,
+} from '../octicons/octicons.generated'
+import { copyText } from '../lib/copy-text'
+import { Button } from '@heroui/react/button'
+import { controlAttributes } from '../lib/aria-types'
+import { Tooltip } from '@heroui/react/tooltip'
 import * as React from 'react'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
-import { CopyButton } from '../copy-button'
+
 import {
   ISecretLocation,
   ISecretScanResult,
 } from './push-protection-error-dialog'
 import { PathText } from '../lib/path-text'
-import { Button } from '../lib/button'
 
 interface IPushProtectionErrorLocationProps {
   readonly secret: ISecretScanResult
@@ -43,10 +50,27 @@ export class PushProtectionErrorLocation extends React.Component<
           <span className="ref selectable-text">
             {location.commitSha.substring(0, 7)}
           </span>
-          <CopyButton
-            ariaLabel="Copy the full SHA"
-            copyContent={location.commitSha}
-          />
+          <Tooltip delay={400}>
+            <Button
+              variant="ghost"
+              className="button-component copy-button"
+              onPress={event => copyText(event.target, location.commitSha)}
+              {...controlAttributes({ label: 'Copy the full SHA' })}
+            >
+              <Octicon
+                symbol={copyIcon}
+                className="copy-icon"
+                height={24}
+              />
+              <Octicon
+                symbol={copiedIcon}
+                className="copied-icon"
+                height={24}
+              />
+              <span role="status" className="sr-only" />
+            </Button>
+            <Tooltip.Content>{'Copy the full SHA'}</Tooltip.Content>
+          </Tooltip>
         </span>
         <span className="secret-path">
           <span className="ref selectable-text">
@@ -78,13 +102,17 @@ export class PushProtectionErrorLocation extends React.Component<
         <span className="first-location">
           {this.renderLocation(firstLocation, true)}
           {showMoreLocationsToggle && (
-            <Button
-              tooltip={toggleText}
-              ariaLabel={toggleText}
-              onClick={this.onClickShowMoreLocations}
-            >
-              <Octicon symbol={octicons.kebabHorizontal} />
-            </Button>
+            <Tooltip delay={400} isDisabled={!toggleText}>
+              <Button
+                variant="secondary"
+                className="button-component"
+                onClick={this.onClickShowMoreLocations}
+                {...controlAttributes({ label: toggleText })}
+              >
+                <Octicon symbol={octicons.kebabHorizontal} />
+              </Button>
+              <Tooltip.Content>{toggleText}</Tooltip.Content>
+            </Tooltip>
           )}
         </span>
 

@@ -1,11 +1,27 @@
+import { Chip } from "@heroui/react/chip"
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
+import { Checkbox } from '@heroui/react/checkbox'
+import { Label } from '@heroui/react/label'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import {
+  cancelOnSubmit,
+  interceptFormClick,
+  confirmAction,
+} from '../dialog/form-actions'
 import * as React from 'react'
 
 import { Repository } from '../../models/repository'
-import { Checkbox, CheckboxValue } from '../lib/checkbox'
+
 import { Dispatcher } from '../dispatcher'
-import { DialogFooter, DialogContent, Dialog } from '../dialog'
-import { Ref } from '../lib/ref'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
+
+
 
 interface IConfirmForcePushProps {
   readonly dispatcher: Dispatcher
@@ -35,36 +51,80 @@ export class ConfirmForcePush extends React.Component<
 
   public render() {
     return (
-      <Dialog
-        title="Are you sure you want to force push?"
-        dismissDisabled={this.state.isLoading}
+      <ModalHost
         onDismissed={this.props.onDismissed}
         onSubmit={this.onForcePush}
-        type="warning"
+        dismissDisabled={this.state.isLoading}
+        className="warning"
       >
-        <DialogContent>
-          <p>
-            A force push will rewrite history on{' '}
-            <Ref>{this.props.upstreamBranch}</Ref>. Any collaborators working on
-            this branch will need to reset their own local branch to match the
-            history of the remote.
-          </p>
-          <div>
-            <Checkbox
-              label="Do not show this message again"
-              value={
-                this.state.askForConfirmationOnForcePush
-                  ? CheckboxValue.Off
-                  : CheckboxValue.On
-              }
-              onChange={this.onAskForConfirmationOnForcePushChanged}
-            />
-          </div>
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup destructive={true} okButtonText="I'm sure" />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                Are you sure you want to force push?
+              </Modal.Heading>
+              {!this.state.isLoading && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="close"
+                  onPress={dismiss}
+                >
+                  <span className="sr-only">关闭</span>
+                  <Octicon symbol={closeIcon} />
+                </Button>
+              )}
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <p>
+                    A force push will rewrite history on{' '}
+                    <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{this.props.upstreamBranch}</Chip>. Any collaborators
+                    working on this branch will need to reset their own local
+                    branch to match the history of the remote.
+                  </p>
+                  <div>
+                    <Checkbox
+                      className="checkbox-component"
+                      isSelected={!this.state.askForConfirmationOnForcePush}
+                      onChange={this.onAskForConfirmationOnForcePushChanged}
+                      onDoubleClick={event => event.stopPropagation()}
+                    >
+                      <Checkbox.Content>
+                        <Checkbox.Control>
+                          <Checkbox.Indicator />
+                        </Checkbox.Control>
+                        <Label>Do not show this message again</Label>
+                      </Checkbox.Content>
+                    </Checkbox>
+                  </div>
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group destructive">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="submit"
+                      render={interceptFormClick(cancelOnSubmit)}
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="button"
+                      onClick={confirmAction}
+                    >
+                      I'm sure
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 

@@ -229,7 +229,7 @@ class CloneHarness extends React.Component<
         selectedAccount={this.state.selectedAccount}
         apiRepositories={this.props.apiRepositories}
         onRefreshRepositories={() => {}}
-        isTopMost={true}
+        isTopMost
       />
     )
   }
@@ -351,7 +351,7 @@ describe('Clone Repository across accounts', () => {
       hidden: true,
     })
     await waitFor(() =>
-      assert.strictEqual(cloneButton.getAttribute('aria-disabled'), null)
+      assert.strictEqual(cloneButton.hasAttribute('disabled'), false)
     )
     const form = view.container.querySelector('form')
     assert.ok(form)
@@ -406,7 +406,7 @@ describe('Clone Repository across accounts', () => {
       hidden: true,
     })
     await waitFor(() =>
-      assert.strictEqual(cloneButton.getAttribute('aria-disabled'), null)
+      assert.strictEqual(cloneButton.hasAttribute('disabled'), false)
     )
     const form = view.container.querySelector('form')
     assert.ok(form)
@@ -441,12 +441,12 @@ describe('Clone Repository across accounts', () => {
       hidden: true,
     })
     await waitFor(() =>
-      assert.strictEqual(cloneButton.getAttribute('aria-disabled'), null)
+      assert.strictEqual(cloneButton.hasAttribute('disabled'), false)
     )
 
     await selectAccount(view.container, bob)
     await waitFor(() =>
-      assert.strictEqual(cloneButton.getAttribute('aria-disabled'), 'true')
+      assert.strictEqual(cloneButton.hasAttribute('disabled'), true)
     )
   })
 })

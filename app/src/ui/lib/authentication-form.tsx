@@ -1,8 +1,8 @@
+import { Button } from '@heroui/react/button'
+import { Form } from '@heroui/react/form'
 import * as React from 'react'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
-import { Form } from './form'
-import { Button } from './button'
 
 /** Text to let the user know their browser will send them back to GH Desktop */
 export const BrowserRedirectMessage =
@@ -26,7 +26,13 @@ interface IAuthenticationFormProps {
 export class AuthenticationForm extends React.Component<IAuthenticationFormProps> {
   public render() {
     return (
-      <Form className="sign-in-form" onSubmit={this.signInWithBrowser}>
+      <Form
+        className="form-component sign-in-form"
+        onSubmit={event => {
+          event.preventDefault()
+          this.signInWithBrowser()
+        }}
+      >
         {this.renderEndpointRequiresWebFlow()}
       </Form>
     )
@@ -41,11 +47,17 @@ export class AuthenticationForm extends React.Component<IAuthenticationFormProps
       <>
         {BrowserRedirectMessage}
         <Button
+          variant="primary"
+          className="button-component button-with-icon"
           type="submit"
-          className="button-with-icon"
-          onClick={this.signInWithBrowser}
-          autoFocus={true}
-          role="link"
+          autoFocus
+          render={props => (
+            <button
+              {...props}
+              role="link"
+              onClickCapture={this.signInWithBrowser}
+            />
+          )}
         >
           Sign in using your browser
           <Octicon symbol={octicons.linkExternal} />

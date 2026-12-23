@@ -108,12 +108,12 @@ describe('assisted commit error details', () => {
       const submit = view.container.querySelector<HTMLButtonElement>(
         'button.commit-button'
       )
-      assert.strictEqual(submit?.getAttribute('aria-disabled'), 'true')
+      assert.strictEqual(submit?.hasAttribute('disabled'), true)
       view.unmount()
       render(
         <AppError
           error={error}
-          showCauses={true}
+          showCauses
           onDismissed={() => {}}
           onShowPopup={() => {}}
           onRetryAction={() =>

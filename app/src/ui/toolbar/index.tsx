@@ -1,6 +1,4 @@
-export * from './toolbar'
-export * from './button'
-export * from './dropdown'
+export type { DropdownState } from '../window/foldout'
 export * from './repository-toolbar-actions'
 export * from './branch-dropdown'
 export * from './worktree-dropdown'

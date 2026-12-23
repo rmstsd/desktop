@@ -16,7 +16,7 @@
     transition: opacity 0.2s ease;
   }
 
-  &.focused {
+  &:focus-within {
     @include textboxish-focus-styles;
 
     .fancy-octicon {

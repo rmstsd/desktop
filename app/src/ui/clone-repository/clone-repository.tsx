@@ -1,3 +1,16 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { x as closeIcon } from '../octicons/octicons.generated'
+import { Spinner } from '@heroui/react/spinner'
+
+import { Tabs } from '@heroui/react/tabs'
+import { Alert } from '@heroui/react/alert'
+import { stop as stopIcon } from '../octicons/octicons.generated'
+import { Octicon } from '../octicons'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import { Modal } from '@heroui/react/modal'
 import * as Path from 'path'
 import * as React from 'react'
 import { Dispatcher } from '../dispatcher'
@@ -18,25 +31,23 @@ import {
 } from '../../lib/remote-parsing'
 import { resolveURLCloneInfo } from '../../lib/clone-info'
 import { API, IAPIRepository, IAPIRepositoryCloneInfo } from '../../lib/api'
-import { Dialog, DialogError, DialogFooter, DialogContent } from '../dialog'
-import { TabBar } from '../tab-bar'
+
 import { CloneRepositoryTab } from '../../models/clone-repository-tab'
 import { CloneGenericRepository } from './clone-generic-repository'
 import { CloneGithubRepository } from './clone-github-repository'
 import { assertNever } from '../../lib/fatal-error'
-import { CallToAction } from '../lib/call-to-action'
+
 import { IAccountRepositories } from '../../lib/stores/api-repositories-store'
 import { merge } from '../../lib/merge'
 import { ClickSource } from '../lib/list'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
+
 import { showOpenDialog, showSaveDialog } from '../main-process-proxy'
 import { readdir } from 'fs/promises'
 import { isTopMostDialog } from '../dialog/is-top-most'
 import memoizeOne from 'memoize-one'
 import { groupAccountsByHost } from '../../lib/group-accounts-by-host'
 import { SignInResult } from '../../lib/stores/sign-in-store'
-import { LinkButton } from '../lib/link-button'
-import { Row } from '../lib/row'
+
 import {
   canonicalMutationPath,
   isRepositoryAffectedByAssistedCommit,
@@ -290,30 +301,71 @@ export class CloneRepository extends React.Component<
   public render() {
     const { error } = this.getSelectedTabState()
     return (
-      <Dialog
-        className="clone-repository"
-        title="克隆仓库"
-        onSubmit={this.clone}
+      <ModalHost
         onDismissed={this.props.onDismissed}
-        loading={this.state.loading}
-        disabled={this.state.loading}
+        onSubmit={this.clone}
+        className="clone-repository"
       >
-        <TabBar
-          onTabClicked={this.onTabClicked}
-          selectedIndex={this.props.selectedTab}
-        >
-          <span id="github-tab">GitHub</span>
-          <span id="url-tab">仓库 URL</span>
-        </TabBar>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                克隆仓库
+              </Modal.Heading>
+              {this.state.loading && <Spinner className="icon" size="sm" />}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset
+                render={props => (
+                  <fieldset {...props} disabled={this.state.loading} />
+                )}
+              >
+                <Tabs
+                  className="desktop-tabs"
+                  orientation="horizontal"
+                  selectedKey={this.props.selectedTab}
+                  onSelectionChange={key => this.onTabClicked(Number(key))}
+                >
+                  <Tabs.List className="tab-bar tabs">
+                    <Tabs.Tab id={0} className="tab-bar-item">
+                      <span id="github-tab">GitHub</span>
+                    </Tabs.Tab>
+                    <Tabs.Tab id={1} className="tab-bar-item">
+                      <span id="url-tab">仓库 URL</span>
+                    </Tabs.Tab>
+                  </Tabs.List>
+                </Tabs>
 
-        {error ? <DialogError>{error.message}</DialogError> : null}
+                {error ? (
+                  <Alert
+                    status="danger"
+                    className="dialog-banner dialog-error"
+                    role="alert"
+                  >
+                    <Octicon symbol={stopIcon} />
+                    <Alert.Content>{error.message}</Alert.Content>
+                  </Alert>
+                ) : null}
 
-        <div role="tabpanel" aria-labelledby={this.getSelectedTabId()}>
-          {this.renderActiveTab()}
-        </div>
+                <div role="tabpanel" aria-labelledby={this.getSelectedTabId()}>
+                  {this.renderActiveTab()}
+                </div>
 
-        {this.renderFooter()}
-      </Dialog>
+                {this.renderFooter()}
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 
@@ -363,9 +415,21 @@ export class CloneRepository extends React.Component<
     const disabled = this.checkIfCloningDisabled()
 
     return (
-      <DialogFooter>
-        <OkCancelButtonGroup okButtonText="克隆" okButtonDisabled={disabled} />
-      </DialogFooter>
+      <Modal.Footer className="dialog-footer">
+        <ButtonGroup className="button-group">
+          <Button variant="secondary" className="button-component" type="reset">
+            取消
+          </Button>
+          <Button
+            variant="primary"
+            className="button-component"
+            type="submit"
+            isDisabled={disabled}
+          >
+            克隆
+          </Button>
+        </ButtonGroup>
+      </Modal.Footer>
     )
   }
 
@@ -398,7 +462,11 @@ export class CloneRepository extends React.Component<
         const selectedAccount = this.getSelectedAccount()
 
         if (selectedAccount === null) {
-          return <DialogContent>{this.renderSignIn()}</DialogContent>
+          return (
+            <Modal.Body className="dialog-content">
+              {this.renderSignIn()}
+            </Modal.Body>
+          )
         }
 
         const accountState = this.props.apiRepositories.get(selectedAccount)
@@ -556,14 +624,25 @@ export class CloneRepository extends React.Component<
   private renderSignIn() {
     return (
       <>
-        <CallToAction actionTitle="登录" onAction={this.signInDotCom}>
+        <div className="row-component call-to-action">
           <div>登录 GitHub.com 以查看你的仓库。</div>
-        </CallToAction>
-        <Row className="sign-in-enterprise">
-          <LinkButton onClick={this.signInEnterprise}>
+          <Button
+            variant="primary"
+            className="button-component action-button"
+            onPress={this.signInDotCom}
+          >
+            登录
+          </Button>
+        </div>
+        <div className="row-component sign-in-enterprise">
+          <Button
+            variant="ghost"
+            className="link-button-component"
+            onClick={this.signInEnterprise}
+          >
             登录 GitHub Enterprise
-          </LinkButton>
-        </Row>
+          </Button>
+        </div>
       </>
     )
   }

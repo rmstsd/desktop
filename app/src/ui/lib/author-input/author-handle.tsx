@@ -1,3 +1,4 @@
+import { mergeRefs } from 'react-aria/mergeRefs'
 import { Button as HeroButton } from '@heroui/react/button'
 import classNames from 'classnames'
 import React from 'react'
@@ -5,7 +6,7 @@ import { Author, isKnownAuthor } from '../../../models/author'
 import { Octicon, syncClockwise } from '../../octicons'
 import * as octicons from '../../octicons/octicons.generated'
 import { getFullTextForAuthor, getDisplayTextForAuthor } from './author-text'
-import { Tooltip } from '../tooltip'
+import { Tooltip } from '@heroui/react/tooltip'
 import { createObservableRef } from '../observable-ref'
 
 interface IAuthorHandleProps {
@@ -130,39 +131,43 @@ export class AuthorHandle extends React.Component<IAuthorHandleProps> {
     const title = this.getTitle()
 
     return (
-      <div
-        className={this.getClassName()}
-        role="option"
-        aria-label={this.getAriaLabel()}
-        aria-selected={isFocused}
-        aria-disabled={this.props.readOnly || undefined}
-        onKeyDown={this.onKeyDown}
-        onClick={this.onHandleClick}
-        tabIndex={this.getTabIndex()}
-        ref={this.containerRef}
-        onFocus={this.onFocus}
-      >
-        {title && (
-          <Tooltip target={this.containerRef}>{this.getTitle()}</Tooltip>
-        )}
-        <span aria-hidden="true">{getDisplayTextForAuthor(author)}</span>
-        {!isKnownAuthor(author) && (
-          <Octicon
-            className={classNames('icon', { spin: author.state !== 'error' })}
-            symbol={author.state === 'error' ? octicons.stop : syncClockwise}
-          />
-        )}
-        <HeroButton
-          variant="ghost"
-          size="sm"
-          onClick={this.onRemoveClick}
-          excludeFromTabOrder={true}
-          isDisabled={this.props.readOnly}
-          aria-label={`Remove ${getDisplayTextForAuthor(author)}`}
+      <Tooltip delay={400} isDisabled={!title}>
+        <Tooltip.Trigger
+          className={this.getClassName()}
+          role="option"
+          aria-label={this.getAriaLabel()}
+          aria-selected={isFocused}
+          aria-disabled={this.props.readOnly || undefined}
+          onKeyDown={this.onKeyDown}
+          onClick={this.onHandleClick}
+          tabIndex={this.getTabIndex()}
+          onFocus={this.onFocus}
+          render={props => (
+            <div {...props} ref={mergeRefs(props.ref, this.containerRef)} />
+          )}
         >
-          <Octicon className="delete" symbol={octicons.x} />
-        </HeroButton>
-      </div>
+          <span aria-hidden="true">{getDisplayTextForAuthor(author)}</span>
+          {!isKnownAuthor(author) && (
+            <Octicon
+              className={classNames('icon', { spin: author.state !== 'error' })}
+              symbol={author.state === 'error' ? octicons.stop : syncClockwise}
+            />
+          )}
+          <HeroButton
+            variant="ghost"
+            size="sm"
+            onClick={this.onRemoveClick}
+            excludeFromTabOrder
+            isDisabled={this.props.readOnly}
+            aria-label={`Remove ${getDisplayTextForAuthor(author)}`}
+          >
+            <Octicon className="delete" symbol={octicons.x} />
+          </HeroButton>
+        </Tooltip.Trigger>
+        <Tooltip.Content>
+          <div className="tooltip-content">{this.getTitle()}</div>
+        </Tooltip.Content>
+      </Tooltip>
     )
   }
 

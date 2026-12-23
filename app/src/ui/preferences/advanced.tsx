@@ -1,7 +1,11 @@
+import { Link } from '@heroui/react/link'
+import { openExternalLink } from '../lib/open-external-link'
+import { Checkbox } from '@heroui/react/checkbox'
+import { Label } from '@heroui/react/label'
+import { controlAttributes } from '../lib/aria-types'
+import { Modal } from '@heroui/react/modal'
 import * as React from 'react'
-import { DialogContent } from '../dialog'
-import { Checkbox, CheckboxValue } from '../lib/checkbox'
-import { LinkButton } from '../lib/link-button'
+
 import { SamplesURL } from '../../lib/stats'
 import { isWindowsOpenSSHAvailable } from '../../lib/ssh/ssh'
 
@@ -67,26 +71,40 @@ export class Advanced extends React.Component<
   private reportDesktopUsageLabel() {
     return (
       <span>
-        通过提交<LinkButton uri={SamplesURL}>使用情况统计</LinkButton>来帮助改进 GitHub Desktop
+        通过提交
+        <Link
+          href={SamplesURL}
+          className="link-button-component"
+          onClick={openExternalLink}
+        >
+          使用情况统计
+        </Link>
+        来帮助改进 GitHub Desktop
       </span>
     )
   }
 
   public render() {
     return (
-      <DialogContent>
+      <Modal.Body className="dialog-content">
         <div className="advanced-section">
           <h2>后台更新</h2>
           <Checkbox
-            label="在仓库列表中显示状态图标"
-            value={
-              this.props.repositoryIndicatorsEnabled
-                ? CheckboxValue.On
-                : CheckboxValue.Off
-            }
+            className="checkbox-component"
+            isSelected={this.props.repositoryIndicatorsEnabled}
             onChange={this.onRepositoryIndicatorsEnabledChanged}
-            ariaDescribedBy="periodic-fetch-description"
-          />
+            onDoubleClick={event => event.stopPropagation()}
+            {...controlAttributes({
+              describedby: 'periodic-fetch-description',
+            })}
+          >
+            <Checkbox.Content>
+              <Checkbox.Control>
+                <Checkbox.Indicator />
+              </Checkbox.Control>
+              <Label>在仓库列表中显示状态图标</Label>
+            </Checkbox.Content>
+          </Checkbox>
           <div id="periodic-fetch-description" className="settings-description">
             <p>
               这些图标用于指示仓库是否有本地或远程更改。要显示图标，应用需要定期获取当前未选中的仓库。
@@ -99,42 +117,56 @@ export class Advanced extends React.Component<
         <div className="advanced-section">
           <h2>使用情况</h2>
           <Checkbox
-            label={this.reportDesktopUsageLabel()}
-            value={
-              this.state.optOutOfUsageTracking
-                ? CheckboxValue.Off
-                : CheckboxValue.On
-            }
+            className="checkbox-component"
+            isSelected={!this.state.optOutOfUsageTracking}
             onChange={this.onReportingOptOutChanged}
-          />
+            onDoubleClick={event => event.stopPropagation()}
+          >
+            <Checkbox.Content>
+              <Checkbox.Control>
+                <Checkbox.Indicator />
+              </Checkbox.Control>
+              <Label>{this.reportDesktopUsageLabel()}</Label>
+            </Checkbox.Content>
+          </Checkbox>
         </div>
         <h2>网络和凭据</h2>
         {this.renderSSHSettings()}
         <div className="advanced-section">
           <Checkbox
-            label="使用 Git Credential Manager"
-            value={
-              this.state.useExternalCredentialHelper
-                ? CheckboxValue.On
-                : CheckboxValue.Off
-            }
+            className="checkbox-component"
+            isSelected={this.state.useExternalCredentialHelper}
             onChange={this.onUseExternalCredentialHelperChanged}
-            ariaDescribedBy="use-external-credential-helper-description"
-          />
+            onDoubleClick={event => event.stopPropagation()}
+            {...controlAttributes({
+              describedby: 'use-external-credential-helper-description',
+            })}
+          >
+            <Checkbox.Content>
+              <Checkbox.Control>
+                <Checkbox.Indicator />
+              </Checkbox.Control>
+              <Label>使用 Git Credential Manager</Label>
+            </Checkbox.Content>
+          </Checkbox>
           <div
             id="use-external-credential-helper-description"
             className="settings-description"
           >
             <p>
               在 GitHub.com 之外访问私有仓库时使用{' '}
-              <LinkButton uri="https://gh.io/gcm">
+              <Link
+                href="https://gh.io/gcm"
+                className="link-button-component"
+                onClick={openExternalLink}
+              >
                 Git Credential Manager{' '}
-              </LinkButton>{' '}
+              </Link>{' '}
               。此功能仍处于实验阶段，之后可能会有变化。
             </p>
           </div>
         </div>
-      </DialogContent>
+      </Modal.Body>
     )
   }
 
@@ -146,12 +178,18 @@ export class Advanced extends React.Component<
     return (
       <div className="advanced-section">
         <Checkbox
-          label="使用系统 OpenSSH（推荐）"
-          value={
-            this.props.useWindowsOpenSSH ? CheckboxValue.On : CheckboxValue.Off
-          }
+          className="checkbox-component"
+          isSelected={this.props.useWindowsOpenSSH}
           onChange={this.onUseWindowsOpenSSHChanged}
-        />
+          onDoubleClick={event => event.stopPropagation()}
+        >
+          <Checkbox.Content>
+            <Checkbox.Control>
+              <Checkbox.Indicator />
+            </Checkbox.Control>
+            <Label>使用系统 OpenSSH（推荐）</Label>
+          </Checkbox.Content>
+        </Checkbox>
       </div>
     )
   }

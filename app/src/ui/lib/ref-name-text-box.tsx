@@ -1,10 +1,23 @@
+import { Chip } from "@heroui/react/chip"
+import { Description } from '@heroui/react/description'
+import { Octicon } from '../octicons'
+import {
+  stop as errorIcon,
+  alert as warningIcon,
+} from '../octicons/octicons.generated'
+import { AriaLiveContainer } from '../accessibility/aria-live-container'
+
+import { Label } from '@heroui/react/label'
+import { showEditMenu } from './edit-menu'
+import { TextField } from '@heroui/react/textfield'
+import { Input } from '@heroui/react/input'
+import { controlAttributes } from './aria-types'
 import * as React from 'react'
 
 import { sanitizedRefName } from '../../lib/sanitize-ref-name'
-import { TextBox } from './text-box'
-import { Ref } from './ref'
-import { InputWarning } from './input-description/input-warning'
-import { InputError } from './input-description/input-error'
+
+
+
 import { AutocompletingInput, IAutocompletionProvider } from '../autocompletion'
 
 interface IRefNameProps {
@@ -52,7 +65,7 @@ interface IRefNameProps {
   /**
    * Optional autocompletion provider. When provided, the text input will use
    * AutocompletingInput with alwaysAutocomplete enabled instead of a plain
-   * TextBox.
+   * HTMLInputElement.
    */
   readonly autocompletionProvider?: IAutocompletionProvider<object>
 
@@ -71,7 +84,7 @@ export class RefNameTextBox extends React.Component<
   IRefNameProps,
   IRefNameState
 > {
-  private textBoxRef = React.createRef<TextBox>()
+  private textBoxRef = React.createRef<HTMLInputElement>()
   private autocompletingInputRef =
     React.createRef<AutocompletingInput<object>>()
 
@@ -142,16 +155,24 @@ export class RefNameTextBox extends React.Component<
     }
 
     return (
-      <TextBox
-        label={this.props.label}
-        placeholder={this.props.placeholder}
+      <TextField
+        className="text-box-component"
+        onChange={this.onValueChange}
         value={this.state.proposedValue}
-        ref={this.textBoxRef}
-        ariaLabelledBy={this.props.ariaLabelledBy}
-        ariaDescribedBy={ariaDescribedBy}
-        onValueChanged={this.onValueChange}
-        onBlur={this.onBlur}
-      />
+        {...controlAttributes({
+          labelledby: this.props.ariaLabelledBy,
+          describedby: ariaDescribedBy,
+        })}
+      >
+        <Label>{this.props.label}</Label>
+        <Input
+          ref={this.textBoxRef}
+          placeholder={this.props.placeholder}
+          onBlur={event => this.onBlur(event.currentTarget.value)}
+          spellCheck={false}
+          onContextMenu={showEditMenu}
+        />
+      </TextField>
     )
   }
 
@@ -206,26 +227,42 @@ export class RefNameTextBox extends React.Component<
     // proposed value is invalid.
     if (sanitizedValue.length === 0) {
       return (
-        <InputError
-          id="branch-name-error"
-          className="warning-helper-text"
-          trackedUserInput={proposedValue}
-          ariaLiveMessage={`名称无效。请更改 ${proposedValue}。`}
-        >
-          名称 <Ref>{proposedValue}</Ref> 无效。
-        </InputError>
+        <>
+          {' '}
+          <Description
+            id="branch-name-error"
+            className="input-description input-description-error warning-helper-text"
+          >
+            <Octicon symbol={errorIcon} />
+            <span className="input-description-content">
+              名称 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{proposedValue}</Chip> 无效。
+            </span>
+          </Description>
+          <AriaLiveContainer
+            message={`名称无效。请更改 ${proposedValue}。`}
+            trackedUserInput={proposedValue}
+          />
+        </>
       )
     }
 
     return (
-      <InputWarning
-        id="branch-name-warning"
-        className="warning-helper-text"
-        trackedUserInput={proposedValue}
-        ariaLiveMessage={this.getWarningMessageAsString(sanitizedValue)}
-      >
-        <p>{this.renderWarningMessage(sanitizedValue)}</p>
-      </InputWarning>
+      <>
+        {' '}
+        <Description
+          id="branch-name-warning"
+          className="input-description input-description-warning warning-helper-text"
+        >
+          <Octicon symbol={warningIcon} />
+          <span className="input-description-content">
+            <p>{this.renderWarningMessage(sanitizedValue)}</p>
+          </span>
+        </Description>
+        <AriaLiveContainer
+          message={this.getWarningMessageAsString(sanitizedValue)}
+          trackedUserInput={proposedValue}
+        />
+      </>
     )
   }
 
@@ -239,7 +276,7 @@ export class RefNameTextBox extends React.Component<
     return (
       <>
         将{this.props.warningMessageVerb ?? '创建'}为{' '}
-        <Ref>{sanitizedValue}</Ref>。
+        <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{sanitizedValue}</Chip>。
         <span className="sr-only">空格和无效字符已替换为连字符。</span>
       </>
     )

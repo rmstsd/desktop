@@ -1,6 +1,14 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { x as closeIcon } from '../octicons/octicons.generated'
+import { Spinner } from '@heroui/react/spinner'
+
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
+
 import { IRefCheck } from '../../lib/ci-checks/ci-checks'
 import { CICheckRunList } from './ci-check-run-list'
 import { GitHubRepository } from '../../models/github-repository'
@@ -152,9 +160,9 @@ export class CICheckRunRerunDialog extends React.Component<
       <div className="ci-check-run-list check-run-rerun-list">
         <CICheckRunList
           checkRuns={this.state.rerunnable}
-          notExpandable={true}
-          isCondensedView={true}
-          hasStatusTooltip={true}
+          notExpandable
+          isCondensedView
+          hasStatusTooltip
         />
       </div>
     )
@@ -236,21 +244,60 @@ export class CICheckRunRerunDialog extends React.Component<
 
   public render() {
     return (
-      <Dialog
+      <ModalHost
         id="rerun-check-runs"
-        title={this.getTitle()}
-        onSubmit={this.onSubmit}
         onDismissed={this.props.onDismissed}
-        loading={this.state.loadingCheckSuites || this.state.loadingRerun}
+        onSubmit={this.onSubmit}
       >
-        <DialogContent>{this.renderDialogContent()}</DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup
-            okButtonText={this.getTitle(false)}
-            okButtonDisabled={this.state.rerunnable.length === 0}
-          />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                {this.getTitle()}
+              </Modal.Heading>
+              {this.state.loadingCheckSuites ||
+                (this.state.loadingRerun && (
+                  <Spinner className="icon" size="sm" />
+                ))}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  {this.renderDialogContent()}
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="reset"
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                      isDisabled={this.state.rerunnable.length === 0}
+                    >
+                      {this.getTitle(false)}
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 }

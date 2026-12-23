@@ -1,8 +1,9 @@
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
 import { APICheckConclusion } from '../../lib/api'
 import { IRefCheck } from '../../lib/ci-checks/ci-checks'
 import { IMenuItem, showContextualMenu } from '../../lib/menu-item'
-import { Button } from '../lib/button'
+
 import { Octicon, syncClockwise } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 
@@ -61,9 +62,11 @@ export class CICheckReRunButton extends React.PureComponent<ICICheckReRunButtonP
       )
     return (
       <Button
+        variant="secondary"
+        className="button-component"
+        isDisabled={this.props.disabled}
         onClick={this.onRerunChecks}
-        onKeyDown={this.onRerunKeyDown}
-        disabled={this.props.disabled}
+        render={props => <button {...props} onKeyDown={this.onRerunKeyDown} />}
       >
         <Octicon symbol={syncClockwise} /> {text}
       </Button>

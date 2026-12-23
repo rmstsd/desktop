@@ -1,3 +1,4 @@
+import { Tooltip } from '@heroui/react/tooltip'
 import * as React from 'react'
 
 import { CommittedFileChange } from '../../models/status'
@@ -5,8 +6,6 @@ import { mapStatus } from '../../lib/status'
 import { fileTreeIndent, FileTreeLabel } from '../lib/file-tree'
 import { PathLabel } from '../lib/path-label'
 import { Octicon, iconForStatus } from '../octicons'
-import { TooltippedContent } from '../lib/tooltipped-content'
-import { TooltipDirection } from '../lib/tooltip'
 
 interface ICommittedFileItemProps {
   readonly availableWidth: number
@@ -39,20 +38,28 @@ export class CommittedFileItem extends React.Component<ICommittedFileItemProps> 
             path={file.path}
             status={status}
             availableWidth={availablePathWidth}
-            ariaHidden={true}
+            ariaHidden
           />
         )}
-        <TooltippedContent
-          ancestorFocused={focused}
-          openOnFocus={true}
-          tooltip={fileStatus}
-          direction={TooltipDirection.NORTH}
+        <Tooltip
+          delay={400}
+          isDisabled={!fileStatus}
+          isOpen={focused || undefined}
         >
-          <Octicon
-            symbol={iconForStatus(status)}
-            className={'status status-' + fileStatus.toLowerCase()}
-          />
-        </TooltippedContent>
+          <Tooltip.Trigger
+            role="presentation"
+            tabIndex={-1}
+            render={props => <span {...props} />}
+          >
+            <Octicon
+              symbol={iconForStatus(status)}
+              className={'status status-' + fileStatus.toLowerCase()}
+            />
+          </Tooltip.Trigger>
+          <Tooltip.Content placement="top">
+            <div className="tooltip-content">{fileStatus}</div>
+          </Tooltip.Content>
+        </Tooltip>
       </div>
     )
   }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { InvalidatedToken } from '../../../src/ui/invalidated-token/invalidated-token'
 import { Accounts } from '../../../src/ui/preferences/accounts'
 import { Account } from '../../../src/models/account'
-import { DialogStackContext } from '../../../src/ui/dialog/dialog'
+import { DialogStackContext } from '../../../src/ui/window/modal-host'
 import { render, screen, fireEvent, waitFor } from '../../helpers/ui/render'
 
 describe('Session recovery dialog', () => {

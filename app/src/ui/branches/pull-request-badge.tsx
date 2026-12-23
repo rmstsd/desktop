@@ -1,3 +1,5 @@
+import { Button } from '@heroui/react/button'
+import { controlAttributes } from '../lib/aria-types'
 import * as React from 'react'
 import { CIStatus } from './ci-status'
 import { GitHubRepository } from '../../models/github-repository'
@@ -5,7 +7,6 @@ import { Repository } from '../../models/repository'
 import { Dispatcher } from '../dispatcher'
 import { ICombinedRefCheck } from '../../lib/ci-checks/ci-checks'
 import { getPullRequestCommitRef } from '../../models/pull-request'
-import { Button } from '../lib/button'
 
 interface IPullRequestBadgeProps {
   /** The pull request's number. */
@@ -85,13 +86,16 @@ export class PullRequestBadge extends React.Component<
     const ref = getPullRequestCommitRef(this.props.number)
     return (
       <Button
+        variant="secondary"
+        className="button-component pr-badge"
+        ref={this.onRef}
         id="pr-badge"
-        className="pr-badge"
+        isDisabled={!this.state.isStatusShowing}
         onClick={this.onBadgeClick}
-        onButtonRef={this.onRef}
-        disabled={!this.state.isStatusShowing}
-        ariaHaspopup={true}
-        ariaExpanded={this.props.showCIStatusPopover === true}
+        {...controlAttributes({
+          haspopup: true,
+          expanded: this.props.showCIStatusPopover === true,
+        })}
       >
         <span className="number">#{this.props.number}</span>
         <CIStatus

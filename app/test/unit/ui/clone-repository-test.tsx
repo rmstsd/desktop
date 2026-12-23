@@ -61,7 +61,7 @@ async function renderCloneDialog(
       onTabSelected={t.mock.fn()}
       apiRepositories={new Map()}
       onRefreshRepositories={t.mock.fn()}
-      isTopMost={true}
+      isTopMost
     />
   )
   const view = render(element)
@@ -94,14 +94,14 @@ describe('CloneRepository path validation', () => {
         pathInput.value,
         Path.join(directory, `repository${suffix.replace(/\.git\/?$/, '')}`)
       )
-      assert.strictEqual(cloneButton.getAttribute('aria-disabled'), 'true')
+      assert.strictEqual(cloneButton.hasAttribute('disabled'), true)
     })
   }
 
   it('validates edited paths, normalizes trailing separators, and clears the error after correction', async t => {
     const { directory, pathInput, cloneButton } = await renderCloneDialog(t)
     await waitFor(() =>
-      assert.strictEqual(cloneButton.getAttribute('aria-disabled'), null)
+      assert.strictEqual(cloneButton.hasAttribute('disabled'), false)
     )
 
     for (const name of [
@@ -115,14 +115,14 @@ describe('CloneRepository path validation', () => {
 
       await waitFor(() => assert.ok(screen.getByText(applicationPathError)))
       assert.strictEqual(pathInput.value, path)
-      assert.strictEqual(cloneButton.getAttribute('aria-disabled'), 'true')
+      assert.strictEqual(cloneButton.hasAttribute('disabled'), true)
     }
 
     fireEvent.change(pathInput, {
       target: { value: Path.join(directory, 'repository.app-source') },
     })
     await waitFor(() =>
-      assert.strictEqual(cloneButton.getAttribute('aria-disabled'), null)
+      assert.strictEqual(cloneButton.hasAttribute('disabled'), false)
     )
     assert.strictEqual(screen.queryByText(applicationPathError), null)
   })
@@ -134,7 +134,7 @@ describe('CloneRepository path validation', () => {
     fireEvent.change(pathInput, { target: { value: path } })
 
     await waitFor(() => assert.ok(screen.getByText(applicationPathError)))
-    assert.strictEqual(cloneButton.getAttribute('aria-disabled'), 'true')
+    assert.strictEqual(cloneButton.hasAttribute('disabled'), true)
   })
 
   it('validates paths derived after editing the repository URL', async t => {
@@ -149,13 +149,13 @@ describe('CloneRepository path validation', () => {
 
     await waitFor(() => assert.ok(screen.getByText(applicationPathError)))
     assert.strictEqual(pathInput.value, Path.join(directory, 'changed.app'))
-    assert.strictEqual(cloneButton.getAttribute('aria-disabled'), 'true')
+    assert.strictEqual(cloneButton.hasAttribute('disabled'), true)
 
     fireEvent.change(urlInput, {
       target: { value: 'https://example.com/owner/changed.git' },
     })
     await waitFor(() =>
-      assert.strictEqual(cloneButton.getAttribute('aria-disabled'), null)
+      assert.strictEqual(cloneButton.hasAttribute('disabled'), false)
     )
     assert.strictEqual(pathInput.value, Path.join(directory, 'changed'))
     assert.strictEqual(screen.queryByText(applicationPathError), null)
@@ -174,13 +174,12 @@ describe('CloneRepository path validation', () => {
 
     await waitFor(() => assert.ok(screen.getByText(applicationPathError)))
     assert.strictEqual(pathInput.value, path)
-    assert.strictEqual(cloneButton.getAttribute('aria-disabled'), 'true')
+    assert.strictEqual(cloneButton.hasAttribute('disabled'), true)
   })
 
   it('does not dispatch a clone when an invalid path is submitted directly', async t => {
-    const { directory, pathInput, container, clone } = await renderCloneDialog(
-      t
-    )
+    const { directory, pathInput, container, clone } =
+      await renderCloneDialog(t)
     fireEvent.change(pathInput, {
       target: { value: Path.join(directory, 'repository.app') },
     })
@@ -208,7 +207,7 @@ describe('CloneRepository path validation', () => {
         screen.getByText('此文件夹中已有文件。Git 只能克隆到空文件夹。')
       )
     )
-    assert.strictEqual(cloneButton.getAttribute('aria-disabled'), 'true')
+    assert.strictEqual(cloneButton.hasAttribute('disabled'), true)
   })
 
   it('blocks protected clone destinations and re-enables them after settlement', async t => {
@@ -222,7 +221,7 @@ describe('CloneRepository path validation', () => {
     fireEvent.change(view.pathInput, { target: { value: path } })
     const message = '请先完成或取消当前的辅助提交，再克隆到此目录。'
     await waitFor(() => assert.ok(screen.getByText(message)))
-    assert.strictEqual(view.cloneButton.getAttribute('aria-disabled'), 'true')
+    assert.strictEqual(view.cloneButton.hasAttribute('disabled'), true)
     const form = view.container.querySelector('form')
     assert.ok(form)
     fireEvent.submit(form)
@@ -236,7 +235,7 @@ describe('CloneRepository path validation', () => {
     protection.release()
     view.rerender(React.cloneElement(view.element))
     await waitFor(() =>
-      assert.strictEqual(view.cloneButton.getAttribute('aria-disabled'), null)
+      assert.strictEqual(view.cloneButton.hasAttribute('disabled'), false)
     )
     assert.strictEqual(screen.queryByText(message), null)
   })
@@ -270,7 +269,7 @@ describe('CloneRepository path validation', () => {
     )
 
     await waitFor(() =>
-      assert.strictEqual(cloneButton.getAttribute('aria-disabled'), null)
+      assert.strictEqual(cloneButton.hasAttribute('disabled'), false)
     )
     assert.strictEqual(pathInput.value, Path.join(directory, 'repository.app'))
     assert.strictEqual(screen.queryByText(applicationPathError), null)
@@ -290,7 +289,7 @@ describe('CloneRepository URL tab without an accessible account', () => {
     const { container, cloneButton, pathInput, clone } =
       await renderCloneDialog(t, url)
     await waitFor(() =>
-      assert.strictEqual(cloneButton.getAttribute('aria-disabled'), null)
+      assert.strictEqual(cloneButton.hasAttribute('disabled'), false)
     )
     const form = container.querySelector('form')
     assert.ok(form)
@@ -311,7 +310,7 @@ describe('CloneRepository URL tab without an accessible account', () => {
       'https://github.com/owner/private.git'
     )
     await waitFor(() =>
-      assert.strictEqual(cloneButton.getAttribute('aria-disabled'), null)
+      assert.strictEqual(cloneButton.hasAttribute('disabled'), false)
     )
     const form = container.querySelector('form')
     assert.ok(form)
@@ -417,7 +416,7 @@ describe('CloneRepository GitHub tab account changes', () => {
         selectedAccount={selectedAccount}
         apiRepositories={apiRepositories}
         onRefreshRepositories={t.mock.fn()}
-        isTopMost={true}
+        isTopMost
       />
     )
     const view = render(element(accounts, null))
@@ -453,12 +452,7 @@ describe('CloneRepository GitHub tab account changes', () => {
   }
 
   const waitForCloneEnabled = (button: HTMLElement, enabled: boolean) =>
-    waitFor(() =>
-      assert.strictEqual(
-        button.getAttribute('aria-disabled'),
-        enabled ? null : 'true'
-      )
-    )
+    waitFor(() => assert.strictEqual(button.hasAttribute('disabled'), !enabled))
 
   it('leaves signing in to other accounts to Settings', async t => {
     const { view } = await renderGitHubTab(t, [alice, bob])

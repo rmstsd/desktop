@@ -1,7 +1,7 @@
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
 import { Card } from '@heroui/react/card'
 import classNames from 'classnames'
-import { Button } from '../lib/button'
 
 interface ISuggestedActionProps {
   /**
@@ -85,9 +85,13 @@ export class SuggestedAction extends React.Component<ISuggestedActionProps> {
           )}
         </div>
         <Button
+          variant="secondary"
+          className="button-component"
           type={primary ? 'submit' : undefined}
-          onClick={this.props.onClick}
-          disabled={this.props.disabled}
+          isDisabled={this.props.disabled}
+          render={props => (
+            <button {...props} onClickCapture={this.props.onClick} />
+          )}
         >
           {this.props.buttonText}
         </Button>

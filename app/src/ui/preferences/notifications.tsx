@@ -1,7 +1,11 @@
+import { Button } from '@heroui/react/button'
+import { Link } from '@heroui/react/link'
+import { openExternalLink } from '../lib/open-external-link'
+import { Checkbox } from '@heroui/react/checkbox'
+import { Label } from '@heroui/react/label'
+import { Modal } from '@heroui/react/modal'
 import * as React from 'react'
-import { DialogContent } from '../dialog'
-import { Checkbox, CheckboxValue } from '../lib/checkbox'
-import { LinkButton } from '../lib/link-button'
+
 import {
   getNotificationSettingsUrl,
   supportsNotifications,
@@ -47,23 +51,27 @@ export class Notifications extends React.Component<
 
   public render() {
     return (
-      <DialogContent>
+      <Modal.Body className="dialog-content">
         <div className="advanced-section">
           <h2>通知</h2>
           <Checkbox
-            label="启用通知"
-            value={
-              this.props.notificationsEnabled
-                ? CheckboxValue.On
-                : CheckboxValue.Off
-            }
+            className="checkbox-component"
+            isSelected={this.props.notificationsEnabled}
             onChange={this.onNotificationsEnabledChanged}
-          />
+            onDoubleClick={event => event.stopPropagation()}
+          >
+            <Checkbox.Content>
+              <Checkbox.Control>
+                <Checkbox.Indicator />
+              </Checkbox.Control>
+              <Label>启用通知</Label>
+            </Checkbox.Content>
+          </Checkbox>
           <p className="settings-description">
             在当前仓库发生重要事件时显示通知。{this.renderNotificationHint()}
           </p>
         </div>
-      </DialogContent>
+      </Modal.Body>
     )
   }
 
@@ -101,9 +109,13 @@ export class Notifications extends React.Component<
         <>
           {' '}
           你需要{' '}
-          <LinkButton onClick={this.onGrantNotificationPermission}>
+          <Button
+            variant="ghost"
+            className="link-button-component"
+            onClick={this.onGrantNotificationPermission}
+          >
             授予权限
-          </LinkButton>{' '}
+          </Button>{' '}
           才能显示来自 GitHub Desktop 的通知。
         </>
       )
@@ -120,25 +132,31 @@ export class Notifications extends React.Component<
         <div className="setting-hint-warning">
           <span className="warning-icon">⚠️</span> GitHub Desktop has no
           permission to display notifications. Please, enable them in the{' '}
-          <LinkButton uri={notificationSettingsURL}>
+          <Link
+            href={notificationSettingsURL}
+            className="link-button-component"
+            onClick={openExternalLink}
+          >
             通知设置
-          </LinkButton>
+          </Link>
           .
         </div>
       )
     }
 
-    const verb = suggestConfigureNotifications
-      ? '已正确配置'
-      : '已启用'
+    const verb = suggestConfigureNotifications ? '已正确配置' : '已启用'
 
     return (
       <>
         {' '}
         请确认 GitHub Desktop 的通知{verb}，设置位置：{' '}
-        <LinkButton uri={notificationSettingsURL}>
+        <Link
+          href={notificationSettingsURL}
+          className="link-button-component"
+          onClick={openExternalLink}
+        >
           通知设置
-        </LinkButton>
+        </Link>
         .
       </>
     )

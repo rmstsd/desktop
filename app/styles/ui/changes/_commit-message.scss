@@ -136,7 +136,7 @@
     }
   }
 
-  .popover-component {
+  @at-root .commit-message-overlay {
     // a width of 300px causes more jarring movement when going from 2
     // failed rules to 1 and the user can bypass, so use a slightly smaller amount
     width: 298px;
@@ -148,7 +148,7 @@
     &.default-options {
       color: var(--text-secondary-color);
     }
-    &:not([aria-disabled='true']):hover {
+    &:not(:is(:disabled, [data-disabled], [aria-disabled='true'])):hover {
       color: var(--text-color);
     }
 
@@ -180,7 +180,7 @@
     // Fake that we're a text-box
     cursor: text;
 
-    &.focus-within {
+    &:focus-within {
       outline: none;
       border-color: var(--focus-color);
       box-shadow: 0 0 0 1px var(--text-field-focus-shadow-color);
@@ -303,13 +303,13 @@
     .existing-commit-description {
       margin-left: auto;
 
-      .popover-content {
+      @at-root .commit-description-overlay .popover-content {
         display: flex;
         flex-direction: column;
         gap: var(--spacing);
       }
 
-      .button-component {
+      @at-root .commit-description-overlay .button-component {
         align-self: flex-end;
       }
     }

@@ -44,7 +44,7 @@ dialog#choose-branch {
   .dialog-footer {
     padding-top: var(--spacing);
 
-    button[type='submit'] {
+    button.button--primary {
       padding: var(--spacing-half);
     }
   }

@@ -1,7 +1,17 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+import { Spinner } from '@heroui/react/spinner'
+
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
+
 import { Dispatcher } from '../dispatcher'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
+
 import { RetryAction } from '../../models/retry-actions'
 import { SignInResult } from '../../lib/stores'
 
@@ -36,31 +46,67 @@ export class SAMLReauthRequiredDialog extends React.Component<
 
   public render() {
     return (
-      <Dialog
-        title={
-          __DARWIN__ ? 'Re-authorization Required' : 'Re-authorization required'
-        }
-        loading={this.state.loading}
+      <ModalHost
         onDismissed={this.props.onDismissed}
         onSubmit={this.onSignIn}
-        type="error"
+        className="error"
       >
-        <DialogContent>
-          <p>
-            The "{this.props.organizationName}" organization has enabled or
-            enforced SAML SSO. To access this repository, you must sign in again
-            and grant GitHub Desktop permission to access the organization's
-            repositories.
-          </p>
-          <p>
-            Would you like to open a browser to grant GitHub Desktop permission
-            to access the repository?
-          </p>
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup okButtonText={okButtonText} />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                {__DARWIN__
+                  ? 'Re-authorization Required'
+                  : 'Re-authorization required'}
+              </Modal.Heading>
+              {this.state.loading && <Spinner className="icon" size="sm" />}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <p>
+                    The "{this.props.organizationName}" organization has enabled
+                    or enforced SAML SSO. To access this repository, you must
+                    sign in again and grant GitHub Desktop permission to access
+                    the organization's repositories.
+                  </p>
+                  <p>
+                    Would you like to open a browser to grant GitHub Desktop
+                    permission to access the repository?
+                  </p>
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="reset"
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                    >
+                      {okButtonText}
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 

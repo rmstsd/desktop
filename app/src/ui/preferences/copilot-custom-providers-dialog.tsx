@@ -1,9 +1,16 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
+import { controlAttributes } from '../lib/aria-types'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button as HeroButton } from '@heroui/react/button'
 import { Chip } from '@heroui/react/chip'
 import * as React from 'react'
 import { isLocalBaseUrl, type IBYOKProvider } from '../../lib/copilot/byok'
-import { Button } from '../lib/button'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
+
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 
@@ -27,28 +34,58 @@ export class CopilotCustomProvidersDialog extends React.Component<ICopilotCustom
 
   public render() {
     return (
-      <Dialog
+      <ModalHost
         id="copilot-custom-providers-dialog"
-        className="copilot-settings-dialog"
-        title={__DARWIN__ ? 'Custom Providers' : 'Custom providers'}
-        onSubmit={this.props.onDismissed}
         onDismissed={this.props.onDismissed}
+        onSubmit={this.props.onDismissed}
+        className="copilot-settings-dialog"
       >
-        <DialogContent>
-          <div className="copilot-section">
-            {this.renderProviders()}
-            <Button onClick={this.onAddProviderClick}>
-              {__DARWIN__ ? 'Add Provider…' : 'Add provider…'}
-            </Button>
-          </div>
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup
-            okButtonText="Done"
-            cancelButtonVisible={false}
-          />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                {__DARWIN__ ? 'Custom Providers' : 'Custom providers'}
+              </Modal.Heading>
+              <HeroButton
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </HeroButton>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <div className="copilot-section">
+                    {this.renderProviders()}
+                    <HeroButton
+                      variant="secondary"
+                      className="button-component"
+                      onClick={this.onAddProviderClick}
+                    >
+                      {__DARWIN__ ? 'Add Provider…' : 'Add provider…'}
+                    </HeroButton>
+                  </div>
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    <HeroButton
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                    >
+                      Done
+                    </HeroButton>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 
@@ -95,18 +132,22 @@ export class CopilotCustomProvidersDialog extends React.Component<ICopilotCustom
           </span>
         </div>
         <div className="copilot-byok-entry-actions">
-          <Button
+          <HeroButton
+            variant="secondary"
+            className="button-component"
             onClick={this.onEditProviderClick(provider)}
-            ariaLabel={`Edit ${provider.name}`}
+            {...controlAttributes({ label: `Edit ${provider.name}` })}
           >
             <Octicon symbol={octicons.pencil} />
-          </Button>
-          <Button
+          </HeroButton>
+          <HeroButton
+            variant="secondary"
+            className="button-component"
             onClick={this.onDeleteProviderClick(provider)}
-            ariaLabel={`Remove ${provider.name}`}
+            {...controlAttributes({ label: `Remove ${provider.name}` })}
           >
             <Octicon symbol={octicons.trash} />
-          </Button>
+          </HeroButton>
         </div>
       </li>
     )

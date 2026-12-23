@@ -1,8 +1,10 @@
+import { Dropdown } from '@heroui/react/dropdown'
+import { Button } from '@heroui/react/button'
 import { fireEvent, render, screen, waitFor } from '../../helpers/ui/render'
 import assert from 'node:assert'
 import { it } from 'node:test'
 import * as React from 'react'
-import { DropdownSelectButton } from '../../../src/ui/dropdown-select-button'
+
 import { MergeCallToActionWithConflicts } from '../../../src/ui/history/merge-call-to-action-with-conflicts'
 import { Branch, BranchType } from '../../../src/models/branch'
 import { Repository } from '../../../src/models/repository'
@@ -17,10 +19,54 @@ function getOptions() {
   ]
 }
 
+function renderMenu(props: {
+  options: ReturnType<typeof getOptions>
+  checkedOption?: string
+  dropdownDisabled?: boolean
+  onDropdownOpened?: () => void
+  dropdownAriaLabel: string
+  onCheckedOptionChange?: (item: { id: string }) => void
+}) {
+  if (props.dropdownDisabled) {
+    return <Button isDisabled>{props.dropdownAriaLabel}</Button>
+  }
+  return (
+    <Dropdown
+      onOpenChange={open => {
+        if (open) props.onDropdownOpened?.()
+      }}
+    >
+      <Button>{props.dropdownAriaLabel}</Button>
+      <Dropdown.Popover>
+        <Dropdown.Menu
+          key={JSON.stringify([
+            props.checkedOption,
+            props.options.map(item => item.id),
+          ])}
+          selectionMode="single"
+          selectedKeys={[props.checkedOption ?? 'first']}
+          onAction={key => props.onCheckedOptionChange?.({ id: String(key) })}
+        >
+          {props.options.map(item => (
+            <Dropdown.Item id={item.id} textValue={item.label} key={item.id}>
+              {item.label}
+            </Dropdown.Item>
+          ))}
+        </Dropdown.Menu>
+      </Dropdown.Popover>
+    </Dropdown>
+  )
+}
+
+function pressKey(key: string) {
+  const target = document.activeElement!
+  fireEvent.keyDown(target, { key, code: key })
+  fireEvent.keyUp(target, { key, code: key })
+}
 function highlightSecond() {
   const dropdown = screen.getByRole('button', { name: 'Choose option' })
   fireEvent.keyDown(dropdown, { key: 'ArrowDown' })
-  fireEvent.keyDown(screen.getByRole('menu'), { key: 'ArrowDown' })
+  pressKey('ArrowDown')
 }
 
 it('notifies only actual closed-to-open mouse and keyboard transitions', () => {
@@ -30,22 +76,25 @@ it('notifies only actual closed-to-open mouse and keyboard transitions', () => {
     dropdownAriaLabel: 'Choose option',
     onDropdownOpened: () => opened++,
   }
-  const view = render(<DropdownSelectButton {...props} />)
-  const button = screen.getByRole('button', { name: 'Choose option' })
+  const view = render(renderMenu({ ...props }))
+  let button = screen.getByRole('button', { name: 'Choose option' })
   assert.strictEqual(opened, 0)
   fireEvent.click(button)
   assert.strictEqual(opened, 1)
-  view.rerender(<DropdownSelectButton {...props} options={getOptions()} />)
+  view.rerender(renderMenu({ ...props, options: getOptions() }))
   fireEvent.keyDown(button, { key: 'ArrowDown' })
   assert.strictEqual(opened, 1)
-  fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+  pressKey('Escape')
   fireEvent.keyDown(button, { key: 'ArrowUp' })
   assert.strictEqual(opened, 2)
-  view.rerender(<DropdownSelectButton {...props} dropdownDisabled={true} />)
+  view.rerender(renderMenu({ ...props, dropdownDisabled: true }))
+  button = screen.getByRole('button', { name: 'Choose option' })
+  assert.ok(button.matches(':disabled'))
   fireEvent.click(button)
   fireEvent.keyDown(button, { key: 'Enter' })
   assert.strictEqual(opened, 2)
-  view.rerender(<DropdownSelectButton {...props} />)
+  view.rerender(renderMenu({ ...props }))
+  button = screen.getByRole('button', { name: 'Choose option' })
   fireEvent.click(button)
   assert.strictEqual(opened, 3)
 })
@@ -85,11 +134,9 @@ it('preserves the highlighted merge operation when History preview finishes load
   fireEvent.keyDown(screen.getByRole('button', { name: '合并方式' }), {
     key: 'ArrowDown',
   })
-  fireEvent.keyDown(screen.getByRole('menu'), { key: 'ArrowDown' })
+  pressKey('ArrowDown')
   assert.ok(
-    screen
-      .getByRole('menuitemradio', { name: /压缩合并/ })
-      .classList.contains('selected')
+    screen.getByRole('menuitemradio', { name: /压缩合并/ }).matches(':focus')
   )
 
   view.rerender(
@@ -98,7 +145,7 @@ it('preserves the highlighted merge operation when History preview finishes load
       mergeStatus={{ kind: ComputedAction.Clean }}
     />
   )
-  fireEvent.keyDown(screen.getByRole('menu'), { key: 'Enter' })
+  pressKey('Enter')
   assert.strictEqual(
     view.container.querySelector('.merge-message')?.textContent,
     '将 topic 的 2 个提交压缩为一次提交，再合并到 main。'
@@ -118,10 +165,10 @@ it('preserves a highlighted option by id across fresh option arrays', () => {
     onCheckedOptionChange: (option: { readonly id: string }) =>
       selected.push(option.id),
   }
-  const view = render(<DropdownSelectButton {...props} />)
+  const view = render(renderMenu({ ...props }))
   highlightSecond()
-  view.rerender(<DropdownSelectButton {...props} options={getOptions()} />)
-  fireEvent.keyDown(screen.getByRole('menu'), { key: 'Enter' })
+  view.rerender(renderMenu({ ...props, options: getOptions() }))
+  pressKey('Enter')
   assert.deepStrictEqual(selected, ['second'])
 })
 
@@ -134,15 +181,15 @@ it('resets the highlight when its option is removed', () => {
     onCheckedOptionChange: (option: { readonly id: string }) =>
       selected.push(option.id),
   }
-  const view = render(<DropdownSelectButton {...props} />)
+  const view = render(renderMenu({ ...props }))
   highlightSecond()
   view.rerender(
-    <DropdownSelectButton
-      {...props}
-      options={getOptions().filter(option => option.id !== 'second')}
-    />
+    renderMenu({
+      ...props,
+      options: getOptions().filter(option => option.id !== 'second'),
+    })
   )
-  fireEvent.keyDown(screen.getByRole('menu'), { key: 'Enter' })
+  pressKey('Enter')
   assert.deepStrictEqual(selected, ['first'])
 })
 
@@ -155,15 +202,11 @@ it('resets the highlight when the controlled checked value changes', () => {
     onCheckedOptionChange: (option: { readonly id: string }) =>
       selected.push(option.id),
   }
-  const view = render(<DropdownSelectButton {...props} />)
+  const view = render(renderMenu({ ...props }))
   highlightSecond()
   view.rerender(
-    <DropdownSelectButton
-      {...props}
-      options={getOptions()}
-      checkedOption="third"
-    />
+    renderMenu({ ...props, options: getOptions(), checkedOption: 'third' })
   )
-  fireEvent.keyDown(screen.getByRole('menu'), { key: 'Enter' })
+  pressKey('Enter')
   assert.deepStrictEqual(selected, ['third'])
 })

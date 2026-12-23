@@ -1,3 +1,12 @@
+import { showEditMenu } from './edit-menu'
+import { TextField } from '@heroui/react/textfield'
+import { Input } from '@heroui/react/input'
+import { Button } from '@heroui/react/button'
+import { Radio } from '@heroui/react/radio'
+import { Label } from '@heroui/react/label'
+import { ListBox } from '@heroui/react/list-box'
+import { Select } from '@heroui/react/select'
+import { Form } from '@heroui/react/form'
 import { RadioGroup } from '@heroui/react/radio-group'
 import * as React from 'react'
 import { Commit } from '../../models/commit'
@@ -6,17 +15,13 @@ import { setGlobalConfigValue } from '../../lib/git/config'
 import { CommitListItem } from '../history/commit-list-item'
 import { Account, isDotComAccount } from '../../models/account'
 import { CommitIdentity } from '../../models/commit-identity'
-import { Form } from '../lib/form'
-import { Button } from '../lib/button'
-import { TextBox } from '../lib/text-box'
-import { Row } from '../lib/row'
+
 import {
   isConfigFileLockError,
   parseConfigLockFilePathFromError,
 } from '../../lib/git'
 import { ConfigLockFileExists } from './config-lock-file-exists'
-import { RadioButton } from './radio-button'
-import { Select, SelectItem } from './select'
+
 import { GitEmailNotFoundWarning } from './git-email-not-found-warning'
 
 interface IConfigureGitUserProps {
@@ -216,12 +221,26 @@ export class ConfigureGitUser extends React.Component<
           this.setState({ useGitHubAuthorInfo: value === 'github-account' })
         }
       >
-        <RadioButton
-          label={`使用我的 GitHub${accountTypeSuffix} 账户中的姓名和邮箱`}
-          value="github-account"
-          autoFocus={true}
-        />
-        <RadioButton label="手动配置" value="git-config" />
+        <Radio
+          className="radio-button-component"
+          value={String('github-account')}
+          autoFocus
+        >
+          <Radio.Content>
+            <Radio.Control>
+              <Radio.Indicator />
+            </Radio.Control>
+            <Label>{`使用我的 GitHub${accountTypeSuffix} 账户中的姓名和邮箱`}</Label>
+          </Radio.Content>
+        </Radio>
+        <Radio className="radio-button-component" value={String('git-config')}>
+          <Radio.Content>
+            <Radio.Control>
+              <Radio.Indicator />
+            </Radio.Control>
+            <Label>手动配置</Label>
+          </Radio.Content>
+        </Radio>
       </RadioGroup>
     )
   }
@@ -234,15 +253,33 @@ export class ConfigureGitUser extends React.Component<
     return (
       <>
         <Select
-          label="邮箱"
-          value={this.state.gitHubEmail}
-          onChange={this.onSelectedGitHubEmailChange}
+          className="select-component"
+          value={this.state.gitHubEmail ?? null}
+          onChange={key => {
+            if (key !== null) {
+              this.onSelectedGitHubEmailChange(String(key))
+            }
+          }}
         >
-          {this.account.emails.map(e => (
-            <SelectItem key={e.email} value={e.email}>
-              {e.email}
-            </SelectItem>
-          ))}
+          <Label>邮箱</Label>
+          <Select.Trigger>
+            <Select.Value />
+            <Select.Indicator />
+          </Select.Trigger>
+          <Select.Popover>
+            <ListBox>
+              {this.account.emails.map(e => (
+                <ListBox.Item
+                  key={e.email}
+                  id={String(e.email)}
+                  textValue={String(e.email)}
+                >
+                  {e.email}
+                  <ListBox.ItemIndicator />
+                </ListBox.Item>
+              ))}
+            </ListBox>
+          </Select.Popover>
         </Select>
       </>
     )
@@ -251,13 +288,19 @@ export class ConfigureGitUser extends React.Component<
   private renderGitConfigForm() {
     return (
       <>
-        <TextBox
+        <TextField
+          className="text-box-component"
           type="email"
-          label="邮箱"
-          placeholder="your-email@example.com"
+          onChange={this.onEmailChange}
           value={this.state.manualEmail}
-          onValueChanged={this.onEmailChange}
-        />
+        >
+          <Label>邮箱</Label>
+          <Input
+            placeholder="your-email@example.com"
+            spellCheck={false}
+            onContextMenu={showEditMenu}
+          />
+        </TextField>
 
         {this.account !== null && (
           <GitEmailNotFoundWarning
@@ -271,29 +314,43 @@ export class ConfigureGitUser extends React.Component<
 
   private renderConfigForm() {
     return (
-      <Form className="sign-in-form" onSubmit={this.save}>
+      <Form
+        className="form-component sign-in-form"
+        onSubmit={event => {
+          event.preventDefault()
+          this.save()
+        }}
+      >
         <div className="sign-in-form-inputs">
-          <TextBox
-            label="姓名"
-            placeholder="你的姓名"
-            onValueChanged={this.onNameChange}
+          <TextField
+            className="text-box-component"
+            onChange={this.onNameChange}
+            autoFocus
+            isReadOnly={this.state.useGitHubAuthorInfo}
             value={
               this.state.useGitHubAuthorInfo
                 ? this.state.gitHubName
                 : this.state.manualName
             }
-            readOnly={this.state.useGitHubAuthorInfo}
-            autoFocus={true}
-          />
+          >
+            <Label>姓名</Label>
+            <Input
+              placeholder="你的姓名"
+              spellCheck={false}
+              onContextMenu={showEditMenu}
+            />
+          </TextField>
 
           {this.state.useGitHubAuthorInfo
             ? this.renderGitHubInfo()
             : this.renderGitConfigForm()}
         </div>
-        <Row>
-          <Button type="submit">{this.props.saveLabel || '保存'}</Button>
+        <div className="row-component">
+          <Button variant="primary" className="button-component" type="submit">
+            {this.props.saveLabel || '保存'}
+          </Button>
           {this.props.children}
-        </Row>
+        </div>
       </Form>
     )
   }

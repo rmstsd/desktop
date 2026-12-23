@@ -1,12 +1,22 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Button } from '@heroui/react/button'
+import { x as closeIcon } from '../octicons/octicons.generated'
+import { Spinner } from '@heroui/react/spinner'
+
+import { Link } from '@heroui/react/link'
+import { openExternalLink } from '../lib/open-external-link'
+import { Modal } from '@heroui/react/modal'
 import * as React from 'react'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
+
 import { PullRequest } from '../../models/pull-request'
 import { Dispatcher } from '../dispatcher'
 import { Octicon, OcticonSymbol } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 import { RepositoryWithGitHubRepository } from '../../models/repository'
 import { SandboxedMarkdown } from '../lib/sandboxed-markdown'
-import { LinkButton } from '../lib/link-button'
+
 import classNames from 'classnames'
 import { Avatar } from '../lib/avatar'
 import { formatRelative } from '../../lib/format-relative'
@@ -56,23 +66,48 @@ export class PullRequestCommentLike extends React.Component<IPullRequestCommentL
     )
 
     return (
-      <Dialog
+      <ModalHost
         id={this.props.id}
-        type="normal"
-        title={header}
-        backdropDismissable={false}
-        onSubmit={this.props.onSubmit}
         onDismissed={this.props.onDismissed}
-        loading={this.props.switchingToPullRequest}
+        onSubmit={this.props.onSubmit}
+        backdropDismissable={false}
+        className=""
       >
-        <DialogContent>
-          <div className="comment-container">
-            {this.renderTimelineItem()}
-            {this.renderCommentBubble()}
-          </div>
-        </DialogContent>
-        <DialogFooter>{this.props.renderFooterContent()}</DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                {header}
+              </Modal.Heading>
+              {this.props.switchingToPullRequest && (
+                <Spinner className="icon" size="sm" />
+              )}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <div className="comment-container">
+                    {this.renderTimelineItem()}
+                    {this.renderCommentBubble()}
+                  </div>
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  {this.props.renderFooterContent()}
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 
@@ -110,13 +145,21 @@ export class PullRequestCommentLike extends React.Component<IPullRequestCommentL
           />
           {this.renderReviewIcon()}
           <div className="summary">
-            <LinkButton uri={user.html_url} className="author">
+            <Link
+              href={user.html_url}
+              className="link-button-component author"
+              onClick={openExternalLink}
+            >
               {user.login}
-            </LinkButton>{' '}
+            </Link>{' '}
             {eventVerb} your pull request{' '}
-            <LinkButton uri={externalURL} className="submission-date">
+            <Link
+              href={externalURL}
+              className="link-button-component submission-date"
+              onClick={openExternalLink}
+            >
               {relativeReviewDate}
-            </LinkButton>
+            </Link>
           </div>
         </div>
         {bottomLine}
@@ -169,7 +212,7 @@ export class PullRequestCommentLike extends React.Component<IPullRequestCommentL
         baseHref={base.gitHubRepository.htmlURL ?? undefined}
         repository={base.gitHubRepository}
         onMarkdownLinkClicked={this.onMarkdownLinkClicked}
-        markdownContext={'PullRequestComment'}
+        markdownContext="PullRequestComment"
         underlineLinks={this.props.underlineLinks}
         title="Pull request markdown comment"
       />

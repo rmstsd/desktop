@@ -1,14 +1,22 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
+import { ListBox } from '@heroui/react/list-box'
+import { Select } from '@heroui/react/select'
+import { Alert } from '@heroui/react/alert'
+import { stop as stopIcon } from '../octicons/octicons.generated'
+import { Octicon } from '../octicons'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button as HeroButton } from '@heroui/react/button'
 import { Label } from '@heroui/react/label'
 import { Input } from '@heroui/react/input'
 import * as React from 'react'
 import { Account, getAccountKey } from '../../models/account'
 import { IAccountTokenExpiration } from '../../lib/credential-sessions'
 import { Dispatcher } from '../dispatcher'
-import { Dialog, DialogContent, DialogError, DialogFooter } from '../dialog'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
-import { Button } from '../lib/button'
-import { Select, SelectItem } from '../lib/select'
-import { Row } from '../lib/row'
 
 interface ITestTokenExpirationDialogProps {
   readonly accounts: ReadonlyArray<Account>
@@ -107,126 +115,199 @@ export class TestTokenExpirationDialog extends React.Component<
     const { expiration, busy, error, dateTime, message } = this.state
     const disabled = busy || expiration?.isRefreshable !== true
     return (
-      <Dialog
+      <ModalHost
         id="test-token-expiration"
-        title="Test Token Expiration"
-        onSubmit={this.onApply}
         onDismissed={this.props.onDismissed}
+        onSubmit={this.onApply}
       >
-        {error !== null && <DialogError>{error}</DialogError>}
-        <DialogContent>
-          <p>
-            Change Desktop&apos;s local access-token expiration, not
-            GitHub&apos;s actual token lifetime. Overrides reset on token
-            renewal or app restart. No credentials are displayed or saved by
-            this dialog.
-          </p>
-          {this.props.accounts.length === 0 ? (
-            <p>
-              Sign in to an account with a refreshable token to test expiration.
-            </p>
-          ) : (
-            <>
-              <Row>
-                <Select
-                  label="Account"
-                  value={this.state.accountKey}
-                  disabled={busy}
-                  onChange={this.onAccountChanged}
-                >
-                  {this.props.accounts.map(account => (
-                    <SelectItem
-                      key={getAccountKey(account)}
-                      value={getAccountKey(account)}
-                    >
-                      {account.login} ({account.friendlyEndpoint})
-                    </SelectItem>
-                  ))}
-                </Select>
-              </Row>
-              {expiration !== null && (
-                <>
-                  <p>
-                    Current local expiry:{' '}
-                    {describeExpiration(expiration.expiresAt)}
-                    {expiration.isOverridden && ' (overridden)'}
-                  </p>
-                  {expiration.isOverridden && (
-                    <p>
-                      Original expiry:{' '}
-                      {describeExpiration(expiration.originalExpiresAt)}
-                    </p>
-                  )}
-                  {!expiration.isRefreshable && (
-                    <p>
-                      This account does not have a refreshable token. Sign in
-                      again with short-lived tokens enabled to test expiration.
-                    </p>
-                  )}
-                </>
-              )}
-              <Row>
-                <div className="text-box-component">
-                  <Label htmlFor="test-token-expiration-date-time">
-                    Expiration (local time)
-                  </Label>
-                  <Input
-                    id="test-token-expiration-date-time"
-                    type="datetime-local"
-                    step={1}
-                    value={dateTime}
-                    disabled={disabled}
-                    required={true}
-                    onChange={this.onDateTimeChanged}
-                  />
-                </div>
-              </Row>
-              <Row className="token-expiration-presets">
-                {this.presets.map(preset => (
-                  <Button
-                    key={preset.label}
-                    type="button"
-                    disabled={disabled}
-                    onClick={preset.onClick}
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                Test Token Expiration
+              </Modal.Heading>
+              <HeroButton
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </HeroButton>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                {error !== null && (
+                  <Alert
+                    status="danger"
+                    className="dialog-banner dialog-error"
+                    role="alert"
                   >
-                    {preset.label}
-                  </Button>
-                ))}
-              </Row>
-              <p>
-                Ordinary requests refresh within 10 minutes of expiry. Renewal
-                happens when authenticated work next requests a token.
-              </p>
-              <Row>
-                <Button
-                  type="button"
-                  disabled={busy || expiration?.isOverridden !== true}
-                  onClick={this.onReset}
-                >
-                  Reset override
-                </Button>
-                <Button
-                  type="button"
-                  disabled={busy}
-                  onClick={this.loadExpiration}
-                >
-                  Reload details
-                </Button>
-              </Row>
-            </>
-          )}
-          {message !== null && <p role="status">{message}</p>}
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup
-            okButtonText="Apply expiry"
-            okButtonDisabled={
-              disabled || this.getChosenExpiration() === undefined
-            }
-            cancelButtonText="Close"
-          />
-        </DialogFooter>
-      </Dialog>
+                    <Octicon symbol={stopIcon} />
+                    <Alert.Content>{error}</Alert.Content>
+                  </Alert>
+                )}
+                <Modal.Body className="dialog-content">
+                  <p>
+                    Change Desktop&apos;s local access-token expiration, not
+                    GitHub&apos;s actual token lifetime. Overrides reset on
+                    token renewal or app restart. No credentials are displayed
+                    or saved by this dialog.
+                  </p>
+                  {this.props.accounts.length === 0 ? (
+                    <p>
+                      Sign in to an account with a refreshable token to test
+                      expiration.
+                    </p>
+                  ) : (
+                    <>
+                      <div className="row-component">
+                        <Select
+                          className="select-component"
+                          value={this.state.accountKey ?? null}
+                          isDisabled={busy}
+                          onChange={key => {
+                            if (key !== null) {
+                              this.onAccountChanged(String(key))
+                            }
+                          }}
+                        >
+                          <Label>Account</Label>
+                          <Select.Trigger>
+                            <Select.Value />
+                            <Select.Indicator />
+                          </Select.Trigger>
+                          <Select.Popover>
+                            <ListBox>
+                              {this.props.accounts.map(account => (
+                                <ListBox.Item
+                                  key={getAccountKey(account)}
+                                  id={String(getAccountKey(account))}
+                                  textValue={[
+                                    account.login,
+                                    '(',
+                                    account.friendlyEndpoint,
+                                    ')',
+                                  ]
+                                    .filter(Boolean)
+                                    .join('')}
+                                >
+                                  {account.login} ({account.friendlyEndpoint})
+                                  <ListBox.ItemIndicator />
+                                </ListBox.Item>
+                              ))}
+                            </ListBox>
+                          </Select.Popover>
+                        </Select>
+                      </div>
+                      {expiration !== null && (
+                        <>
+                          <p>
+                            Current local expiry:{' '}
+                            {describeExpiration(expiration.expiresAt)}
+                            {expiration.isOverridden && ' (overridden)'}
+                          </p>
+                          {expiration.isOverridden && (
+                            <p>
+                              Original expiry:{' '}
+                              {describeExpiration(expiration.originalExpiresAt)}
+                            </p>
+                          )}
+                          {!expiration.isRefreshable && (
+                            <p>
+                              This account does not have a refreshable token.
+                              Sign in again with short-lived tokens enabled to
+                              test expiration.
+                            </p>
+                          )}
+                        </>
+                      )}
+                      <div className="row-component">
+                        <div className="text-box-component">
+                          <Label htmlFor="test-token-expiration-date-time">
+                            Expiration (local time)
+                          </Label>
+                          <Input
+                            id="test-token-expiration-date-time"
+                            type="datetime-local"
+                            step={1}
+                            value={dateTime}
+                            disabled={disabled}
+                            required
+                            onChange={this.onDateTimeChanged}
+                          />
+                        </div>
+                      </div>
+                      <div className="row-component token-expiration-presets">
+                        {this.presets.map(preset => (
+                          <HeroButton
+                            key={preset.label}
+                            variant="secondary"
+                            className="button-component"
+                            type="button"
+                            isDisabled={disabled}
+                            onClick={preset.onClick}
+                          >
+                            {preset.label}
+                          </HeroButton>
+                        ))}
+                      </div>
+                      <p>
+                        Ordinary requests refresh within 10 minutes of expiry.
+                        Renewal happens when authenticated work next requests a
+                        token.
+                      </p>
+                      <div className="row-component">
+                        <HeroButton
+                          variant="secondary"
+                          className="button-component"
+                          type="button"
+                          isDisabled={busy || expiration?.isOverridden !== true}
+                          onClick={this.onReset}
+                        >
+                          Reset override
+                        </HeroButton>
+                        <HeroButton
+                          variant="secondary"
+                          className="button-component"
+                          type="button"
+                          isDisabled={busy}
+                          onClick={this.loadExpiration}
+                        >
+                          Reload details
+                        </HeroButton>
+                      </div>
+                    </>
+                  )}
+                  {message !== null && <p role="status">{message}</p>}
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    <HeroButton
+                      variant="secondary"
+                      className="button-component"
+                      type="reset"
+                    >
+                      Close
+                    </HeroButton>
+                    <HeroButton
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                      isDisabled={
+                        disabled || this.getChosenExpiration() === undefined
+                      }
+                    >
+                      Apply expiry
+                    </HeroButton>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 

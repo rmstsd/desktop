@@ -39,6 +39,12 @@ describe('visual helper surfaces', () => {
     assert.strictEqual(icon.getAttribute('aria-label'), 'Checks: Successful')
     assert.strictEqual(icon.getAttribute('aria-hidden'), null)
 
+    fireEvent.pointerMove(document.body, { pointerType: 'mouse' })
+    fireEvent.pointerEnter(icon, {
+      pointerType: 'mouse',
+      clientX: 20,
+      clientY: 20,
+    })
     fireEvent.mouseEnter(icon, { clientX: 20, clientY: 20 })
     advanceTimersBy(400)
 
@@ -47,8 +53,10 @@ describe('visual helper surfaces', () => {
     assert.notStrictEqual(tooltip.style.visibility, 'hidden')
     assert.strictEqual(icon.getAttribute('aria-describedby'), null)
 
-    fireEvent.mouseLeave(icon)
-    assert.strictEqual(screen.queryByRole('tooltip', { hidden: true }), null)
+    fireEvent.pointerLeave(icon, { pointerType: 'mouse' })
+
+    advanceTimersBy(600)
+    assert.ok(screen.queryByRole('tooltip', { hidden: true }) === null)
     assert.strictEqual(icon.getAttribute('aria-label'), 'Checks: Successful')
     assert.strictEqual(icon.getAttribute('aria-describedby'), null)
   })

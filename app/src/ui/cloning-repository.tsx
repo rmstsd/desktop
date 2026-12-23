@@ -1,4 +1,6 @@
-import { Progress } from './lib/progress'
+import { Tooltip } from '@heroui/react/tooltip'
+import { ProgressBar } from '@heroui/react/progress-bar'
+
 import * as React from 'react'
 
 import { CloningRepository } from '../models/cloning-repository'
@@ -6,7 +8,6 @@ import { ICloneProgress } from '../models/progress'
 import { Octicon } from './octicons'
 import * as octicons from './octicons/octicons.generated'
 import { UiView } from './ui-view'
-import { TooltippedContent } from './lib/tooltipped-content'
 
 interface ICloningRepositoryProps {
   readonly repository: CloningRepository
@@ -29,14 +30,29 @@ export class CloningRepositoryView extends React.Component<
           <Octicon symbol={octicons.desktopDownload} />
           <div className="title">正在克隆 {this.props.repository.name}</div>
         </div>
-        <Progress value={progressValue} />
-        <TooltippedContent
-          tagName="div"
-          className="details"
-          tooltip={this.props.progress.description}
+        <ProgressBar
+          value={progressValue}
+          maxValue={1}
+          isIndeterminate={progressValue == null}
         >
-          {this.props.progress.description}
-        </TooltippedContent>
+          <ProgressBar.Track>
+            <ProgressBar.Fill />
+          </ProgressBar.Track>
+        </ProgressBar>
+        <Tooltip delay={400} isDisabled={!this.props.progress.description}>
+          <Tooltip.Trigger
+            role="presentation"
+            tabIndex={-1}
+            className="details"
+          >
+            {this.props.progress.description}
+          </Tooltip.Trigger>
+          <Tooltip.Content>
+            <div className="tooltip-content">
+              {this.props.progress.description}
+            </div>
+          </Tooltip.Content>
+        </Tooltip>
       </UiView>
     )
   }

@@ -41,7 +41,7 @@
         background: var(--toolbar-button-hover-background-color);
       }
 
-      &.selected {
+      &[data-selected] {
         color: var(--toolbar-button-color);
         background: var(--toolbar-button-focus-background-color);
         box-shadow: inset 0 3px var(--tab-bar-active-color);

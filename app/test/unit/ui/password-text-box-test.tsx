@@ -1,7 +1,15 @@
+import * as React from 'react'
+import { Label } from '@heroui/react/label'
+import { showEditMenu } from '../../../src/ui/lib/edit-menu'
+import { TextField } from '@heroui/react/textfield'
+import { Input } from '@heroui/react/input'
+import { Tooltip } from '@heroui/react/tooltip'
+import { ToggleButton } from '@heroui/react/toggle-button'
+import { eye, eyeClosed } from '../../../src/ui/octicons/octicons.generated'
+import { Octicon } from '../../../src/ui/octicons'
 import assert from 'node:assert'
 import { describe, it } from 'node:test'
 
-import { PasswordTextBox } from '../../../src/ui/lib/password-text-box'
 import { fireEvent, render, screen } from '../../helpers/ui/render'
 
 describe('PasswordTextBox', () => {
@@ -12,14 +20,40 @@ describe('PasswordTextBox', () => {
       changedValues.push(value)
     }
 
-    render(
-      <PasswordTextBox
-        label="Password"
-        value="hunter2"
-        onValueChanged={onValueChanged}
-      />
-    )
-
+    function PasswordField() {
+      const [showPassword, setShowPassword] = React.useState(false)
+      return (
+        <div className="password-text-box">
+          <TextField
+            className="text-box-component"
+            type={showPassword ? 'text' : 'password'}
+            onChange={onValueChanged}
+            value="hunter2"
+          >
+            <Label>Password</Label>
+            <Input spellCheck={false} onContextMenu={showEditMenu} />
+          </TextField>
+          <Tooltip delay={400}>
+            <ToggleButton
+              className="button-component"
+              onChange={setShowPassword}
+              onPress={event =>
+                event.target.parentElement?.querySelector('input')?.focus()
+              }
+            >
+              {({ isSelected }) => (
+                <>
+                  <span className="sr-only">显示或隐藏密码</span>
+                  <Octicon symbol={isSelected ? eye : eyeClosed} />
+                </>
+              )}
+            </ToggleButton>
+            <Tooltip.Content>显示或隐藏密码</Tooltip.Content>
+          </Tooltip>
+        </div>
+      )
+    }
+    render(<PasswordField />)
     const input = screen.getByLabelText('Password') as HTMLInputElement
     const toggle = screen.getByRole('button', {
       name: '显示或隐藏密码',

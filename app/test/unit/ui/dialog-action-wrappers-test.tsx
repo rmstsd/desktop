@@ -1,9 +1,16 @@
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import { controlAttributes } from '../../../src/ui/lib/aria-types'
+import {
+  cancelOnSubmit,
+  afterClick,
+  interceptFormClick,
+  confirmAction,
+} from '../../../src/ui/dialog/form-actions'
 import assert from 'node:assert'
 import { describe, it } from 'node:test'
 
-import { DialogContent } from '../../../src/ui/dialog/content'
-import { DialogFooter } from '../../../src/ui/dialog/footer'
-import { OkCancelButtonGroup } from '../../../src/ui/dialog/ok-cancel-button-group'
 import { fireEvent, render, screen } from '../../helpers/ui/render'
 
 describe('dialog action wrappers', () => {
@@ -15,9 +22,9 @@ describe('dialog action wrappers', () => {
     }
 
     const view = render(
-      <DialogContent className="wide-content" onRef={onRef}>
+      <Modal.Body className="dialog-content wide-content" ref={onRef}>
         <p>Dialog body</p>
-      </DialogContent>
+      </Modal.Body>
     )
 
     const content = view.container.querySelector(
@@ -35,9 +42,9 @@ describe('dialog action wrappers', () => {
 
   it('renders a dialog footer wrapper around its children', () => {
     const view = render(
-      <DialogFooter>
+      <Modal.Footer className="dialog-footer">
         <span>Footer actions</span>
-      </DialogFooter>
+      </Modal.Footer>
     )
 
     const footer = view.container.querySelector('.dialog-footer')
@@ -48,14 +55,22 @@ describe('dialog action wrappers', () => {
 
   it('places cancel first and the primary action last on every platform', () => {
     render(
-      <OkCancelButtonGroup
-        className="custom-buttons"
-        okButtonText="Apply"
-        cancelButtonText="Dismiss"
-        okButtonAriaDescribedBy="apply-help"
-      >
-        <button type="button">Extra action</button>
-      </OkCancelButtonGroup>
+      <ButtonGroup className="button-group custom-buttons">
+        <Button variant="secondary" className="button-component" type="reset">
+          Dismiss
+        </Button>
+        <Button variant="secondary" type="button">
+          Extra action
+        </Button>
+        <Button
+          variant="primary"
+          className="button-component"
+          type="submit"
+          {...controlAttributes({ describedby: 'apply-help' })}
+        >
+          Apply
+        </Button>
+      </ButtonGroup>
     )
 
     const buttonGroup = document.querySelector('.button-group.custom-buttons')
@@ -64,6 +79,8 @@ describe('dialog action wrappers', () => {
 
     assert.notEqual(buttonGroup, null)
     assert.deepEqual(names, ['Dismiss', 'Extra action', 'Apply'])
+    assert.ok(buttons[0].classList.contains('button--secondary'))
+    assert.ok(buttons[2].classList.contains('button--primary'))
     assert.equal(
       (screen.getByRole('button', { name: 'Apply' }) as HTMLButtonElement).type,
       'submit'
@@ -103,13 +120,26 @@ describe('dialog action wrappers', () => {
         }}
         onReset={() => reset.push('reset')}
       >
-        <OkCancelButtonGroup
-          destructive={true}
-          okButtonText="Delete"
-          cancelButtonText="Keep"
-          onOkButtonClick={onOkButtonClick}
-          onCancelButtonClick={onCancelButtonClick}
-        />
+        <ButtonGroup className="button-group destructive">
+          <Button
+            variant="secondary"
+            className="button-component"
+            type="submit"
+            render={interceptFormClick(
+              afterClick(onCancelButtonClick, cancelOnSubmit)
+            )}
+          >
+            Keep
+          </Button>
+          <Button
+            variant="primary"
+            className="button-component"
+            type="button"
+            onClick={afterClick(onOkButtonClick, confirmAction)}
+          >
+            Delete
+          </Button>
+        </ButtonGroup>
       </form>
     )
 
@@ -122,6 +152,8 @@ describe('dialog action wrappers', () => {
     assert.equal(group?.lastElementChild, deleteButton)
     assert.equal((deleteButton as HTMLButtonElement).type, 'button')
     assert.equal((keepButton as HTMLButtonElement).type, 'submit')
+    assert.ok(keepButton.classList.contains('button--secondary'))
+    assert.ok(deleteButton.classList.contains('button--primary'))
 
     fireEvent.click(deleteButton)
     fireEvent.click(keepButton)
@@ -130,5 +162,44 @@ describe('dialog action wrappers', () => {
     assert.deepEqual(cancelClicks, ['cancel'])
     assert.deepEqual(submitted, ['submit'])
     assert.deepEqual(reset, ['reset'])
+  })
+
+  it('prevents a destructive submit on the native Enter click before keyup', () => {
+    const actions = new Array<string>()
+    render(
+      <form
+        onSubmit={event => {
+          event.preventDefault()
+          actions.push('submit')
+        }}
+        onReset={() => actions.push('reset')}
+      >
+        <ButtonGroup className="button-group destructive">
+          <Button
+            variant="secondary"
+            className="button-component"
+            type="submit"
+            render={interceptFormClick(cancelOnSubmit)}
+          >
+            Keep
+          </Button>
+          <Button
+            variant="primary"
+            className="button-component"
+            type="button"
+            onClick={confirmAction}
+          >
+            确定
+          </Button>
+        </ButtonGroup>
+      </form>
+    )
+
+    const cancel = screen.getByRole('button', { name: 'Keep' })
+    cancel.focus()
+    fireEvent.keyDown(cancel, { key: 'Enter' })
+    fireEvent.click(cancel)
+    fireEvent.keyUp(cancel, { key: 'Enter' })
+    assert.deepEqual(actions, ['reset'])
   })
 })

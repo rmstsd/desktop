@@ -1,3 +1,14 @@
+import { Surface } from '@heroui/react/surface'
+import { preserveChildFocus } from '../lib/focus-within'
+
+import { Popover as HeroPopover } from '@heroui/react/popover'
+import { showEditMenu } from '../lib/edit-menu'
+import { TextArea } from '@heroui/react/textarea'
+import { controlAttributes } from '../lib/aria-types'
+import { Tooltip } from '@heroui/react/tooltip'
+import { Link } from '@heroui/react/link'
+import { openExternalLink } from '../lib/open-external-link'
+import { Spinner } from '@heroui/react/spinner'
 import { Button as HeroButton } from '@heroui/react/button'
 import { Label } from '@heroui/react/label'
 import * as React from 'react'
@@ -18,9 +29,7 @@ import {
 } from '../../models/assisted-commit-run'
 import { isRepositoryAffectedByAssistedCommit } from '../../lib/git/repository-operation'
 import { Repository } from '../../models/repository'
-import { Button } from '../lib/button'
-import { Loading } from '../lib/loading'
-import { FocusContainer } from '../lib/focus-container'
+
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 import { Author, UnknownAuthor, isKnownAuthor } from '../../models/author'
@@ -28,9 +37,9 @@ import { IMenuItem } from '../../lib/menu-item'
 import { Commit, ICommitContext } from '../../models/commit'
 import { startTimer } from '../lib/timing'
 import { CommitWarning, CommitWarningIcon } from './commit-warning'
-import { LinkButton } from '../lib/link-button'
+
 import { ForkLabel } from '../forks/fork-label'
-import { TextArea } from '../lib/text-area'
+
 import { CommitOptions, Foldout, FoldoutType } from '../../lib/app-state'
 import { IAvatarUser, getAvatarUserFromAuthor } from '../../models/avatar'
 import { showContextualMenu } from '../../lib/menu-item'
@@ -48,8 +57,7 @@ import { Popup, PopupType } from '../../models/popup'
 import { RepositorySettingsTab } from '../repository-settings/repository-settings'
 import { IdealSummaryLength } from '../../lib/wrap-rich-text-commit-message'
 import { isEmptyOrWhitespace } from '../../lib/is-empty-or-whitespace'
-import { TooltipDirection } from '../lib/tooltip'
-import { ToggledtippedContent } from '../lib/toggletipped-content'
+
 import { PreferencesTab } from '../../models/preferences'
 import {
   RepoRuleEnforced,
@@ -57,11 +65,7 @@ import {
   RepoRulesMetadataFailures,
 } from '../../models/repo-rules'
 import { IAheadBehind } from '../../models/branch'
-import {
-  Popover,
-  PopoverAnchorPosition,
-  PopoverDecoration,
-} from '../lib/popover'
+
 import { RepoRulesetsForBranchLink } from '../repository-rules/repo-rulesets-for-branch-link'
 import { RepoRulesMetadataFailureList } from '../repository-rules/repo-rules-failure-list'
 import { formatCommitMessage } from '../../lib/format-commit-message'
@@ -725,7 +729,7 @@ export class CommitMessage extends React.Component<
         isActive={!this.isBusy}
         managedAccount={
           this.props.commitIdentityMode === 'desktop'
-            ? getRepositoryAccountIdentity(repository) ?? undefined
+            ? (getRepositoryAccountIdentity(repository) ?? undefined)
             : undefined
         }
         managedAccountSignedOut={repositoryAccount == null}
@@ -798,22 +802,27 @@ export class CommitMessage extends React.Component<
     const ariaLabel = '配置提交选项'
 
     return (
-      <Button
-        className={classNames('commit-options-button', {
-          'default-options':
-            !this.props.skipCommitHooks &&
-            !this.props.signOffCommits &&
-            !this.props.allowEmptyCommit &&
-            this.props.pushAfterCommit !== true,
-        })}
-        onClick={this.onCommitOptionsButtonClick}
-        ariaLabel={ariaLabel}
-        ariaHaspopup="menu"
-        tooltip={ariaLabel}
-        disabled={this.isBusy}
-      >
-        <Octicon symbol={octicons.gear} />
-      </Button>
+      <Tooltip delay={400} isDisabled={!ariaLabel}>
+        <HeroButton
+          variant="secondary"
+          className={classNames(
+            'button-component',
+            classNames('commit-options-button', {
+              'default-options':
+                !this.props.skipCommitHooks &&
+                !this.props.signOffCommits &&
+                !this.props.allowEmptyCommit &&
+                this.props.pushAfterCommit !== true,
+            })
+          )}
+          isDisabled={this.isBusy}
+          onClick={this.onCommitOptionsButtonClick}
+          {...controlAttributes({ label: ariaLabel, haspopup: 'menu' })}
+        >
+          <Octicon symbol={octicons.gear} />
+        </HeroButton>
+        <Tooltip.Content>{ariaLabel}</Tooltip.Content>
+      </Tooltip>
     )
   }
 
@@ -981,21 +990,46 @@ export class CommitMessage extends React.Component<
 
     return (
       <div className="existing-commit-description">
-        <LinkButton onClick={this.toggleDescription}>查看说明</LinkButton>
+        <HeroButton
+          variant="ghost"
+          className="link-button-component"
+          onClick={this.toggleDescription}
+        >
+          查看说明
+        </HeroButton>
         {isDescriptionOpen && (
-          <Popover
-            anchor={this.summaryGroupRef.current}
-            anchorPosition={PopoverAnchorPosition.Top}
-            decoration={PopoverDecoration.Balloon}
-            onClickOutside={this.closeDescription}
+          <HeroPopover.Content
+            isOpen
+            triggerRef={{ current: this.summaryGroupRef.current }}
+            placement="top"
+            containerPadding={10}
+            onOpenChange={open => {
+              if (!open) this.closeDescription()
+            }}
+            className="popover popover-component commit-message-overlay commit-description-overlay"
           >
-            <TextArea
-              label="提交说明"
-              value={commitMessage.description ?? ''}
-              onValueChanged={this.onDescriptionChanged}
-            />
-            <Button onClick={this.closeDescription}>完成</Button>
-          </Popover>
+            <HeroPopover.Arrow />
+            <HeroPopover.Dialog className="popover-content">
+              <Label className="text-area-component">
+                {'提交说明'}
+                <TextArea
+                  rows={3}
+                  value={commitMessage.description ?? ''}
+                  onContextMenu={showEditMenu}
+                  onChange={event => {
+                    this.onDescriptionChanged(event.currentTarget.value)
+                  }}
+                />
+              </Label>
+              <HeroButton
+                variant="secondary"
+                className="button-component"
+                onClick={this.closeDescription}
+              >
+                完成
+              </HeroButton>
+            </HeroPopover.Dialog>
+          </HeroPopover.Content>
         )}
       </div>
     )
@@ -1021,7 +1055,13 @@ export class CommitMessage extends React.Component<
       return (
         <CommitWarning icon={CommitWarningIcon.Information}>
           这些更改将修改你<strong>最近一次提交</strong>的内容。{' '}
-          <LinkButton onClick={this.props.onStopAmending}>停止修改</LinkButton>{' '}
+          <HeroButton
+            variant="ghost"
+            className="link-button-component"
+            onClick={this.props.onStopAmending}
+          >
+            停止修改
+          </HeroButton>{' '}
           ，将这些更改作为新提交创建。
         </CommitWarning>
       )
@@ -1099,9 +1139,13 @@ export class CommitMessage extends React.Component<
       return (
         <CommitWarning icon={CommitWarningIcon.Warning}>
           你没有 <strong>{repository.name}</strong> 的写入权限。要
-          <LinkButton onClick={this.props.onShowCreateForkDialog}>
+          <HeroButton
+            variant="ghost"
+            className="link-button-component"
+            onClick={this.props.onShowCreateForkDialog}
+          >
             <ForkLabel />
-          </LinkButton>
+          </HeroButton>
           此仓库吗？
         </CommitWarning>
       )
@@ -1117,7 +1161,13 @@ export class CommitMessage extends React.Component<
       return (
         <CommitWarning icon={CommitWarningIcon.Warning}>
           <strong>{branch}</strong> 是受保护分支。要
-          <LinkButton onClick={this.onSwitchBranch}>切换分支</LinkButton>
+          <HeroButton
+            variant="ghost"
+            className="link-button-component"
+            onClick={this.onSwitchBranch}
+          >
+            切换分支
+          </HeroButton>
           吗？
         </CommitWarning>
       )
@@ -1140,7 +1190,13 @@ export class CommitMessage extends React.Component<
           {!canBypass && (
             <>
               。要
-              <LinkButton onClick={this.onSwitchBranch}>切换分支</LinkButton>
+              <HeroButton
+                variant="ghost"
+                className="link-button-component"
+                onClick={this.onSwitchBranch}
+              >
+                切换分支
+              </HeroButton>
               吗？
             </>
           )}
@@ -1162,9 +1218,13 @@ export class CommitMessage extends React.Component<
           适用于分支 <strong>{branch}</strong>，并要求提交签名
           {canBypass && '，但你可以绕过这些规则。请谨慎操作！'}
           {!canBypass && '。'}
-          <LinkButton uri="https://docs.github.com/authentication/managing-commit-signature-verification/signing-commits">
+          <Link
+            href="https://docs.github.com/authentication/managing-commit-signature-verification/signing-commits"
+            className="link-button-component"
+            onClick={openExternalLink}
+          >
             详细了解提交签名。
-          </LinkButton>
+          </Link>
         </CommitWarning>
       )
     } else if (repoRuleWarningToDisplay === 'basic') {
@@ -1186,7 +1246,13 @@ export class CommitMessage extends React.Component<
           {!canBypass && (
             <>
               。要
-              <LinkButton onClick={this.onSwitchBranch}>切换分支</LinkButton>
+              <HeroButton
+                variant="ghost"
+                className="link-button-component"
+                onClick={this.onSwitchBranch}
+              >
+                切换分支
+              </HeroButton>
               吗？
             </>
           )}
@@ -1215,23 +1281,34 @@ export class CommitMessage extends React.Component<
 
     const header = '提交说明不符合规则'
     return (
-      <Popover
-        anchor={this.summaryTextInput}
-        anchorPosition={PopoverAnchorPosition.Right}
-        decoration={PopoverDecoration.Balloon}
-        minHeight={200}
-        ariaLabelledby="commit-message-rule-failure-popover-header"
-        onClickOutside={this.closeRuleFailurePopover}
+      <HeroPopover.Content
+        isOpen
+        triggerRef={{ current: this.summaryTextInput }}
+        placement="right"
+        containerPadding={10}
+        style={{ minHeight: 200 }}
+        onOpenChange={open => {
+          if (!open) this.closeRuleFailurePopover()
+        }}
+        className="popover popover-component commit-message-overlay"
       >
-        <h3 id="commit-message-rule-failure-popover-header">{header}</h3>
+        <HeroPopover.Arrow />
+        <HeroPopover.Dialog
+          className="popover-content"
+          {...controlAttributes({
+            labelledby: 'commit-message-rule-failure-popover-header',
+          })}
+        >
+          <h3 id="commit-message-rule-failure-popover-header">{header}</h3>
 
-        <RepoRulesMetadataFailureList
-          repository={repository.gitHubRepository}
-          branch={branch}
-          failures={this.state.repoRuleCommitMessageFailures}
-          leadingText="此提交说明"
-        />
-      </Popover>
+          <RepoRulesMetadataFailureList
+            repository={repository.gitHubRepository}
+            branch={branch}
+            failures={this.state.repoRuleCommitMessageFailures}
+            leadingText="此提交说明"
+          />
+        </HeroPopover.Dialog>
+      </HeroPopover.Content>
     )
   }
 
@@ -1356,7 +1433,7 @@ export class CommitMessage extends React.Component<
   private renderManualCommitButtonContent = () => {
     return (
       <>
-        {this.props.isCommitting && <Loading />}
+        {this.props.isCommitting && <Spinner size="sm" color="current" />}
         {this.getButtonText()}
       </>
     )
@@ -1377,18 +1454,21 @@ export class CommitMessage extends React.Component<
     const tooltip = this.getButtonTooltip(buttonEnabled)
 
     return (
-      <Button
-        type="submit"
-        className="commit-button"
-        onClick={this.onSubmit}
-        disabled={!buttonEnabled}
-        tooltip={tooltip}
-        tooltipDismissable={false}
-        onlyShowTooltipWhenOverflowed={buttonEnabled}
-        ariaDescribedBy={this.props.submitButtonAriaDescribedBy}
-      >
-        {this.renderManualCommitButtonContent()}
-      </Button>
+      <Tooltip delay={400} isDisabled={!tooltip}>
+        <HeroButton
+          variant="primary"
+          className="button-component commit-button"
+          type="submit"
+          isDisabled={!buttonEnabled}
+          render={props => <button {...props} onClickCapture={this.onSubmit} />}
+          {...controlAttributes({
+            describedby: this.props.submitButtonAriaDescribedBy,
+          })}
+        >
+          {this.renderManualCommitButtonContent()}
+        </HeroButton>
+        <Tooltip.Content>{tooltip}</Tooltip.Content>
+      </Tooltip>
     )
   }
 
@@ -1397,22 +1477,23 @@ export class CommitMessage extends React.Component<
       ? '请用一句话概括这次更改。'
       : '请将其他信息填写在说明字段中。'
     return (
-      <ToggledtippedContent
-        delay={0}
-        tooltip={
-          <>
-            <div className="title">好的提交摘要应少于 50 个字符</div>
-            <div className="description">{hint}</div>
-          </>
-        }
-        ariaLiveMessage={`好的提交摘要应少于 50 个字符。${hint}`}
-        direction={TooltipDirection.NORTH}
-        className="length-hint"
-        tooltipClassName="length-hint-tooltip"
-        ariaLabel="查看摘要长度提示"
-      >
-        <Octicon symbol={octicons.lightBulb} />
-      </ToggledtippedContent>
+      <HeroPopover>
+        <HeroButton
+          variant="ghost"
+          className="toggletip length-hint"
+          {...controlAttributes({ label: '查看摘要长度提示' })}
+        >
+          <Octicon symbol={octicons.lightBulb} />
+        </HeroButton>
+        <HeroPopover.Content className="length-hint-tooltip">
+          <HeroPopover.Dialog>
+            <>
+              <div className="title">好的提交摘要应少于 50 个字符</div>
+              <div className="description">{hint}</div>
+            </>
+          </HeroPopover.Dialog>
+        </HeroPopover.Content>
+      </HeroPopover>
     )
   }
 
@@ -1466,12 +1547,12 @@ export class CommitMessage extends React.Component<
       hookName === 'pre-auto-gc' && status === 'finished'
         ? '正在优化仓库…'
         : status === 'started'
-        ? `正在运行 ${hookName} 钩子…`
-        : status === 'finished'
-        ? `${hookName} 钩子已运行完毕`
-        : status === 'failed'
-        ? `${hookName} 钩子运行失败`
-        : assertNever(status, `Unknown hook status: ${status}`)
+          ? `正在运行 ${hookName} 钩子…`
+          : status === 'finished'
+            ? `${hookName} 钩子已运行完毕`
+            : status === 'failed'
+              ? `${hookName} 钩子运行失败`
+              : assertNever(status, `Unknown hook status: ${status}`)
 
     const cn = classNames('commit-progress', {
       'with-button': onShowCommitProgress !== undefined,
@@ -1480,9 +1561,16 @@ export class CommitMessage extends React.Component<
       <div className={cn}>
         <div className="description">{text}</div>
         {onShowCommitProgress && (
-          <Button tooltip="查看提交进度" onClick={onShowCommitProgress}>
-            <Octicon symbol={octicons.terminal} />
-          </Button>
+          <Tooltip delay={400}>
+            <HeroButton
+              variant="secondary"
+              className="button-component"
+              onClick={onShowCommitProgress}
+            >
+              <Octicon symbol={octicons.terminal} />
+            </HeroButton>
+            <Tooltip.Content>查看提交进度</Tooltip.Content>
+          </Tooltip>
         )}
       </div>
     )
@@ -1528,7 +1616,7 @@ export class CommitMessage extends React.Component<
             {this.renderAvatar()}
 
             <AutocompletingInput
-              required={true}
+              required
               label={this.props.showInputLabels === true ? '摘要' : undefined}
               screenReaderLabel="提交摘要"
               className={summaryInputClassName}
@@ -1559,9 +1647,10 @@ export class CommitMessage extends React.Component<
               {this.props.showInputLabels === true && (
                 <Label htmlFor="commit-message-description">说明</Label>
               )}
-              <FocusContainer
-                className="description-focus-container"
+              <Surface
+                className="focus-container description-focus-container"
                 onClick={this.onFocusContainerClick}
+                onMouseDown={preserveChildFocus}
               >
                 <AutocompletingTextArea
                   inputId="commit-message-description"
@@ -1581,7 +1670,7 @@ export class CommitMessage extends React.Component<
                   spellcheck={commitSpellcheckEnabled}
                 />
                 {this.renderActionBar()}
-              </FocusContainer>
+              </Surface>
             </>
           )}
         </div>

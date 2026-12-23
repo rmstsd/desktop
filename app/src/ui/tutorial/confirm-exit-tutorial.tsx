@@ -1,7 +1,13 @@
-import * as React from 'react'
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
 
-import { DialogFooter, DialogContent, Dialog } from '../dialog'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import * as React from 'react'
 
 interface IConfirmExitTutorialProps {
   readonly onDismissed: () => void
@@ -14,24 +20,58 @@ export class ConfirmExitTutorial extends React.Component<
 > {
   public render() {
     return (
-      <Dialog
-        title={__DARWIN__ ? 'Exit Tutorial' : 'Exit tutorial'}
+      <ModalHost
         onDismissed={this.props.onDismissed}
         onSubmit={this.onContinue}
-        type="normal"
+        className=""
       >
-        <DialogContent>
-          <p>
-            Are you sure you want to leave the tutorial? This will bring you
-            back to the home screen.
-          </p>
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup
-            okButtonText={__DARWIN__ ? 'Exit Tutorial' : 'Exit tutorial'}
-          />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                {__DARWIN__ ? 'Exit Tutorial' : 'Exit tutorial'}
+              </Modal.Heading>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <p>
+                    Are you sure you want to leave the tutorial? This will bring
+                    you back to the home screen.
+                  </p>
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="reset"
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                    >
+                      {__DARWIN__ ? 'Exit Tutorial' : 'Exit tutorial'}
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 

@@ -1,3 +1,4 @@
+import { Tooltip } from '@heroui/react/tooltip'
 import { Button as HeroButton } from '@heroui/react/button'
 import * as React from 'react'
 import { basename } from 'path'
@@ -10,7 +11,6 @@ import * as octicons from '../octicons/octicons.generated'
 import { ToggleButton } from '@heroui/react/toggle-button'
 import { ToggleButtonGroup } from '@heroui/react/toggle-button-group'
 import { HighlightText } from './highlight-text'
-import { TooltippedContent } from './tooltipped-content'
 
 export {
   FileTreeRow,
@@ -106,9 +106,19 @@ export function FileTreeDirectory({ row, onToggle }: IFileTreeDirectoryProps) {
             : octicons.fileDirectoryOpenFill
         }
       />
-      <TooltippedContent className="folder-name" tooltip={path}>
-        {name}
-      </TooltippedContent>
+      <Tooltip delay={400} isDisabled={!path}>
+        <Tooltip.Trigger
+          role="presentation"
+          tabIndex={-1}
+          className="folder-name"
+          render={props => <span {...props} />}
+        >
+          {name}
+        </Tooltip.Trigger>
+        <Tooltip.Content>
+          <div className="tooltip-content">{path}</div>
+        </Tooltip.Content>
+      </Tooltip>
       <span className="folder-count">{count}</span>
     </HeroButton>
   )
@@ -131,22 +141,34 @@ export function FileTreeLabel({ path, status, matches }: IFileTreeLabelProps) {
       : undefined
   const oldName = oldPath && basename(oldPath)
   return (
-    <TooltippedContent
-      className="file-tree-label"
-      tooltip={oldPath ? `${oldPath} → ${path}` : path}
+    <Tooltip
+      delay={400}
+      isDisabled={!(oldPath ? `${oldPath} → ${path}` : path)}
     >
-      <Octicon className="file-tree-icon" symbol={octicons.file} />
-      {oldName && oldName !== name && (
-        <>
-          <span className="old-name">{oldName}</span>
-          <Octicon symbol={octicons.arrowRight} />
-        </>
-      )}
-      {highlight?.length ? (
-        <HighlightText text={name} highlight={highlight} />
-      ) : (
-        <span>{name}</span>
-      )}
-    </TooltippedContent>
+      <Tooltip.Trigger
+        role="presentation"
+        tabIndex={-1}
+        className="file-tree-label"
+        render={props => <span {...props} />}
+      >
+        <Octicon className="file-tree-icon" symbol={octicons.file} />
+        {oldName && oldName !== name && (
+          <>
+            <span className="old-name">{oldName}</span>
+            <Octicon symbol={octicons.arrowRight} />
+          </>
+        )}
+        {highlight?.length ? (
+          <HighlightText text={name} highlight={highlight} />
+        ) : (
+          <span>{name}</span>
+        )}
+      </Tooltip.Trigger>
+      <Tooltip.Content>
+        <div className="tooltip-content">
+          {oldPath ? `${oldPath} → ${path}` : path}
+        </div>
+      </Tooltip.Content>
+    </Tooltip>
   )
 }

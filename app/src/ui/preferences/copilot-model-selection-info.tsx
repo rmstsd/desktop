@@ -1,13 +1,13 @@
+import { Popover } from '@heroui/react/popover'
+import { Button } from '@heroui/react/button'
+import { controlAttributes } from '../lib/aria-types'
+import { Tooltip } from '@heroui/react/tooltip'
 import * as React from 'react'
 
 import { type CopilotFeature } from '../../lib/stores/copilot-store'
-import { Button } from '../lib/button'
+
 import { type ICopilotModelPickerSelectionInfo } from '../lib/copilot-model-picker'
-import {
-  Popover,
-  PopoverAnchorPosition,
-  PopoverDecoration,
-} from '../lib/popover'
+
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 
@@ -91,61 +91,70 @@ export class CopilotModelSelectionInfo extends React.Component<
       selectionInfo.reasoningEffortLevels !== null
 
     return (
-      <Popover
-        ariaLabelledby={this.costDetailsHeaderId}
-        anchor={this.costDetailsButton}
-        anchorPosition={PopoverAnchorPosition.BottomLeft}
-        className="copilot-model-picker-cost-details-popover"
-        decoration={PopoverDecoration.Balloon}
-        isDialog={false}
-        onMousedownOutside={this.closeCostDetails}
-        onClickOutside={this.closeCostDetails}
-        trapFocus={false}
+      <Popover.Content
+        isOpen
+        triggerRef={{ current: this.costDetailsButton }}
+        placement="bottom start"
+        containerPadding={10}
+        isNonModal
+        onOpenChange={open => {
+          if (!open) this.closeCostDetails()
+        }}
+        className="popover popover-component copilot-model-picker-cost-details-popover"
       >
+        <Popover.Arrow />
         <div
-          id={this.costDetailsContentId}
-          className="copilot-model-picker-cost-details"
+          className="popover-content"
+          {...controlAttributes({ labelledby: this.costDetailsHeaderId })}
         >
-          <div className="copilot-model-picker-cost-details-header">
-            <h3 id={this.costDetailsHeaderId}>{selectionInfo.name}</h3>
-            {selectionInfo.modelPickerCategory === null ? null : (
-              <span>{selectionInfo.modelPickerCategory}</span>
-            )}
-          </div>
-
-          {hasModelDetails ? (
-            <dl className="copilot-model-picker-cost-details-section">
-              {selectionInfo.contextWindow === null
-                ? null
-                : this.renderCostDetailsRow(
-                    'Context',
-                    selectionInfo.contextWindow
-                  )}
-              {selectionInfo.reasoningEffortLevels === null
-                ? null
-                : this.renderCostDetailsRow(
-                    'Reasoning',
-                    selectionInfo.reasoningEffortLevels
-                  )}
-            </dl>
-          ) : null}
-
-          <div className="copilot-model-picker-cost-details-section">
-            <h4>AI credits per {tokenPriceDetails.batchSize} tokens</h4>
-            <dl>
-              {this.renderCostDetailsRow('Input', tokenPriceDetails.inputPrice)}
-              {this.renderCostDetailsRow(
-                'Cached input',
-                tokenPriceDetails.cachePrice
+          <div
+            id={this.costDetailsContentId}
+            className="copilot-model-picker-cost-details"
+          >
+            <div className="copilot-model-picker-cost-details-header">
+              <h3 id={this.costDetailsHeaderId}>{selectionInfo.name}</h3>
+              {selectionInfo.modelPickerCategory === null ? null : (
+                <span>{selectionInfo.modelPickerCategory}</span>
               )}
-              {this.renderCostDetailsRow(
-                'Output',
-                tokenPriceDetails.outputPrice
-              )}
-            </dl>
+            </div>
+
+            {hasModelDetails ? (
+              <dl className="copilot-model-picker-cost-details-section">
+                {selectionInfo.contextWindow === null
+                  ? null
+                  : this.renderCostDetailsRow(
+                      'Context',
+                      selectionInfo.contextWindow
+                    )}
+                {selectionInfo.reasoningEffortLevels === null
+                  ? null
+                  : this.renderCostDetailsRow(
+                      'Reasoning',
+                      selectionInfo.reasoningEffortLevels
+                    )}
+              </dl>
+            ) : null}
+
+            <div className="copilot-model-picker-cost-details-section">
+              <h4>AI credits per {tokenPriceDetails.batchSize} tokens</h4>
+              <dl>
+                {this.renderCostDetailsRow(
+                  'Input',
+                  tokenPriceDetails.inputPrice
+                )}
+                {this.renderCostDetailsRow(
+                  'Cached input',
+                  tokenPriceDetails.cachePrice
+                )}
+                {this.renderCostDetailsRow(
+                  'Output',
+                  tokenPriceDetails.outputPrice
+                )}
+              </dl>
+            </div>
           </div>
         </div>
-      </Popover>
+      </Popover.Content>
     )
   }
 
@@ -159,21 +168,30 @@ export class CopilotModelSelectionInfo extends React.Component<
     return (
       <div className="copilot-model-picker-selection-info">
         {hasTokenPriceDetails ? (
-          <Button
-            ariaControls={costDetailsContentId}
-            ariaDescribedBy={costDetailsContentId}
-            ariaExpanded={this.state.showCostDetails}
-            ariaLabel="Show Copilot model credit costs"
-            className="copilot-model-picker-selection-info-button"
-            applyTooltipAriaDescribedBy={false}
-            onButtonRef={this.onCostDetailsButtonRef}
-            onClick={this.onCostDetailsButtonClick}
-            onKeyDown={this.onCostDetailsButtonKeyDown}
-            size="small"
-            tooltip="Show credit costs"
-          >
-            <Octicon symbol={octicons.info} />
-          </Button>
+          <Tooltip delay={400}>
+            <Button
+              variant="secondary"
+              className="button-component copilot-model-picker-selection-info-button small-button"
+              size="sm"
+              ref={this.onCostDetailsButtonRef}
+              onClick={this.onCostDetailsButtonClick}
+              render={props => (
+                <button
+                  {...props}
+                  onKeyDown={this.onCostDetailsButtonKeyDown}
+                />
+              )}
+              {...controlAttributes({
+                controls: costDetailsContentId,
+                describedby: costDetailsContentId,
+                expanded: this.state.showCostDetails,
+                label: 'Show Copilot model credit costs',
+              })}
+            >
+              <Octicon symbol={octicons.info} />
+            </Button>
+            <Tooltip.Content>Show credit costs</Tooltip.Content>
+          </Tooltip>
         ) : null}
         <span>{this.props.selectionInfo.summary}</span>
         {this.state.showCostDetails && hasTokenPriceDetails

@@ -1,3 +1,10 @@
+import { showEditMenu } from '../lib/edit-menu'
+import { TextField } from '@heroui/react/textfield'
+import { Input } from '@heroui/react/input'
+import { x as clearIcon } from '../octicons/octicons.generated'
+import { Checkbox } from '@heroui/react/checkbox'
+import { Label } from '@heroui/react/label'
+import { controlAttributes } from '../lib/aria-types'
 import { Surface } from '@heroui/react/surface'
 import { Button as HeroButton } from '@heroui/react/button'
 import * as React from 'react'
@@ -25,7 +32,7 @@ import {
 } from '../../models/repository'
 import { Account } from '../../models/account'
 import { Author, UnknownAuthor } from '../../models/author'
-import { Checkbox, CheckboxValue } from '../lib/checkbox'
+
 import { CommitOptions, IFileListFilterState } from '../../lib/app-state'
 import {
   DefaultEditorLabel,
@@ -74,9 +81,7 @@ import { IFilterListGroup, IFilterListItem } from '../lib/filter-list'
 import { ClickSource } from '../lib/list'
 import memoizeOne from 'memoize-one'
 import { IMatches } from '../../lib/fuzzy-find'
-import { TextBox } from '../lib/text-box'
-import { Button } from '../lib/button'
-import { LinkButton } from '../lib/link-button'
+
 import {
   isCommittingFileHiddenByFilter,
   getNoResultsMessage,
@@ -291,26 +296,26 @@ function getSelectedItemsFromProps(
 /** Get checkbox value from includeAll status */
 function getCheckBoxValueFromIncludeAll(
   includeAll: boolean | null
-): CheckboxValue {
+): boolean | 'mixed' {
   if (includeAll === true) {
-    return CheckboxValue.On
+    return true
   }
 
   if (includeAll === false) {
-    return CheckboxValue.Off
+    return false
   }
 
-  return CheckboxValue.Mixed
+  return 'mixed'
 }
 
 export class FilterChangesList extends React.Component<
   IFilterChangesListProps,
   IFilterChangesListState
 > {
-  private filterTextBox: TextBox | undefined = undefined
+  private filterTextBox: HTMLInputElement | undefined = undefined
   private headerRef = createObservableRef<HTMLDivElement>()
   private filterOptionsButtonRef: HTMLButtonElement | null = null
-  private includeAllCheckBoxRef = React.createRef<Checkbox>()
+  private includeAllCheckBoxRef = React.createRef<HTMLInputElement>()
   private filterListRef =
     React.createRef<AugmentedSectionFilterList<IChangesListItem>>()
 
@@ -333,7 +338,7 @@ export class FilterChangesList extends React.Component<
       workingDirectory: WorkingDirectoryStatus,
       rebaseConflictState: RebaseConflictState | null,
       filteredItems: Map<string, IChangesListItem>
-    ): CheckboxValue => {
+    ): boolean | 'mixed' => {
       if (
         filteredItems.size === workingDirectory.files.length &&
         rebaseConflictState === null
@@ -345,7 +350,7 @@ export class FilterChangesList extends React.Component<
 
       if (files.length === 0) {
         // the current commit will be skipped in the rebase
-        return CheckboxValue.Off
+        return false
       }
 
       if (rebaseConflictState !== null) {
@@ -356,7 +361,7 @@ export class FilterChangesList extends React.Component<
         )
 
         if (onlyUntrackedFilesFound) {
-          return CheckboxValue.Off
+          return false
         }
 
         const onlyTrackedFilesFound = files.every(
@@ -364,7 +369,7 @@ export class FilterChangesList extends React.Component<
         )
 
         // show "Mixed" if we have a mixture of tracked and untracked changes
-        return onlyTrackedFilesFound ? CheckboxValue.On : CheckboxValue.Mixed
+        return onlyTrackedFilesFound ? true : 'mixed'
       }
 
       const filteredStatus = WorkingDirectoryStatus.fromFiles(files)
@@ -479,14 +484,14 @@ export class FilterChangesList extends React.Component<
       selection === DiffSelectionType.All
         ? true
         : selection === DiffSelectionType.None
-        ? false
-        : null
+          ? false
+          : null
 
     const include = isUncommittableSubmodule
       ? false
       : rebaseConflictState !== null
-      ? file.status.kind !== AppFileStatusKind.Untracked
-      : includeAll
+        ? file.status.kind !== AppFileStatusKind.Untracked
+        : includeAll
 
     const disableSelection =
       this.isSelectionDisabled ||
@@ -496,8 +501,8 @@ export class FilterChangesList extends React.Component<
     const checkboxTooltip = isUncommittableSubmodule
       ? 'This submodule change cannot be added to a commit in this repository because it contains changes that have not been committed.'
       : isPartiallyCommittableSubmodule
-      ? 'Only changes that have been committed within the submodule will be added to this repository. You need to commit any other modified or untracked changes in the submodule before including them in this repository.'
-      : undefined
+        ? 'Only changes that have been committed within the submodule will be added to this repository. You need to commit any other modified or untracked changes in the submodule before including them in this repository.'
+        : undefined
 
     return (
       <ChangedFile
@@ -969,7 +974,7 @@ export class FilterChangesList extends React.Component<
 
     return (
       <CommitMessage
-        summaryOnly={true}
+        summaryOnly
         commitIdentityMode={this.props.commitIdentityMode}
         onCreateCommit={this.props.onCreateCommit}
         branch={this.props.branch}
@@ -1024,11 +1029,11 @@ export class FilterChangesList extends React.Component<
         onFilesToCommitNotVisible={this.onFilesToCommitNotVisible}
         accounts={this.props.accounts}
         onSuccessfulCommitCreated={this.onSuccessfulCommitCreated}
-        submitButtonAriaDescribedBy={'hidden-changes-warning'}
+        submitButtonAriaDescribedBy="hidden-changes-warning"
         skipCommitHooks={this.props.skipCommitHooks}
         signOffCommits={this.props.signOffCommits}
         allowEmptyCommit={this.props.allowEmptyCommit}
-        showAllowEmptyCommitOption={true}
+        showAllowEmptyCommitOption
         onUpdateCommitOptions={this.props.onUpdateCommitOptions}
         repositoryMutationBlocked={this.props.repositoryMutationBlocked}
         assistedCommitState={this.props.assistedCommitState}
@@ -1217,7 +1222,7 @@ export class FilterChangesList extends React.Component<
     )
   }
 
-  private onTextBoxRef = (component: TextBox | null) => {
+  private onTextBoxRef = (component: HTMLInputElement | null) => {
     this.filterTextBox = component ?? undefined
   }
 
@@ -1265,14 +1270,22 @@ export class FilterChangesList extends React.Component<
     return (
       <div className="checkbox-container">
         <Checkbox
-          ref={this.includeAllCheckBoxRef}
-          value={includeAllValue}
+          className="checkbox-component changes-list-check-all"
+          inputRef={this.includeAllCheckBoxRef}
+          isSelected={includeAllValue !== false}
+          isIndeterminate={includeAllValue === 'mixed'}
+          isDisabled={disableAllCheckbox}
           onChange={this.onIncludeAllChanged}
-          disabled={disableAllCheckbox}
-          ariaLabelledBy="changes-list-check-all-label"
-          className="changes-list-check-all"
-          label={checkAllLabel}
-        />
+          onDoubleClick={event => event.stopPropagation()}
+          {...controlAttributes({ labelledby: 'changes-list-check-all-label' })}
+        >
+          <Checkbox.Content>
+            <Checkbox.Control>
+              <Checkbox.Indicator />
+            </Checkbox.Control>
+            <Label>{checkAllLabel}</Label>
+          </Checkbox.Content>
+        </Checkbox>
         <FileTreeToggle
           treeView={this.state.treeView}
           onToggle={this.onToggleTreeView}
@@ -1301,15 +1314,34 @@ export class FilterChangesList extends React.Component<
             workingDirectory={this.props.workingDirectory}
           />
         </span>
-        <TextBox
-          ref={this.onTextBoxRef}
-          displayClearButton={true}
-          placeholder="筛选文件"
-          className="filter-list-filter-field"
-          onValueChanged={this.onFilterTextChanged}
-          onKeyDown={this.onFilterKeyDown}
+        <TextField
+          className="text-box-component filter-list-filter-field display-clear-button"
+          onChange={this.onFilterTextChanged}
           value={this.props.fileListFilter.filterText}
-        />
+        >
+          <Input
+            ref={this.onTextBoxRef}
+            placeholder="筛选文件"
+            spellCheck={false}
+            onKeyDown={this.onFilterKeyDown}
+            onContextMenu={showEditMenu}
+          />
+          {this.props.fileListFilter.filterText && (
+            <HeroButton
+              variant="ghost"
+              size="sm"
+              className="clear-button"
+              onPress={event => {
+                const input = event.target.parentElement?.querySelector('input')
+                this.onFilterTextChanged('')
+                input?.focus()
+              }}
+            >
+              <span className="sr-only">清空</span>
+              <Octicon symbol={clearIcon} />
+            </HeroButton>
+          )}
+        </TextField>
       </div>
     )
   }
@@ -1434,9 +1466,13 @@ export class FilterChangesList extends React.Component<
         <Octicon symbol={octicons.alert} />
         <span className="sr-only">警告：</span>
         <span>被隐藏的更改将会提交。 </span>
-        <LinkButton onClick={this.showFilesToBeCommitted}>
+        <HeroButton
+          variant="ghost"
+          className="link-button-component"
+          onClick={this.showFilesToBeCommitted}
+        >
           调整筛选条件以查看全部 {formatNumber(filesSelected.length)} 项更改
-        </LinkButton>
+        </HeroButton>
       </div>
     )
   }
@@ -1465,12 +1501,13 @@ export class FilterChangesList extends React.Component<
         </div>
 
         {filtersActive && (
-          <Button
-            className="clear-filters-button"
+          <HeroButton
+            variant="secondary"
+            className="button-component clear-filters-button"
             onClick={this.onClearAllFilters}
           >
             清除筛选条件
-          </Button>
+          </HeroButton>
         )}
       </div>
     )

@@ -1,3 +1,9 @@
+import { showEditMenu } from './edit-menu'
+import { TextField } from '@heroui/react/textfield'
+import { Input } from '@heroui/react/input'
+import { Button } from '@heroui/react/button'
+import { x as clearIcon } from '../octicons/octicons.generated'
+import { Octicon } from '../octicons'
 import * as React from 'react'
 import classnames from 'classnames'
 
@@ -7,8 +13,6 @@ import {
   SelectionDirection,
 } from '../lib/list/section-list-selection'
 import { isUpKeyEvent, isDownKeyEvent } from '../lib/list/selection'
-import { TextBox } from '../lib/text-box'
-import { Row } from '../lib/row'
 
 import { match, IMatch, IMatches } from '../../lib/fuzzy-find'
 import { AriaLiveContainer } from '../accessibility/aria-live-container'
@@ -75,7 +79,9 @@ interface ISectionFilterListProps<T extends IFilterListItem, GroupIdentifier> {
    * only accessible via the mouse. The content in the mouse tooltip(s) will
    * need to be in the keyboard focus tooltip as well.
    */
-  readonly renderRowFocusTooltip?: (item: T) => React.JSX.Element | string | null
+  readonly renderRowFocusTooltip?: (
+    item: T
+  ) => React.JSX.Element | string | null
 
   /** Called to render header for the group with the given identifier. */
   readonly renderGroupHeader?: (
@@ -158,12 +164,12 @@ interface ISectionFilterListProps<T extends IFilterListItem, GroupIdentifier> {
   readonly renderNoItems?: () => React.JSX.Element | null
 
   /**
-   * A reference to a TextBox that will be used to control this component.
+   * A reference to a HTMLInputElement that will be used to control this component.
    *
    * See https://github.com/desktop/desktop/issues/4317 for refactoring work to
    * make this more composable which should make this unnecessary.
    */
-  readonly filterTextBox?: TextBox
+  readonly filterTextBox?: HTMLInputElement
 
   /**
    * Callback to fire when the items in the filter list are updated
@@ -206,13 +212,13 @@ interface IFilterListState<T extends IFilterListItem, GroupIdentifier> {
 /** A List which includes the ability to filter based on its contents. */
 export class SectionFilterList<
   T extends IFilterListItem,
-  GroupIdentifier = string
+  GroupIdentifier = string,
 > extends React.Component<
   ISectionFilterListProps<T, GroupIdentifier>,
   IFilterListState<T, GroupIdentifier>
 > {
   private list: SectionList | null = null
-  private filterTextBox: TextBox | null = null
+  private filterTextBox: HTMLInputElement | null = null
 
   public constructor(props: ISectionFilterListProps<T, GroupIdentifier>) {
     super(props)
@@ -273,25 +279,48 @@ export class SectionFilterList<
 
   public componentDidMount() {
     if (this.props.autoFocus !== false && this.filterTextBox !== null) {
-      this.filterTextBox.selectAll()
+      this.filterTextBox.select()
     }
   }
 
   public renderTextBox() {
     return (
-      <TextBox
-        ref={this.onTextBoxRef}
-        displayClearButton={true}
-        prefixedIcon={octicons.search}
+      <TextField
+        className="text-box-component filter-list-filter-field display-clear-button display-prefixed-icon"
+        onChange={this.onFilterValueChanged}
         autoFocus={this.props.autoFocus ?? true}
-        placeholder={this.props.placeholderText || '筛选'}
-        className="filter-list-filter-field"
-        onValueChanged={this.onFilterValueChanged}
-        onEnterPressed={this.onEnterPressed}
-        onKeyDown={this.onKeyDown}
+        isDisabled={this.props.disabled}
         value={this.props.filterText}
-        disabled={this.props.disabled}
-      />
+      >
+        <Octicon symbol={octicons.search} className="prefixed-icon" />
+        <Input
+          ref={this.onTextBoxRef}
+          placeholder={this.props.placeholderText || '筛选'}
+          spellCheck={false}
+          onKeyDown={event => {
+            if (event.key === 'Enter' && event.currentTarget.value) {
+              this.onEnterPressed(event.currentTarget.value)
+            }
+            this.onKeyDown(event)
+          }}
+          onContextMenu={showEditMenu}
+        />
+        {this.props.filterText && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="clear-button"
+            onPress={event => {
+              const input = event.target.parentElement?.querySelector('input')
+              this.onFilterValueChanged('')
+              input?.focus()
+            }}
+          >
+            <span className="sr-only">清空</span>
+            <Octicon symbol={clearIcon} />
+          </Button>
+        )}
+      </TextField>
     )
   }
 
@@ -317,11 +346,11 @@ export class SectionFilterList<
     }
 
     return (
-      <Row className="filter-field-row">
+      <div className="row-component filter-field-row">
         {this.props.renderPreFilter?.()}
         {this.props.filterTextBox === undefined ? this.renderTextBox() : null}
         {this.props.renderPostFilter?.()}
-      </Row>
+      </div>
     )
   }
 
@@ -483,7 +512,7 @@ export class SectionFilterList<
     return this.props.renderRowFocusTooltip(row.item)
   }
 
-  private onTextBoxRef = (component: TextBox | null) => {
+  private onTextBoxRef = (component: HTMLInputElement | null) => {
     this.filterTextBox = component
   }
 

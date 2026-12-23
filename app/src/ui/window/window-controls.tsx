@@ -1,3 +1,5 @@
+import { Button } from '@heroui/react/button'
+import { controlAttributes } from '../lib/aria-types'
 import * as React from 'react'
 import { WindowState } from '../../lib/window-state'
 import classNames from 'classnames'
@@ -9,7 +11,6 @@ import {
   restoreWindow,
 } from '../main-process-proxy'
 import * as ipcRenderer from '../../lib/ipc-renderer'
-import { Button } from '../lib/button'
 
 // These paths are all drawn to a 10x10 view box and replicate the symbols
 // seen on Windows 10 window controls.
@@ -98,13 +99,11 @@ export class WindowControls extends React.Component<{}, IWindowControlState> {
 
     return (
       <Button
-        ariaLabel={title}
-        ariaHidden={true}
-        tabIndex={-1}
-        className={className}
+        variant="secondary"
+        className={classNames('button-component', className)}
         onClick={onClick}
-        tooltip={title}
-        tooltipClassName="window-controls-tooltip"
+        render={props => <button {...props} tabIndex={-1} />}
+        {...controlAttributes({ label: title, hidden: true })}
       >
         <svg aria-hidden="true" version="1.1" width="10" height="10">
           <path d={path} />

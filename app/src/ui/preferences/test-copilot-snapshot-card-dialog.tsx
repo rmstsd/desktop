@@ -1,3 +1,16 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
+import { showEditMenu } from '../lib/edit-menu'
+import { TextField } from '@heroui/react/textfield'
+import { Input } from '@heroui/react/input'
+import { Checkbox } from '@heroui/react/checkbox'
+import { Label } from '@heroui/react/label'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button as HeroButton } from '@heroui/react/button'
 import { Fieldset } from '@heroui/react/fieldset'
 import * as React from 'react'
 import { Account } from '../../models/account'
@@ -5,12 +18,7 @@ import type {
   CopilotQuotaSnapshots,
   ICopilotQuotaSnapshot,
 } from '../../lib/stores/copilot-store'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
-import { TextBox } from '../lib/text-box'
-import { Checkbox, CheckboxValue } from '../lib/checkbox'
-import { Button } from '../lib/button'
-import { Row } from '../lib/row'
+
 import { SnapshotCard } from './snapshot-card'
 
 interface ITestCopilotSnapshotCardDialogProps {
@@ -114,10 +122,6 @@ function parseNumber(value: string, fallback: number): number {
   return Number.isFinite(parsed) ? parsed : fallback
 }
 
-function checkboxValue(value: boolean): CheckboxValue {
-  return value ? CheckboxValue.On : CheckboxValue.Off
-}
-
 function getResetDate(value: string): string | undefined {
   const trimmedValue = value.trim()
   return trimmedValue.length > 0 ? trimmedValue : undefined
@@ -170,38 +174,84 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
 
   public render() {
     return (
-      <Dialog
+      <ModalHost
         id="test-copilot-snapshot-card"
-        title="Test Copilot Snapshot Card"
-        onSubmit={this.props.onDismissed}
         onDismissed={this.props.onDismissed}
+        onSubmit={this.props.onDismissed}
       >
-        <DialogContent>
-          <div className="test-copilot-snapshot-card-preview">
-            <SnapshotCard
-              account={this.getAccount()}
-              snapshots={this.getSnapshots()}
-            />
-          </div>
-          <div className="test-copilot-snapshot-card-controls">
-            {this.renderAccountControls()}
-            {snapshotDefinitions.map(snapshot =>
-              this.renderSnapshotControls(snapshot)
-            )}
-          </div>
-        </DialogContent>
-        <DialogFooter>
-          <div className="test-copilot-snapshot-card-footer-buttons">
-            <Button type="button" onClick={this.onUseTokenBasedBillingPreset}>
-              AI credits preset
-            </Button>
-            <Button type="button" onClick={this.onUseRateLimitPreset}>
-              Rate limit preset
-            </Button>
-          </div>
-          <OkCancelButtonGroup okButtonText="Done" />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                Test Copilot Snapshot Card
+              </Modal.Heading>
+              <HeroButton
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </HeroButton>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <div className="test-copilot-snapshot-card-preview">
+                    <SnapshotCard
+                      account={this.getAccount()}
+                      snapshots={this.getSnapshots()}
+                    />
+                  </div>
+                  <div className="test-copilot-snapshot-card-controls">
+                    {this.renderAccountControls()}
+                    {snapshotDefinitions.map(snapshot =>
+                      this.renderSnapshotControls(snapshot)
+                    )}
+                  </div>
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <div className="test-copilot-snapshot-card-footer-buttons">
+                    <HeroButton
+                      variant="secondary"
+                      className="button-component"
+                      type="button"
+                      onClick={this.onUseTokenBasedBillingPreset}
+                    >
+                      AI credits preset
+                    </HeroButton>
+                    <HeroButton
+                      variant="secondary"
+                      className="button-component"
+                      type="button"
+                      onClick={this.onUseRateLimitPreset}
+                    >
+                      Rate limit preset
+                    </HeroButton>
+                  </div>
+                  <ButtonGroup className="button-group">
+                    <HeroButton
+                      variant="secondary"
+                      className="button-component"
+                      type="reset"
+                    >
+                      取消
+                    </HeroButton>
+                    <HeroButton
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                    >
+                      Done
+                    </HeroButton>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 
@@ -240,33 +290,47 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
       <Fieldset className="test-copilot-snapshot-card-fieldset">
         <Fieldset.Legend>Fake account</Fieldset.Legend>
         <div className="test-copilot-snapshot-card-grid">
-          <TextBox
-            label="Login"
+          <TextField
+            className="text-box-component"
+            onChange={this.onLoginChanged}
+            autoFocus
             value={this.state.login}
-            onValueChanged={this.onLoginChanged}
-            autoFocus={true}
-          />
-          <TextBox
-            label="Name"
+          >
+            <Label>Login</Label>
+            <Input spellCheck={false} onContextMenu={showEditMenu} />
+          </TextField>
+          <TextField
+            className="text-box-component"
+            onChange={this.onNameChanged}
             value={this.state.name}
-            onValueChanged={this.onNameChanged}
-          />
-          <TextBox
-            label="Endpoint"
+          >
+            <Label>Name</Label>
+            <Input spellCheck={false} onContextMenu={showEditMenu} />
+          </TextField>
+          <TextField
+            className="text-box-component"
+            onChange={this.onEndpointChanged}
             value={this.state.endpoint}
-            onValueChanged={this.onEndpointChanged}
-          />
-          <TextBox
-            label="Avatar URL"
+          >
+            <Label>Endpoint</Label>
+            <Input spellCheck={false} onContextMenu={showEditMenu} />
+          </TextField>
+          <TextField
+            className="text-box-component"
+            onChange={this.onAvatarURLChanged}
             value={this.state.avatarURL}
-            onValueChanged={this.onAvatarURLChanged}
-          />
+          >
+            <Label>Avatar URL</Label>
+            <Input spellCheck={false} onContextMenu={showEditMenu} />
+          </TextField>
         </div>
       </Fieldset>
     )
   }
 
-  private renderSnapshotControls(definition: ISnapshotDefinition): React.JSX.Element {
+  private renderSnapshotControls(
+    definition: ISnapshotDefinition
+  ): React.JSX.Element {
     const snapshot = this.state.snapshots[definition.key]
 
     return (
@@ -275,67 +339,121 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
         key={definition.key}
       >
         <Fieldset.Legend>{definition.label}</Fieldset.Legend>
-        <Row className="test-copilot-snapshot-card-checkbox-row">
+        <div className="row-component test-copilot-snapshot-card-checkbox-row">
           <Checkbox
-            label="Enabled"
-            value={checkboxValue(snapshot.enabled)}
+            className="checkbox-component"
+            isSelected={snapshot.enabled}
             onChange={this.onSnapshotEnabledChanged(definition.key)}
-          />
+            onDoubleClick={event => event.stopPropagation()}
+          >
+            <Checkbox.Content>
+              <Checkbox.Control>
+                <Checkbox.Indicator />
+              </Checkbox.Control>
+              <Label>Enabled</Label>
+            </Checkbox.Content>
+          </Checkbox>
           <Checkbox
-            label="Token-based billing"
-            value={checkboxValue(snapshot.tokenBasedBilling)}
+            className="checkbox-component"
+            isSelected={snapshot.tokenBasedBilling}
             onChange={this.onSnapshotTokenBasedBillingChanged(definition.key)}
-          />
+            onDoubleClick={event => event.stopPropagation()}
+          >
+            <Checkbox.Content>
+              <Checkbox.Control>
+                <Checkbox.Indicator />
+              </Checkbox.Control>
+              <Label>Token-based billing</Label>
+            </Checkbox.Content>
+          </Checkbox>
           <Checkbox
-            label="Unlimited"
-            value={checkboxValue(snapshot.isUnlimitedEntitlement)}
+            className="checkbox-component"
+            isSelected={snapshot.isUnlimitedEntitlement}
             onChange={this.onSnapshotUnlimitedChanged(definition.key)}
-          />
-        </Row>
-        <div className="test-copilot-snapshot-card-grid">
-          <TextBox
-            label="Entitlement requests"
-            value={snapshot.entitlementRequests}
-            onValueChanged={this.onSnapshotEntitlementRequestsChanged(
-              definition.key
-            )}
-          />
-          <TextBox
-            label="Used requests"
-            value={snapshot.usedRequests}
-            onValueChanged={this.onSnapshotUsedRequestsChanged(definition.key)}
-          />
-          <TextBox
-            label="Remaining percentage"
-            value={snapshot.remainingPercentage}
-            onValueChanged={this.onSnapshotRemainingPercentageChanged(
-              definition.key
-            )}
-          />
-          <TextBox
-            label="Overage"
-            value={snapshot.overage}
-            onValueChanged={this.onSnapshotOverageChanged(definition.key)}
-          />
-          <TextBox
-            label="Reset date"
-            value={snapshot.resetDate}
-            placeholder="2026-07-10T12:00:00Z"
-            onValueChanged={this.onSnapshotResetDateChanged(definition.key)}
-          />
+            onDoubleClick={event => event.stopPropagation()}
+          >
+            <Checkbox.Content>
+              <Checkbox.Control>
+                <Checkbox.Indicator />
+              </Checkbox.Control>
+              <Label>Unlimited</Label>
+            </Checkbox.Content>
+          </Checkbox>
         </div>
-        <Row className="test-copilot-snapshot-card-checkbox-row">
+        <div className="test-copilot-snapshot-card-grid">
+          <TextField
+            className="text-box-component"
+            onChange={this.onSnapshotEntitlementRequestsChanged(definition.key)}
+            value={snapshot.entitlementRequests}
+          >
+            <Label>Entitlement requests</Label>
+            <Input spellCheck={false} onContextMenu={showEditMenu} />
+          </TextField>
+          <TextField
+            className="text-box-component"
+            onChange={this.onSnapshotUsedRequestsChanged(definition.key)}
+            value={snapshot.usedRequests}
+          >
+            <Label>Used requests</Label>
+            <Input spellCheck={false} onContextMenu={showEditMenu} />
+          </TextField>
+          <TextField
+            className="text-box-component"
+            onChange={this.onSnapshotRemainingPercentageChanged(definition.key)}
+            value={snapshot.remainingPercentage}
+          >
+            <Label>Remaining percentage</Label>
+            <Input spellCheck={false} onContextMenu={showEditMenu} />
+          </TextField>
+          <TextField
+            className="text-box-component"
+            onChange={this.onSnapshotOverageChanged(definition.key)}
+            value={snapshot.overage}
+          >
+            <Label>Overage</Label>
+            <Input spellCheck={false} onContextMenu={showEditMenu} />
+          </TextField>
+          <TextField
+            className="text-box-component"
+            onChange={this.onSnapshotResetDateChanged(definition.key)}
+            value={snapshot.resetDate}
+          >
+            <Label>Reset date</Label>
+            <Input
+              placeholder="2026-07-10T12:00:00Z"
+              spellCheck={false}
+              onContextMenu={showEditMenu}
+            />
+          </TextField>
+        </div>
+        <div className="row-component test-copilot-snapshot-card-checkbox-row">
           <Checkbox
-            label="Usage allowed with exhausted quota"
-            value={checkboxValue(snapshot.usageAllowedWithExhaustedQuota)}
+            className="checkbox-component"
+            isSelected={snapshot.usageAllowedWithExhaustedQuota}
             onChange={this.onSnapshotUsageAllowedChanged(definition.key)}
-          />
+            onDoubleClick={event => event.stopPropagation()}
+          >
+            <Checkbox.Content>
+              <Checkbox.Control>
+                <Checkbox.Indicator />
+              </Checkbox.Control>
+              <Label>Usage allowed with exhausted quota</Label>
+            </Checkbox.Content>
+          </Checkbox>
           <Checkbox
-            label="Overage allowed with exhausted quota"
-            value={checkboxValue(snapshot.overageAllowedWithExhaustedQuota)}
+            className="checkbox-component"
+            isSelected={snapshot.overageAllowedWithExhaustedQuota}
             onChange={this.onSnapshotOverageAllowedChanged(definition.key)}
-          />
-        </Row>
+            onDoubleClick={event => event.stopPropagation()}
+          >
+            <Checkbox.Content>
+              <Checkbox.Control>
+                <Checkbox.Indicator />
+              </Checkbox.Control>
+              <Label>Overage allowed with exhausted quota</Label>
+            </Checkbox.Content>
+          </Checkbox>
+        </div>
       </Fieldset>
     )
   }

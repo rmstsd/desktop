@@ -1,11 +1,21 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
+import { showEditMenu } from '../lib/edit-menu'
+import { TextField } from '@heroui/react/textfield'
+import { Input } from '@heroui/react/input'
+import { controlAttributes } from '../lib/aria-types'
+import { ListBox } from '@heroui/react/list-box'
+import { Select } from '@heroui/react/select'
+import { Label } from '@heroui/react/label'
+import { Alert } from '@heroui/react/alert'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button as HeroButton } from '@heroui/react/button'
 import { Fieldset } from '@heroui/react/fieldset'
 import * as React from 'react'
-import { Dialog, DialogContent, DialogFooter, DialogError } from '../dialog'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
-import { TextBox } from '../lib/text-box'
-import { Select, SelectItem } from '../lib/select'
-import { Button } from '../lib/button'
-import { Row } from '../lib/row'
+
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 import {
@@ -71,8 +81,8 @@ class ModelRow extends React.Component<IModelRowProps> {
       model.name.trim() !== ''
         ? model.name
         : model.id !== ''
-        ? model.id
-        : 'Untitled model'
+          ? model.id
+          : 'Untitled model'
     const reasoningLabel =
       model.reasoningEffort !== undefined
         ? `Reasoning: ${formatReasoningEffort(model.reasoningEffort)}`
@@ -89,12 +99,22 @@ class ModelRow extends React.Component<IModelRowProps> {
           </span>
         </div>
         <div className="copilot-byok-entry-actions">
-          <Button onClick={this.onEdit} ariaLabel={`Edit ${heading}`}>
+          <HeroButton
+            variant="secondary"
+            className="button-component"
+            onClick={this.onEdit}
+            {...controlAttributes({ label: `Edit ${heading}` })}
+          >
             <Octicon symbol={octicons.pencil} />
-          </Button>
-          <Button onClick={this.onRemove} ariaLabel={`Remove ${heading}`}>
+          </HeroButton>
+          <HeroButton
+            variant="secondary"
+            className="button-component"
+            onClick={this.onRemove}
+            {...controlAttributes({ label: `Remove ${heading}` })}
+          >
             <Octicon symbol={octicons.trash} />
-          </Button>
+          </HeroButton>
         </div>
       </li>
     )
@@ -151,28 +171,71 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
         ? 'Edit Custom Provider'
         : 'Edit custom provider'
       : __DARWIN__
-      ? 'Add Custom Provider'
-      : 'Add custom provider'
+        ? 'Add Custom Provider'
+        : 'Add custom provider'
 
     return (
-      <Dialog
+      <ModalHost
         id="edit-copilot-byok-provider"
-        title={title}
-        onSubmit={this.onSubmit}
         onDismissed={this.props.onDismissed}
+        onSubmit={this.onSubmit}
       >
-        {this.state.errorMessage !== null && (
-          <DialogError>{this.state.errorMessage}</DialogError>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                {title}
+              </Modal.Heading>
+              <HeroButton
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </HeroButton>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                {this.state.errorMessage !== null && (
+                  <Alert
+                    status="danger"
+                    className="dialog-banner dialog-error"
+                    role="alert"
+                  >
+                    <Octicon symbol={octicons.stop} />
+                    <Alert.Content>{this.state.errorMessage}</Alert.Content>
+                  </Alert>
+                )}
+                <Modal.Body className="dialog-content">
+                  {this.renderProviderSection()}
+                  {this.renderAuthenticationSection(isEditing)}
+                  {this.renderModelsSection()}
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    <HeroButton
+                      variant="secondary"
+                      className="button-component"
+                      type="reset"
+                    >
+                      取消
+                    </HeroButton>
+                    <HeroButton
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                    >
+                      {isEditing ? 'Save' : 'Add'}
+                    </HeroButton>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
         )}
-        <DialogContent>
-          {this.renderProviderSection()}
-          {this.renderAuthenticationSection(isEditing)}
-          {this.renderModelsSection()}
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup okButtonText={isEditing ? 'Save' : 'Add'} />
-        </DialogFooter>
-      </Dialog>
+      </ModalHost>
     )
   }
 
@@ -180,74 +243,146 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
     return (
       <Fieldset className="copilot-byok-fieldset">
         <Fieldset.Legend>Provider</Fieldset.Legend>
-        <Row>
-          <TextBox
-            label="Name"
+        <div className="row-component">
+          <TextField
+            className="text-box-component"
+            onChange={this.onNameChanged}
+            autoFocus
+            isRequired
             value={this.state.name}
-            onValueChanged={this.onNameChanged}
-            placeholder="My provider"
-            required={true}
-            autoFocus={true}
-          />
-        </Row>
-        <Row>
-          <Select
-            label="Type"
-            value={this.state.type}
-            onChange={this.onTypeChanged}
           >
-            <SelectItem value="openai">OpenAI / OpenAI-compatible</SelectItem>
-            <SelectItem value="azure">Azure</SelectItem>
-            <SelectItem value="anthropic">Anthropic</SelectItem>
+            <Label>Name</Label>
+            <Input
+              placeholder="My provider"
+              spellCheck={false}
+              onContextMenu={showEditMenu}
+            />
+          </TextField>
+        </div>
+        <div className="row-component">
+          <Select
+            className="select-component"
+            value={this.state.type ?? null}
+            onChange={key => {
+              if (key !== null) {
+                this.onTypeChanged(String(key))
+              }
+            }}
+          >
+            <Label>Type</Label>
+            <Select.Trigger>
+              <Select.Value />
+              <Select.Indicator />
+            </Select.Trigger>
+            <Select.Popover>
+              <ListBox>
+                <ListBox.Item
+                  id={String('openai')}
+                  textValue="OpenAI / OpenAI-compatible"
+                >
+                  OpenAI / OpenAI-compatible
+                  <ListBox.ItemIndicator />
+                </ListBox.Item>
+                <ListBox.Item id={String('azure')} textValue="Azure">
+                  Azure
+                  <ListBox.ItemIndicator />
+                </ListBox.Item>
+                <ListBox.Item id={String('anthropic')} textValue="Anthropic">
+                  Anthropic
+                  <ListBox.ItemIndicator />
+                </ListBox.Item>
+              </ListBox>
+            </Select.Popover>
           </Select>
-        </Row>
-        <Row>
-          <TextBox
-            label={__DARWIN__ ? 'Base URL' : 'Base URL'}
+        </div>
+        <div className="row-component">
+          <TextField
+            className="text-box-component"
+            onChange={this.onBaseUrlChanged}
+            isRequired
             value={this.state.baseUrl}
-            onValueChanged={this.onBaseUrlChanged}
-            placeholder={getBaseUrlPlaceholder(this.state.type)}
-            required={true}
-          />
-        </Row>
+          >
+            <Label>{__DARWIN__ ? 'Base URL' : 'Base URL'}</Label>
+            <Input
+              placeholder={getBaseUrlPlaceholder(this.state.type)}
+              spellCheck={false}
+              onContextMenu={showEditMenu}
+            />
+          </TextField>
+        </div>
         {this.state.type === 'openai' && (
-          <Row>
+          <div className="row-component">
             <Select
-              label={__DARWIN__ ? 'API Format' : 'API format'}
-              value={this.state.wireApi}
-              onChange={this.onWireApiChanged}
+              className="select-component"
+              value={this.state.wireApi ?? null}
+              onChange={key => {
+                if (key !== null) {
+                  this.onWireApiChanged(String(key))
+                }
+              }}
             >
-              <SelectItem value="completions">
-                Chat completions (default)
-              </SelectItem>
-              <SelectItem value="responses">
-                Responses (GPT-5 series)
-              </SelectItem>
+              <Label>{__DARWIN__ ? 'API Format' : 'API format'}</Label>
+              <Select.Trigger>
+                <Select.Value />
+                <Select.Indicator />
+              </Select.Trigger>
+              <Select.Popover>
+                <ListBox>
+                  <ListBox.Item
+                    id={String('completions')}
+                    textValue="Chat completions (default)"
+                  >
+                    Chat completions (default)
+                    <ListBox.ItemIndicator />
+                  </ListBox.Item>
+                  <ListBox.Item
+                    id={String('responses')}
+                    textValue="Responses (GPT-5 series)"
+                  >
+                    Responses (GPT-5 series)
+                    <ListBox.ItemIndicator />
+                  </ListBox.Item>
+                </ListBox>
+              </Select.Popover>
             </Select>
-          </Row>
+          </div>
         )}
         {this.state.type === 'azure' && (
-          <Row>
-            <TextBox
-              label={__DARWIN__ ? 'Azure API Version' : 'Azure API version'}
+          <div className="row-component">
+            <TextField
+              className="text-box-component"
+              onChange={this.onAzureApiVersionChanged}
               value={this.state.azureApiVersion}
-              onValueChanged={this.onAzureApiVersionChanged}
-              placeholder="2024-10-21"
-            />
-          </Row>
+            >
+              <Label>
+                {__DARWIN__ ? 'Azure API Version' : 'Azure API version'}
+              </Label>
+              <Input
+                placeholder="2024-10-21"
+                spellCheck={false}
+                onContextMenu={showEditMenu}
+              />
+            </TextField>
+          </div>
         )}
-        <Row>
-          <TextBox
-            label={
-              __DARWIN__
-                ? 'Request Timeout (seconds)'
-                : 'Request timeout (seconds)'
-            }
+        <div className="row-component">
+          <TextField
+            className="text-box-component"
+            onChange={this.onRequestTimeoutChanged}
             value={this.state.requestTimeoutSeconds}
-            onValueChanged={this.onRequestTimeoutChanged}
-            placeholder="60"
-          />
-        </Row>
+          >
+            <Label>
+              {__DARWIN__
+                ? 'Request Timeout (seconds)'
+                : 'Request timeout (seconds)'}
+            </Label>
+            <Input
+              placeholder="60"
+              spellCheck={false}
+              onContextMenu={showEditMenu}
+            />
+          </TextField>
+        </div>
       </Fieldset>
     )
   }
@@ -255,29 +390,57 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
   private renderAuthenticationSection(isEditing: boolean) {
     return (
       <Fieldset className="copilot-byok-fieldset">
-        <Row>
+        <div className="row-component">
           <Select
-            label="Authentication"
-            value={this.state.authKind}
-            onChange={this.onAuthKindChanged}
-          >
-            <SelectItem value="apiKey">API key</SelectItem>
-            <SelectItem value="bearer">Bearer token</SelectItem>
-            <SelectItem value="none">None</SelectItem>
-          </Select>
-        </Row>
-        {this.state.authKind !== 'none' && (
-          <Row>
-            <TextBox
-              label={
-                this.state.authKind === 'bearer' ? 'Bearer token' : 'API key'
+            className="select-component"
+            value={this.state.authKind ?? null}
+            onChange={key => {
+              if (key !== null) {
+                this.onAuthKindChanged(String(key))
               }
+            }}
+          >
+            <Label>Authentication</Label>
+            <Select.Trigger>
+              <Select.Value />
+              <Select.Indicator />
+            </Select.Trigger>
+            <Select.Popover>
+              <ListBox>
+                <ListBox.Item id={String('apiKey')} textValue="API key">
+                  API key
+                  <ListBox.ItemIndicator />
+                </ListBox.Item>
+                <ListBox.Item id={String('bearer')} textValue="Bearer token">
+                  Bearer token
+                  <ListBox.ItemIndicator />
+                </ListBox.Item>
+                <ListBox.Item id={String('none')} textValue="None">
+                  None
+                  <ListBox.ItemIndicator />
+                </ListBox.Item>
+              </ListBox>
+            </Select.Popover>
+          </Select>
+        </div>
+        {this.state.authKind !== 'none' && (
+          <div className="row-component">
+            <TextField
+              className="text-box-component"
               type="password"
+              onChange={this.onSecretChanged}
               value={this.state.secret}
-              onValueChanged={this.onSecretChanged}
-              placeholder={isEditing ? '(unchanged)' : ''}
-            />
-          </Row>
+            >
+              <Label>
+                {this.state.authKind === 'bearer' ? 'Bearer token' : 'API key'}
+              </Label>
+              <Input
+                placeholder={isEditing ? '(unchanged)' : ''}
+                spellCheck={false}
+                onContextMenu={showEditMenu}
+              />
+            </TextField>
+          </div>
         )}
         {this.state.authKind === 'none' && (
           <p className="copilot-byok-section-hint">
@@ -313,9 +476,13 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
             ))}
           </ul>
         )}
-        <Button onClick={this.onAddModel}>
+        <HeroButton
+          variant="secondary"
+          className="button-component"
+          onClick={this.onAddModel}
+        >
           {__DARWIN__ ? 'Add Model…' : 'Add model…'}
-        </Button>
+        </HeroButton>
       </Fieldset>
     )
   }
@@ -427,10 +594,10 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
       this.state.authKind === 'none'
         ? null
         : this.state.secret.length > 0
-        ? this.state.secret
-        : existing === null
-        ? null
-        : undefined
+          ? this.state.secret
+          : existing === null
+            ? null
+            : undefined
 
     this.props.onSave(provider, secret)
     this.props.onDismissed()

@@ -1,9 +1,21 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
+import { Checkbox } from '@heroui/react/checkbox'
+import { Label } from '@heroui/react/label'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import {
+  cancelOnSubmit,
+  afterClick,
+  interceptFormClick,
+  confirmAction,
+} from '../dialog/form-actions'
 import * as React from 'react'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
-import { Row } from '../lib/row'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
-import { Checkbox, CheckboxValue } from '../lib/checkbox'
-import { LinkButton } from '../lib/link-button'
 
 interface IConfirmCommitFilteredChangesProps {
   readonly onCommitAnyway: () => void
@@ -30,46 +42,89 @@ export class ConfirmCommitFilteredChanges extends React.Component<
 
   public render() {
     return (
-      <Dialog
+      <ModalHost
         id="hidden-changes"
-        type="warning"
-        title={
-          '仍要提交筛选后的更改吗？'
-        }
-        onSubmit={this.onSubmit}
         onDismissed={this.props.onDismissed}
+        onSubmit={this.onSubmit}
         role="alertdialog"
         ariaDescribedBy="confirm-commit-filtered-changes-message"
+        className="warning"
       >
-        <DialogContent>
-          <p id="confirm-commit-filtered-changes-message">
-            当前已启用筛选条件。以下{' '}
-            <LinkButton onClick={this.showFilesToBeCommitted}>
-              被隐藏的更改
-            </LinkButton>{' '}
-            将会被提交。确定要提交这些更改吗？
-          </p>
-          <Row>
-            <Checkbox
-              label="不再显示此提示"
-              value={
-                this.state.askForConfirmationOnCommitFilteredChanges
-                  ? CheckboxValue.Off
-                  : CheckboxValue.On
-              }
-              onChange={this.onShowMessageChange}
-            />
-          </Row>
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup
-            destructive={true}
-            okButtonText="仍然提交"
-            cancelButtonText="取消"
-            onCancelButtonClick={this.props.onDismissed}
-          />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                仍要提交筛选后的更改吗？
+              </Modal.Heading>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <p id="confirm-commit-filtered-changes-message">
+                    当前已启用筛选条件。以下{' '}
+                    <Button
+                      variant="ghost"
+                      className="link-button-component"
+                      onClick={this.showFilesToBeCommitted}
+                    >
+                      被隐藏的更改
+                    </Button>{' '}
+                    将会被提交。确定要提交这些更改吗？
+                  </p>
+                  <div className="row-component">
+                    <Checkbox
+                      className="checkbox-component"
+                      isSelected={
+                        !this.state.askForConfirmationOnCommitFilteredChanges
+                      }
+                      onChange={this.onShowMessageChange}
+                      onDoubleClick={event => event.stopPropagation()}
+                    >
+                      <Checkbox.Content>
+                        <Checkbox.Control>
+                          <Checkbox.Indicator />
+                        </Checkbox.Control>
+                        <Label>不再显示此提示</Label>
+                      </Checkbox.Content>
+                    </Checkbox>
+                  </div>
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group destructive">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="submit"
+                      render={interceptFormClick(
+                        afterClick(this.props.onDismissed, cancelOnSubmit)
+                      )}
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="button"
+                      onClick={confirmAction}
+                    >
+                      仍然提交
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 

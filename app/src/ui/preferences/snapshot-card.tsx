@@ -1,3 +1,5 @@
+import { Tooltip } from '@heroui/react/tooltip'
+import { Button } from '@heroui/react/button'
 import { ProgressBar } from '@heroui/react/progress-bar'
 import { Card } from '@heroui/react/card'
 import * as React from 'react'
@@ -10,9 +12,7 @@ import type {
 import { isEnterpriseAccount, type Account } from '../../models/account'
 import type { IAvatarUser } from '../../models/avatar'
 import { Avatar } from '../lib/avatar'
-import { Button } from '../lib/button'
-import { TooltippedContent } from '../lib/tooltipped-content'
-import { TooltipDirection } from '../lib/tooltip'
+
 import { formatNumber } from '../../lib/format-number'
 import { getNumberFormatPreference } from '../../models/formatting-preferences'
 
@@ -287,13 +287,19 @@ function SnapshotUsageItem({
             <span className="copilot-snapshot-reset">(resets monthly)</span>
           ) : null}
         </span>
-        <TooltippedContent
-          tooltip={usageTooltip}
-          direction={TooltipDirection.NORTH}
-          className="copilot-snapshot-usage"
-        >
-          {usageLabel}
-        </TooltippedContent>
+        <Tooltip delay={400} isDisabled={!usageTooltip}>
+          <Tooltip.Trigger
+            role="presentation"
+            tabIndex={-1}
+            className="copilot-snapshot-usage"
+            render={props => <span {...props} />}
+          >
+            {usageLabel}
+          </Tooltip.Trigger>
+          <Tooltip.Content placement="top">
+            <div className="tooltip-content">{usageTooltip}</div>
+          </Tooltip.Content>
+        </Tooltip>
       </div>
       <QuotaProgressBar snapshot={snapshot} />
     </div>
@@ -334,7 +340,13 @@ export class SnapshotCard extends React.Component<ISnapshotCardProps> {
             </div>
           </div>
           {onConfigureModels !== undefined && (
-            <Button onClick={this.onConfigureModelsClick}>Configure…</Button>
+            <Button
+              variant="secondary"
+              className="button-component"
+              onClick={this.onConfigureModelsClick}
+            >
+              Configure…
+            </Button>
           )}
         </div>
         {snapshots === null

@@ -1,9 +1,19 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
+import { Link } from '@heroui/react/link'
+import { openExternalLink } from '../lib/open-external-link'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import { interceptFormClick } from '../dialog/form-actions'
 import * as React from 'react'
 import { Repository } from '../../models/repository'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
+
 import { PathText } from '../lib/path-text'
-import { LinkButton } from '../lib/link-button'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
 
 const LFSURL = 'https://git-lfs.github.com/'
 
@@ -32,23 +42,58 @@ interface IInitializeLFSProps {
 export class InitializeLFS extends React.Component<IInitializeLFSProps, {}> {
   public render() {
     return (
-      <Dialog
+      <ModalHost
         id="initialize-lfs"
-        title="Initialize Git LFS"
-        backdropDismissable={false}
-        onSubmit={this.onInitialize}
         onDismissed={this.props.onDismissed}
+        onSubmit={this.onInitialize}
+        backdropDismissable={false}
       >
-        <DialogContent>{this.renderRepositories()}</DialogContent>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                Initialize Git LFS
+              </Modal.Heading>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  {this.renderRepositories()}
+                </Modal.Body>
 
-        <DialogFooter>
-          <OkCancelButtonGroup
-            okButtonText="Initialize Git LFS"
-            cancelButtonText={__DARWIN__ ? 'Not Now' : 'Not now'}
-            onCancelButtonClick={this.props.onDismissed}
-          />
-        </DialogFooter>
-      </Dialog>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="reset"
+                      render={interceptFormClick(this.props.onDismissed)}
+                    >
+                      {__DARWIN__ ? 'Not Now' : 'Not now'}
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                    >
+                      Initialize Git LFS
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 
@@ -62,8 +107,15 @@ export class InitializeLFS extends React.Component<IInitializeLFSProps, {}> {
       return (
         <p>
           {this.props.repositories.length} repositories use{' '}
-          <LinkButton uri={LFSURL}>Git LFS</LinkButton>. To contribute to them,
-          Git LFS must first be initialized. Would you like to do so now?
+          <Link
+            href={LFSURL}
+            className="link-button-component"
+            onClick={openExternalLink}
+          >
+            Git LFS
+          </Link>
+          . To contribute to them, Git LFS must first be initialized. Would you
+          like to do so now?
         </p>
       )
     } else {
@@ -76,9 +128,15 @@ export class InitializeLFS extends React.Component<IInitializeLFSProps, {}> {
         <div>
           <p>
             {pluralizedRepositories}{' '}
-            <LinkButton uri={LFSURL}>Git LFS</LinkButton>. To contribute to{' '}
-            {pluralizedUse}, Git LFS must first be initialized. Would you like
-            to do so now?
+            <Link
+              href={LFSURL}
+              className="link-button-component"
+              onClick={openExternalLink}
+            >
+              Git LFS
+            </Link>
+            . To contribute to {pluralizedUse}, Git LFS must first be
+            initialized. Would you like to do so now?
           </p>
           <ul>
             {this.props.repositories.map(r => (

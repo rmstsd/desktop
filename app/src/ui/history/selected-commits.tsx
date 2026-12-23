@@ -1,3 +1,4 @@
+import { Tooltip } from '@heroui/react/tooltip'
 import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 import { writeClipboardText } from '../main-process-proxy'
@@ -28,7 +29,7 @@ import { showContextualMenu } from '../../lib/menu-item'
 
 import { FileList } from './file-list'
 import { FileTreeToggle, getTreeView, setTreeView } from '../lib/file-tree'
-import { TooltippedContent } from '../lib/tooltipped-content'
+
 import { SeamlessDiffSwitcher } from '../diff/seamless-diff-switcher'
 import { getDotComAPIEndpoint } from '../../lib/api'
 import { IMenuItem } from '../../lib/menu-item'
@@ -146,7 +147,7 @@ export class SelectedCommits extends React.Component<
           imageDiffType={this.props.selectedDiffType}
           file={file}
           diff={diff}
-          readOnly={true}
+          readOnly
           hideWhitespaceInDiff={this.props.hideWhitespaceInDiff}
           showDiffCheckMarks={false}
           showSideBySideDiff={this.props.showSideBySideDiff}
@@ -268,12 +269,21 @@ export class SelectedCommits extends React.Component<
     return (
       <div className="file-list-header">
         {availableWidth >= 130 && (
-          <TooltippedContent
-            className="file-count"
-            tooltip={compact ? label : undefined}
-          >
-            {compact ? fileCount : label}
-          </TooltippedContent>
+          <Tooltip delay={400} isDisabled={!(compact ? label : undefined)}>
+            <Tooltip.Trigger
+              role="presentation"
+              tabIndex={-1}
+              className="file-count"
+              render={props => <span {...props} />}
+            >
+              {compact ? fileCount : label}
+            </Tooltip.Trigger>
+            <Tooltip.Content>
+              <div className="tooltip-content">
+                {compact ? label : undefined}
+              </div>
+            </Tooltip.Content>
+          </Tooltip>
         )}
         <FileTreeToggle
           treeView={this.state.treeView}

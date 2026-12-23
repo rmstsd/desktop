@@ -1,11 +1,13 @@
+import { Modal } from '@heroui/react/modal'
+import { Form } from '@heroui/react/form'
 import assert from 'node:assert'
 import { describe, it } from 'node:test'
 
 import type { IAvatarUser } from '../../../src/models/avatar'
-import { DialogContent } from '../../../src/ui/dialog/content'
+
 import { AccessText } from '../../../src/ui/lib/access-text'
 import { CommitAttribution } from '../../../src/ui/lib/commit-attribution'
-import { Form } from '../../../src/ui/lib/form'
+
 import { HighlightText } from '../../../src/ui/lib/highlight-text'
 import { UiView } from '../../../src/ui/ui-view'
 import { render, screen } from '../../helpers/ui/render'
@@ -34,11 +36,17 @@ describe('structural and text components', () => {
 
     const view = render(
       <UiView id="history-view" className="visible">
-        <Form className="branch-form" onSubmit={onSubmit}>
-          <DialogContent className="body" onRef={onRef}>
+        <Form
+          className="form-component branch-form"
+          onSubmit={event => {
+            event.preventDefault()
+            onSubmit()
+          }}
+        >
+          <Modal.Body className="dialog-content body" ref={onRef}>
             <button type="submit">Save</button>
             <span>Dialog body copy</span>
-          </DialogContent>
+          </Modal.Body>
         </Form>
       </UiView>
     )
@@ -99,7 +107,7 @@ describe('structural and text components', () => {
   it('renders access text with a screen-reader fallback and optional highlighting', () => {
     const view = render(
       <>
-        <AccessText text="E&xit" highlight={true} />
+        <AccessText text="E&xit" highlight />
         <AccessText text="Plain text" />
       </>
     )

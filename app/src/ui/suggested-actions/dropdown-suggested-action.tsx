@@ -1,15 +1,22 @@
+import { Dropdown } from '@heroui/react/dropdown'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import { Label } from '@heroui/react/label'
+import { Octicon } from '../octicons'
+import { triangleDown } from '../octicons/octicons.generated'
+import { controlAttributes } from '../lib/aria-types'
+
 import * as React from 'react'
-import {
-  DropdownSelectButton,
-  IDropdownSelectButtonOption,
-} from '../dropdown-select-button'
+
 import { MenuIDs } from '../../models/menu-ids'
 import { executeMenuItemById } from '../main-process-proxy'
 import { sendNonFatalException } from '../../lib/helpers/non-fatal-exception'
 import classNames from 'classnames'
 
-export interface IDropdownSuggestedActionOption
-  extends IDropdownSelectButtonOption {
+export interface IDropdownSuggestedActionOption {
+  readonly id: string
+  readonly label: string
+  readonly description?: string | React.JSX.Element
   /**
    * The title, or "header" text for a suggested
    * action.
@@ -103,9 +110,9 @@ export class DropdownSuggestedAction extends React.Component<
     }
   }
 
-  private onActionSelectionChange = (option: IDropdownSelectButtonOption) => {
-    this.setState({ selectedActionValue: option.id })
-    this.props.onSuggestedActionChanged(option.id)
+  private onActionSelectionChange = (id: string) => {
+    this.setState({ selectedActionValue: id })
+    this.props.onSuggestedActionChanged(id)
   }
 
   private onActionSubmitted = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -147,17 +154,53 @@ export class DropdownSuggestedAction extends React.Component<
             <p className="discoverability">{discoverabilityContent}</p>
           )}
         </div>
-        <DropdownSelectButton
-          checkedOption={id}
-          options={this.props.suggestedActions.map(({ label, id }) => ({
-            label,
-            id,
-          }))}
-          disabled={disabled}
-          dropdownAriaLabel="此分支的建议操作"
-          onCheckedOptionChange={this.onActionSelectionChange}
-          onSubmit={this.onActionSubmitted}
-        />
+        <ButtonGroup className="dropdown-select-button">
+          <Button
+            variant="primary"
+            className="button-component invoke-button"
+            type="button"
+            isDisabled={disabled}
+            onClick={this.onActionSubmitted}
+          >
+            {this.selectedAction.label}
+          </Button>
+          <Dropdown>
+            <Button
+              type="button"
+              variant="primary"
+              className="button-component dropdown-button"
+              {...controlAttributes({ label: '此分支的建议操作' })}
+            >
+              <Octicon symbol={triangleDown} />
+            </Button>
+            <Dropdown.Popover placement="bottom end" className="operation-menu">
+              <Dropdown.Menu
+                key={JSON.stringify([
+                  id,
+                  this.props.suggestedActions.map(action => action.id),
+                ])}
+                selectionMode="single"
+                disallowEmptySelection
+                selectedKeys={[id]}
+                onAction={value => this.onActionSelectionChange(String(value))}
+                {...controlAttributes({ label: '此分支的建议操作' })}
+              >
+                {this.props.suggestedActions.map(item => (
+                  <Dropdown.Item
+                    key={item.id}
+                    id={item.id}
+                    textValue={item.label}
+                  >
+                    <Dropdown.ItemIndicator />
+                    <div>
+                      <Label>{item.label}</Label>
+                    </div>
+                  </Dropdown.Item>
+                ))}
+              </Dropdown.Menu>
+            </Dropdown.Popover>
+          </Dropdown>
+        </ButtonGroup>
       </div>
     )
   }

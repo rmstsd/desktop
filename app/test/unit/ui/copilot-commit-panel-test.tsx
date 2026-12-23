@@ -19,7 +19,7 @@ describe('Copilot commit run panel', () => {
       render(
         <CopilotCommitPanel
           filesSelectedCount={2}
-          isWorking={true}
+          isWorking
           runState={{ kind, runId: 'run', cancelRequested: false }}
           onCancel={() => cancelled++}
         />
@@ -37,7 +37,7 @@ describe('Copilot commit run panel', () => {
     render(
       <CopilotCommitPanel
         filesSelectedCount={2}
-        isWorking={true}
+        isWorking
         runState={{
           kind: 'committing',
           runId: 'run',
@@ -63,22 +63,20 @@ describe('Copilot commit run panel', () => {
     const view = render(
       <CopilotCommitPanel
         filesSelectedCount={1}
-        isWorking={true}
+        isWorking
         runState={{ kind: 'analyzing', runId: 'run', cancelRequested: true }}
         onCancel={() => {}}
       />
     )
     assert.ok(screen.getByText('正在取消提交流程…', { selector: '.title' }))
     assert.notStrictEqual(
-      screen
-        .getByRole('button', { name: '取消' })
-        .getAttribute('aria-disabled'),
-      'true'
+      screen.getByRole('button', { name: '取消' }).hasAttribute('disabled'),
+      true
     )
     view.rerender(
       <CopilotCommitPanel
         filesSelectedCount={1}
-        isWorking={true}
+        isWorking
         runState={{ kind: 'rolling-back', runId: 'run' }}
         onCancel={() => {}}
       />
@@ -87,10 +85,8 @@ describe('Copilot commit run panel', () => {
       screen.getByText('正在撤销本次流程创建的提交…', { selector: '.title' })
     )
     assert.strictEqual(
-      screen
-        .getByRole('button', { name: '取消' })
-        .getAttribute('aria-disabled'),
-      'true'
+      screen.getByRole('button', { name: '取消' }).hasAttribute('disabled'),
+      true
     )
   })
 
@@ -133,7 +129,7 @@ describe('Copilot commit run panel', () => {
     const view = render(
       <CopilotCommitPanel
         filesSelectedCount={1}
-        isWorking={true}
+        isWorking
         runState={{ kind: 'analyzing', runId: 'run', cancelRequested: false }}
       />
     )
@@ -143,7 +139,7 @@ describe('Copilot commit run panel', () => {
     view.rerender(
       <CopilotCommitPanel
         filesSelectedCount={1}
-        isWorking={true}
+        isWorking
         runState={{
           kind: 'committing',
           runId: 'run',
@@ -158,7 +154,7 @@ describe('Copilot commit run panel', () => {
     view.rerender(
       <CopilotCommitPanel
         filesSelectedCount={1}
-        isWorking={true}
+        isWorking
         runState={{ kind: 'rolling-back', runId: 'run' }}
       />
     )
@@ -171,7 +167,7 @@ describe('Copilot commit run panel', () => {
         const view = render(
           <CopilotCommitPanel
             filesSelectedCount={1}
-            isWorking={true}
+            isWorking
             runState={{
               kind: 'analyzing',
               runId: 'run',
@@ -219,11 +215,7 @@ describe('Copilot commit run panel', () => {
       { kind: 'closing', runId: 'run' },
     ] as const) {
       const view = render(
-        <CopilotCommitPanel
-          filesSelectedCount={1}
-          isWorking={true}
-          runState={state}
-        />
+        <CopilotCommitPanel filesSelectedCount={1} isWorking runState={state} />
       )
       const title = view.container.querySelector('.caption .title')
       const live = view.container.querySelector('[aria-live="polite"]')
@@ -251,7 +243,7 @@ describe('Copilot commit run panel', () => {
       render(
         <CopilotCommitPanel
           filesSelectedCount={1}
-          isWorking={true}
+          isWorking
           runState={state}
           onRetryRecovery={() => acted++}
           onDismissError={() => acted++}
@@ -262,10 +254,10 @@ describe('Copilot commit run panel', () => {
           retry === null
             ? '忽略'
             : retry === 'recovery'
-            ? '重试回滚'
-            : '重试刷新',
+              ? '重试回滚'
+              : '重试刷新',
       })
-      assert.strictEqual(button.getAttribute('aria-disabled'), 'true')
+      assert.strictEqual(button.hasAttribute('disabled'), true)
       fireEvent.click(button)
       assert.strictEqual(acted, 0)
       assert.ok(screen.getByText('正在完成仓库刷新…'))
@@ -276,7 +268,7 @@ describe('Copilot commit run panel', () => {
     const initial = render(
       <CopilotCommitPanel
         filesSelectedCount={1}
-        isWorking={true}
+        isWorking
         runState={{ kind: 'analyzing', runId: 'run', cancelRequested: false }}
         onCancel={() => {}}
       />
@@ -286,7 +278,7 @@ describe('Copilot commit run panel', () => {
       <CopilotCommitPanel
         filesSelectedCount={0}
         isWorking={false}
-        allowEmptyCommit={true}
+        allowEmptyCommit
         runState={{ kind: 'idle' }}
       />
     )

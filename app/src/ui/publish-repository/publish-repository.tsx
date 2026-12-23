@@ -1,11 +1,16 @@
-import { Checkbox, CheckboxValue } from '../lib/checkbox'
+import { showEditMenu } from '../lib/edit-menu'
+import { TextField } from '@heroui/react/textfield'
+import { Input } from '@heroui/react/input'
+import { ListBox } from '@heroui/react/list-box'
+import { Select } from '@heroui/react/select'
+import { Label } from '@heroui/react/label'
+import { Checkbox } from '@heroui/react/checkbox'
+import { Modal } from '@heroui/react/modal'
+
 import * as React from 'react'
 import { Account } from '../../models/account'
 import { API, IAPIOrganization } from '../../lib/api'
-import { TextBox } from '../lib/text-box'
-import { Select, SelectItem } from '../lib/select'
-import { DialogContent } from '../dialog'
-import { Row } from '../lib/row'
+
 import { merge } from '../../lib/merge'
 import { caseInsensitiveCompare } from '../../lib/compare'
 import { sanitizedRepositoryName } from '../add-repository/sanitized-repository-name'
@@ -125,9 +130,10 @@ export class PublishRepository extends React.Component<
 
     const options = new Array<React.JSX.Element>()
     options.push(
-      <SelectItem value={-1} key={-1}>
+      <ListBox.Item key={-1} id={String(-1)} textValue="无">
         无
-      </SelectItem>
+        <ListBox.ItemIndicator />
+      </ListBox.Item>
     )
 
     let selectedIndex = -1
@@ -139,66 +145,94 @@ export class PublishRepository extends React.Component<
       }
 
       options.push(
-        <SelectItem value={index} key={index}>
+        <ListBox.Item
+          key={index}
+          id={String(index)}
+          textValue={String(org.login)}
+        >
           {org.login}
-        </SelectItem>
+          <ListBox.ItemIndicator />
+        </ListBox.Item>
       )
     }
 
     return (
       <Select
-        label="组织"
-        value={selectedIndex.toString()}
-        onChange={this.onOrgChange}
+        className="select-component"
+        value={selectedIndex.toString() ?? null}
+        onChange={key => {
+          if (key !== null) {
+            this.onOrgChange(String(key))
+          }
+        }}
       >
-        {options}
+        <Label>组织</Label>
+        <Select.Trigger>
+          <Select.Value />
+          <Select.Indicator />
+        </Select.Trigger>
+        <Select.Popover>
+          <ListBox>{options}</ListBox>
+        </Select.Popover>
       </Select>
     )
   }
 
   public render() {
     return (
-      <DialogContent>
-        <Row>
+      <Modal.Body className="dialog-content">
+        <div className="row-component">
           <AccountPicker
             accounts={this.props.accounts}
             openButtonClassName="dialog-preferred-focus"
             selectedAccount={this.props.account}
             onSelectedAccountChanged={this.props.onSelectedAccountChanged}
-            groupByHost={true}
+            groupByHost
           />
-        </Row>
+        </div>
 
-        <Row>
-          <TextBox
-            label="名称"
+        <div className="row-component">
+          <TextField
+            className="text-box-component"
+            onChange={this.onNameChange}
             value={this.name}
-            onValueChanged={this.onNameChange}
-          />
-        </Row>
+          >
+            <Label>名称</Label>
+            <Input spellCheck={false} onContextMenu={showEditMenu} />
+          </TextField>
+        </div>
 
         {this.renderSanitizedName()}
 
-        <Row>
-          <TextBox
-            label="描述"
+        <div className="row-component">
+          <TextField
+            className="text-box-component"
+            onChange={this.onDescriptionChange}
             value={this.props.settings.description}
-            onValueChanged={this.onDescriptionChange}
-          />
-        </Row>
+          >
+            <Label>描述</Label>
+            <Input spellCheck={false} onContextMenu={showEditMenu} />
+          </TextField>
+        </div>
 
-        <Row>
+        <div className="row-component">
           <Checkbox
-            value={
-              this.props.settings.private ? CheckboxValue.On : CheckboxValue.Off
-            }
+            className="checkbox-component"
+            isSelected={this.props.settings.private}
             onChange={this.onPrivateChange}
-            label="设为私有仓库"
-          />
-        </Row>
+            onDoubleClick={event => event.stopPropagation()}
+          >
+            <Checkbox.Content>
+              <Checkbox.Control>
+                <Checkbox.Indicator />
+              </Checkbox.Control>
+              <Label>设为私有仓库</Label>
+            </Checkbox.Content>
+          </Checkbox>
+        </div>
 
         {this.renderOrgs()}
-      </DialogContent>
+      </Modal.Body>
     )
   }
 
@@ -209,10 +243,10 @@ export class PublishRepository extends React.Component<
     }
 
     return (
-      <Row className="warning-helper-text">
+      <div className="row-component warning-helper-text">
         <Octicon symbol={octicons.alert} />
         将以 {sanitizedName} 为名创建仓库
-      </Row>
+      </div>
     )
   }
 }

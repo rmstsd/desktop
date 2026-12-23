@@ -1,3 +1,7 @@
+import { Link } from '@heroui/react/link'
+import { openExternalLink } from '../lib/open-external-link'
+import { Checkbox } from '@heroui/react/checkbox'
+import { Label } from '@heroui/react/label'
 import * as React from 'react'
 import {
   encodeModelKey,
@@ -12,14 +16,13 @@ import {
   type CopilotQuotaSnapshots,
 } from '../../lib/stores/copilot-store'
 import type { Account } from '../../models/account'
-import { Checkbox, CheckboxValue } from '../lib/checkbox'
+
 import {
   CopilotModelPicker,
   getCopilotModelPickerSelectionInfo,
   hasCopilotModelPickerItems,
 } from '../lib/copilot-model-picker'
-import { LinkButton } from '../lib/link-button'
-import { Row } from '../lib/row'
+
 import { CopilotModelSelectionInfo } from './copilot-model-selection-info'
 import { SnapshotCard } from './snapshot-card'
 import type { Model } from '../../lib/copilot/types'
@@ -103,15 +106,19 @@ export class CopilotUserSettings extends React.Component<ICopilotUserSettingsPro
 
     return (
       <>
-        <Row className="copilot-feature-hint">
+        <div className="row-component copilot-feature-hint">
           <p>
             Tailor how Copilot behaves by using{' '}
-            <LinkButton uri="https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-custom-instructions">
+            <Link
+              href="https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-custom-instructions"
+              className="link-button-component"
+              onClick={openExternalLink}
+            >
               custom instructions
-            </LinkButton>
+            </Link>
             .
           </p>
-        </Row>
+        </div>
         <div className="copilot-section">
           {this.renderFeatureModelPicker(
             copilotModels,
@@ -123,9 +130,13 @@ export class CopilotUserSettings extends React.Component<ICopilotUserSettingsPro
             350
           )}
           <p className="settings-description">
-            <LinkButton uri="https://docs.github.com/en/desktop/making-changes-in-a-branch/committing-and-reviewing-changes-to-your-project-in-github-desktop#write-a-commit-message-and-push-your-changes">
+            <Link
+              href="https://docs.github.com/en/desktop/making-changes-in-a-branch/committing-and-reviewing-changes-to-your-project-in-github-desktop#write-a-commit-message-and-push-your-changes"
+              className="link-button-component"
+              onClick={openExternalLink}
+            >
               Learn more about generating commit messages.
-            </LinkButton>
+            </Link>
           </p>
         </div>
         {enableCopilotAssistedCommit(this.props.account) && (
@@ -151,18 +162,22 @@ export class CopilotUserSettings extends React.Component<ICopilotUserSettingsPro
             Model changes apply to future conflict resolutions.
           </p>
           <Checkbox
-            label={
-              __DARWIN__
-                ? 'Always Use Copilot When Conflicts Are Detected'
-                : 'Always use Copilot when conflicts are detected'
-            }
-            value={
-              this.props.alwaysUseCopilotForConflictResolution
-                ? CheckboxValue.On
-                : CheckboxValue.Off
-            }
+            className="checkbox-component"
+            isSelected={this.props.alwaysUseCopilotForConflictResolution}
             onChange={this.onAlwaysUseCopilotForConflictResolutionChanged}
-          />
+            onDoubleClick={event => event.stopPropagation()}
+          >
+            <Checkbox.Content>
+              <Checkbox.Control>
+                <Checkbox.Indicator />
+              </Checkbox.Control>
+              <Label>
+                {__DARWIN__
+                  ? 'Always Use Copilot When Conflicts Are Detected'
+                  : 'Always use Copilot when conflicts are detected'}
+              </Label>
+            </Checkbox.Content>
+          </Checkbox>
         </div>
       </>
     )

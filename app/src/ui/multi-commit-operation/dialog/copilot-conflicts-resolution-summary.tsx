@@ -1,3 +1,14 @@
+import { Chip } from "@heroui/react/chip"
+import { Button } from '@heroui/react/button'
+import { Tooltip } from '@heroui/react/tooltip'
+import {
+  copy as copyIcon,
+  check as copiedIcon,
+} from '../../octicons/octicons.generated'
+import { copyText } from '../../lib/copy-text'
+import { controlAttributes } from '../../lib/aria-types'
+import { Link } from '@heroui/react/link'
+import { openExternalLink } from '../../lib/open-external-link'
 import * as React from 'react'
 
 import { assertNever } from '../../../lib/fatal-error'
@@ -7,10 +18,10 @@ import {
 } from '../../../lib/copilot-conflict-resolution'
 import { GitHubRepository } from '../../../models/github-repository'
 import { MultiCommitOperationKind } from '../../../models/multi-commit-operation'
-import { CopyButton } from '../../copy-button'
+
 import { SandboxedMarkdown } from '../../lib/sandboxed-markdown'
-import { LinkButton } from '../../lib/link-button'
-import { Ref } from '../../lib/ref'
+
+
 import { Octicon } from '../../octicons'
 import * as octicons from '../../octicons/octicons.generated'
 
@@ -35,31 +46,31 @@ function getOperationPhrase(
     case MultiCommitOperationKind.Merge:
       return (
         <span>
-          Merging <Ref>{theirLabel}</Ref> into <Ref>{ourLabel}</Ref>
+          Merging <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{theirLabel}</Chip> into <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{ourLabel}</Chip>
         </span>
       )
     case MultiCommitOperationKind.Rebase:
       return (
         <span>
-          Rebasing <Ref>{ourLabel}</Ref> onto <Ref>{theirLabel}</Ref>
+          Rebasing <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{ourLabel}</Chip> onto <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{theirLabel}</Chip>
         </span>
       )
     case MultiCommitOperationKind.CherryPick:
       return (
         <span>
-          Cherry-picking from <Ref>{theirLabel}</Ref> into <Ref>{ourLabel}</Ref>
+          Cherry-picking from <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{theirLabel}</Chip> into <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{ourLabel}</Chip>
         </span>
       )
     case MultiCommitOperationKind.Squash:
       return (
         <span>
-          Squashing into <Ref>{ourLabel}</Ref>
+          Squashing into <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{ourLabel}</Chip>
         </span>
       )
     case MultiCommitOperationKind.Reorder:
       return (
         <span>
-          Reordering <Ref>{ourLabel}</Ref>
+          Reordering <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{ourLabel}</Chip>
         </span>
       )
     default:
@@ -146,7 +157,7 @@ export class CopilotConflictsResolutionSummary extends React.Component<ICopilotC
           markdown={markdown}
           repository={this.props.gitHubRepository ?? undefined}
           onMarkdownLinkClicked={this.props.onMarkdownLinkClicked}
-          underlineLinks={true}
+          underlineLinks
           title="Copilot conflict resolution summary"
           customCSS={summaryMarkdownCSS}
         />
@@ -205,9 +216,13 @@ function renderTitle(text: string, url: string | null): React.JSX.Element {
     )
   }
   return (
-    <LinkButton uri={url} className="copilot-conflicts-summary-reference-title">
+    <Link
+      href={url}
+      className="link-button-component copilot-conflicts-summary-reference-title"
+      onClick={openExternalLink}
+    >
       {text}
-    </LinkButton>
+    </Link>
   )
 }
 
@@ -248,10 +263,27 @@ function renderReference(
           )}
           <span className="copilot-conflicts-summary-reference-commit-ref">
             <span className="ref selectable">{ref.commit.shortSha}</span>
-            <CopyButton
-              ariaLabel="Copy the full SHA"
-              copyContent={ref.commit.sha}
-            />
+            <Tooltip delay={400}>
+              <Button
+                variant="ghost"
+                className="button-component copy-button"
+                onPress={event => copyText(event.target, ref.commit.sha)}
+                {...controlAttributes({ label: 'Copy the full SHA' })}
+              >
+                <Octicon
+                  symbol={copyIcon}
+                  className="copy-icon"
+                  height={24}
+                />
+                <Octicon
+                  symbol={copiedIcon}
+                  className="copied-icon"
+                  height={24}
+                />
+                <span role="status" className="sr-only" />
+              </Button>
+              <Tooltip.Content>{'Copy the full SHA'}</Tooltip.Content>
+            </Tooltip>
           </span>
           {!ref.commit.isOnRemote && (
             <span className="copilot-conflicts-summary-reference-tag">

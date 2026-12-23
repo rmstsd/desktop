@@ -10,7 +10,7 @@ import {
 } from '../../../src/models/repository'
 import { ForkContributionTarget } from '../../../src/models/workflow-preferences'
 import { ActionStatusIcon } from '../../../src/ui/lib/action-status-icon'
-import { SegmentedItem } from '../../../src/ui/lib/vertical-segmented-control/segmented-item'
+
 import { RepoRulesetLink } from '../../../src/ui/repository-rules/repo-ruleset-link'
 import { ForkSettingsDescription } from '../../../src/ui/repository-settings/fork-contribution-target-description'
 import { render, screen } from '../../helpers/ui/render'
@@ -136,11 +136,13 @@ describe('static status and link components', () => {
   it('renders segmented item titles and optional descriptions', () => {
     const view = render(
       <>
-        <SegmentedItem
-          title="Keep changes"
-          description="Stash them on this branch."
-        />
-        <SegmentedItem title="Move changes" />
+        <>
+          <div className="title">Keep changes</div>
+          <p>Stash them on this branch.</p>
+        </>
+        <>
+          <div className="title">Move changes</div>
+        </>
       </>
     )
 

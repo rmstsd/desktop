@@ -1,8 +1,23 @@
+import { Dropdown } from '@heroui/react/dropdown'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Label } from '@heroui/react/label'
+import { triangleDown } from '../../octicons/octicons.generated'
+import { controlAttributes } from '../../lib/aria-types'
+import { Tooltip } from '@heroui/react/tooltip'
+import { Description } from '@heroui/react/description'
+import { ModalHost } from '../../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Button } from '@heroui/react/button'
+import { Octicon } from '../../octicons'
+import { x as closeIcon } from '../../octicons/octicons.generated'
+
+import { Modal } from '@heroui/react/modal'
 import * as React from 'react'
 import { Branch } from '../../../models/branch'
 import { Repository } from '../../../models/repository'
 import { IMatches } from '../../../lib/fuzzy-find'
-import { Dialog, DialogContent, DialogFooter } from '../../dialog'
+
 import {
   BranchList,
   IBranchListItem,
@@ -10,10 +25,7 @@ import {
 } from '../../branches'
 import { Dispatcher } from '../../dispatcher'
 import { ClickSource } from '../../lib/list'
-import {
-  DropdownSelectButton,
-  IDropdownSelectButtonOption,
-} from '../../dropdown-select-button'
+
 import {
   MultiCommitOperationKind,
   isIdMultiCommitOperation,
@@ -169,14 +181,14 @@ export class ChooseBranchDialog extends React.Component<
     }
   }
 
-  private onOperationChange = (option: IDropdownSelectButtonOption) => {
-    if (!isIdMultiCommitOperation(option.id)) {
+  private onOperationChange = (operationId: string) => {
+    if (!isIdMultiCommitOperation(operationId)) {
       return
     }
 
     const { dispatcher, repository } = this.props
     const { selectedBranch } = this.props
-    switch (option.id) {
+    switch (operationId) {
       case MultiCommitOperationKind.Merge:
         dispatcher.startMergeBranchOperation(repository, false, selectedBranch)
         break
@@ -190,7 +202,7 @@ export class ChooseBranchDialog extends React.Component<
       case MultiCommitOperationKind.Reorder:
         break
       default:
-        assertNever(option.id, `Unknown operation value: ${option.id}`)
+        assertNever(operationId, `Unknown operation value: ${operationId}`)
     }
   }
 
@@ -225,6 +237,7 @@ export class ChooseBranchDialog extends React.Component<
   }
 
   public render() {
+    const operations = getMergeOptions()
     const {
       selectedBranch,
       currentBranch,
@@ -237,42 +250,109 @@ export class ChooseBranchDialog extends React.Component<
     } = this.props
 
     return (
-      <Dialog
+      <ModalHost
         id="choose-branch"
         onDismissed={this.props.onDismissed}
         onSubmit={start}
-        title={dialogTitle}
       >
-        <DialogContent>
-          <BranchList
-            repository={this.props.repository}
-            allBranches={this.props.allBranches}
-            currentBranch={currentBranch}
-            defaultBranch={this.props.defaultBranch}
-            recentBranches={this.props.recentBranches}
-            filterText={this.state.filterText}
-            onFilterTextChanged={this.onFilterTextChanged}
-            selectedBranch={selectedBranch}
-            onSelectionChanged={onSelectionChanged}
-            canCreateNewBranch={false}
-            renderBranch={this.renderBranch}
-            getBranchAriaLabel={this.getBranchAriaLabel}
-            onItemClick={this.onItemClick}
-          />
-        </DialogContent>
-        <DialogFooter>
-          {this.renderStatusPreview()}
-          <DropdownSelectButton
-            checkedOption={operation}
-            options={getMergeOptions()}
-            disabled={!canStartOperation}
-            ariaDescribedBy="merge-status-preview"
-            dropdownAriaLabel="合并方式"
-            tooltip={submitButtonTooltip}
-            onCheckedOptionChange={this.onOperationChange}
-          />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                {dialogTitle}
+              </Modal.Heading>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <BranchList
+                    repository={this.props.repository}
+                    allBranches={this.props.allBranches}
+                    currentBranch={currentBranch}
+                    defaultBranch={this.props.defaultBranch}
+                    recentBranches={this.props.recentBranches}
+                    filterText={this.state.filterText}
+                    onFilterTextChanged={this.onFilterTextChanged}
+                    selectedBranch={selectedBranch}
+                    onSelectionChanged={onSelectionChanged}
+                    canCreateNewBranch={false}
+                    renderBranch={this.renderBranch}
+                    getBranchAriaLabel={this.getBranchAriaLabel}
+                    onItemClick={this.onItemClick}
+                  />
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  {this.renderStatusPreview()}
+                  <ButtonGroup className="dropdown-select-button">
+                    <Tooltip delay={400} isDisabled={!submitButtonTooltip}>
+                      <Button
+                        variant="primary"
+                        className="button-component invoke-button"
+                        type="submit"
+                        isDisabled={!canStartOperation}
+                        {...controlAttributes({
+                          describedby: 'merge-status-preview',
+                        })}
+                      >
+                        {operations.find(item => item.id === operation)?.label}
+                      </Button>
+                      <Tooltip.Content>{submitButtonTooltip}</Tooltip.Content>
+                    </Tooltip>
+                    <Dropdown>
+                      <Button
+                        type="button"
+                        variant="primary"
+                        className="button-component dropdown-button"
+                        {...controlAttributes({ label: '合并方式' })}
+                      >
+                        <Octicon symbol={triangleDown} />
+                      </Button>
+                      <Dropdown.Popover
+                        placement="bottom end"
+                        className="operation-menu"
+                      >
+                        <Dropdown.Menu
+                          key={operation}
+                          selectionMode="single"
+                          disallowEmptySelection
+                          selectedKeys={[operation]}
+                          onAction={value =>
+                            this.onOperationChange(String(value))
+                          }
+                          {...controlAttributes({ label: '合并方式' })}
+                        >
+                          {operations.map(item => (
+                            <Dropdown.Item
+                              key={item.id}
+                              id={item.id}
+                              textValue={item.label}
+                            >
+                              <Dropdown.ItemIndicator />
+                              <div>
+                                <Label>{item.label}</Label>
+                                <Description>{item.description}</Description>
+                              </div>
+                            </Dropdown.Item>
+                          ))}
+                        </Dropdown.Menu>
+                      </Dropdown.Popover>
+                    </Dropdown>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 }

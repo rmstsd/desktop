@@ -1,11 +1,16 @@
+import { Button } from '@heroui/react/button'
+import classNames from 'classnames'
+import { controlAttributes } from '../lib/aria-types'
+import { Tooltip } from '@heroui/react/tooltip'
+import { Modal } from '@heroui/react/modal'
 import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 import { Account, isDotComAccount } from '../../models/account'
 import { IAvatarUser } from '../../models/avatar'
 import { lookupPreferredEmail } from '../../lib/email'
 import { getHTMLURL } from '../../lib/api'
-import { Button } from '../lib/button'
-import { DialogContent, DialogPreferredFocusClassName } from '../dialog'
+
+import { DialogPreferredFocusClassName } from '../window/modal-host'
 import { Avatar } from '../lib/avatar'
 import { IMenuItem, showContextualMenu } from '../../lib/menu-item'
 import { Octicon } from '../octicons'
@@ -52,7 +57,7 @@ export class Accounts extends React.Component<IAccountsProps, {}> {
     const accounts = sortAccountsForDisplay(this.props.accounts)
 
     return (
-      <DialogContent className="accounts-tab">
+      <Modal.Body className="dialog-content accounts-tab">
         <div className="accounts-header">
           <div className="accounts-header-text">
             <h2 id="accounts-heading">账户</h2>
@@ -61,9 +66,13 @@ export class Accounts extends React.Component<IAccountsProps, {}> {
             </p>
           </div>
           <Button
-            className={`add-account-button ${DialogPreferredFocusClassName}`}
+            variant="secondary"
+            className={classNames(
+              'button-component',
+              `add-account-button ${DialogPreferredFocusClassName}`
+            )}
             onClick={this.showAddAccountMenu}
-            ariaHaspopup="menu"
+            {...controlAttributes({ haspopup: 'menu' })}
           >
             <Octicon symbol={octicons.plus} />
             添加账户
@@ -79,7 +88,7 @@ export class Accounts extends React.Component<IAccountsProps, {}> {
             {accounts.map(this.renderAccount)}
           </ul>
         )}
-      </DialogContent>
+      </Modal.Body>
     )
   }
 
@@ -107,16 +116,20 @@ export class Accounts extends React.Component<IAccountsProps, {}> {
             <span className="host"> · {getAccountHost(account)}</span>
           </div>
         </div>
-        <Button
-          className="account-actions-button"
-          onClick={this.showAccountMenu(account)}
-          ariaLabel={`@${account.login} 的账户操作`}
-          ariaHaspopup="menu"
-          tooltip={`@${account.login} 的账户操作`}
-          applyTooltipAriaDescribedBy={false}
-        >
-          <Octicon symbol={octicons.kebabHorizontal} />
-        </Button>
+        <Tooltip delay={400} isDisabled={!`@${account.login} 的账户操作`}>
+          <Button
+            variant="secondary"
+            className="button-component account-actions-button"
+            onClick={this.showAccountMenu(account)}
+            {...controlAttributes({
+              label: `@${account.login} 的账户操作`,
+              haspopup: 'menu',
+            })}
+          >
+            <Octicon symbol={octicons.kebabHorizontal} />
+          </Button>
+          <Tooltip.Content>{`@${account.login} 的账户操作`}</Tooltip.Content>
+        </Tooltip>
       </li>
     )
   }

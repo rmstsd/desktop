@@ -1,6 +1,9 @@
+import { Label } from '@heroui/react/label'
+import { showEditMenu } from '../lib/edit-menu'
+import { TextField } from '@heroui/react/textfield'
+import { Input } from '@heroui/react/input'
 import * as React from 'react'
 import { IRemote } from '../../models/remote'
-import { TextBox } from '../lib/text-box'
 
 interface IRemoteProps {
   /** The remote being shown. */
@@ -15,12 +18,18 @@ export class Remote extends React.Component<IRemoteProps, {}> {
   public render() {
     const remote = this.props.remote
     return (
-      <TextBox
-        placeholder="远程仓库 URL"
-        label={`主远程仓库（${remote.name}）的 URL`}
+      <TextField
+        className="text-box-component"
+        onChange={this.props.onRemoteUrlChanged}
         value={remote.url}
-        onValueChanged={this.props.onRemoteUrlChanged}
-      />
+      >
+        <Label>{`主远程仓库（${remote.name}）的 URL`}</Label>
+        <Input
+          placeholder="远程仓库 URL"
+          spellCheck={false}
+          onContextMenu={showEditMenu}
+        />
+      </TextField>
     )
   }
 }

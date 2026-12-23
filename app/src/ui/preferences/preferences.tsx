@@ -1,14 +1,24 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
+import { Tabs } from '@heroui/react/tabs'
+import { Alert } from '@heroui/react/alert'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import { Modal } from '@heroui/react/modal'
 import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 import { Account, isDotComAccount, isSameAccount } from '../../models/account'
 import { PreferencesTab } from '../../models/preferences'
 import { Dispatcher } from '../dispatcher'
-import { TabBar, TabBarType } from '../tab-bar'
+
 import { Accounts } from './accounts'
 import { Advanced } from './advanced'
 import { Git } from './git'
 import { assertNever } from '../../lib/fatal-error'
-import { Dialog, DialogFooter, DialogError } from '../dialog'
+
 import {
   getGlobalConfigValue,
   setGlobalConfigValue,
@@ -21,7 +31,7 @@ import {
   InvalidGitAuthorNameMessage,
 } from '../lib/identifier-rules'
 import { Appearance } from './appearance'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
+
 import { Integrations } from './integrations'
 import {
   UncommittedChangesStrategy,
@@ -329,57 +339,109 @@ export class Preferences extends React.Component<
 
   public render() {
     return (
-      <Dialog
+      <ModalHost
         id="preferences"
-        title="设置"
         onDismissed={this.onCancel}
         onSubmit={this.onSave}
       >
-        {this.renderDisallowedCharactersError()}
-        <Surface className="preferences-container">
-          <TabBar
-            onTabClicked={this.onTabClicked}
-            selectedIndex={this.state.selectedIndex}
-            type={TabBarType.Vertical}
-          >
-            <span id={this.getTabId(PreferencesTab.Accounts)}>
-              <Octicon className="icon" symbol={octicons.home} />
-              账户
-            </span>
-            <span id={this.getTabId(PreferencesTab.Integrations)}>
-              <Octicon className="icon" symbol={octicons.person} />
-              集成
-            </span>
-            <span id={this.getTabId(PreferencesTab.Git)}>
-              <Octicon className="icon" symbol={octicons.gitCommit} />
-              Git
-            </span>
-            <span id={this.getTabId(PreferencesTab.Appearance)}>
-              <Octicon className="icon" symbol={octicons.paintbrush} />
-              外观
-            </span>
-            <span id={this.getTabId(PreferencesTab.Notifications)}>
-              <Octicon className="icon" symbol={octicons.bell} />
-              通知
-            </span>
-            <span id={this.getTabId(PreferencesTab.Prompts)}>
-              <Octicon className="icon" symbol={octicons.question} />
-              提示
-            </span>
-            <span id={this.getTabId(PreferencesTab.Advanced)}>
-              <Octicon className="icon" symbol={octicons.gear} />
-              高级
-            </span>
-            <span id={this.getTabId(PreferencesTab.Accessibility)}>
-              <Octicon className="icon" symbol={octicons.accessibility} />
-              辅助功能
-            </span>
-          </TabBar>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                设置
+              </Modal.Heading>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                {this.renderDisallowedCharactersError()}
+                <Surface className="preferences-container">
+                  <Tabs
+                    className="desktop-tabs"
+                    orientation="vertical"
+                    selectedKey={this.state.selectedIndex}
+                    onSelectionChange={key => this.onTabClicked(Number(key))}
+                  >
+                    <Tabs.List className="tab-bar vertical">
+                      <Tabs.Tab id={0} className="tab-bar-item">
+                        <span id={this.getTabId(PreferencesTab.Accounts)}>
+                          <Octicon className="icon" symbol={octicons.home} />
+                          账户
+                        </span>
+                      </Tabs.Tab>
+                      <Tabs.Tab id={1} className="tab-bar-item">
+                        <span id={this.getTabId(PreferencesTab.Integrations)}>
+                          <Octicon className="icon" symbol={octicons.person} />
+                          集成
+                        </span>
+                      </Tabs.Tab>
+                      <Tabs.Tab id={2} className="tab-bar-item">
+                        <span id={this.getTabId(PreferencesTab.Git)}>
+                          <Octicon
+                            className="icon"
+                            symbol={octicons.gitCommit}
+                          />
+                          Git
+                        </span>
+                      </Tabs.Tab>
+                      <Tabs.Tab id={3} className="tab-bar-item">
+                        <span id={this.getTabId(PreferencesTab.Appearance)}>
+                          <Octicon
+                            className="icon"
+                            symbol={octicons.paintbrush}
+                          />
+                          外观
+                        </span>
+                      </Tabs.Tab>
+                      <Tabs.Tab id={4} className="tab-bar-item">
+                        <span id={this.getTabId(PreferencesTab.Notifications)}>
+                          <Octicon className="icon" symbol={octicons.bell} />
+                          通知
+                        </span>
+                      </Tabs.Tab>
+                      <Tabs.Tab id={5} className="tab-bar-item">
+                        <span id={this.getTabId(PreferencesTab.Prompts)}>
+                          <Octicon
+                            className="icon"
+                            symbol={octicons.question}
+                          />
+                          提示
+                        </span>
+                      </Tabs.Tab>
+                      <Tabs.Tab id={6} className="tab-bar-item">
+                        <span id={this.getTabId(PreferencesTab.Advanced)}>
+                          <Octicon className="icon" symbol={octicons.gear} />
+                          高级
+                        </span>
+                      </Tabs.Tab>
+                      <Tabs.Tab id={7} className="tab-bar-item">
+                        <span id={this.getTabId(PreferencesTab.Accessibility)}>
+                          <Octicon
+                            className="icon"
+                            symbol={octicons.accessibility}
+                          />
+                          辅助功能
+                        </span>
+                      </Tabs.Tab>
+                    </Tabs.List>
+                  </Tabs>
 
-          {this.renderActiveTab()}
-        </Surface>
-        {this.renderFooter()}
-      </Dialog>
+                  {this.renderActiveTab()}
+                </Surface>
+                {this.renderFooter()}
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 
@@ -438,7 +500,16 @@ export class Preferences extends React.Component<
   private renderDisallowedCharactersError() {
     const message = this.state.disallowedCharactersMessage
     if (message != null) {
-      return <DialogError>{message}</DialogError>
+      return (
+        <Alert
+          status="danger"
+          className="dialog-banner dialog-error"
+          role="alert"
+        >
+          <Octicon symbol={octicons.stop} />
+          <Alert.Content>{message}</Alert.Content>
+        </Alert>
+      )
     } else {
       return null
     }
@@ -503,13 +574,20 @@ export class Preferences extends React.Component<
         const { existingLockFilePath } = this.state
         const error =
           existingLockFilePath !== undefined ? (
-            <DialogError>
-              <ConfigLockFileExists
-                lockFilePath={existingLockFilePath}
-                onLockFileDeleted={this.onLockFileDeleted}
-                onError={this.onLockFileDeleteError}
-              />
-            </DialogError>
+            <Alert
+              status="danger"
+              className="dialog-banner dialog-error"
+              role="alert"
+            >
+              <Octicon symbol={octicons.stop} />
+              <Alert.Content>
+                <ConfigLockFileExists
+                  lockFilePath={existingLockFilePath}
+                  onLockFileDeleted={this.onLockFileDeleted}
+                  onError={this.onLockFileDeleteError}
+                />
+              </Alert.Content>
+            </Alert>
           ) : null
 
         View = (
@@ -839,12 +917,21 @@ export class Preferences extends React.Component<
           )
 
     return (
-      <DialogFooter>
-        <OkCancelButtonGroup
-          okButtonText="保存"
-          okButtonDisabled={hasDisabledError}
-        />
-      </DialogFooter>
+      <Modal.Footer className="dialog-footer">
+        <ButtonGroup className="button-group">
+          <Button variant="secondary" className="button-component" type="reset">
+            取消
+          </Button>
+          <Button
+            variant="primary"
+            className="button-component"
+            type="submit"
+            isDisabled={hasDisabledError}
+          >
+            保存
+          </Button>
+        </ButtonGroup>
+      </Modal.Footer>
     )
   }
 

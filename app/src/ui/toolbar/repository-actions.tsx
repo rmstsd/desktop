@@ -1,3 +1,6 @@
+import { Button } from '@heroui/react/button'
+import { Octicon } from '../octicons'
+import { Tooltip } from '@heroui/react/tooltip'
 import { shell } from '../../lib/app-shell'
 import { getRemoteWebURL } from '../../lib/remote-parsing'
 import { getOpenInShellLabel } from '../../lib/shells/labels'
@@ -6,7 +9,6 @@ import { Repository } from '../../models/repository'
 import { Dispatcher } from '../dispatcher'
 import { RevealInFileManagerLabel } from '../lib/context-menu'
 import * as octicons from '../octicons/octicons.generated'
-import { ToolbarButton } from './button'
 
 interface IRepositoryActionsProps {
   readonly dispatcher: Dispatcher
@@ -69,14 +71,15 @@ export function RepositoryActions({
   return (
     <div className="repository-actions">
       {actions.map(({ label, icon, onClick }) => (
-        <ToolbarButton
-          key={label}
-          icon={icon}
-          tooltip={label}
-          onClick={onClick}
-        >
-          <span className="sr-only">{label}</span>
-        </ToolbarButton>
+        <div key={label} className="toolbar-button">
+          <Tooltip delay={400}>
+            <Button variant="ghost" onPress={onClick}>
+              <Octicon symbol={icon} className="icon" />
+              <span className="sr-only">{label}</span>
+            </Button>
+            <Tooltip.Content placement="bottom">{label}</Tooltip.Content>
+          </Tooltip>
+        </div>
       ))}
     </div>
   )

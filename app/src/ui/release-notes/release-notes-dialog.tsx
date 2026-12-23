@@ -1,15 +1,27 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button as HeroButton } from '@heroui/react/button'
+import {
+  cancelOnSubmit,
+  interceptFormClick,
+  confirmAction,
+} from '../dialog/form-actions'
+import { Modal } from '@heroui/react/modal'
 import * as React from 'react'
 import { ReleaseNote, ReleaseSummary } from '../../models/release-notes'
 import { updateStore } from '../lib/update-store'
-import { LinkButton } from '../lib/link-button'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
+
 import { RichText } from '../lib/rich-text'
 import { shell } from '../../lib/app-shell'
 import { ReleaseNotesUri } from '../lib/releases'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
+
 import { DesktopFakeRepository } from '../../lib/desktop-fake-repository'
 import { SandboxedMarkdown } from '../lib/sandboxed-markdown'
-import { Button } from '../lib/button'
 
 interface IReleaseNotesProps {
   readonly onDismissed: () => void
@@ -36,7 +48,7 @@ export class ReleaseNotes extends React.Component<IReleaseNotesProps, {}> {
         <li key={i}>
           <RichText
             text={entry.message}
-            renderUrlsAsLinks={true}
+            renderUrlsAsLinks
             repository={DesktopFakeRepository}
           />
         </li>
@@ -131,20 +143,38 @@ export class ReleaseNotes extends React.Component<IReleaseNotesProps, {}> {
     const latestVersion = this.props.newReleases[0].latestVersion
     if (latestVersion === __APP_VERSION__) {
       return (
-        <Button type="submit" onClick={this.onDismissed}>
+        <HeroButton
+          variant="primary"
+          className="button-component"
+          type="submit"
+          render={props => (
+            <button {...props} onClickCapture={this.onDismissed} />
+          )}
+        >
           Close
-        </Button>
+        </HeroButton>
       )
     }
 
     return (
-      <OkCancelButtonGroup
-        destructive={true}
-        okButtonText={
-          __DARWIN__ ? 'Install and Restart' : 'Install and restart'
-        }
-        cancelButtonText="Close"
-      />
+      <ButtonGroup className="button-group destructive">
+        <HeroButton
+          variant="secondary"
+          className="button-component"
+          type="submit"
+          render={interceptFormClick(cancelOnSubmit)}
+        >
+          Close
+        </HeroButton>
+        <HeroButton
+          variant="primary"
+          className="button-component"
+          type="button"
+          onClick={confirmAction}
+        >
+          {__DARWIN__ ? 'Install and Restart' : 'Install and restart'}
+        </HeroButton>
+      </ButtonGroup>
     )
   }
 
@@ -171,23 +201,48 @@ export class ReleaseNotes extends React.Component<IReleaseNotesProps, {}> {
     )
 
     return (
-      <Dialog
+      <ModalHost
         id="release-notes"
         onDismissed={this.props.onDismissed}
         onSubmit={this.updateNow}
-        title={dialogHeader}
       >
-        <DialogContent>
-          {this.renderPretext(pretext)}
-          {contents}
-        </DialogContent>
-        <DialogFooter>
-          <LinkButton onClick={this.showAllReleaseNotes}>
-            View all release notes
-          </LinkButton>
-          {this.renderButtons()}
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                {dialogHeader}
+              </Modal.Heading>
+              <HeroButton
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </HeroButton>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  {this.renderPretext(pretext)}
+                  {contents}
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <HeroButton
+                    variant="ghost"
+                    className="link-button-component"
+                    onClick={this.showAllReleaseNotes}
+                  >
+                    View all release notes
+                  </HeroButton>
+                  {this.renderButtons()}
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 

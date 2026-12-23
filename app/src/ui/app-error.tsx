@@ -1,20 +1,28 @@
+import { Chip } from "@heroui/react/chip"
+import { ModalHost } from './window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import classNames from 'classnames'
+import { Octicon } from './octicons'
+import { x as closeIcon } from './octicons/octicons.generated'
+
+import { Link } from '@heroui/react/link'
+import { openExternalLink } from './lib/open-external-link'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import { interceptFormClick } from './dialog/form-actions'
+import { Modal } from '@heroui/react/modal'
 import * as React from 'react'
 
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DefaultDialogFooter,
-} from './dialog'
 import { dialogTransitionTimeout } from './app'
 import { GitError, isAuthFailureError } from '../lib/git/core'
 import { Popup, PopupType } from '../models/popup'
-import { OkCancelButtonGroup } from './dialog/ok-cancel-button-group'
+
 import { ErrorWithMetadata, getErrorCauses } from '../lib/error-with-metadata'
 import { RetryActionType, RetryAction } from '../models/retry-actions'
-import { Ref } from './lib/ref'
+
 import { GitError as DugiteError } from 'dugite'
-import { LinkButton } from './lib/link-button'
+
 import { getFileFromExceedsError } from '../lib/helpers/regex'
 import { CopilotError, getCopilotErrorDisplayInfo } from '../lib/copilot-error'
 import { Terminal } from './terminal'
@@ -122,7 +130,13 @@ export class AppError extends React.Component<IAppErrorProps, IAppErrorState> {
           )}
           <p>
             See{' '}
-            <LinkButton uri="https://gh.io/lfs">https://gh.io/lfs</LinkButton>{' '}
+            <Link
+              href="https://gh.io/lfs"
+              className="link-button-component"
+              onClick={openExternalLink}
+            >
+              https://gh.io/lfs
+            </Link>{' '}
             for more information on managing large files on GitHub
           </p>
         </>
@@ -143,7 +157,13 @@ export class AppError extends React.Component<IAppErrorProps, IAppErrorState> {
             ) : null}
             {actionText !== undefined && actionURL !== undefined ? (
               <p>
-                <LinkButton uri={actionURL}>{actionText}</LinkButton>
+                <Link
+                  href={actionURL}
+                  className="link-button-component"
+                  onClick={openExternalLink}
+                >
+                  {actionText}
+                </Link>
               </p>
             ) : null}
           </>
@@ -199,7 +219,7 @@ export class AppError extends React.Component<IAppErrorProps, IAppErrorState> {
     if (retryAction && retryAction.type === RetryActionType.Clone) {
       return (
         <p>
-          Would you like to retry cloning <Ref>{retryAction.name}</Ref>?
+          Would you like to retry cloning <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{retryAction.name}</Chip>?
         </p>
       )
     }
@@ -256,14 +276,26 @@ export class AppError extends React.Component<IAppErrorProps, IAppErrorState> {
 
     if (getRetryActionType(error) === RetryActionType.Push) {
       return (
-        <DialogFooter>
-          <OkCancelButtonGroup
-            okButtonText="Retry push"
-            onOkButtonClick={this.onRetryAction}
-            cancelButtonText="Close"
-            onCancelButtonClick={this.onCloseButtonClick}
-          />
-        </DialogFooter>
+        <Modal.Footer className="dialog-footer">
+          <ButtonGroup className="button-group">
+            <Button
+              variant="secondary"
+              className="button-component"
+              type="reset"
+              render={interceptFormClick(this.onCloseButtonClick)}
+            >
+              Close
+            </Button>
+            <Button
+              variant="primary"
+              className="button-component"
+              type="submit"
+              render={interceptFormClick(this.onRetryAction)}
+            >
+              Retry push
+            </Button>
+          </ButtonGroup>
+        </Modal.Footer>
       )
     }
 
@@ -272,31 +304,69 @@ export class AppError extends React.Component<IAppErrorProps, IAppErrorState> {
 
   private renderRetryCloneFooter() {
     return (
-      <DialogFooter>
-        <OkCancelButtonGroup
-          okButtonText={__DARWIN__ ? 'Retry Clone' : 'Retry clone'}
-          onOkButtonClick={this.onRetryAction}
-          onCancelButtonClick={this.onCloseButtonClick}
-        />
-      </DialogFooter>
+      <Modal.Footer className="dialog-footer">
+        <ButtonGroup className="button-group">
+          <Button
+            variant="secondary"
+            className="button-component"
+            type="reset"
+            render={interceptFormClick(this.onCloseButtonClick)}
+          >
+            取消
+          </Button>
+          <Button
+            variant="primary"
+            className="button-component"
+            type="submit"
+            render={interceptFormClick(this.onRetryAction)}
+          >
+            {__DARWIN__ ? 'Retry Clone' : 'Retry clone'}
+          </Button>
+        </ButtonGroup>
+      </Modal.Footer>
     )
   }
 
   private renderOpenPreferencesFooter() {
     return (
-      <DialogFooter>
-        <OkCancelButtonGroup
-          okButtonText="Close"
-          onOkButtonClick={this.onCloseButtonClick}
-          cancelButtonText={__DARWIN__ ? 'Open Preferences' : 'Open options'}
-          onCancelButtonClick={this.showPreferencesDialog}
-        />
-      </DialogFooter>
+      <Modal.Footer className="dialog-footer">
+        <ButtonGroup className="button-group">
+          <Button
+            variant="secondary"
+            className="button-component"
+            type="reset"
+            render={interceptFormClick(this.showPreferencesDialog)}
+          >
+            {__DARWIN__ ? 'Open Preferences' : 'Open options'}
+          </Button>
+          <Button
+            variant="primary"
+            className="button-component"
+            type="submit"
+            render={interceptFormClick(this.onCloseButtonClick)}
+          >
+            Close
+          </Button>
+        </ButtonGroup>
+      </Modal.Footer>
     )
   }
 
   private renderDefaultFooter() {
-    return <DefaultDialogFooter onButtonClick={this.onCloseButtonClick} />
+    return (
+      <Modal.Footer className="dialog-footer">
+        <ButtonGroup className="button-group">
+          <Button
+            variant="primary"
+            className="button-component"
+            type="submit"
+            render={interceptFormClick(this.onCloseButtonClick)}
+          >
+            关闭
+          </Button>
+        </ButtonGroup>
+      </Modal.Footer>
+    )
   }
 
   public render() {
@@ -307,42 +377,69 @@ export class AppError extends React.Component<IAppErrorProps, IAppErrorState> {
     }
 
     return (
-      <Dialog
+      <ModalHost
         id="app-error"
-        type="error"
         key="error"
-        title={this.getTitle(error)}
-        backdropDismissable={false}
-        onSubmit={this.props.onDismissed}
         onDismissed={this.props.onDismissed}
-        disabled={this.state.disabled}
-        className={
-          isRawGitError(this.state.error) ? 'raw-git-error' : undefined
-        }
+        onSubmit={this.props.onDismissed}
+        backdropDismissable={false}
         role="alertdialog"
         ariaDescribedBy="app-error-description"
+        className={classNames(
+          isRawGitError(this.state.error) ? 'raw-git-error' : undefined,
+          'error'
+        )}
       >
-        <DialogContent onRef={this.onDialogContentRef}>
-          <div id="app-error-description">
-            {this.renderErrorMessage(error)}
-            {this.props.showCauses &&
-              getErrorCauses(error)
-                .filter(
-                  (cause): cause is Error =>
-                    cause instanceof Error &&
-                    !(cause instanceof ErrorWithMetadata) &&
-                    cause !== getUnderlyingError(error)
-                )
-                .map((cause, index) => (
-                  <React.Fragment key={index}>
-                    {this.renderErrorMessage(cause)}
-                  </React.Fragment>
-                ))}
-            {this.renderContentAfterErrorMessage(error)}
-          </div>
-        </DialogContent>
-        {this.renderFooter(error)}
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                {this.getTitle(error)}
+              </Modal.Heading>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset
+                render={props => (
+                  <fieldset {...props} disabled={this.state.disabled} />
+                )}
+              >
+                <Modal.Body
+                  className="dialog-content"
+                  ref={this.onDialogContentRef}
+                >
+                  <div id="app-error-description">
+                    {this.renderErrorMessage(error)}
+                    {this.props.showCauses &&
+                      getErrorCauses(error)
+                        .filter(
+                          (cause): cause is Error =>
+                            cause instanceof Error &&
+                            !(cause instanceof ErrorWithMetadata) &&
+                            cause !== getUnderlyingError(error)
+                        )
+                        .map((cause, index) => (
+                          <React.Fragment key={index}>
+                            {this.renderErrorMessage(cause)}
+                          </React.Fragment>
+                        ))}
+                    {this.renderContentAfterErrorMessage(error)}
+                  </div>
+                </Modal.Body>
+                {this.renderFooter(error)}
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 }

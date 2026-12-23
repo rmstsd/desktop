@@ -83,7 +83,7 @@
 
         // Make sure Octicons use the ambient color when the check run is
         // selected and the list focused
-        .focus-within .ci-check-list-item.list-item.selected .octicon {
+        :focus-within .ci-check-list-item.list-item.selected .octicon {
           color: var(--text-color);
         }
 

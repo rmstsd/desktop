@@ -1,7 +1,8 @@
+import { Chip } from "@heroui/react/chip"
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
 import { encodePathAsUrl } from '../../lib/path'
-import { Ref } from '../lib/ref'
-import { LinkButton } from '../lib/link-button'
+
 
 const BlankSlateImage = encodePathAsUrl(
   __dirname,
@@ -50,7 +51,7 @@ export class NoPullRequests extends React.Component<INoPullRequestsProps, {}> {
         <div>
           <div className="title">暂无拉取请求</div>
           <div className="no-prs">
-            <Ref>{this.props.repositoryName}</Ref> 当前没有开放的拉取请求。
+            <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{this.props.repositoryName}</Chip> 当前没有开放的拉取请求。
           </div>
         </div>
       )
@@ -66,7 +67,13 @@ export class NoPullRequests extends React.Component<INoPullRequestsProps, {}> {
       return (
         <div className="call-to-action">
           你可以
-          <LinkButton onClick={this.props.onCreateBranch}>新建分支</LinkButton>
+          <Button
+            variant="ghost"
+            className="link-button-component"
+            onClick={this.props.onCreateBranch}
+          >
+            新建分支
+          </Button>
           开始新的工作。
         </div>
       )
@@ -74,9 +81,13 @@ export class NoPullRequests extends React.Component<INoPullRequestsProps, {}> {
       return (
         <div className="call-to-action">
           要从当前分支
-          <LinkButton onClick={this.props.onCreatePullRequest}>
+          <Button
+            variant="ghost"
+            className="link-button-component"
+            onClick={this.props.onCreatePullRequest}
+          >
             创建拉取请求
-          </LinkButton>
+          </Button>
           吗？
         </div>
       )

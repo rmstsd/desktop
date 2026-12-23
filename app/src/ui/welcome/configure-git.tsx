@@ -1,8 +1,8 @@
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
 import { WelcomeStep } from './welcome'
 import { Account } from '../../models/account'
 import { ConfigureGitUser } from '../lib/configure-git-user'
-import { Button } from '../lib/button'
 
 interface IConfigureGitProps {
   readonly accounts: ReadonlyArray<Account>
@@ -29,7 +29,13 @@ export class ConfigureGit extends React.Component<IConfigureGitProps, {}> {
           globalUserName={this.props.globalUserName}
           globalUserEmail={this.props.globalUserEmail}
         >
-          <Button onClick={this.cancel}>取消</Button>
+          <Button
+            variant="secondary"
+            className="button-component"
+            onClick={this.cancel}
+          >
+            取消
+          </Button>
         </ConfigureGitUser>
       </section>
     )

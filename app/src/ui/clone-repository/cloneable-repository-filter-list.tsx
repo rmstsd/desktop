@@ -1,3 +1,8 @@
+import { Chip } from "@heroui/react/chip"
+import { whenClipped } from '../lib/when-clipped'
+import { Button } from '@heroui/react/button'
+import { controlAttributes } from '../lib/aria-types'
+import { Tooltip } from '@heroui/react/tooltip'
 import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 import { Account } from '../../models/account'
@@ -9,15 +14,14 @@ import {
   YourRepositoriesIdentifier,
 } from './group-repositories'
 import memoizeOne from 'memoize-one'
-import { Button } from '../lib/button'
+
 import { IMatches } from '../../lib/fuzzy-find'
 import { Octicon, syncClockwise } from '../octicons'
 import { HighlightText } from '../lib/highlight-text'
 import { ClickSource } from '../lib/list'
-import { LinkButton } from '../lib/link-button'
-import { Ref } from '../lib/ref'
+
+
 import { SectionFilterList } from '../lib/section-filter-list'
-import { TooltippedContent } from '../lib/tooltipped-content'
 
 interface ICloneableRepositoryFilterListProps {
   /** The account to clone from. */
@@ -175,7 +179,7 @@ export class CloneableRepositoryFilterList extends React.PureComponent<ICloneabl
 
     return (
       <SectionFilterList<ICloneableRepositoryListItem>
-        className={'clone-github-repo'}
+        className="clone-github-repo"
         rowHeight={RowHeight}
         selectedItem={selectedListItem}
         renderItem={this.renderItem}
@@ -245,14 +249,26 @@ export class CloneableRepositoryFilterList extends React.PureComponent<ICloneabl
     return (
       <div className="clone-repository-list-item">
         <Octicon className="icon" symbol={item.icon} />
-        <TooltippedContent
-          className="name"
-          tooltip={item.text[0]}
-          onlyWhenOverflowed={true}
-          tagName="div"
-        >
-          <HighlightText text={item.text[0]} highlight={matches.title} />
-        </TooltippedContent>
+        <Tooltip delay={400} isDisabled={!item.text[0]}>
+          <Tooltip.Trigger
+            role="presentation"
+            tabIndex={-1}
+            className="name"
+            render={props => (
+              <div
+                {...props}
+                onMouseEnter={whenClipped(props.onMouseEnter)}
+                onPointerEnter={whenClipped(props.onPointerEnter)}
+                onFocus={whenClipped(props.onFocus)}
+              />
+            )}
+          >
+            <HighlightText text={item.text[0]} highlight={matches.title} />
+          </Tooltip.Trigger>
+          <Tooltip.Content>
+            <div className="tooltip-content">{item.text[0]}</div>
+          </Tooltip.Content>
+        </Tooltip>
         {item.archived && <div className="archived">已归档</div>}
       </div>
     )
@@ -262,17 +278,21 @@ export class CloneableRepositoryFilterList extends React.PureComponent<ICloneabl
     const tooltip = '刷新仓库列表'
 
     return (
-      <Button
-        disabled={this.props.loading}
-        onClick={this.refreshRepositories}
-        ariaLabel={tooltip}
-        tooltip={tooltip}
-      >
-        <Octicon
-          symbol={syncClockwise}
-          className={this.props.loading ? 'spin' : undefined}
-        />
-      </Button>
+      <Tooltip delay={400} isDisabled={!tooltip}>
+        <Button
+          variant="secondary"
+          className="button-component"
+          isDisabled={this.props.loading}
+          onClick={this.refreshRepositories}
+          {...controlAttributes({ label: tooltip })}
+        >
+          <Octicon
+            symbol={syncClockwise}
+            className={this.props.loading ? 'spin' : undefined}
+          />
+        </Button>
+        <Tooltip.Content>{tooltip}</Tooltip.Content>
+      </Tooltip>
     )
   }
 
@@ -289,8 +309,7 @@ export class CloneableRepositoryFilterList extends React.PureComponent<ICloneabl
       return (
         <Surface className="no-items no-results-found">
           <div>
-            找不到与以下内容匹配的仓库：{' '}
-            <Ref>{this.props.filterText}</Ref>
+            找不到与以下内容匹配的仓库： <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{this.props.filterText}</Chip>
           </div>
         </Surface>
       )
@@ -299,10 +318,15 @@ export class CloneableRepositoryFilterList extends React.PureComponent<ICloneabl
     return (
       <Surface className="no-items empty-repository-list">
         <div>
-          <Ref>{this.props.account.login}</Ref> 在 {account.friendlyEndpoint} 上似乎没有仓库。{' '}
-          <LinkButton onClick={this.refreshRepositories}>
+          <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{this.props.account.login}</Chip> 在 {account.friendlyEndpoint}{' '}
+          上似乎没有仓库。{' '}
+          <Button
+            variant="ghost"
+            className="link-button-component"
+            onClick={this.refreshRepositories}
+          >
             刷新列表
-          </LinkButton>{' '}
+          </Button>{' '}
           如果你最近创建了仓库，请刷新列表。
         </div>
       </Surface>

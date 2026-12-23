@@ -1,7 +1,14 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
 
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
 import { TerminalOutputListener } from '../../lib/git'
 import { Terminal } from '../terminal'
 interface ICommitProgressProps {
@@ -35,28 +42,55 @@ export class CommitProgress extends React.Component<ICommitProgressProps> {
 
   public render() {
     return (
-      <Dialog
+      <ModalHost
         id="commit-progress-dialog"
-        title={`Committing changes`}
         onDismissed={this.onDismissed}
         onSubmit={this.onDismissed}
       >
-        <DialogContent>
-          <Terminal
-            ref={this.terminalRef}
-            hideCursor={true}
-            cols={80}
-            rows={20}
-          />
-        </DialogContent>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading
+                level={1}
+                id={headingId}
+              >{`Committing changes`}</Modal.Heading>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <Terminal
+                    ref={this.terminalRef}
+                    hideCursor
+                    cols={80}
+                    rows={20}
+                  />
+                </Modal.Body>
 
-        <DialogFooter>
-          <OkCancelButtonGroup
-            okButtonText={'Close'}
-            cancelButtonVisible={false}
-          />
-        </DialogFooter>
-      </Dialog>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                    >
+                      Close
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 }

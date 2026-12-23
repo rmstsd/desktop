@@ -1,3 +1,4 @@
+import { Button } from '@heroui/react/button'
 import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 
@@ -22,7 +23,7 @@ import {
   ImageDiffType,
   ISubmoduleDiff,
 } from '../../models/diff'
-import { Button } from '../lib/button'
+
 import {
   NewImageDiff,
   ModifiedImageDiff,
@@ -178,7 +179,13 @@ export class Diff extends React.Component<IDiffProps, IDiffState> {
           <p>差异内容过多，默认不显示。</p>
           <p>你可以尝试显示差异，但可能会影响性能。</p>
         </div>
-        <Button onClick={this.showLargeDiff}>显示差异</Button>
+        <Button
+          variant="secondary"
+          className="button-component"
+          onClick={this.showLargeDiff}
+        >
+          显示差异
+        </Button>
       </Surface>
     )
   }

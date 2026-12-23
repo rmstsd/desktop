@@ -1,6 +1,14 @@
+import { ModalHost } from '../../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../../octicons'
+import { x as closeIcon } from '../../octicons/octicons.generated'
+
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import { interceptFormClick } from '../../dialog/form-actions'
 import * as React from 'react'
-import { Dialog, DialogContent, DialogFooter } from '../../dialog'
-import { OkCancelButtonGroup } from '../../dialog/ok-cancel-button-group'
 
 interface ICopilotConflictResolutionAlwaysNudgeProps {
   readonly onAlwaysUseCopilot: () => void
@@ -25,31 +33,65 @@ export class CopilotConflictResolutionAlwaysNudge extends React.Component<ICopil
 
   public render() {
     return (
-      <Dialog
+      <ModalHost
         id="copilot-conflict-resolution-always-nudge"
-        title={
-          __DARWIN__
-            ? 'Always Use Copilot for Conflict Resolution?'
-            : 'Always use Copilot for conflict resolution?'
-        }
-        onSubmit={this.onYes}
         onDismissed={this.props.onDismissed}
+        onSubmit={this.onYes}
       >
-        <DialogContent>
-          <p>
-            Would you like to automatically start with Copilot whenever
-            conflicts are detected? You can change this anytime in{' '}
-            {__DARWIN__ ? 'Settings → Copilot' : 'File → Options → Copilot'}.
-          </p>
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup
-            okButtonText="Yes"
-            cancelButtonText="No"
-            onCancelButtonClick={this.onNo}
-          />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                {__DARWIN__
+                  ? 'Always Use Copilot for Conflict Resolution?'
+                  : 'Always use Copilot for conflict resolution?'}
+              </Modal.Heading>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <p>
+                    Would you like to automatically start with Copilot whenever
+                    conflicts are detected? You can change this anytime in{' '}
+                    {__DARWIN__
+                      ? 'Settings → Copilot'
+                      : 'File → Options → Copilot'}
+                    .
+                  </p>
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="reset"
+                      render={interceptFormClick(this.onNo)}
+                    >
+                      No
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                    >
+                      Yes
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 }

@@ -429,7 +429,7 @@
       }
     }
 
-    .popover-component.whitespace-hint {
+    @at-root .popover-component.whitespace-hint {
       width: 275px;
       &,
       * {

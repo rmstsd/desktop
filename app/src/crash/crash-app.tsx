@@ -1,3 +1,6 @@
+import { Link } from '@heroui/react/link'
+import { openExternalLink } from '../ui/lib/open-external-link'
+import { Button } from '@heroui/react/button'
 import { Card } from '@heroui/react/card'
 import * as React from 'react'
 import { ErrorType } from './shared'
@@ -6,8 +9,7 @@ import { encodePathAsUrl } from '../lib/path'
 import { WindowState } from '../lib/window-state'
 import { Octicon } from '../ui/octicons'
 import * as octicons from '../ui/octicons/octicons.generated'
-import { Button } from '../ui/lib/button'
-import { LinkButton } from '../ui/lib/link-button'
+
 import { getVersion } from '../ui/lib/app-proxy'
 import { getOS } from '../lib/get-os'
 import * as ipcRenderer from '../lib/ipc-renderer'
@@ -153,7 +155,14 @@ export class CrashApp extends React.Component<CrashAppProps, ICrashAppState> {
           GitHub Desktop encountered a catastrophic error that prevents it from
           launching. This has been reported to the team, but if you encounter
           this repeatedly please report this issue to the GitHub Desktop{' '}
-          <LinkButton uri={issuesUri}>issue tracker</LinkButton>.
+          <Link
+            href={issuesUri}
+            className="link-button-component"
+            onClick={openExternalLink}
+          >
+            issue tracker
+          </Link>
+          .
         </p>
       )
     } else {
@@ -162,7 +171,14 @@ export class CrashApp extends React.Component<CrashAppProps, ICrashAppState> {
           GitHub Desktop has encountered an unrecoverable error and will need to
           restart. This has been reported to the team, but if you encounter this
           repeatedly please report this issue to the GitHub Desktop{' '}
-          <LinkButton uri={issuesUri}>issue tracker</LinkButton>.
+          <Link
+            href={issuesUri}
+            className="link-button-component"
+            onClick={openExternalLink}
+          >
+            issue tracker
+          </Link>
+          .
         </p>
       )
     }
@@ -193,7 +209,14 @@ export class CrashApp extends React.Component<CrashAppProps, ICrashAppState> {
     }
 
     return (
-      <Button type="submit" onClick={this.onQuitButtonClicked}>
+      <Button
+        variant="primary"
+        className="button-component"
+        type="submit"
+        render={props => (
+          <button {...props} onClickCapture={this.onQuitButtonClicked} />
+        )}
+      >
         {quitText}
       </Button>
     )
@@ -210,7 +233,7 @@ export class CrashApp extends React.Component<CrashAppProps, ICrashAppState> {
       <div id="crash-app">
         <TitleBar
           showAppIcon={false}
-          overlayContent={true}
+          overlayContent
           windowState={this.state.windowState}
         />
         <Card className="crash-details" render={props => <main {...props} />}>

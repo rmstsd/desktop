@@ -57,7 +57,7 @@
 
       &:hover,
       &:focus-visible,
-      &:not([aria-disabled='true']):hover {
+      &:not(:is(:disabled, [data-disabled], [aria-disabled='true'])):hover {
         border: 1px solid var(--secondary-button-hover-border-color);
         background: var(--box-selected-background-color);
       }

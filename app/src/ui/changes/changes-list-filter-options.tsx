@@ -1,10 +1,11 @@
+import { Popover } from '@heroui/react/popover'
+import { controlAttributes } from '../lib/aria-types'
+import { Tooltip } from '@heroui/react/tooltip'
+import { Checkbox } from '@heroui/react/checkbox'
+import { Label } from '@heroui/react/label'
 import { Button as HeroButton } from '@heroui/react/button'
 import * as React from 'react'
-import {
-  Popover,
-  PopoverAnchorPosition,
-  PopoverDecoration,
-} from '../lib/popover'
+
 import {
   countActiveFilterOptions,
   hasActiveFilters,
@@ -12,9 +13,9 @@ import {
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 import { IFileListFilterState } from '../../lib/app-state'
-import { Checkbox, CheckboxValue } from '../lib/checkbox'
+
 import memoizeOne from 'memoize-one'
-import { Button } from '../lib/button'
+
 import classNames from 'classnames'
 import { IChangesListItem } from './filter-changes-list'
 import { WorkingDirectoryStatus } from '../../models/status'
@@ -150,80 +151,113 @@ export class ChangesListFilterOptions extends React.Component<
     )
 
     return (
-      <Popover
-        className="filter-popover"
-        ariaLabelledby="filter-options-header"
-        anchor={this.filterOptionsButtonRef}
-        anchorPosition={PopoverAnchorPosition.BottomRight}
-        decoration={PopoverDecoration.Balloon}
-        onMousedownOutside={this.closeFilterOptions}
-        onClickOutside={this.closeFilterOptions}
+      <Popover.Content
+        isOpen
+        triggerRef={{ current: this.filterOptionsButtonRef }}
+        placement="bottom end"
+        containerPadding={10}
+        onOpenChange={open => {
+          if (!open) this.closeFilterOptions()
+        }}
+        className="popover popover-component filter-popover"
       >
-        <div className="filter-popover-header">
-          <h3 id="filter-options-header">筛选选项</h3>
-          <HeroButton
-            variant="ghost"
-            size="sm"
-            className="close"
-            onClick={this.closeFilterOptions}
-            aria-label="关闭"
-          >
-            <Octicon symbol={octicons.x} />
-          </HeroButton>
-        </div>
-        <div className="filter-options">
-          <Checkbox
-            value={
-              this.props.fileListFilter.isIncludedInCommit
-                ? CheckboxValue.On
-                : CheckboxValue.Off
-            }
-            onChange={this.onFilterToIncludedInCommit}
-            label={`将提交的文件（${includedFilesCount}）`}
-          />
-          <Checkbox
-            value={
-              this.props.fileListFilter.isExcludedFromCommit
-                ? CheckboxValue.On
-                : CheckboxValue.Off
-            }
-            onChange={this.onFilterExcludedFiles}
-            label={`排除提交的文件（${excludedFilesCount}）`}
-          />
-          <Checkbox
-            value={
-              this.props.fileListFilter.isNewFile
-                ? CheckboxValue.On
-                : CheckboxValue.Off
-            }
-            onChange={this.onFilterNewFiles}
-            label={`新增文件（${newFilesCount}）`}
-          />
-          <Checkbox
-            value={
-              this.props.fileListFilter.isModifiedFile
-                ? CheckboxValue.On
-                : CheckboxValue.Off
-            }
-            onChange={this.onFilterModifiedFiles}
-            label={`已修改文件（${modifiedFilesCount}）`}
-          />
-          <Checkbox
-            value={
-              this.props.fileListFilter.isDeletedFile
-                ? CheckboxValue.On
-                : CheckboxValue.Off
-            }
-            onChange={this.onFilterDeletedFiles}
-            label={`已删除文件（${deletedFilesCount}）`}
-          />
-        </div>
-        {filtersActive && (
-          <div className="filter-options-footer">
-            <Button onClick={this.onClearAllFilters}>清除筛选条件</Button>
+        <Popover.Arrow />
+        <Popover.Dialog
+          className="popover-content"
+          {...controlAttributes({ labelledby: 'filter-options-header' })}
+        >
+          <div className="filter-popover-header">
+            <h3 id="filter-options-header">筛选选项</h3>
+            <HeroButton
+              variant="ghost"
+              size="sm"
+              className="close"
+              onClick={this.closeFilterOptions}
+              aria-label="关闭"
+            >
+              <Octicon symbol={octicons.x} />
+            </HeroButton>
           </div>
-        )}
-      </Popover>
+          <div className="filter-options">
+            <Checkbox
+              className="checkbox-component"
+              isSelected={this.props.fileListFilter.isIncludedInCommit}
+              onChange={this.onFilterToIncludedInCommit}
+              onDoubleClick={event => event.stopPropagation()}
+            >
+              <Checkbox.Content>
+                <Checkbox.Control>
+                  <Checkbox.Indicator />
+                </Checkbox.Control>
+                <Label>{`将提交的文件（${includedFilesCount}）`}</Label>
+              </Checkbox.Content>
+            </Checkbox>
+            <Checkbox
+              className="checkbox-component"
+              isSelected={this.props.fileListFilter.isExcludedFromCommit}
+              onChange={this.onFilterExcludedFiles}
+              onDoubleClick={event => event.stopPropagation()}
+            >
+              <Checkbox.Content>
+                <Checkbox.Control>
+                  <Checkbox.Indicator />
+                </Checkbox.Control>
+                <Label>{`排除提交的文件（${excludedFilesCount}）`}</Label>
+              </Checkbox.Content>
+            </Checkbox>
+            <Checkbox
+              className="checkbox-component"
+              isSelected={this.props.fileListFilter.isNewFile}
+              onChange={this.onFilterNewFiles}
+              onDoubleClick={event => event.stopPropagation()}
+            >
+              <Checkbox.Content>
+                <Checkbox.Control>
+                  <Checkbox.Indicator />
+                </Checkbox.Control>
+                <Label>{`新增文件（${newFilesCount}）`}</Label>
+              </Checkbox.Content>
+            </Checkbox>
+            <Checkbox
+              className="checkbox-component"
+              isSelected={this.props.fileListFilter.isModifiedFile}
+              onChange={this.onFilterModifiedFiles}
+              onDoubleClick={event => event.stopPropagation()}
+            >
+              <Checkbox.Content>
+                <Checkbox.Control>
+                  <Checkbox.Indicator />
+                </Checkbox.Control>
+                <Label>{`已修改文件（${modifiedFilesCount}）`}</Label>
+              </Checkbox.Content>
+            </Checkbox>
+            <Checkbox
+              className="checkbox-component"
+              isSelected={this.props.fileListFilter.isDeletedFile}
+              onChange={this.onFilterDeletedFiles}
+              onDoubleClick={event => event.stopPropagation()}
+            >
+              <Checkbox.Content>
+                <Checkbox.Control>
+                  <Checkbox.Indicator />
+                </Checkbox.Control>
+                <Label>{`已删除文件（${deletedFilesCount}）`}</Label>
+              </Checkbox.Content>
+            </Checkbox>
+          </div>
+          {filtersActive && (
+            <div className="filter-options-footer">
+              <HeroButton
+                variant="secondary"
+                className="button-component"
+                onClick={this.onClearAllFilters}
+              >
+                清除筛选条件
+              </HeroButton>
+            </div>
+          )}
+        </Popover.Dialog>
+      </Popover.Content>
     )
   }
 
@@ -242,28 +276,36 @@ export class ChangesListFilterOptions extends React.Component<
 
     return (
       <>
-        <Button
-          className={classNames('filter-button', {
-            active: hasActiveFilters,
-          })}
-          onClick={this.toggleFilterOptionsOpen}
-          ariaExpanded={this.state.isFilterOptionsOpen}
-          onButtonRef={this.onFilterOptionsButtonRef}
-          tooltip={buttonTextLabel}
-          ariaLabel={buttonTextLabel}
-        >
-          <span>
-            <Octicon symbol={octicons.filter} />
-          </span>
-          {hasActiveFilters ? (
-            <span className="active-badge">
-              <div className="badge-bg">
-                <div className="badge"></div>
-              </div>
+        <Tooltip delay={400} isDisabled={!buttonTextLabel}>
+          <HeroButton
+            variant="secondary"
+            className={classNames(
+              'button-component',
+              classNames('filter-button', {
+                active: hasActiveFilters,
+              })
+            )}
+            ref={this.onFilterOptionsButtonRef}
+            onClick={this.toggleFilterOptionsOpen}
+            {...controlAttributes({
+              expanded: this.state.isFilterOptionsOpen,
+              label: buttonTextLabel,
+            })}
+          >
+            <span>
+              <Octicon symbol={octicons.filter} />
             </span>
-          ) : null}
-          <Octicon symbol={octicons.triangleDown} />
-        </Button>
+            {hasActiveFilters ? (
+              <span className="active-badge">
+                <div className="badge-bg">
+                  <div className="badge"></div>
+                </div>
+              </span>
+            ) : null}
+            <Octicon symbol={octicons.triangleDown} />
+          </HeroButton>
+          <Tooltip.Content>{buttonTextLabel}</Tooltip.Content>
+        </Tooltip>
         {this.state.isFilterOptionsOpen && this.renderFilterOptions()}
       </>
     )

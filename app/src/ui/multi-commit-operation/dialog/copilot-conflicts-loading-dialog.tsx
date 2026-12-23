@@ -1,12 +1,17 @@
+import { ModalHost } from '../../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+
+import { Modal } from '@heroui/react/modal'
+import { Button as HeroButton } from '@heroui/react/button'
 import * as React from 'react'
-import { Dialog, DialogContent, DialogFooter } from '../../dialog'
-import { DialogHeader } from '../../dialog/header'
+
 import { Dispatcher } from '../../dispatcher'
 import { Repository } from '../../../models/repository'
 import { MultiCommitOperationStepKind } from '../../../models/multi-commit-operation'
 import { MultiCommitOperationConflictState } from '../../../lib/app-state'
 import { IConflictResolutionProgress } from '../../../lib/copilot-conflict-resolution'
-import { Button } from '../../lib/button'
+
 import { Octicon } from '../../octicons'
 import * as octicons from '../../octicons/octicons.generated'
 import { MultiCommitOperationKind } from '../../../models/multi-commit-operation'
@@ -412,69 +417,93 @@ export class CopilotConflictsLoadingDialog extends React.Component<
         : model.modelName
 
     return (
-      <Dialog
+      <ModalHost
         id="copilot-conflicts-loading"
         titleId={CopilotConflictsLoadingDialogId}
         onDismissed={this.props.onDismissed}
       >
-        <DialogHeader
-          title={`Resolving conflicts for ${operationKind.toLowerCase()}`}
-          titleId={CopilotConflictsLoadingDialogId}
-          showCloseButton={true}
-          onCloseButtonClick={this.props.onDismissed}
-        >
-          <span className="copilot-conflicts-loading-model">{modelLabel}</span>
-        </DialogHeader>
-        <DialogContent>
-          <div className="copilot-conflicts-loading-content">
-            <div className="copilot-conflicts-loading-theme">
-              <Octicon
-                className="copilot-conflicts-loading-theme-icon"
-                symbol={octicons.copilot}
-              />
-              <span className="copilot-conflicts-loading-theme-label">
-                {ThemeLabels[theme]}
-              </span>
-            </div>
-            <div
-              ref={this.logRef}
-              className={
-                displayedMessages.length >= MaxDisplayedMessages
-                  ? 'copilot-conflicts-loading-log is-scrolling'
-                  : 'copilot-conflicts-loading-log'
-              }
-            >
-              {displayedMessages.map((msg, i) => (
-                <p
-                  key={`${i}-${msg}`}
-                  className="copilot-conflicts-loading-log-line"
-                >
-                  {msg}
-                </p>
-              ))}
-            </div>
-            <AriaLiveContainer message={latestMessage} />
-            <AriaLiveContainer message={ThemeLabels[theme]} />
-          </div>
-        </DialogContent>
-        <DialogFooter>
-          <div className="copilot-conflicts-loading-footer">
-            <Button
-              className="copilot-conflicts-loading-stop"
-              onClick={this.onCancel}
-            >
-              <Octicon
-                className="copilot-conflicts-loading-stop-icon"
-                symbol={octicons.squareFill}
-              />
-              Stop
-            </Button>
-            <Button onClick={this.props.onAbort}>
-              Abort {operationKind.toLowerCase()}
-            </Button>
-          </div>
-        </DialogFooter>
-      </Dialog>
+        {({ dismiss, submit }) => (
+          <>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Header className="dialog-header">
+                  <h1
+                    id={CopilotConflictsLoadingDialogId}
+                  >{`Resolving conflicts for ${operationKind.toLowerCase()}`}</h1>
+                  {true && (
+                    <HeroButton
+                      variant="ghost"
+                      size="sm"
+                      className="close"
+                      onPress={this.props.onDismissed}
+                    >
+                      <span className="sr-only">关闭</span>
+                      <Octicon symbol={octicons.x} />
+                    </HeroButton>
+                  )}
+                  <span className="copilot-conflicts-loading-model">
+                    {modelLabel}
+                  </span>
+                </Modal.Header>
+                <Modal.Body className="dialog-content">
+                  <div className="copilot-conflicts-loading-content">
+                    <div className="copilot-conflicts-loading-theme">
+                      <Octicon
+                        className="copilot-conflicts-loading-theme-icon"
+                        symbol={octicons.copilot}
+                      />
+                      <span className="copilot-conflicts-loading-theme-label">
+                        {ThemeLabels[theme]}
+                      </span>
+                    </div>
+                    <div
+                      ref={this.logRef}
+                      className={
+                        displayedMessages.length >= MaxDisplayedMessages
+                          ? 'copilot-conflicts-loading-log is-scrolling'
+                          : 'copilot-conflicts-loading-log'
+                      }
+                    >
+                      {displayedMessages.map((msg, i) => (
+                        <p
+                          key={`${i}-${msg}`}
+                          className="copilot-conflicts-loading-log-line"
+                        >
+                          {msg}
+                        </p>
+                      ))}
+                    </div>
+                    <AriaLiveContainer message={latestMessage} />
+                    <AriaLiveContainer message={ThemeLabels[theme]} />
+                  </div>
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <div className="copilot-conflicts-loading-footer">
+                    <HeroButton
+                      variant="secondary"
+                      className="button-component copilot-conflicts-loading-stop"
+                      onClick={this.onCancel}
+                    >
+                      <Octicon
+                        className="copilot-conflicts-loading-stop-icon"
+                        symbol={octicons.squareFill}
+                      />
+                      Stop
+                    </HeroButton>
+                    <HeroButton
+                      variant="secondary"
+                      className="button-component"
+                      onClick={this.props.onAbort}
+                    >
+                      Abort {operationKind.toLowerCase()}
+                    </HeroButton>
+                  </div>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 }

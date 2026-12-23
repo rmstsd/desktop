@@ -1,6 +1,9 @@
+import { Link } from '@heroui/react/link'
+import { openExternalLink } from './open-external-link'
+import { controlAttributes } from './aria-types'
 import * as React from 'react'
 import { Account, isDotComAccount } from '../../models/account'
-import { LinkButton } from './link-button'
+
 import { isAttributableEmailFor } from '../../lib/email'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
@@ -29,12 +32,14 @@ export class GitEmailNotFoundWarning extends React.Component<IGitEmailNotFoundWa
     )
 
     const learnMore = !isAttributableEmail ? (
-      <LinkButton
-        ariaLabel="详细了解提交归属"
-        uri="https://docs.github.com/en/github/committing-changes-to-your-project/why-are-my-commits-linked-to-the-wrong-user"
+      <Link
+        href="https://docs.github.com/en/github/committing-changes-to-your-project/why-are-my-commits-linked-to-the-wrong-user"
+        className="link-button-component"
+        onClick={openExternalLink}
+        {...controlAttributes({ label: '详细了解提交归属' })}
       >
         了解详情
-      </LinkButton>
+      </Link>
     ) : null
 
     return (

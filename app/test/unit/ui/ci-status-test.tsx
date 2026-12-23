@@ -107,6 +107,12 @@ describe('CIStatus', () => {
       assert.strictEqual(icon.getAttribute('aria-hidden'), null)
       assert.strictEqual(icon.getAttribute('tabindex'), '-1')
 
+      fireEvent.pointerMove(document.body, { pointerType: 'mouse' })
+      fireEvent.pointerEnter(icon, {
+        pointerType: 'mouse',
+        clientX: 20,
+        clientY: 20,
+      })
       fireEvent.mouseEnter(icon, { clientX: 20, clientY: 20 })
       advanceTimersBy(400)
 

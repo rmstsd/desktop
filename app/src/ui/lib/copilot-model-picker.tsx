@@ -1,3 +1,9 @@
+import { Popover } from '@heroui/react/popover'
+import { Button } from '@heroui/react/button'
+import { Octicon } from '../octicons'
+import { x as closeIcon, triangleDown } from '../octicons/octicons.generated'
+import { Label } from '@heroui/react/label'
+import { controlAttributes } from './aria-types'
 import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 import memoizeOne from 'memoize-one'
@@ -6,9 +12,7 @@ import { formatCompactNumber, formatNumber } from '../../lib/format-number'
 import { DefaultCopilotModel } from '../../lib/stores/copilot-store'
 import { type IBYOKProvider, encodeModelKey } from '../../lib/copilot/byok'
 import { IFilterListGroup, IFilterListItem } from './filter-list'
-import { PopoverDecoration } from './popover'
-import { PopoverDropdown } from './popover-dropdown'
-import { LinkButton } from './link-button'
+
 import { SectionFilterList } from './section-filter-list'
 import type { Model, ModelBilling } from '../../lib/copilot/types'
 
@@ -23,6 +27,7 @@ interface ICopilotModelPickerProps {
 }
 
 interface ICopilotModelPickerState {
+  readonly pickerOpen: boolean
   readonly filterText: string
   readonly selectedItemId: string | undefined
 }
@@ -324,7 +329,7 @@ export class CopilotModelPicker extends React.Component<
   ICopilotModelPickerProps,
   ICopilotModelPickerState
 > {
-  private readonly popoverRef = React.createRef<PopoverDropdown>()
+  private readonly pickerId = crypto.randomUUID()
   private readonly getGroups = memoizeOne(getCopilotModelGroups)
   private readonly getSelectedItem = memoizeOne(
     (
@@ -352,6 +357,7 @@ export class CopilotModelPicker extends React.Component<
     super(props)
 
     this.state = {
+      pickerOpen: false,
       filterText: '',
       selectedItemId: undefined,
     }
@@ -372,7 +378,7 @@ export class CopilotModelPicker extends React.Component<
   }
 
   private onItemClick = (item: ICopilotModelListItem) => {
-    this.popoverRef.current?.closePopover()
+    this.setState({ pickerOpen: false })
     this.setState({ selectedItemId: item.id })
     this.props.onChange(item.value)
   }
@@ -382,7 +388,7 @@ export class CopilotModelPicker extends React.Component<
   }
 
   private onConfigureCustomProviders = () => {
-    this.popoverRef.current?.closePopover()
+    this.setState({ pickerOpen: false })
     this.props.onConfigureCustomProviders?.()
   }
 
@@ -465,41 +471,81 @@ export class CopilotModelPicker extends React.Component<
       buttonItem === undefined ? 'None' : getCopilotModelTitle(buttonItem)
     }`
     return (
-      <PopoverDropdown
-        className="copilot-model-picker"
-        contentTitle="Choose a model"
-        contentHeaderAccessory={
-          this.props.onConfigureCustomProviders === undefined ? undefined : (
-            <LinkButton onClick={this.onConfigureCustomProviders}>
-              Configure custom providers…
-            </LinkButton>
-          )
-        }
-        buttonContent={this.renderButtonContent(buttonItem)}
-        buttonAriaLabel={buttonAriaLabel}
-        decoration={PopoverDecoration.Bordered}
-        label={this.props.label}
-        maxHeight={this.props.maxHeight}
-        ref={this.popoverRef}
-      >
-        <SectionFilterList<ICopilotModelListItem>
-          className="copilot-model-list"
-          rowHeight={this.getRowHeight}
-          groups={groups}
-          selectedItem={selectedItem}
-          renderItem={this.renderModel}
-          renderGroupHeader={this.renderGroupHeader}
-          filterText={this.state.filterText}
-          onFilterTextChanged={this.onFilterTextChanged}
-          invalidationProps={groups}
-          onItemClick={this.onItemClick}
-          onSelectionChanged={this.onSelectionChanged}
-          getItemAriaLabel={this.getItemAriaLabel}
-          getGroupAriaLabel={this.getGroupAriaLabel}
-          placeholderText="筛选模型"
-          renderNoItems={this.renderNoItems}
-        />
-      </PopoverDropdown>
+      <div className="popover-dropdown-component copilot-model-picker">
+        {this.props.label && (
+          <Label htmlFor={this.pickerId}>{this.props.label}</Label>
+        )}
+        <Popover
+          isOpen={this.state.pickerOpen}
+          onOpenChange={pickerOpen => this.setState({ pickerOpen })}
+        >
+          <Button
+            variant="secondary"
+            id={this.pickerId}
+            className="button-component"
+            {...controlAttributes({
+              label: buttonAriaLabel,
+              haspopup: 'dialog',
+            })}
+          >
+            <div className="button-content">
+              {this.renderButtonContent(buttonItem)}
+            </div>
+            <Octicon symbol={triangleDown} />
+          </Button>
+          <Popover.Content
+            placement="bottom start"
+            className="popover-component popover-dropdown-popover"
+            maxHeight={this.props.maxHeight ?? 500}
+          >
+            <Popover.Dialog className="popover-content">
+              <div className="popover-dropdown-wrapper">
+                <div className="popover-dropdown-header">
+                  <Popover.Heading level={3}>Choose a model</Popover.Heading>
+                  {this.props.onConfigureCustomProviders ===
+                  undefined ? undefined : (
+                    <Button
+                      variant="ghost"
+                      className="link-button-component"
+                      onClick={this.onConfigureCustomProviders}
+                    >
+                      Configure custom providers…
+                    </Button>
+                  )}
+                  <Button
+                    slot="close"
+                    variant="ghost"
+                    size="sm"
+                    className="close"
+                  >
+                    <span className="sr-only">关闭</span>
+                    <Octicon symbol={closeIcon} />
+                  </Button>
+                </div>
+                <div className="popover-dropdown-content">
+                  <SectionFilterList<ICopilotModelListItem>
+                    className="copilot-model-list"
+                    rowHeight={this.getRowHeight}
+                    groups={groups}
+                    selectedItem={selectedItem}
+                    renderItem={this.renderModel}
+                    renderGroupHeader={this.renderGroupHeader}
+                    filterText={this.state.filterText}
+                    onFilterTextChanged={this.onFilterTextChanged}
+                    invalidationProps={groups}
+                    onItemClick={this.onItemClick}
+                    onSelectionChanged={this.onSelectionChanged}
+                    getItemAriaLabel={this.getItemAriaLabel}
+                    getGroupAriaLabel={this.getGroupAriaLabel}
+                    placeholderText="筛选模型"
+                    renderNoItems={this.renderNoItems}
+                  />
+                </div>
+              </div>
+            </Popover.Dialog>
+          </Popover.Content>
+        </Popover>
+      </div>
     )
   }
 }

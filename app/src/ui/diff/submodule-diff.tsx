@@ -1,13 +1,24 @@
+import { Chip } from "@heroui/react/chip"
+import { Button } from '@heroui/react/button'
+import { Tooltip } from '@heroui/react/tooltip'
+import {
+  copy as copyIcon,
+  check as copiedIcon,
+} from '../octicons/octicons.generated'
+import { copyText } from '../lib/copy-text'
+import { controlAttributes } from '../lib/aria-types'
+import { Link } from '@heroui/react/link'
+import { openExternalLink } from '../lib/open-external-link'
 import { Surface } from '@heroui/react/surface'
 import React from 'react'
 import { parseRepositoryIdentifier } from '../../lib/remote-parsing'
 import { ISubmoduleDiff } from '../../models/diff'
-import { LinkButton } from '../lib/link-button'
+
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 import { SuggestedAction } from '../suggested-actions'
-import { Ref } from '../lib/ref'
-import { CopyButton } from '../copy-button'
+
+
 import { shortenSHA } from '../../models/commit'
 
 type SubmoduleItemIcon =
@@ -86,12 +97,14 @@ export class SubmoduleDiff extends React.Component<ISubmoduleDiffProps> {
       { octicon: octicons.info, className: 'info-icon' },
       <>
         此子模块基于仓库{' '}
-        <LinkButton
-          uri={`https://${repoIdentifier.hostname}/${repoIdentifier.owner}/${repoIdentifier.name}`}
+        <Link
+          href={`https://${repoIdentifier.hostname}/${repoIdentifier.owner}/${repoIdentifier.name}`}
+          className="link-button-component"
+          onClick={openExternalLink}
         >
           {repoIdentifier.owner}/{repoIdentifier.name}
           {hostname}
-        </LinkButton>
+        </Link>
         。
       </>
     )
@@ -102,16 +115,13 @@ export class SubmoduleDiff extends React.Component<ISubmoduleDiffProps> {
     const { oldSHA, newSHA } = diff
 
     const verb = readOnly ? '曾' : '已'
-    const suffix = readOnly
-      ? ''
-      : '。此更改可以提交到父仓库。'
+    const suffix = readOnly ? '' : '。此更改可以提交到父仓库。'
 
     if (oldSHA !== null && newSHA !== null) {
       return this.renderSubmoduleDiffItem(
         { octicon: octicons.diffModified, className: 'modified-icon' },
         <>
-          此子模块的提交从{' '}
-          {this.renderCommitSHA(oldSHA, 'previous')}变更为{' '}
+          此子模块的提交从 {this.renderCommitSHA(oldSHA, 'previous')}变更为{' '}
           {this.renderCommitSHA(newSHA, 'new')}。{suffix}
         </>
       )
@@ -119,16 +129,15 @@ export class SubmoduleDiff extends React.Component<ISubmoduleDiffProps> {
       return this.renderSubmoduleDiffItem(
         { octicon: octicons.diffAdded, className: 'added-icon' },
         <>
-          此子模块{verb}添加，指向提交{' '}
-          {this.renderCommitSHA(newSHA)}。{suffix}
+          此子模块{verb}添加，指向提交 {this.renderCommitSHA(newSHA)}。{suffix}
         </>
       )
     } else if (oldSHA !== null && newSHA === null) {
       return this.renderSubmoduleDiffItem(
         { octicon: octicons.diffRemoved, className: 'removed-icon' },
         <>
-          此子模块{verb}移除，移除前指向提交{' '}
-          {this.renderCommitSHA(oldSHA)}。{suffix}
+          此子模块{verb}移除，移除前指向提交 {this.renderCommitSHA(oldSHA)}。
+          {suffix}
         </>
       )
     }
@@ -142,11 +151,24 @@ export class SubmoduleDiff extends React.Component<ISubmoduleDiffProps> {
 
     return (
       <>
-        <Ref>{shortenSHA(sha)}</Ref>
-        <CopyButton
-          ariaLabel={`复制完整的${whichInfix} SHA`}
-          copyContent={sha}
-        />
+        <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{shortenSHA(sha)}</Chip>
+        <Tooltip delay={400}>
+          <Button
+            variant="ghost"
+            className="button-component copy-button"
+            onPress={event => copyText(event.target, sha)}
+            {...controlAttributes({ label: `复制完整的${whichInfix} SHA` })}
+          >
+            <Octicon symbol={copyIcon} className="copy-icon" height={24} />
+            <Octicon
+              symbol={copiedIcon}
+              className="copied-icon"
+              height={24}
+            />
+            <span role="status" className="sr-only" />
+          </Button>
+          <Tooltip.Content>{`复制完整的${whichInfix} SHA`}</Tooltip.Content>
+        </Tooltip>
       </>
     )
   }
@@ -162,13 +184,14 @@ export class SubmoduleDiff extends React.Component<ISubmoduleDiffProps> {
       diff.status.untrackedChanges && diff.status.modifiedChanges
         ? '已修改且未跟踪'
         : diff.status.untrackedChanges
-        ? '未跟踪'
-        : '已修改'
+          ? '未跟踪'
+          : '已修改'
 
     return this.renderSubmoduleDiffItem(
       { octicon: octicons.fileDiff, className: 'untracked-icon' },
       <>
-        此子模块包含{changes}更改。要将这些更改纳入父仓库，必须先在子模块中提交。
+        此子模块包含{changes}
+        更改。要将这些更改纳入父仓库，必须先在子模块中提交。
       </>
     )
   }

@@ -1,10 +1,10 @@
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 import { Banner } from './banner'
 import { Dispatcher } from '../dispatcher'
 import { Popup } from '../../models/popup'
-import { LinkButton } from '../lib/link-button'
 
 interface IMergeConflictsBannerProps {
   readonly dispatcher: Dispatcher
@@ -37,7 +37,13 @@ export class MergeConflictsBanner extends React.Component<
             解决冲突并提交后，才能合并到 <strong>{this.props.ourBranch}</strong>
             。
           </span>
-          <LinkButton onClick={this.openDialog}>查看冲突</LinkButton>
+          <Button
+            variant="ghost"
+            className="link-button-component"
+            onClick={this.openDialog}
+          >
+            查看冲突
+          </Button>
         </div>
       </Banner>
     )

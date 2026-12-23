@@ -1,9 +1,24 @@
+import { Chip } from "@heroui/react/chip"
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+import { Spinner } from '@heroui/react/spinner'
+
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import {
+  cancelOnSubmit,
+  interceptFormClick,
+  confirmAction,
+} from '../dialog/form-actions'
 import * as React from 'react'
 import * as Path from 'path'
 
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
-import { Ref } from '../lib/ref'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
+
+
 import { Repository } from '../../models/repository'
 import { getUnderlyingError, isRawGitError } from '../app-error'
 import { Terminal } from '../terminal'
@@ -47,32 +62,73 @@ export class DeleteWorktreeFailedDialog extends React.Component<
     const name = Path.basename(this.props.worktreePath)
 
     return (
-      <Dialog
+      <ModalHost
         id="delete-worktree-failed"
-        title="删除工作树失败"
-        type="error"
-        onSubmit={this.onSubmit}
         onDismissed={this.onDismissed}
-        disabled={this.state.isDeleting}
-        loading={this.state.isDeleting}
+        onSubmit={this.onSubmit}
         role="alertdialog"
         ariaDescribedBy="delete-worktree-failed-message"
+        className="error"
       >
-        <DialogContent>
-          <div id="delete-worktree-failed-message">
-            <p>
-              无法删除工作树 <Ref>{name}</Ref>。
-            </p>
-            {this.renderErrorMessage()}
-            <p>
-              要强制删除工作树 <Ref>{name}</Ref> 吗？
-            </p>
-          </div>
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup destructive={true} okButtonText="强制删除" />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                删除工作树失败
+              </Modal.Heading>
+              {this.state.isDeleting && <Spinner className="icon" size="sm" />}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset
+                render={props => (
+                  <fieldset {...props} disabled={this.state.isDeleting} />
+                )}
+              >
+                <Modal.Body className="dialog-content">
+                  <div id="delete-worktree-failed-message">
+                    <p>
+                      无法删除工作树 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{name}</Chip>。
+                    </p>
+                    {this.renderErrorMessage()}
+                    <p>
+                      要强制删除工作树 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{name}</Chip> 吗？
+                    </p>
+                  </div>
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group destructive">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="submit"
+                      render={interceptFormClick(cancelOnSubmit)}
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="button"
+                      onClick={confirmAction}
+                    >
+                      强制删除
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 

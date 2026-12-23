@@ -1,11 +1,14 @@
-import * as React from 'react'
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
 
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  OkCancelButtonGroup,
-} from '../dialog'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import { interceptFormClick } from '../dialog/form-actions'
+import * as React from 'react'
 
 interface IShellErrorProps {
   /**
@@ -41,24 +44,57 @@ export class ShellError extends React.Component<IShellErrorProps, {}> {
   public render() {
     const title = '无法打开终端'
     return (
-      <Dialog
+      <ModalHost
         id="shell-error"
-        type="error"
-        title={title}
-        onSubmit={this.props.onDismissed}
         onDismissed={this.props.onDismissed}
+        onSubmit={this.props.onDismissed}
+        className="error"
       >
-        <DialogContent>
-          <p>{this.props.message}</p>
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup
-            okButtonText="关闭"
-            cancelButtonText="打开设置"
-            onCancelButtonClick={this.onShowPreferencesDialog}
-          />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                {title}
+              </Modal.Heading>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <p>{this.props.message}</p>
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="reset"
+                      render={interceptFormClick(this.onShowPreferencesDialog)}
+                    >
+                      打开设置
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                    >
+                      关闭
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 }

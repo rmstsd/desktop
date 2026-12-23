@@ -1,18 +1,22 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+
+import { Link } from '@heroui/react/link'
+import { openExternalLink } from '../lib/open-external-link'
+import { Spinner } from '@heroui/react/spinner'
+import { Alert } from '@heroui/react/alert'
+import { stop as stopIcon } from '../octicons/octicons.generated'
+import { Octicon } from '../octicons'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button as HeroButton } from '@heroui/react/button'
 import { ProgressBar } from '@heroui/react/progress-bar'
 import { Label } from '@heroui/react/label'
 import * as React from 'react'
 
-import { Row } from '../lib/row'
-import { Button } from '../lib/button'
-import {
-  Dialog,
-  DialogError,
-  DialogContent,
-  DefaultDialogFooter,
-} from '../dialog'
-import { LinkButton } from '../lib/link-button'
 import { IUpdateState, UpdateStatus } from '../lib/update-store'
-import { Loading } from '../lib/loading'
+
 import { RelativeTime } from '../relative-time'
 import { assertNever } from '../../lib/fatal-error'
 import { ReleaseNotesUri } from '../lib/releases'
@@ -78,7 +82,7 @@ class UpdateInfo extends React.Component<IUpdateInfoProps> {
       <div className="update-status">
         <AriaLiveContainer message={this.props.message} />
 
-        {this.props.loading && <Loading />}
+        {this.props.loading && <Spinner size="sm" color="current" />}
         {this.props.richMessage ?? this.props.message}
       </div>
     )
@@ -107,11 +111,15 @@ export class About extends React.Component<IAboutProps> {
     switch (updateStatus) {
       case UpdateStatus.UpdateReady:
         return (
-          <Row>
-            <Button onClick={this.props.onQuitAndInstall}>
+          <div className="row-component">
+            <HeroButton
+              variant="secondary"
+              className="button-component"
+              onClick={this.props.onQuitAndInstall}
+            >
               退出并安装更新
-            </Button>
-          </Row>
+            </HeroButton>
+          </div>
         )
       case UpdateStatus.UpdateNotAvailable:
       case UpdateStatus.CheckingForUpdates:
@@ -124,14 +132,16 @@ export class About extends React.Component<IAboutProps> {
           ].includes(updateStatus) || isOSNoLongerSupportedByElectron()
 
         return (
-          <Row>
-            <Button
-              disabled={disabled}
+          <div className="row-component">
+            <HeroButton
+              variant="secondary"
+              className="button-component"
+              isDisabled={disabled}
               onClick={this.props.onCheckForNonStaggeredUpdates}
             >
               检查更新
-            </Button>
-          </Row>
+            </HeroButton>
+          </div>
         )
       default:
         return assertNever(
@@ -154,16 +164,13 @@ export class About extends React.Component<IAboutProps> {
 
     switch (status) {
       case UpdateStatus.CheckingForUpdates:
-        return <UpdateInfo message="正在检查更新…" loading={true} />
+        return <UpdateInfo message="正在检查更新…" loading />
       case UpdateStatus.UpdateAvailable:
         return (
           <UpdateInfo
             message="正在下载更新。"
             richMessage={
-              <ProgressBar
-                className="update-download-progress"
-                isIndeterminate={true}
-              >
+              <ProgressBar className="update-download-progress" isIndeterminate>
                 <Label>正在下载更新</Label>
                 <ProgressBar.Track className="update-download-progress-track">
                   <ProgressBar.Fill className="update-download-progress-bar" />
@@ -211,12 +218,23 @@ export class About extends React.Component<IAboutProps> {
 
     if (isOSNoLongerSupportedByElectron()) {
       return (
-        <DialogError>
-          当前操作系统不再受支持，已停用软件更新。
-          <LinkButton uri="https://docs.github.com/en/desktop/installing-and-configuring-github-desktop/overview/supported-operating-systems">
-            查看支持的操作系统
-          </LinkButton>
-        </DialogError>
+        <Alert
+          status="danger"
+          className="dialog-banner dialog-error"
+          role="alert"
+        >
+          <Octicon symbol={stopIcon} />
+          <Alert.Content>
+            当前操作系统不再受支持，已停用软件更新。
+            <Link
+              href="https://docs.github.com/en/desktop/installing-and-configuring-github-desktop/overview/supported-operating-systems"
+              className="link-button-component"
+              onClick={openExternalLink}
+            >
+              查看支持的操作系统
+            </Link>
+          </Alert.Content>
+        </Alert>
       )
     }
 
@@ -233,9 +251,13 @@ export class About extends React.Component<IAboutProps> {
         <p className="no-padding">Looking for the latest features?</p>
         <p className="no-padding">
           Check out the{' '}
-          <LinkButton uri="https://desktop.github.com/beta">
+          <Link
+            href="https://desktop.github.com/beta"
+            className="link-button-component"
+            onClick={openExternalLink}
+          >
             Beta Channel
-          </LinkButton>
+          </Link>
         </p>
       </div>
     )
@@ -245,54 +267,86 @@ export class About extends React.Component<IAboutProps> {
     const name = this.props.applicationName
     const version = this.props.applicationVersion
     const releaseNotesLink = (
-      <LinkButton uri={ReleaseNotesUri}>更新日志</LinkButton>
+      <Link
+        href={ReleaseNotesUri}
+        className="link-button-component"
+        onClick={openExternalLink}
+      >
+        更新日志
+      </Link>
     )
 
     const versionText = __DEV__ ? `开发版 ${version}` : `版本 ${version}`
     const titleId = 'Dialog_about'
 
     return (
-      <Dialog
+      <ModalHost
         id="about"
         titleId={titleId}
-        onSubmit={this.props.onDismissed}
         onDismissed={this.props.onDismissed}
+        onSubmit={this.props.onDismissed}
       >
-        {this.renderUpdateErrors()}
-        <DialogContent>
-          <Row className="logo">
-            <img
-              src={DesktopLogo}
-              alt="GitHub Desktop"
-              width="64"
-              height="64"
-            />
-          </Row>
-          <h1 id={titleId}>关于 {name}</h1>
-          <p className="no-padding">
-            <span className="selectable-text">
-              {versionText} ({this.props.applicationArchitecture})
-            </span>{' '}
-            ({releaseNotesLink})
-          </p>
-          {this.renderUpdateDetails()}
-          {this.renderUpdateButton()}
-          {this.renderBetaLink()}
-          <div className="terms-and-license-container">
-            <p className="no-padding terms-and-license">
-              <LinkButton onClick={this.props.onShowTermsAndConditions}>
-                服务条款
-              </LinkButton>
-            </p>
-            <p className="no-padding terms-and-license">
-              <LinkButton onClick={this.props.onShowAcknowledgements}>
-                许可证和开源声明
-              </LinkButton>
-            </p>
-          </div>
-        </DialogContent>
-        <DefaultDialogFooter />
-      </Dialog>
+        {({ dismiss, submit }) => (
+          <>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                {this.renderUpdateErrors()}
+                <Modal.Body className="dialog-content">
+                  <div className="row-component logo">
+                    <img
+                      src={DesktopLogo}
+                      alt="GitHub Desktop"
+                      width="64"
+                      height="64"
+                    />
+                  </div>
+                  <h1 id={titleId}>关于 {name}</h1>
+                  <p className="no-padding">
+                    <span className="selectable-text">
+                      {versionText} ({this.props.applicationArchitecture})
+                    </span>{' '}
+                    ({releaseNotesLink})
+                  </p>
+                  {this.renderUpdateDetails()}
+                  {this.renderUpdateButton()}
+                  {this.renderBetaLink()}
+                  <div className="terms-and-license-container">
+                    <p className="no-padding terms-and-license">
+                      <HeroButton
+                        variant="ghost"
+                        className="link-button-component"
+                        onClick={this.props.onShowTermsAndConditions}
+                      >
+                        服务条款
+                      </HeroButton>
+                    </p>
+                    <p className="no-padding terms-and-license">
+                      <HeroButton
+                        variant="ghost"
+                        className="link-button-component"
+                        onClick={this.props.onShowAcknowledgements}
+                      >
+                        许可证和开源声明
+                      </HeroButton>
+                    </p>
+                  </div>
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    <HeroButton
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                    >
+                      关闭
+                    </HeroButton>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 }

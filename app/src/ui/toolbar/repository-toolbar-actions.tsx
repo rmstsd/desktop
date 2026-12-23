@@ -1,9 +1,12 @@
+import { Button } from '@heroui/react/button'
+import { Octicon } from '../octicons'
+import { Tooltip } from '@heroui/react/tooltip'
 import * as React from 'react'
 import { hasConflictedFiles } from '../../lib/status'
 import { TipState } from '../../models/tip'
 import { areBranchActionsLocked } from '../branches/branch-list-item-context-menu'
 import * as octicons from '../octicons/octicons.generated'
-import { ToolbarButton } from './button'
+
 import { IPushPullButtonsProps, PushPullButtons } from './push-pull-button'
 
 interface IRepositoryToolbarActionsProps
@@ -33,19 +36,31 @@ export function RepositoryToolbarActions({
   return (
     <div className="repository-toolbar-actions">
       <PushPullButtons {...props} key={repository.id} disabled={locked} />
-      <ToolbarButton
-        title="新建分支"
-        icon={octicons.gitBranch}
-        disabled={busy || branchesState.tip.kind === TipState.Unborn}
-        onClick={onCreateBranch}
-      />
-      <ToolbarButton
-        title="贮藏"
-        icon={octicons.archive}
-        tooltip="贮藏当前分支的所有更改"
-        disabled={!canStash}
-        onClick={stash}
-      />
+      <div className="toolbar-button">
+        <Button
+          variant="ghost"
+          isDisabled={busy || branchesState.tip.kind === TipState.Unborn}
+          onPress={onCreateBranch}
+        >
+          <Octicon symbol={octicons.gitBranch} className="icon" />
+          <div className="text">
+            <div className="title">新建分支</div>
+          </div>
+        </Button>
+      </div>
+      <div className="toolbar-button">
+        <Tooltip delay={400}>
+          <Button variant="ghost" isDisabled={!canStash} onPress={stash}>
+            <Octicon symbol={octicons.archive} className="icon" />
+            <div className="text">
+              <div className="title">贮藏</div>
+            </div>
+          </Button>
+          <Tooltip.Content placement="bottom">
+            贮藏当前分支的所有更改
+          </Tooltip.Content>
+        </Tooltip>
+      </div>
     </div>
   )
 }

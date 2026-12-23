@@ -1,8 +1,10 @@
+import { ListBox } from '@heroui/react/list-box'
+import { Select } from '@heroui/react/select'
+import { Label } from '@heroui/react/label'
+import { Checkbox } from '@heroui/react/checkbox'
+import { Modal } from '@heroui/react/modal'
 import * as React from 'react'
-import { Row } from '../lib/row'
-import { DialogContent } from '../dialog'
-import { Select, SelectItem } from '../lib/select'
-import { Checkbox, CheckboxValue } from '../lib/checkbox'
+
 import { tabSizeDefault } from '../../lib/stores/app-store'
 import {
   DateFormat,
@@ -69,57 +71,115 @@ export class Appearance extends React.Component<IAppearanceProps> {
       <div className="appearance-section formatting-section">
         <h2 id="formatting-heading">格式</h2>
 
-        <Row>
+        <div className="row-component">
           <Select
-            label="日期格式"
-            value={this.props.selectedDateFormat}
-            onChange={this.onDateFormatChanged}
+            className="select-component"
+            value={this.props.selectedDateFormat ?? null}
+            onChange={key => {
+              if (key !== null) {
+                this.onDateFormatChanged(String(key))
+              }
+            }}
           >
-            {dateFormats.map(({ pattern, example }) => (
-              <SelectItem key={pattern} value={pattern}>
-                {example} ({pattern})
-              </SelectItem>
-            ))}
+            <Label>日期格式</Label>
+            <Select.Trigger>
+              <Select.Value />
+              <Select.Indicator />
+            </Select.Trigger>
+            <Select.Popover>
+              <ListBox>
+                {dateFormats.map(({ pattern, example }) => (
+                  <ListBox.Item
+                    key={pattern}
+                    id={String(pattern)}
+                    textValue={[example, '(', pattern, ')']
+                      .filter(Boolean)
+                      .join('')}
+                  >
+                    {example} ({pattern})
+                    <ListBox.ItemIndicator />
+                  </ListBox.Item>
+                ))}
+              </ListBox>
+            </Select.Popover>
           </Select>
 
           <Select
-            label="时间格式"
-            value={this.props.selectedTimeFormat}
-            onChange={this.onTimeFormatChanged}
+            className="select-component"
+            value={this.props.selectedTimeFormat ?? null}
+            onChange={key => {
+              if (key !== null) {
+                this.onTimeFormatChanged(String(key))
+              }
+            }}
           >
-            {timeFormats.map(({ pattern, example }) => (
-              <SelectItem key={pattern} value={pattern}>
-                {example} ({pattern})
-              </SelectItem>
-            ))}
+            <Label>时间格式</Label>
+            <Select.Trigger>
+              <Select.Value />
+              <Select.Indicator />
+            </Select.Trigger>
+            <Select.Popover>
+              <ListBox>
+                {timeFormats.map(({ pattern, example }) => (
+                  <ListBox.Item
+                    key={pattern}
+                    id={String(pattern)}
+                    textValue={[example, '(', pattern, ')']
+                      .filter(Boolean)
+                      .join('')}
+                  >
+                    {example} ({pattern})
+                    <ListBox.ItemIndicator />
+                  </ListBox.Item>
+                ))}
+              </ListBox>
+            </Select.Popover>
           </Select>
-        </Row>
+        </div>
 
         <Select
-          label="数字格式"
-          value={numberFormatToKey(this.props.selectedNumberFormat)}
-          onChange={this.onNumberFormatChanged}
+          className="select-component"
+          value={numberFormatToKey(this.props.selectedNumberFormat) ?? null}
+          onChange={key => {
+            if (key !== null) {
+              this.onNumberFormatChanged(String(key))
+            }
+          }}
         >
-          {numberFormats.map(format => (
-            <SelectItem
-              key={numberFormatToKey(format)}
-              value={numberFormatToKey(format)}
-            >
-              {formatNumber(1234567.89, format)}
-            </SelectItem>
-          ))}
+          <Label>数字格式</Label>
+          <Select.Trigger>
+            <Select.Value />
+            <Select.Indicator />
+          </Select.Trigger>
+          <Select.Popover>
+            <ListBox>
+              {numberFormats.map(format => (
+                <ListBox.Item
+                  key={numberFormatToKey(format)}
+                  id={String(numberFormatToKey(format))}
+                  textValue={String(formatNumber(1234567.89, format))}
+                >
+                  {formatNumber(1234567.89, format)}
+                  <ListBox.ItemIndicator />
+                </ListBox.Item>
+              ))}
+            </ListBox>
+          </Select.Popover>
         </Select>
 
         <Checkbox
-          className="prefer-absolute-dates"
-          label="优先显示绝对日期"
-          value={
-            this.props.preferAbsoluteDates
-              ? CheckboxValue.On
-              : CheckboxValue.Off
-          }
+          className="checkbox-component prefer-absolute-dates"
+          isSelected={this.props.preferAbsoluteDates}
           onChange={this.onPreferAbsoluteDatesChanged}
-        />
+          onDoubleClick={event => event.stopPropagation()}
+        >
+          <Checkbox.Content>
+            <Checkbox.Control>
+              <Checkbox.Indicator />
+            </Checkbox.Control>
+            <Label>优先显示绝对日期</Label>
+          </Checkbox.Content>
+        </Checkbox>
       </div>
     )
   }
@@ -132,37 +192,58 @@ export class Appearance extends React.Component<IAppearanceProps> {
         <h2 id="miscellaneous-heading">其他</h2>
 
         <Select
-          value={this.props.selectedTabSize.toString()}
-          label="差异视图制表符宽度"
-          onChange={this.onSelectedTabSizeChanged}
+          className="select-component"
+          value={this.props.selectedTabSize.toString() ?? null}
+          onChange={key => {
+            if (key !== null) {
+              this.onSelectedTabSizeChanged(String(key))
+            }
+          }}
         >
-          {availableTabSizes.map(n => (
-            <SelectItem key={n} value={n}>
-              {n === tabSizeDefault ? `${n}（默认）` : n}
-            </SelectItem>
-          ))}
+          <Label>差异视图制表符宽度</Label>
+          <Select.Trigger>
+            <Select.Value />
+            <Select.Indicator />
+          </Select.Trigger>
+          <Select.Popover>
+            <ListBox>
+              {availableTabSizes.map(n => (
+                <ListBox.Item
+                  key={n}
+                  id={String(n)}
+                  textValue={String(n === tabSizeDefault ? `${n}（默认）` : n)}
+                >
+                  {n === tabSizeDefault ? `${n}（默认）` : n}
+                  <ListBox.ItemIndicator />
+                </ListBox.Item>
+              ))}
+            </ListBox>
+          </Select.Popover>
         </Select>
 
         <Checkbox
-          className="always-show-worktree-list"
-          label="始终显示工作树列表"
-          value={
-            this.props.alwaysShowWorktreeList
-              ? CheckboxValue.On
-              : CheckboxValue.Off
-          }
+          className="checkbox-component always-show-worktree-list"
+          isSelected={this.props.alwaysShowWorktreeList}
           onChange={this.onAlwaysShowWorktreeListChanged}
-        />
+          onDoubleClick={event => event.stopPropagation()}
+        >
+          <Checkbox.Content>
+            <Checkbox.Control>
+              <Checkbox.Indicator />
+            </Checkbox.Control>
+            <Label>始终显示工作树列表</Label>
+          </Checkbox.Content>
+        </Checkbox>
       </div>
     )
   }
 
   public render() {
     return (
-      <DialogContent>
+      <Modal.Body className="dialog-content">
         {this.renderFormatting()}
         {this.renderMiscellaneous()}
-      </DialogContent>
+      </Modal.Body>
     )
   }
 }

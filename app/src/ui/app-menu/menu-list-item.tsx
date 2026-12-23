@@ -1,3 +1,4 @@
+import { Surface } from '@heroui/react/surface'
 import { Separator } from '@heroui/react/separator'
 import * as React from 'react'
 import classNames from 'classnames'
@@ -182,7 +183,7 @@ export class MenuListItem extends React.Component<IMenuListItemProps, {}> {
     const ariaChecked = type === 'checkbox' ? item.checked : undefined
 
     return (
-      <div
+      <Surface
         id={this.props.menuItemId}
         className={className}
         onMouseEnter={this.onMouseEnter}
@@ -197,7 +198,7 @@ export class MenuListItem extends React.Component<IMenuListItemProps, {}> {
         <div className="label">{this.renderLabel()}</div>
         {accelerator}
         {arrow}
-      </div>
+      </Surface>
     )
   }
 }

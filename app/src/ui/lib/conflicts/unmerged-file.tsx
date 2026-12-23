@@ -1,3 +1,7 @@
+import { Button } from '@heroui/react/button'
+import { controlAttributes } from '../aria-types'
+import classNames from 'classnames'
+import { Tooltip } from '@heroui/react/tooltip'
 import * as React from 'react'
 import {
   isConflictWithMarkers,
@@ -21,7 +25,7 @@ import {
 } from '../context-menu'
 import { openFile } from '../open-file'
 import { getDefaultFileAction } from '../default-file-action'
-import { Button } from '../button'
+
 import { IMenuItem } from '../../../lib/menu-item'
 import {
   hasUnresolvedConflicts,
@@ -29,7 +33,7 @@ import {
   getLabelForManualResolutionOption,
 } from '../../../lib/status'
 import { revealInFileManager } from '../../../lib/app-shell'
-import { DialogPreferredFocusClassName } from '../../dialog'
+import { DialogPreferredFocusClassName } from '../../window/modal-host'
 
 const defaultConflictsResolvedMessage = 'No conflicts remaining'
 
@@ -154,13 +158,14 @@ function renderResolvedFile(props: {
       </div>
       {fileStatusSummary === defaultConflictsResolvedMessage ? null : (
         <Button
-          className="undo-button"
+          variant="secondary"
+          className="button-component undo-button"
           onClick={makeUndoManualResolutionClickHandler(
             props.path,
             props.repository,
             props.dispatcher
           )}
-          ariaDescribedBy={props.path}
+          {...controlAttributes({ describedby: props.path })}
         >
           Undo
         </Button>
@@ -229,9 +234,10 @@ function renderManualConflictedFile(props: {
       </div>
       <div className="action-buttons">
         <Button
-          className={resolveButtonClassName}
+          variant="secondary"
+          className={classNames('button-component', resolveButtonClassName)}
           onClick={onDropdownClick}
-          onKeyDown={onDropdownKeyDown}
+          render={props => <button {...props} onKeyDown={onDropdownKeyDown} />}
         >
           Resolve
           <Octicon symbol={octicons.triangleDown} />
@@ -310,21 +316,30 @@ function renderConflictedFileWithConflictMarkers(props: {
         <div className="file-conflicts-status">{message}</div>
       </div>
       <div className="action-buttons">
+        <Tooltip delay={400} isDisabled={!tooltip}>
+          <Button
+            variant="secondary"
+            className={classNames(
+              'button-component',
+              openEditorButtonClassName
+            )}
+            isDisabled={disabled}
+            onClick={props.onOpenEditorClick}
+          >
+            {editorButtonString(props.resolvedExternalEditor)}
+          </Button>
+          <Tooltip.Content>{tooltip}</Tooltip.Content>
+        </Tooltip>
         <Button
-          onClick={props.onOpenEditorClick}
-          disabled={disabled}
-          tooltip={tooltip}
-          className={openEditorButtonClassName}
-        >
-          {editorButtonString(props.resolvedExternalEditor)}
-        </Button>
-        <Button
+          variant="secondary"
+          className="button-component small-button button-group-item arrow-menu"
           onClick={onDropdownClick}
-          onKeyDown={onDropdownKeyDown}
-          className="small-button button-group-item arrow-menu"
-          ariaLabel="File resolution options"
-          ariaHaspopup="menu"
-          ariaExpanded={props.isFileResolutionOptionsMenuOpen}
+          render={props => <button {...props} onKeyDown={onDropdownKeyDown} />}
+          {...controlAttributes({
+            label: 'File resolution options',
+            haspopup: 'menu',
+            expanded: props.isFileResolutionOptionsMenuOpen,
+          })}
         >
           <Octicon symbol={octicons.triangleDown} />
         </Button>

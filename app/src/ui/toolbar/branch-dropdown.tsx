@@ -1,10 +1,17 @@
+import { Surface } from '@heroui/react/surface'
+import {
+  positionFoldout,
+  dismissFoldout,
+  foldoutFocusOptions,
+} from '../window/foldout'
+import { FocusTrap } from 'focus-trap-react'
 import * as React from 'react'
 import { isAssistedCommitRepositoryLocked } from '../../models/assisted-commit-run'
 import { isRepositoryAffectedByAssistedCommit } from '../../lib/git/repository-operation'
 import { Dispatcher } from '../dispatcher'
 import { Repository } from '../../models/repository'
 import { TipState } from '../../models/tip'
-import { ToolbarDropdown, ToolbarDropdownStyle } from './dropdown'
+
 import {
   FoldoutType,
   IRepositoryState,
@@ -118,18 +125,33 @@ export class BranchDropdown extends React.Component<IBranchDropdownProps> {
     return (
       <>
         {isOpen && canOpen && (
-          <ToolbarDropdown
-            className="toolbar-dropdown branch-foldout"
-            dropdownStyle={ToolbarDropdownStyle.FoldoutOnly}
-            dropdownState="open"
-            onDropdownStateChanged={this.closeBranchFoldout}
-            dropdownContentRenderer={this.renderBranchFoldout}
-            foldoutStyleOverrides={{
-              marginLeft: 0,
-              width: 'min(365px, 100vw)',
-            }}
-            enableFocusTrap={enableFocusTrap}
-          />
+          <div className="toolbar-dropdown branch-foldout">
+            <FocusTrap
+              active={enableFocusTrap}
+              focusTrapOptions={foldoutFocusOptions}
+            >
+              <div id="foldout-container" ref={positionFoldout}>
+                <div
+                  className="overlay"
+                  tabIndex={-1}
+                  onClick={() => this.closeBranchFoldout()}
+                />
+                <Surface
+                  className="foldout"
+                  style={{
+                    marginLeft: 0,
+                    width: 'min(365px, 100vw)',
+                  }}
+                  tabIndex={-1}
+                  onKeyDown={event =>
+                    dismissFoldout(event, () => this.closeBranchFoldout())
+                  }
+                >
+                  {this.renderBranchFoldout()}
+                </Surface>
+              </div>
+            </FocusTrap>
+          </div>
         )}
         {this.renderPullRequestInfo()}
         {this.props.showCIStatusPopover && this.renderPopover()}
@@ -235,7 +257,7 @@ export class BranchDropdown extends React.Component<IBranchDropdownProps> {
     // items that are given for non-action checks.
     const currentBranchName =
       tip.kind === TipState.Valid
-        ? tip.branch.upstreamWithoutRemote ?? tip.branch.name
+        ? (tip.branch.upstreamWithoutRemote ?? tip.branch.name)
         : ''
 
     if (pr === null) {

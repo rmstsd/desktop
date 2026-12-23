@@ -1,6 +1,12 @@
+import { Surface } from '@heroui/react/surface'
+import {
+  preserveChildFocus,
+  trackFocusWithin,
+} from '../../../src/ui/lib/focus-within'
+
 import assert from 'node:assert'
 import { it } from 'node:test'
-import { FocusContainer } from '../../../src/ui/lib/focus-container'
+
 import { fireEvent, render, screen } from '../../helpers/ui/render'
 
 it('cancels deferred focus notifications before children unmount', t => {
@@ -8,9 +14,13 @@ it('cancels deferred focus notifications before children unmount', t => {
   const canceled = t.mock.method(globalThis, 'cancelAnimationFrame', () => {})
   let notifications = 0
   const view = render(
-    <FocusContainer onFocusWithinChanged={() => notifications++}>
+    <Surface
+      className="focus-container"
+      onMouseDown={preserveChildFocus}
+      ref={trackFocusWithin(() => notifications++)}
+    >
       <button>Focus me</button>
-    </FocusContainer>
+    </Surface>
   )
 
   fireEvent.focusIn(screen.getByRole('button', { name: 'Focus me' }))

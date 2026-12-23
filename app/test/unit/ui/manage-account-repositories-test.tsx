@@ -14,7 +14,7 @@ import { Owner } from '../../../src/models/owner'
 import { Repository } from '../../../src/models/repository'
 import type { Dispatcher } from '../../../src/ui/dispatcher'
 import { ManageAccountRepositoriesDialog } from '../../../src/ui/repository-account/manage-account-repositories-dialog'
-import { DialogStackContext } from '../../../src/ui/dialog/dialog'
+import { DialogStackContext } from '../../../src/ui/window/modal-host'
 import { act, fireEvent, render, screen, within } from '../../helpers/ui/render'
 import {
   advanceTimersBy,
@@ -173,11 +173,11 @@ describe('ManageAccountRepositoriesDialog', () => {
       fireEvent.click(screen.getByRole('checkbox', { name, hidden: true }))
 
     toggle('unassigned')
-    assert.strictEqual(assign.getAttribute('aria-disabled'), 'true')
+    assert.strictEqual(assign.hasAttribute('disabled'), true)
 
     toggle('unassigned')
     toggle('bobs')
-    assert.strictEqual(assign.getAttribute('aria-disabled'), null)
+    assert.strictEqual(assign.hasAttribute('disabled'), false)
     fireEvent.click(assign)
     await flush()
 

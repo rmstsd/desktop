@@ -1,6 +1,7 @@
+import { Link } from '@heroui/react/link'
+import { openExternalLink } from '../lib/open-external-link'
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
-import { LinkButton } from '../lib/link-button'
-import { CallToAction } from '../lib/call-to-action'
 
 const HelpURL = 'https://help.github.com/articles/about-remote-repositories/'
 
@@ -13,12 +14,25 @@ interface INoRemoteProps {
 export class NoRemote extends React.Component<INoRemoteProps, {}> {
   public render() {
     return (
-      <CallToAction actionTitle="发布" onAction={this.props.onPublish}>
+      <div className="row-component call-to-action">
         <div className="no-remote-publish-message">
           将此仓库发布到 GitHub。需要帮助？
-          <LinkButton uri={HelpURL}>了解远程仓库</LinkButton>
+          <Link
+            href={HelpURL}
+            className="link-button-component"
+            onClick={openExternalLink}
+          >
+            了解远程仓库
+          </Link>
         </div>
-      </CallToAction>
+        <Button
+          variant="primary"
+          className="button-component action-button"
+          onPress={this.props.onPublish}
+        >
+          发布
+        </Button>
+      </div>
     )
   }
 }

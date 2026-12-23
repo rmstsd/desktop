@@ -145,7 +145,7 @@
           background: var(--surface-secondary);
         }
 
-        &.selected {
+        &[data-selected] {
           background: var(--accent-soft);
           color: var(--accent-soft-foreground);
           font-weight: var(--font-weight-semibold);
@@ -268,7 +268,7 @@
         background-color: transparent;
         color: var(--text-color);
 
-        &:not([aria-disabled='true']):hover {
+        &:not(:is(:disabled, [data-disabled], [aria-disabled='true'])):hover {
           border-color: transparent;
           background-color: var(--box-selected-background-color);
         }

@@ -1,11 +1,15 @@
+import { mergeRefs } from 'react-aria/mergeRefs'
+import { Tabs } from '@heroui/react/tabs'
+import { Button } from '@heroui/react/button'
+import { Tooltip as HeroTooltip } from '@heroui/react/tooltip'
 import * as React from 'react'
 import { ILocalRepositoryState, Repository } from '../../models/repository'
-import { Button } from '../lib/button'
+
 import { createObservableRef } from '../lib/observable-ref'
-import { Tooltip } from '../lib/tooltip'
+
 import { iconForRepository, Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
-import { TabBar } from '../tab-bar'
+
 import { Repositoryish } from './group-repositories'
 
 interface IRepositoryTabsProps {
@@ -37,7 +41,7 @@ function scrollTabs(event: React.WheelEvent<HTMLDivElement>) {
 /** Include just enough of each path to distinguish repositories with the same name. */
 function getTabLabels(repositories: ReadonlyArray<Repositoryish>) {
   const labels = repositories.map(r =>
-    r instanceof Repository ? r.alias ?? r.name : r.name
+    r instanceof Repository ? (r.alias ?? r.name) : r.name
   )
   const paths = repositories.map(r => r.path.split(/[\\/]/).slice(0, -1))
   let changed = true
@@ -76,7 +80,7 @@ const RepositoryTab = React.memo(function RepositoryTab({
   selected,
   onContextMenu,
 }: IRepositoryTabProps) {
-  const target = React.useMemo(() => createObservableRef<HTMLSpanElement>(), [])
+  const target = React.useMemo(() => createObservableRef<HTMLDivElement>(), [])
   React.useLayoutEffect(() => {
     if (selected) {
       target.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
@@ -92,15 +96,25 @@ const RepositoryTab = React.memo(function RepositoryTab({
   )
 
   return (
-    <span ref={target} className="repository-tab" onContextMenu={openMenu}>
-      <Tooltip target={target}>
-        <div>{repository.path}</div>
-        {changes > 0 && <div>{changes} 个文件有未提交的更改</div>}
-      </Tooltip>
-      <Octicon symbol={iconForRepository(repository)} />
-      <span className="repository-tab-name">{label}</span>
-      {changes > 0 && <span className="repository-tab-modified" />}
-    </span>
+    <HeroTooltip delay={400}>
+      <HeroTooltip.Trigger
+        role="presentation"
+        tabIndex={-1}
+        className="repository-tab"
+        onContextMenu={openMenu}
+        render={props => <div {...props} ref={mergeRefs(props.ref, target)} />}
+      >
+        <Octicon symbol={iconForRepository(repository)} />
+        <span className="repository-tab-name">{label}</span>
+        {changes > 0 && <span className="repository-tab-modified" />}
+      </HeroTooltip.Trigger>
+      <HeroTooltip.Content>
+        <div className="tooltip-content">
+          <div>{repository.path}</div>
+          {changes > 0 && <div>{changes} 个文件有未提交的更改</div>}
+        </div>
+      </HeroTooltip.Content>
+    </HeroTooltip>
   )
 })
 
@@ -129,31 +143,42 @@ export function RepositoryTabs(props: IRepositoryTabsProps) {
   return (
     <>
       <div className="repository-tabs" onWheel={scrollTabs}>
-        <TabBar selectedIndex={selectedIndex} onTabClicked={onTabClicked}>
-          {repositories.map((repository, index) => (
-            <RepositoryTab
-              key={repository.id}
-              repository={repository}
-              selected={index === selectedIndex}
-              label={labels[index]}
-              changes={
-                localRepositoryStateLookup.get(repository.id)
-                  ?.changedFilesCount ?? 0
-              }
-              onContextMenu={props.onContextMenu}
-            />
-          ))}
-        </TabBar>
+        <Tabs
+          className="desktop-tabs"
+          orientation="horizontal"
+          selectedKey={selectedIndex}
+          onSelectionChange={key => onTabClicked(Number(key))}
+        >
+          <Tabs.List className="tab-bar tabs">
+            {repositories.map((repository, index) => (
+              <Tabs.Tab key={repository.id} id={index} className="tab-bar-item">
+                <RepositoryTab
+                  repository={repository}
+                  selected={index === selectedIndex}
+                  label={labels[index]}
+                  changes={
+                    localRepositoryStateLookup.get(repository.id)
+                      ?.changedFilesCount ?? 0
+                  }
+                  onContextMenu={props.onContextMenu}
+                />
+              </Tabs.Tab>
+            ))}
+          </Tabs.List>
+        </Tabs>
       </div>
-      <Button
-        className="add-repository-tab"
-        type="button"
-        onClick={props.onAdd}
-        tooltip="添加仓库"
-      >
-        <Octicon symbol={octicons.plus} />
-        <span className="sr-only">添加仓库</span>
-      </Button>
+      <HeroTooltip delay={400}>
+        <Button
+          variant="secondary"
+          className="button-component add-repository-tab"
+          type="button"
+          onClick={props.onAdd}
+        >
+          <Octicon symbol={octicons.plus} />
+          <span className="sr-only">添加仓库</span>
+        </Button>
+        <HeroTooltip.Content>添加仓库</HeroTooltip.Content>
+      </HeroTooltip>
     </>
   )
 }

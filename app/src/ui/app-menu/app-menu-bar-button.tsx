@@ -1,8 +1,13 @@
+import { Surface } from '@heroui/react/surface'
+import { Button } from '@heroui/react/button'
+import { positionFoldout, dismissFoldout } from '../window/foldout'
+import classNames from 'classnames'
+import { controlAttributes } from '../lib/aria-types'
 import * as React from 'react'
 import { IMenu, ISubmenuItem } from '../../models/app-menu'
 import { MenuListItem } from './menu-list-item'
 import { AppMenu, CloseSource } from './app-menu'
-import { ToolbarDropdown } from '../toolbar'
+
 import { Dispatcher } from '../dispatcher'
 
 interface IAppMenuBarButtonProps {
@@ -41,7 +46,7 @@ interface IAppMenuBarButtonProps {
   /**
    * A function that's called when the menu item is closed by the user clicking
    * on the button while it is expanded. This is a specialized version
-   * of the onDropdownStateChanged prop of the ToolbarDropdown component.
+   * of the onDropdownStateChanged prop of the menu trigger.
    *
    * @param menuItem - The top-level menu item rendered by this menu bar button.
    * @param source   - Whether closing the menu was caused by a keyboard or
@@ -57,7 +62,7 @@ interface IAppMenuBarButtonProps {
    * A function that's called when the menu item is opened by the user clicking
    * on the button or pressing the down arrow key while it is collapsed.
    * This is a specialized version of the onDropdownStateChanged prop of the
-   * ToolbarDropdown component.
+   * menu trigger.
    *
    * @param selectFirstItem - Whether or not to automatically select
    *                          the first item in the newly opened menu.
@@ -134,7 +139,7 @@ interface IAppMenuBarButtonProps {
 }
 
 /**
- * A button used inside of a menubar which utilizes the ToolbarDropdown component
+ * A button used inside of a menubar which utilizes the menu trigger
  * in order to render the menu item as well as a foldout containing the item's
  * submenu (if open).
  */
@@ -142,7 +147,7 @@ export class AppMenuBarButton extends React.Component<
   IAppMenuBarButtonProps,
   {}
 > {
-  private innerDropDown: ToolbarDropdown | null = null
+  private readonly menuButton = React.createRef<HTMLButtonElement>()
 
   /**
    * Gets a value indicating whether or not the menu of this
@@ -156,9 +161,7 @@ export class AppMenuBarButton extends React.Component<
    * Programmatically move keyboard focus to the button element.
    */
   public focusButton() {
-    if (this.innerDropDown) {
-      this.innerDropDown.focusButton()
-    }
+    this.menuButton.current?.focus()
   }
 
   public componentDidMount() {
@@ -175,44 +178,70 @@ export class AppMenuBarButton extends React.Component<
 
   public render() {
     const item = this.props.menuItem
-    const dropDownState = this.isMenuOpen ? 'open' : 'closed'
 
     return (
-      <ToolbarDropdown
-        ref={this.onDropDownRef}
-        key={item.id}
-        dropdownState={dropDownState}
-        onDropdownStateChanged={this.onDropdownStateChanged}
-        dropdownContentRenderer={this.dropDownContentRenderer}
-        // Disable the dropdown focus trap for menus. Items in the menus are not
-        // "tabbable", so the app crashes when this prop is set to true and the
-        // user opens a menu (on Windows).
-        // Besides, we use a custom "focus trap" for menus anyway.
-        enableFocusTrap={false}
-        showDisclosureArrow={false}
-        onMouseEnter={this.onMouseEnter}
+      <div
+        className={classNames(
+          'toolbar-dropdown foldout-style',
+          this.isMenuOpen ? 'open' : 'closed'
+        )}
         onKeyDown={this.onKeyDown}
-        tabIndex={-1}
-        buttonRole="menuitem"
-        buttonAriaHaspopup="menu"
       >
-        <MenuListItem
-          menuItemId={`app-menu-${item.label}`}
-          item={item}
-          highlightAccessKey={this.props.highlightMenuAccessKey}
-          renderAcceleratorText={false}
-          renderSubMenuArrow={false}
-          selected={false}
-          // Root menu items are wrapped in AppMenuBarButton components which
-          // already have the role="menuitem" attribute.
-          hasNoRole={true}
-        />
-      </ToolbarDropdown>
+        {this.isMenuOpen && (
+          <div id="foldout-container" ref={positionFoldout}>
+            <div
+              className="overlay"
+              tabIndex={-1}
+              onClick={() => this.onDropdownStateChanged('closed', 'pointer')}
+            />
+            <Surface
+              className="foldout"
+              style={{ height: 'auto' }}
+              tabIndex={-1}
+              onKeyDown={event =>
+                dismissFoldout(event, () =>
+                  this.onDropdownStateChanged('closed', 'keyboard')
+                )
+              }
+            >
+              {this.dropDownContentRenderer()}
+            </Surface>
+          </div>
+        )}
+        <div className="toolbar-button">
+          <Button
+            variant="ghost"
+            ref={this.menuButton}
+            onMouseEnter={this.onMouseEnter}
+            onPress={event =>
+              this.onDropdownStateChanged(
+                this.isMenuOpen ? 'closed' : 'open',
+                event.pointerType === 'keyboard' ? 'keyboard' : 'pointer'
+              )
+            }
+            render={props => (
+              <button {...props} role="menuitem" tabIndex={-1} />
+            )}
+            {...controlAttributes({
+              expanded: this.isMenuOpen,
+              haspopup: 'menu',
+            })}
+          >
+            <MenuListItem
+              menuItemId={`app-menu-${item.label}`}
+              item={item}
+              highlightAccessKey={this.props.highlightMenuAccessKey}
+              renderAcceleratorText={false}
+              renderSubMenuArrow={false}
+              selected={false}
+              // Root menu items are wrapped in AppMenuBarButton components which
+              // already have the role="menuitem" attribute.
+              hasNoRole={true}
+            />
+          </Button>
+        </div>
+      </div>
     )
-  }
-
-  private onDropDownRef = (dropdown: ToolbarDropdown | null) => {
-    this.innerDropDown = dropdown
   }
 
   private onMouseEnter = (event: React.MouseEvent<HTMLButtonElement>) => {

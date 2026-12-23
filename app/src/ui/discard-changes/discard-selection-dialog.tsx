@@ -1,12 +1,28 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+import { Spinner } from '@heroui/react/spinner'
+
+import { Checkbox } from '@heroui/react/checkbox'
+import { Label } from '@heroui/react/label'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import {
+  cancelOnSubmit,
+  interceptFormClick,
+  confirmAction,
+} from '../dialog/form-actions'
 import * as React from 'react'
 
 import { Repository } from '../../models/repository'
 import { Dispatcher } from '../dispatcher'
 import { WorkingDirectoryFileChange } from '../../models/status'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
+
 import { PathText } from '../lib/path-text'
-import { Checkbox, CheckboxValue } from '../lib/checkbox'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
+
 import { ITextDiff, DiffSelection } from '../../models/diff'
 
 interface IDiscardSelectionProps {
@@ -62,45 +78,89 @@ export class DiscardSelection extends React.Component<
     const isDiscardingChanges = this.state.isDiscardingSelection
 
     return (
-      <Dialog
+      <ModalHost
         id="discard-changes"
-        title="确认丢弃更改"
         onDismissed={this.props.onDismissed}
         onSubmit={this.discard}
         dismissDisabled={isDiscardingChanges}
-        loading={isDiscardingChanges}
-        disabled={isDiscardingChanges}
-        type="warning"
+        className="warning"
       >
-        <DialogContent>
-          <p>确定要丢弃以下文件中选定的更改吗？</p>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                确认丢弃更改
+              </Modal.Heading>
+              {isDiscardingChanges && <Spinner className="icon" size="sm" />}
+              {!isDiscardingChanges && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="close"
+                  onPress={dismiss}
+                >
+                  <span className="sr-only">关闭</span>
+                  <Octicon symbol={closeIcon} />
+                </Button>
+              )}
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset
+                render={props => (
+                  <fieldset {...props} disabled={isDiscardingChanges} />
+                )}
+              >
+                <Modal.Body className="dialog-content">
+                  <p>确定要丢弃以下文件中选定的更改吗？</p>
 
-          <ul>
-            <li>
-              <PathText path={this.props.file.path} />
-            </li>
-          </ul>
+                  <ul>
+                    <li>
+                      <PathText path={this.props.file.path} />
+                    </li>
+                  </ul>
 
-          <Checkbox
-            label="不再显示此提示"
-            value={
-              this.state.confirmDiscardSelection
-                ? CheckboxValue.Off
-                : CheckboxValue.On
-            }
-            onChange={this.onConfirmDiscardSelectionChanged}
-          />
-        </DialogContent>
+                  <Checkbox
+                    className="checkbox-component"
+                    isSelected={!this.state.confirmDiscardSelection}
+                    onChange={this.onConfirmDiscardSelectionChanged}
+                    onDoubleClick={event => event.stopPropagation()}
+                  >
+                    <Checkbox.Content>
+                      <Checkbox.Control>
+                        <Checkbox.Indicator />
+                      </Checkbox.Control>
+                      <Label>不再显示此提示</Label>
+                    </Checkbox.Content>
+                  </Checkbox>
+                </Modal.Body>
 
-        <DialogFooter>
-          <OkCancelButtonGroup
-            destructive={true}
-            okButtonText="丢弃更改"
-            okButtonDisabled={isDiscardingChanges}
-            cancelButtonDisabled={isDiscardingChanges}
-          />
-        </DialogFooter>
-      </Dialog>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group destructive">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="submit"
+                      isDisabled={isDiscardingChanges}
+                      render={interceptFormClick(cancelOnSubmit)}
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="button"
+                      isDisabled={isDiscardingChanges}
+                      onClick={confirmAction}
+                    >
+                      丢弃更改
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 

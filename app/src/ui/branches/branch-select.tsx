@@ -1,8 +1,12 @@
+import { Popover } from '@heroui/react/popover'
+import { Button } from '@heroui/react/button'
+import { Octicon } from '../octicons'
+import { x as closeIcon, triangleDown } from '../octicons/octicons.generated'
 import * as React from 'react'
 import { IMatches } from '../../lib/fuzzy-find'
 import { Branch } from '../../models/branch'
 import { ClickSource } from '../lib/list'
-import { PopoverDropdown } from '../lib/popover-dropdown'
+
 import { BranchList } from './branch-list'
 import {
   getDefaultAriaLabelForBranch,
@@ -45,6 +49,7 @@ interface IBranchSelectProps {
 }
 
 interface IBranchSelectState {
+  readonly pickerOpen: boolean
   readonly selectedBranch: Branch | null
   readonly filterText: string
 }
@@ -56,12 +61,13 @@ export class BranchSelect extends React.Component<
   IBranchSelectProps,
   IBranchSelectState
 > {
-  private popoverRef = React.createRef<PopoverDropdown>()
+  private readonly pickerId = crypto.randomUUID()
 
   public constructor(props: IBranchSelectProps) {
     super(props)
 
     this.state = {
+      pickerOpen: false,
       selectedBranch: props.branch,
       filterText: '',
     }
@@ -89,7 +95,7 @@ export class BranchSelect extends React.Component<
 
   private onItemClick = (branch: Branch, source: ClickSource) => {
     source.event.preventDefault()
-    this.popoverRef.current?.closePopover()
+    this.setState({ pickerOpen: false })
     this.setState({ selectedBranch: branch })
     this.props.onChange?.(branch)
   }
@@ -117,27 +123,61 @@ export class BranchSelect extends React.Component<
     )
 
     return (
-      <PopoverDropdown
-        contentTitle="选择目标分支"
-        buttonContent={buttonContent}
-        ref={this.popoverRef}
-      >
-        <BranchList
-          repository={this.props.repository}
-          allBranches={allBranches}
-          currentBranch={currentBranch}
-          defaultBranch={defaultBranch}
-          recentBranches={recentBranches}
-          filterText={filterText}
-          onFilterTextChanged={this.onFilterTextChanged}
-          selectedBranch={selectedBranch}
-          canCreateNewBranch={false}
-          renderBranch={this.renderBranch}
-          getBranchAriaLabel={this.getBranchAriaLabel}
-          onItemClick={this.onItemClick}
-          noBranchesMessage={noBranchesMessage}
-        />
-      </PopoverDropdown>
+      <div className="popover-dropdown-component">
+        <Popover
+          isOpen={this.state.pickerOpen}
+          onOpenChange={pickerOpen => this.setState({ pickerOpen })}
+        >
+          <Button
+            variant="secondary"
+            id={this.pickerId}
+            className="button-component"
+          >
+            <div className="button-content">{buttonContent}</div>
+            <Octicon symbol={triangleDown} />
+          </Button>
+          <Popover.Content
+            placement="bottom start"
+            className="popover-component popover-dropdown-popover"
+            maxHeight={500}
+          >
+            <Popover.Arrow />
+            <Popover.Dialog className="popover-content">
+              <div className="popover-dropdown-wrapper">
+                <div className="popover-dropdown-header">
+                  <Popover.Heading level={3}>选择目标分支</Popover.Heading>
+                  <Button
+                    slot="close"
+                    variant="ghost"
+                    size="sm"
+                    className="close"
+                  >
+                    <span className="sr-only">关闭</span>
+                    <Octicon symbol={closeIcon} />
+                  </Button>
+                </div>
+                <div className="popover-dropdown-content">
+                  <BranchList
+                    repository={this.props.repository}
+                    allBranches={allBranches}
+                    currentBranch={currentBranch}
+                    defaultBranch={defaultBranch}
+                    recentBranches={recentBranches}
+                    filterText={filterText}
+                    onFilterTextChanged={this.onFilterTextChanged}
+                    selectedBranch={selectedBranch}
+                    canCreateNewBranch={false}
+                    renderBranch={this.renderBranch}
+                    getBranchAriaLabel={this.getBranchAriaLabel}
+                    onItemClick={this.onItemClick}
+                    noBranchesMessage={noBranchesMessage}
+                  />
+                </div>
+              </div>
+            </Popover.Dialog>
+          </Popover.Content>
+        </Popover>
+      </div>
     )
   }
 }

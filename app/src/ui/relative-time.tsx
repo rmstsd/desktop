@@ -1,5 +1,6 @@
+import { Tooltip } from '@heroui/react/tooltip'
 import * as React from 'react'
-import { TooltippedContent } from './lib/tooltipped-content'
+
 import { formatDate } from '../lib/format-date'
 import { formatRelative } from '../lib/format-relative'
 
@@ -177,12 +178,19 @@ export class RelativeTime extends React.Component<
     }
 
     return (
-      <TooltippedContent
-        className={this.props.className}
-        tooltip={this.state.absoluteText}
-      >
-        {this.state.relativeText}
-      </TooltippedContent>
+      <Tooltip delay={400} isDisabled={!this.state.absoluteText}>
+        <Tooltip.Trigger
+          role="presentation"
+          tabIndex={-1}
+          className={this.props.className}
+          render={props => <span {...props} />}
+        >
+          {this.state.relativeText}
+        </Tooltip.Trigger>
+        <Tooltip.Content>
+          <div className="tooltip-content">{this.state.absoluteText}</div>
+        </Tooltip.Content>
+      </Tooltip>
     )
   }
 }

@@ -1,7 +1,10 @@
+import { Button } from '@heroui/react/button'
+import { ProgressBar } from '@heroui/react/progress-bar'
+import { Spinner } from '@heroui/react/spinner'
+import classNames from 'classnames'
 import * as React from 'react'
 import { IRevertProgress } from '../../models/progress'
-import { ToolbarButton, ToolbarButtonStyle } from './button'
-import { syncClockwise } from '../octicons'
+
 import { Resizable } from '../resizable'
 import { IConstrainedValue } from '../../lib/app-state'
 import { Dispatcher } from '../dispatcher'
@@ -52,16 +55,30 @@ export class RevertProgress extends React.Component<IRevertProgressProps, {}> {
         minimumWidth={this.props.width.min}
         description="还原进度按钮"
       >
-        <ToolbarButton
-          title="正在还原更改…"
-          description={title}
-          progressValue={progress.value}
-          className="revert-progress"
-          icon={syncClockwise}
-          iconClassName="spin"
-          style={ToolbarButtonStyle.Subtitle}
-          disabled={true}
-        />
+        <div
+          className={classNames('toolbar-button', 'revert-progress', {
+            'has-progress': progress.value !== undefined,
+          })}
+        >
+          <Button variant="ghost" isDisabled>
+            {progress.value !== undefined && (
+              <ProgressBar
+                className="progress"
+                maxValue={1}
+                value={progress.value}
+              >
+                <ProgressBar.Track>
+                  <ProgressBar.Fill />
+                </ProgressBar.Track>
+              </ProgressBar>
+            )}
+            <Spinner size="sm" color="current" className="icon" />
+            <div className="text">
+              <div className="title">正在还原更改…</div>
+              <div className="description">{title}</div>
+            </div>
+          </Button>
+        </div>
       </Resizable>
     )
   }

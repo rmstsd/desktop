@@ -1,17 +1,29 @@
+import { Chip } from "@heroui/react/chip"
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+import { Spinner } from '@heroui/react/spinner'
+
+import { Link } from '@heroui/react/link'
+import { openExternalLink } from '../lib/open-external-link'
+import { Radio } from '@heroui/react/radio'
+import { Label } from '@heroui/react/label'
+import { RadioGroup } from '@heroui/react/radio-group'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
 
 import { Repository } from '../../models/repository'
 import { Dispatcher } from '../dispatcher'
 import { Branch, StartPoint } from '../../models/branch'
-import { Row } from '../lib/row'
-import { Ref } from '../lib/ref'
-import { LinkButton } from '../lib/link-button'
+
+
+
 import { ForkLabel } from '../forks/fork-label'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
-import {
-  VerticalSegmentedControl,
-  ISegmentedItem,
-} from '../lib/vertical-segmented-control'
+
 import {
   TipState,
   IUnbornRepository,
@@ -21,7 +33,7 @@ import {
 import { assertNever } from '../../lib/fatal-error'
 import { renderBranchNameExistsOnRemoteWarning } from '../lib/branch-name-warnings'
 import { getStartPoint } from '../../lib/create-branch'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
+
 import { startTimer } from '../lib/timing'
 import { GitHubRepository } from '../../models/github-repository'
 import { RefNameTextBox } from '../lib/ref-name-text-box'
@@ -205,43 +217,82 @@ export class CreateBranch extends React.Component<
     const hasError = !!this.state.currentError
 
     return (
-      <Dialog
+      <ModalHost
         id="create-branch"
-        title={this.props.headerText ?? '新建分支'}
-        onSubmit={this.createBranch}
         onDismissed={this.props.onDismissed}
-        loading={this.state.isCreatingBranch}
-        disabled={this.state.isCreatingBranch}
+        onSubmit={this.createBranch}
       >
-        <DialogContent>
-          <RefNameTextBox
-            label="分支名称"
-            ariaDescribedBy={hasError ? this.ERRORS_ID : undefined}
-            initialValue={this.props.initialName}
-            onValueChange={this.onBranchNameChange}
-          />
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                {this.props.headerText ?? '新建分支'}
+              </Modal.Heading>
+              {this.state.isCreatingBranch && (
+                <Spinner className="icon" size="sm" />
+              )}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset
+                render={props => (
+                  <fieldset {...props} disabled={this.state.isCreatingBranch} />
+                )}
+              >
+                <Modal.Body className="dialog-content">
+                  <RefNameTextBox
+                    label="分支名称"
+                    ariaDescribedBy={hasError ? this.ERRORS_ID : undefined}
+                    initialValue={this.props.initialName}
+                    onValueChange={this.onBranchNameChange}
+                  />
 
-          {renderBranchNameRuleError(
-            this.state.currentError,
-            this.ERRORS_ID,
-            this.state.branchName
-          )}
+                  {renderBranchNameRuleError(
+                    this.state.currentError,
+                    this.ERRORS_ID,
+                    this.state.branchName
+                  )}
 
-          {renderBranchNameExistsOnRemoteWarning(
-            this.state.branchName,
-            this.props.allBranches
-          )}
+                  {renderBranchNameExistsOnRemoteWarning(
+                    this.state.branchName,
+                    this.props.allBranches
+                  )}
 
-          {this.renderBranchSelection()}
-        </DialogContent>
+                  {this.renderBranchSelection()}
+                </Modal.Body>
 
-        <DialogFooter>
-          <OkCancelButtonGroup
-            okButtonText={this.props.okButtonText ?? '创建分支'}
-            okButtonDisabled={disabled}
-          />
-        </DialogFooter>
-      </Dialog>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="reset"
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                      isDisabled={disabled}
+                    >
+                      {this.props.okButtonText ?? '创建分支'}
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 
@@ -395,7 +446,7 @@ export class CreateBranch extends React.Component<
     if (defaultBranch === null || defaultBranch.name === currentBranchName) {
       return (
         <div>
-          新分支将基于当前分支 <Ref>{currentBranchName}</Ref> 创建。
+          新分支将基于当前分支 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{currentBranchName}</Chip> 创建。
           {defaultBranch?.name === currentBranchName && (
             <>当前分支也是此仓库的{defaultBranchLink}。</>
           )}
@@ -467,10 +518,14 @@ export class CreateBranch extends React.Component<
       return (
         <div className="secondary-text">
           默认分支的来源取决于
-          <LinkButton onClick={this.onForkSettingsClick}>
+          <Button
+            variant="ghost"
+            className="link-button-component"
+            onClick={this.onForkSettingsClick}
+          >
             <ForkLabel />
             用途
-          </LinkButton>
+          </Button>
           设置。
         </div>
       )
@@ -481,17 +536,57 @@ export class CreateBranch extends React.Component<
 
   /** Shared method for rendering two choices in this component */
   private renderOptions = (
-    items: ReadonlyArray<ISegmentedItem<StartPoint>>,
+    items: ReadonlyArray<{
+      key: StartPoint
+      title: string
+      description?: React.ReactNode
+    }>,
     selectedValue: StartPoint
   ) => (
-    <Row>
-      <VerticalSegmentedControl
-        label="选择新分支的起点"
-        items={items}
-        selectedKey={selectedValue}
-        onSelectionChanged={this.onBaseBranchChanged}
-      />
-    </Row>
+    <div className="row-component">
+      <Fieldset className="vertical-segmented-control">
+        <Fieldset.Legend id="vertical-segment-control-label">
+          选择新分支的起点
+        </Fieldset.Legend>
+        <RadioGroup
+          className="vertical-segmented-control"
+          value={String(selectedValue)}
+          onChange={value => {
+            const selected = items.find(option => String(option.key) === value)
+            if (selected !== undefined) {
+              this.onBaseBranchChanged(selected.key)
+            }
+          }}
+        >
+          {items.map(item => (
+            <Radio
+              className="radio-button-component"
+              key={item.key}
+              value={String(item.key)}
+              inputRef={input => {
+                if (input) input.tabIndex = item.key === selectedValue ? 0 : -1
+              }}
+            >
+              <Radio.Content
+                onDoubleClick={event =>
+                  event.currentTarget.closest('form')?.requestSubmit()
+                }
+              >
+                <Radio.Control>
+                  <Radio.Indicator />
+                </Radio.Control>
+                <Label>
+                  <div className="title">{item.title}</div>
+                  {'description' in item && item.description && (
+                    <p>{item.description}</p>
+                  )}
+                </Label>
+              </Radio.Content>
+            </Radio>
+          ))}
+        </RadioGroup>
+      </Fieldset>
+    </div>
   )
 
   private onForkSettingsClick = () => {
@@ -505,7 +600,11 @@ export class CreateBranch extends React.Component<
 
 /** Reusable snippet */
 const defaultBranchLink = (
-  <LinkButton uri="https://help.github.com/articles/setting-the-default-branch/">
+  <Link
+    href="https://help.github.com/articles/setting-the-default-branch/"
+    className="link-button-component"
+    onClick={openExternalLink}
+  >
     默认分支
-  </LinkButton>
+  </Link>
 )

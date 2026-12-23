@@ -1,14 +1,18 @@
 import assert from 'node:assert'
 import { describe, it } from 'node:test'
-import { Popover, PopoverAnchorPosition } from '../../../src/ui/lib/popover'
+import { Popover } from '@heroui/react/popover'
 import { render, waitFor } from '../../helpers/ui/render'
 
 describe('Popover', () => {
   it('focuses the popover when its content has no tabbable controls', async () => {
     const view = render(
-      <Popover anchor={null} anchorPosition={PopoverAnchorPosition.Bottom}>
-        Loading
-      </Popover>
+      <Popover.Content
+        isOpen
+        triggerRef={{ current: document.body }}
+        placement="bottom"
+      >
+        <Popover.Dialog>Loading</Popover.Dialog>
+      </Popover.Content>
     )
     const dialog = view.getByRole('dialog')
     await waitFor(() => assert.ok(document.activeElement === dialog))
@@ -19,23 +23,24 @@ describe('Popover', () => {
     document.body.appendChild(anchor)
     try {
       const view = render(
-        <Popover
-          anchor={anchor}
-          anchorPosition={PopoverAnchorPosition.Bottom}
+        <Popover.Content
+          isOpen
+          triggerRef={{ current: anchor }}
+          placement="bottom"
           maxHeight={500}
-          trapFocus={false}
+          className="popover-content"
         >
-          content
-        </Popover>
+          <Popover.Dialog>content</Popover.Dialog>
+        </Popover.Content>
       )
-      const content = view.container.querySelector('.popover-content')
+      const content = view.baseElement.querySelector('.popover-content')
       assert.ok(content instanceof HTMLElement)
       const height = await waitFor(() => {
-        const value = content.style.getPropertyValue('--available-height')
+        const value = content.style.maxHeight
         assert.notStrictEqual(value, '')
         return value
       })
-      assert.match(height, /^-?\d+(\.\d+)?px$/)
+      assert.ok(parseFloat(height) >= 0 && parseFloat(height) <= 500)
     } finally {
       anchor.remove()
     }

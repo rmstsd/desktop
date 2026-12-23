@@ -1,21 +1,36 @@
+import { Tabs } from '@heroui/react/tabs'
 import assert from 'node:assert'
 import { describe, it } from 'node:test'
 
 import { fireEvent, render, screen } from '../../helpers/ui/render'
-import { TabBar, TabBarType } from '../../../src/ui/tab-bar'
 
-function renderTabs(type = TabBarType.Tabs) {
+function renderTabs(type = 'tabs') {
   const selections = new Array<number>()
   render(
-    <TabBar
-      type={type}
-      selectedIndex={1}
-      onTabClicked={index => selections.push(index)}
+    <Tabs
+      className="desktop-tabs"
+      orientation={type === 'vertical' ? 'vertical' : 'horizontal'}
+      selectedKey={1}
+      onSelectionChange={key => (index => selections.push(index))(Number(key))}
     >
-      {'General'}
-      {'Integrations'}
-      {'Advanced'}
-    </TabBar>
+      <Tabs.List className={'tab-bar ' + (type ?? 'tabs')}>
+        <Tabs.Tab id={0} className="tab-bar-item">
+          General
+        </Tabs.Tab>
+        <Tabs.Tab id={1} className="tab-bar-item">
+          {type === 'switch' && (
+            <Tabs.Separator className="tab-bar-separator" />
+          )}
+          {'Integrations'}
+        </Tabs.Tab>
+        <Tabs.Tab id={2} className="tab-bar-item">
+          {type === 'switch' && (
+            <Tabs.Separator className="tab-bar-separator" />
+          )}
+          {'Advanced'}
+        </Tabs.Tab>
+      </Tabs.List>
+    </Tabs>
   )
   const tabs = screen.getAllByRole('tab')
   return { selections, tabs }
@@ -40,8 +55,8 @@ describe('TabBarItem', () => {
   })
 
   for (const [type, previous, next] of [
-    [TabBarType.Tabs, 'ArrowLeft', 'ArrowRight'],
-    [TabBarType.Vertical, 'ArrowUp', 'ArrowDown'],
+    ['tabs', 'ArrowLeft', 'ArrowRight'],
+    ['vertical', 'ArrowUp', 'ArrowDown'],
   ] as const) {
     it(`navigates with ${previous} and ${next}`, () => {
       const { tabs, selections } = renderTabs(type)

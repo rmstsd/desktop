@@ -1,10 +1,11 @@
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
 
 import { ICompareBranch, HistoryTabMode } from '../../lib/app-state'
 import { Repository } from '../../models/repository'
 import { Branch } from '../../models/branch'
 import { Dispatcher } from '../dispatcher'
-import { Button } from '../lib/button'
+
 import { formatNumber } from '../../lib/format-number'
 
 interface IMergeCallToActionProps {
@@ -34,9 +35,13 @@ export class MergeCallToAction extends React.Component<
         )}
 
         <Button
+          variant="primary"
+          className="button-component"
           type="submit"
-          disabled={count <= 0}
-          onClick={this.onMergeClicked}
+          isDisabled={count <= 0}
+          render={props => (
+            <button {...props} onClickCapture={this.onMergeClicked} />
+          )}
         >
           合并到 <strong>{this.props.currentBranch.name}</strong>
         </Button>

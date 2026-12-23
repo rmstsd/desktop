@@ -1,12 +1,25 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import {
+  cancelOnSubmit,
+  interceptFormClick,
+  confirmAction,
+} from '../dialog/form-actions'
 import * as React from 'react'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
+
 import { Dispatcher } from '../dispatcher'
 import { Repository } from '../../models/repository'
 import { ICommitContext } from '../../models/commit'
 import { WorkingDirectoryFileChange } from '../../models/status'
 import { PathText } from '../lib/path-text'
 import { DefaultCommitMessage } from '../../models/commit-message'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
 
 interface ICommitConflictsWarningProps {
   readonly dispatcher: Dispatcher
@@ -59,30 +72,63 @@ export class CommitConflictsWarning extends React.Component<
 
   public render() {
     return (
-      <Dialog
+      <ModalHost
         id="commit-conflict-markers-warning"
         onDismissed={this.onCancel}
         onSubmit={this.onSubmit}
-        title={'Confirm committing conflicted files'}
-        type={'warning'}
+        className="warning"
       >
-        <DialogContent>
-          <p>
-            If you choose to commit, you’ll be committing the following
-            conflicted files into your repository:
-          </p>
-          {this.renderFiles(this.props.files)}
-          <p>Are you sure you want to commit these conflicted files?</p>
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup
-            destructive={true}
-            okButtonText={
-              __DARWIN__ ? 'Yes, Commit Files' : 'Yes, commit files'
-            }
-          />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                Confirm committing conflicted files
+              </Modal.Heading>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <p>
+                    If you choose to commit, you’ll be committing the following
+                    conflicted files into your repository:
+                  </p>
+                  {this.renderFiles(this.props.files)}
+                  <p>Are you sure you want to commit these conflicted files?</p>
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group destructive">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="submit"
+                      render={interceptFormClick(cancelOnSubmit)}
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="button"
+                      onClick={confirmAction}
+                    >
+                      {__DARWIN__ ? 'Yes, Commit Files' : 'Yes, commit files'}
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 }

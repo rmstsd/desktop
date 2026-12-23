@@ -1,18 +1,20 @@
+import { Popover } from '@heroui/react/popover'
+import { controlAttributes } from '../lib/aria-types'
+import { Link } from '@heroui/react/link'
+import { openExternalLink } from '../lib/open-external-link'
+import { ListBox } from '@heroui/react/list-box'
+import { Select } from '@heroui/react/select'
+import { Label } from '@heroui/react/label'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button as HeroButton } from '@heroui/react/button'
+import { interceptFormClick } from '../dialog/form-actions'
 import React from 'react'
-import { Select, SelectItem } from '../lib/select'
-import { Button } from '../lib/button'
-import { Row } from '../lib/row'
-import {
-  Popover,
-  PopoverAnchorPosition,
-  PopoverDecoration,
-} from '../lib/popover'
+
 import { IAvatarUser } from '../../models/avatar'
 import { Avatar } from '../lib/avatar'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
-import { LinkButton } from '../lib/link-button'
-import { OkCancelButtonGroup } from '../dialog'
+
 import { getConfigValue } from '../../lib/git/config'
 import { Repository } from '../../models/repository'
 import classNames from 'classnames'
@@ -226,15 +228,16 @@ export class CommitMessageAvatar extends React.Component<
 
     return (
       <div className={classes}>
-        <Button
-          className="avatar-button"
-          ariaLabel={ariaLabel}
-          onButtonRef={this.onButtonRef}
+        <HeroButton
+          variant="secondary"
+          className="button-component avatar-button"
+          ref={this.onButtonRef}
           onClick={this.onAvatarClick}
+          {...controlAttributes({ label: ariaLabel })}
         >
           {warningType !== 'none' && this.renderWarningBadge()}
           <Avatar accounts={this.props.accounts} user={user} title={null} />
-        </Button>
+        </HeroButton>
         {this.props.isActive !== false &&
           this.state.isPopoverOpen &&
           this.renderPopover()}
@@ -280,7 +283,7 @@ export class CommitMessageAvatar extends React.Component<
     })
   }
 
-  private onAvatarClick = (event: React.FormEvent<HTMLButtonElement>) => {
+  private onAvatarClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     event.preventDefault()
     if (this.props.isActive === false) {
       return
@@ -298,14 +301,26 @@ export class CommitMessageAvatar extends React.Component<
         <>
           <p>提交邮箱为 {this.props.email}</p>
           {this.renderManagedIdentityInfo()}
-          <Row className="button-row">
-            <OkCancelButtonGroup
-              className="managed-identity-actions"
-              okButtonText="编辑账户的提交身份"
-              onOkButtonClick={this.onOpenGitSettings}
-              onCancelButtonClick={this.onIgnoreClick}
-            />
-          </Row>
+          <div className="row-component button-row">
+            <ButtonGroup className="button-group managed-identity-actions">
+              <HeroButton
+                variant="secondary"
+                className="button-component"
+                type="reset"
+                render={interceptFormClick(this.onIgnoreClick)}
+              >
+                取消
+              </HeroButton>
+              <HeroButton
+                variant="primary"
+                className="button-component"
+                type="submit"
+                render={interceptFormClick(this.onOpenGitSettings)}
+              >
+                编辑账户的提交身份
+              </HeroButton>
+            </ButtonGroup>
+          </div>
         </>
       )
     }
@@ -327,19 +342,36 @@ export class CommitMessageAvatar extends React.Component<
         {!isGitConfigLocal && (
           <p className="secondary-text">
             你也可以在
-            <LinkButton onClick={this.onRepositorySettingsClick}>
+            <HeroButton
+              variant="ghost"
+              className="link-button-component"
+              onClick={this.onRepositorySettingsClick}
+            >
               仓库设置
-            </LinkButton>
+            </HeroButton>
             中为此仓库单独设置邮箱。
           </p>
         )}
-        <Row className="button-row">
-          <OkCancelButtonGroup
-            okButtonText={isGitConfigLocal ? '打开仓库设置' : '打开 Git 设置'}
-            onOkButtonClick={this.onOpenGitSettings}
-            onCancelButtonClick={this.onIgnoreClick}
-          />
-        </Row>
+        <div className="row-component button-row">
+          <ButtonGroup className="button-group">
+            <HeroButton
+              variant="secondary"
+              className="button-component"
+              type="reset"
+              render={interceptFormClick(this.onIgnoreClick)}
+            >
+              取消
+            </HeroButton>
+            <HeroButton
+              variant="primary"
+              className="button-component"
+              type="submit"
+              render={interceptFormClick(this.onOpenGitSettings)}
+            >
+              {isGitConfigLocal ? '打开仓库设置' : '打开 Git 设置'}
+            </HeroButton>
+          </ButtonGroup>
+        </div>
       </>
     )
   }
@@ -361,43 +393,73 @@ export class CommitMessageAvatar extends React.Component<
     const sharedFooter = (
       <>
         {hasEmails && (
-          <Row>
+          <div className="row-component">
             <Select
-              label="账户邮箱"
-              value={this.state.accountEmail}
-              onChange={this.onSelectedGitHubEmailChange}
+              className="select-component"
+              value={this.state.accountEmail ?? null}
+              onChange={key => {
+                if (key !== null) {
+                  this.onSelectedGitHubEmailChange(String(key))
+                }
+              }}
             >
-              {this.props.accountEmails.map(n => (
-                <SelectItem key={n} value={n}>
-                  {n}
-                </SelectItem>
-              ))}
+              <Label>账户邮箱</Label>
+              <Select.Trigger>
+                <Select.Value />
+                <Select.Indicator />
+              </Select.Trigger>
+              <Select.Popover>
+                <ListBox>
+                  {this.props.accountEmails.map(n => (
+                    <ListBox.Item key={n} id={String(n)} textValue={String(n)}>
+                      {n}
+                      <ListBox.ItemIndicator />
+                    </ListBox.Item>
+                  ))}
+                </ListBox>
+              </Select.Popover>
             </Select>
-          </Row>
+          </div>
         )}
         {this.props.managedAccount !== undefined ? (
           this.renderManagedIdentityInfo()
         ) : (
-          <Row>
+          <div className="row-component">
             <div className="secondary-text">
               你{hasEmails && '也'}可以在
-              <LinkButton onClick={this.onRepositorySettingsClick}>
+              <HeroButton
+                variant="ghost"
+                className="link-button-component"
+                onClick={this.onRepositorySettingsClick}
+              >
                 仓库设置
-              </LinkButton>
+              </HeroButton>
               中为此仓库单独设置邮箱。
             </div>
-          </Row>
+          </div>
         )}
-        <Row className="button-row">
-          <Button onClick={this.onIgnoreClick} type="button">
+        <div className="row-component button-row">
+          <HeroButton
+            variant="secondary"
+            className="button-component"
+            type="button"
+            onClick={this.onIgnoreClick}
+          >
             忽略
-          </Button>
+          </HeroButton>
           {hasEmails && (
-            <Button onClick={this.onUpdateEmailClick} type="submit">
+            <HeroButton
+              variant="primary"
+              className="button-component"
+              type="submit"
+              render={props => (
+                <button {...props} onClickCapture={this.onUpdateEmailClick} />
+              )}
+            >
               更新邮箱
-            </Button>
+            </HeroButton>
           )}
-        </Row>
+        </div>
       </>
     )
 
@@ -410,18 +472,20 @@ export class CommitMessageAvatar extends React.Component<
 
       return (
         <>
-          <Row>
+          <div className="row-component">
             <div>
               {sharedHeader}与你的 GitHub{accountTypeSuffix} 账户
               {userName && `（${userName}）`}不匹配。
-              <LinkButton
-                ariaLabel="详细了解提交如何关联到账户"
-                uri="https://docs.github.com/en/github/committing-changes-to-your-project/why-are-my-commits-linked-to-the-wrong-user"
+              <Link
+                href="https://docs.github.com/en/github/committing-changes-to-your-project/why-are-my-commits-linked-to-the-wrong-user"
+                className="link-button-component"
+                onClick={openExternalLink}
+                {...controlAttributes({ label: '详细了解提交如何关联到账户' })}
               >
                 了解详情
-              </LinkButton>
+              </Link>
             </div>
-          </Row>
+          </div>
           {sharedFooter}
         </>
       )
@@ -467,9 +531,13 @@ export class CommitMessageAvatar extends React.Component<
         )}
         <p className="secondary-text">
           你可以在
-          <LinkButton onClick={this.onOpenGitSettings}>
+          <HeroButton
+            variant="ghost"
+            className="link-button-component"
+            onClick={this.onOpenGitSettings}
+          >
             {__DARWIN__ ? '设置' : '选项'} &gt; Git
-          </LinkButton>
+          </HeroButton>
           中编辑提交身份。更改也会应用于关联此账户的其他仓库。
         </p>
       </>
@@ -515,24 +583,33 @@ export class CommitMessageAvatar extends React.Component<
     }
 
     return (
-      <Popover
-        anchor={
-          warningType !== 'none'
-            ? this.warningBadgeRef.current
-            : this.avatarButtonRef
-        }
-        anchorPosition={PopoverAnchorPosition.RightBottom}
-        decoration={PopoverDecoration.Balloon}
-        onMousedownOutside={this.closePopover}
-        onClickOutside={this.closePopover}
-        ariaLabelledby="commit-avatar-popover-header"
+      <Popover.Content
+        isOpen
+        triggerRef={{
+          current:
+            warningType !== 'none'
+              ? this.warningBadgeRef.current
+              : this.avatarButtonRef,
+        }}
+        placement="right bottom"
+        containerPadding={10}
+        onOpenChange={open => {
+          if (!open) this.closePopover()
+        }}
+        className="popover popover-component commit-message-avatar-overlay"
       >
-        <h3 id="commit-avatar-popover-header">{header}</h3>
+        <Popover.Arrow />
+        <Popover.Dialog
+          className="popover-content"
+          {...controlAttributes({ labelledby: 'commit-avatar-popover-header' })}
+        >
+          <h3 id="commit-avatar-popover-header">{header}</h3>
 
-        {warningType !== 'none'
-          ? this.renderWarningPopover()
-          : this.renderGitConfigPopover()}
-      </Popover>
+          {warningType !== 'none'
+            ? this.renderWarningPopover()
+            : this.renderGitConfigPopover()}
+        </Popover.Dialog>
+      </Popover.Content>
     )
   }
 

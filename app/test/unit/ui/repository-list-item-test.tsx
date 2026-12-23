@@ -67,7 +67,7 @@ describe('RepositoryListItem', () => {
     const view = render(
       <RepositoryListItem
         repository={repository}
-        needsDisambiguation={true}
+        needsDisambiguation
         matches={noMatches}
         aheadBehind={null}
         changedFilesCount={0}
@@ -86,7 +86,7 @@ describe('RepositoryListItem', () => {
     const view = render(
       <RepositoryListItem
         repository={repository}
-        needsDisambiguation={true}
+        needsDisambiguation
         matches={noMatches}
         aheadBehind={null}
         changedFilesCount={0}
@@ -101,6 +101,12 @@ describe('RepositoryListItem', () => {
       throw new Error('Expected repository row to be rendered')
     }
 
+    fireEvent.pointerMove(document.body, { pointerType: 'mouse' })
+    fireEvent.pointerEnter(row, {
+      pointerType: 'mouse',
+      clientX: 20,
+      clientY: 20,
+    })
     fireEvent.mouseEnter(row, { clientX: 20, clientY: 20 })
     fireEvent.mouseMove(row, { clientX: 20, clientY: 20 })
     advanceTimersBy(400)

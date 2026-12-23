@@ -1,4 +1,5 @@
 .popover-component {
+  max-width: calc(100vw - 20px);
   font-size: var(--font-size);
   font-family: var(--font-family-sans-serif);
 
@@ -12,8 +13,9 @@
   .popover-content {
     padding: var(--spacing-double);
     border-radius: var(--border-radius);
-    max-height: var(--available-height);
-    max-width: var(--available-width);
+    max-height: inherit;
+    overflow: auto;
+    max-width: 100%;
   }
 
   & > p:first-of-type,
@@ -71,20 +73,5 @@
     80% {
       transform: translate3d(5px, 0, 0);
     }
-  }
-}
-
-.popover-tip {
-  * {
-    border-style: solid;
-    border-color: transparent;
-  }
-
-  .popover-tip-background {
-    border-right-color: var(--background-color);
-  }
-
-  .popover-tip-border {
-    border-right-color: var(--box-border-color);
   }
 }

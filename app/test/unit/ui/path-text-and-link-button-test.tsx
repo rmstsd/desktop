@@ -1,8 +1,12 @@
+import { Button } from '@heroui/react/button'
+import { Link } from '@heroui/react/link'
+import { openExternalLink } from '../../../src/ui/lib/open-external-link'
+import { controlAttributes } from '../../../src/ui/lib/aria-types'
 import assert from 'node:assert'
 import { afterEach, describe, it } from 'node:test'
 
 import { shell } from '../../../src/lib/app-shell'
-import { LinkButton } from '../../../src/ui/lib/link-button'
+
 import {
   extract,
   PathText,
@@ -124,15 +128,31 @@ describe('path text and link button surfaces', () => {
 
     render(
       <>
-        <LinkButton uri="https://example.com/docs" onMouseOver={onMouseOver}>
+        <Link
+          onMouseOver={onMouseOver}
+          onFocus={onMouseOver}
+          href="https://example.com/docs"
+          className="link-button-component"
+          onClick={openExternalLink}
+        >
           Documentation
-        </LinkButton>
-        <LinkButton onClick={onClick} ariaLabel="Retry action">
+        </Link>
+        <Button
+          variant="ghost"
+          className="link-button-component"
+          onClick={onClick}
+          {...controlAttributes({ label: 'Retry action' })}
+        >
           Retry
-        </LinkButton>
-        <LinkButton uri="https://example.com/disabled" disabled={true}>
+        </Button>
+        <Link
+          href="https://example.com/disabled"
+          className="link-button-component"
+          isDisabled
+          onClick={openExternalLink}
+        >
           Disabled link
-        </LinkButton>
+        </Link>
       </>
     )
 
@@ -148,7 +168,7 @@ describe('path text and link button surfaces', () => {
     await Promise.resolve()
 
     assert.equal(link.getAttribute('href'), 'https://example.com/docs')
-    assert.equal(button.getAttribute('role'), 'button')
+    assert.equal(button.tagName, 'BUTTON')
     assert.equal(hoverCount, 1)
     assert.deepEqual(openedUrls, ['https://example.com/docs'])
     assert.equal(callbackClicks, 1)

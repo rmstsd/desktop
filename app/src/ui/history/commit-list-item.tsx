@@ -1,3 +1,4 @@
+import { Tooltip } from '@heroui/react/tooltip'
 import * as React from 'react'
 import { Commit } from '../../models/commit'
 import { GitHubRepository } from '../../models/github-repository'
@@ -17,7 +18,7 @@ import {
 import classNames from 'classnames'
 import { Account } from '../../models/account'
 import { enableAccessibleListToolTips } from '../../lib/feature-flag'
-import { TooltippedContent } from '../lib/tooltipped-content'
+
 import { formatCommitDate } from '../../lib/format-date'
 
 interface ICommitProps {
@@ -151,16 +152,25 @@ export class CommitListItem extends React.PureComponent<
                 renderUrlsAsLinks={false}
               />
               {branchNames && (
-                <TooltippedContent
-                  className="branch-tip"
-                  tooltip={branchNames.join('、')}
-                >
-                  <Octicon symbol={octicons.gitBranch} />
-                  <span className="branch-tip-name">{branchNames[0]}</span>
-                  {branchNames.length > 1 && (
-                    <span>+{branchNames.length - 1}</span>
-                  )}
-                </TooltippedContent>
+                <Tooltip delay={400} isDisabled={!branchNames.join('、')}>
+                  <Tooltip.Trigger
+                    role="presentation"
+                    tabIndex={-1}
+                    className="branch-tip"
+                    render={props => <span {...props} />}
+                  >
+                    <Octicon symbol={octicons.gitBranch} />
+                    <span className="branch-tip-name">{branchNames[0]}</span>
+                    {branchNames.length > 1 && (
+                      <span>+{branchNames.length - 1}</span>
+                    )}
+                  </Tooltip.Trigger>
+                  <Tooltip.Content>
+                    <div className="tooltip-content">
+                      {branchNames.join('、')}
+                    </div>
+                  </Tooltip.Content>
+                </Tooltip>
               )}
               {this.renderCommitIndicators()}
             </div>
@@ -203,14 +213,25 @@ export class CommitListItem extends React.PureComponent<
     }
 
     return (
-      <TooltippedContent
-        tagName="div"
-        className="unpushed-indicator"
-        tooltip={this.props.unpushedIndicatorTitle}
-        disabled={enableAccessibleListToolTips()}
+      <Tooltip
+        delay={400}
+        isDisabled={
+          enableAccessibleListToolTips() || !this.props.unpushedIndicatorTitle
+        }
       >
-        <Octicon symbol={octicons.arrowUp} />
-      </TooltippedContent>
+        <Tooltip.Trigger
+          role="presentation"
+          tabIndex={-1}
+          className="unpushed-indicator"
+        >
+          <Octicon symbol={octicons.arrowUp} />
+        </Tooltip.Trigger>
+        <Tooltip.Content>
+          <div className="tooltip-content">
+            {this.props.unpushedIndicatorTitle}
+          </div>
+        </Tooltip.Content>
+      </Tooltip>
     )
   }
 

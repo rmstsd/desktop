@@ -1,6 +1,9 @@
+import { Button } from '@heroui/react/button'
+import { Link } from '@heroui/react/link'
+import { openExternalLink } from '../lib/open-external-link'
 import * as React from 'react'
 import { Dispatcher } from '../dispatcher/index'
-import { LinkButton } from '../lib/link-button'
+
 import {
   UpdateStatus,
   lastShowCaseVersionSeen,
@@ -73,9 +76,13 @@ export class UpdateAvailable extends React.Component<IUpdateAvailableProps> {
           An optimized version of GitHub Desktop is available for your{' '}
           {__DARWIN__ ? 'Apple silicon' : 'Arm64'} machine and will be installed
           at the next launch or{' '}
-          <LinkButton onClick={this.updateNow}>
+          <Button
+            variant="ghost"
+            className="link-button-component"
+            onClick={this.updateNow}
+          >
             restart GitHub Desktop
-          </LinkButton>{' '}
+          </Button>{' '}
           now.
         </span>
       )
@@ -90,10 +97,21 @@ export class UpdateAvailable extends React.Component<IUpdateAvailableProps> {
       return (
         <span>
           Exciting new features have been added{version}. See{' '}
-          <LinkButton onClick={this.showReleaseNotes}>what's new</LinkButton> or{' '}
-          <LinkButton onClick={this.dismissUpdateShowCaseVisibility}>
+          <Button
+            variant="ghost"
+            className="link-button-component"
+            onClick={this.showReleaseNotes}
+          >
+            what's new
+          </Button>{' '}
+          or{' '}
+          <Button
+            variant="ghost"
+            className="link-button-component"
+            onClick={this.dismissUpdateShowCaseVisibility}
+          >
             dismiss
-          </LinkButton>
+          </Button>
           .
         </span>
       )
@@ -104,16 +122,24 @@ export class UpdateAvailable extends React.Component<IUpdateAvailableProps> {
         <span onSubmit={this.updateNow}>
           This version of GitHub Desktop is missing{' '}
           {this.props.prioritizeUpdateInfoUrl ? (
-            <LinkButton uri={this.props.prioritizeUpdateInfoUrl}>
+            <Link
+              href={this.props.prioritizeUpdateInfoUrl}
+              className="link-button-component"
+              onClick={openExternalLink}
+            >
               important updates
-            </LinkButton>
+            </Link>
           ) : (
             'important updates'
           )}
           . Please{' '}
-          <LinkButton onClick={this.updateNow}>
+          <Button
+            variant="ghost"
+            className="link-button-component"
+            onClick={this.updateNow}
+          >
             restart GitHub Desktop
-          </LinkButton>{' '}
+          </Button>{' '}
           now to install pending updates.
         </span>
       )
@@ -123,8 +149,21 @@ export class UpdateAvailable extends React.Component<IUpdateAvailableProps> {
       <span onSubmit={this.updateNow}>
         An updated version of GitHub Desktop is available and will be installed
         at the next launch. See{' '}
-        <LinkButton onClick={this.showReleaseNotes}>what's new</LinkButton> or{' '}
-        <LinkButton onClick={this.updateNow}>restart GitHub Desktop</LinkButton>
+        <Button
+          variant="ghost"
+          className="link-button-component"
+          onClick={this.showReleaseNotes}
+        >
+          what's new
+        </Button>{' '}
+        or{' '}
+        <Button
+          variant="ghost"
+          className="link-button-component"
+          onClick={this.updateNow}
+        >
+          restart GitHub Desktop
+        </Button>
         .
       </span>
     )

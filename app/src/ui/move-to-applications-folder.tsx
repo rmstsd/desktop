@@ -1,12 +1,19 @@
+import { ModalHost } from './window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from './octicons'
+import { x as closeIcon } from './octicons/octicons.generated'
+
+import { Checkbox } from '@heroui/react/checkbox'
+import { Label } from '@heroui/react/label'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import { interceptFormClick } from './dialog/form-actions'
+import { Tooltip } from '@heroui/react/tooltip'
 import * as React from 'react'
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  OkCancelButtonGroup,
-} from './dialog'
+
 import { Dispatcher } from './dispatcher'
-import { Checkbox, CheckboxValue } from './lib/checkbox'
 
 interface IMoveToApplicationsFolderProps {
   readonly dispatcher: Dispatcher
@@ -34,51 +41,94 @@ export class MoveToApplicationsFolder extends React.Component<
 
   public render() {
     return (
-      <Dialog
-        title="Move GitHub Desktop to the Applications folder?"
+      <ModalHost
         id="move-to-applications-folder"
-        backdropDismissable={false}
         onDismissed={this.props.onDismissed}
         onSubmit={this.onSubmit}
-        type="warning"
+        backdropDismissable={false}
+        className="warning"
       >
-        <DialogContent>
-          <p>
-            We've detected that you're not running GitHub Desktop from the
-            Applications folder of your machine. This could cause problems with
-            the app, including impacting your ability to sign in.
-          </p>
-          <p>
-            Do you want to move GitHub Desktop to the Applications folder now?
-            This will also restart the app.
-          </p>
-          <div>
-            <Checkbox
-              label="Do not show this message again"
-              value={
-                this.state.askToMoveToApplicationsFolder
-                  ? CheckboxValue.Off
-                  : CheckboxValue.On
-              }
-              onChange={this.onAskToMoveToApplicationsFolderChanged}
-            />
-          </div>
-        </DialogContent>
-        {this.renderFooter()}
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                Move GitHub Desktop to the Applications folder?
+              </Modal.Heading>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <p>
+                    We've detected that you're not running GitHub Desktop from
+                    the Applications folder of your machine. This could cause
+                    problems with the app, including impacting your ability to
+                    sign in.
+                  </p>
+                  <p>
+                    Do you want to move GitHub Desktop to the Applications
+                    folder now? This will also restart the app.
+                  </p>
+                  <div>
+                    <Checkbox
+                      className="checkbox-component"
+                      isSelected={!this.state.askToMoveToApplicationsFolder}
+                      onChange={this.onAskToMoveToApplicationsFolderChanged}
+                      onDoubleClick={event => event.stopPropagation()}
+                    >
+                      <Checkbox.Content>
+                        <Checkbox.Control>
+                          <Checkbox.Indicator />
+                        </Checkbox.Control>
+                        <Label>Do not show this message again</Label>
+                      </Checkbox.Content>
+                    </Checkbox>
+                  </div>
+                </Modal.Body>
+                {this.renderFooter()}
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 
   private renderFooter() {
     return (
-      <DialogFooter>
-        <OkCancelButtonGroup
-          okButtonText="Move and Restart"
-          okButtonTitle="This will move GitHub Desktop to the Applications folder in your machine and restart the app."
-          cancelButtonText="Not Now"
-          onCancelButtonClick={this.onNotNow}
-        />
-      </DialogFooter>
+      <Modal.Footer className="dialog-footer">
+        <ButtonGroup className="button-group">
+          <Button
+            variant="secondary"
+            className="button-component"
+            type="reset"
+            render={interceptFormClick(this.onNotNow)}
+          >
+            Not Now
+          </Button>
+          <Tooltip delay={400}>
+            <Button
+              variant="primary"
+              className="button-component"
+              type="submit"
+            >
+              Move and Restart
+            </Button>
+            <Tooltip.Content>
+              This will move GitHub Desktop to the Applications folder in your
+              machine and restart the app.
+            </Tooltip.Content>
+          </Tooltip>
+        </ButtonGroup>
+      </Modal.Footer>
     )
   }
 

@@ -1,7 +1,18 @@
+import { ModalHost } from '../../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+
+import { Tabs } from '@heroui/react/tabs'
+import { controlAttributes } from '../../lib/aria-types'
+import { Modal } from '@heroui/react/modal'
+import { Button as HeroButton } from '@heroui/react/button'
+import { Spinner } from '@heroui/react/spinner'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { interceptFormClick } from '../../dialog/form-actions'
+import { Tooltip } from '@heroui/react/tooltip'
 import * as React from 'react'
 import { join } from 'path'
-import { Dialog, DialogContent, DialogFooter } from '../../dialog'
-import { DialogHeader } from '../../dialog/header'
+
 import { Dispatcher } from '../../dispatcher'
 import { Repository } from '../../../models/repository'
 import { MultiCommitOperationStepKind } from '../../../models/multi-commit-operation'
@@ -23,8 +34,7 @@ import {
 import { IConflictResolutionModelDisplay } from '../../../lib/copilot/conflict-resolution-model'
 import { formatReasoningEffort } from '../../../lib/stores/copilot-store'
 import { showContextualMenu, IMenuItem } from '../../../lib/menu-item'
-import { OkCancelButtonGroup } from '../../dialog/ok-cancel-button-group'
-import { Button } from '../../lib/button'
+
 import { Octicon } from '../../octicons'
 import * as octicons from '../../octicons/octicons.generated'
 import { PathText } from '../../lib/path-text'
@@ -37,7 +47,7 @@ import { getDefaultFileAction } from '../../lib/default-file-action'
 import { revealInFileManager } from '../../../lib/app-shell'
 import { CopilotConflictsResolutionSummary } from './copilot-conflicts-resolution-summary'
 import { MultiCommitOperationKind } from '../../../models/multi-commit-operation'
-import { TabBar, TabBarType } from '../../tab-bar'
+
 import { CopilotConflictsChanges } from './copilot-conflicts-changes'
 
 import {
@@ -385,7 +395,9 @@ export class CopilotConflictsDialog extends React.Component<
     return this.renderResolvedFileRow(file.path)
   }
 
-  private renderConflictedFile(file: WorkingDirectoryFileChange): React.JSX.Element {
+  private renderConflictedFile(
+    file: WorkingDirectoryFileChange
+  ): React.JSX.Element {
     const resolution = this.getResolutionForPath(file.path)
     const choice = this.getResolutionForFile(file.path)
     const reasoning = resolution?.reasoning
@@ -449,23 +461,25 @@ export class CopilotConflictsDialog extends React.Component<
           )}
         </div>
         <div className="copilot-file-actions">
-          <Button
-            className="copilot-resolution-dropdown"
+          <HeroButton
+            variant="secondary"
+            className="button-component copilot-resolution-dropdown"
+            isDisabled={this.state.isContinuing}
             onClick={onDropdownClick}
-            disabled={this.state.isContinuing}
           >
             <Octicon symbol={choiceIcon} />
             {choiceLabel}
             <Octicon symbol={octicons.triangleDown} />
-          </Button>
-          <Button
-            className="copilot-overflow-menu"
+          </HeroButton>
+          <HeroButton
+            variant="secondary"
+            className="button-component copilot-overflow-menu"
+            isDisabled={this.state.isContinuing}
             onClick={onOverflowClick}
-            disabled={this.state.isContinuing}
-            ariaLabel="File options"
+            {...controlAttributes({ label: 'File options' })}
           >
             <Octicon symbol={octicons.kebabHorizontal} />
-          </Button>
+          </HeroButton>
         </div>
       </li>
     )
@@ -544,8 +558,8 @@ export class CopilotConflictsDialog extends React.Component<
       choice === 'ours'
         ? oursLabel
         : choice === 'theirs'
-        ? theirsLabel
-        : 'Choose a resolution'
+          ? theirsLabel
+          : 'Choose a resolution'
 
     const onDropdownClick = this.getSkippedDropdownClickHandler(skipped.path)
     const onOverflowClick = this.getOverflowMenuClickHandler(skipped.path)
@@ -557,26 +571,30 @@ export class CopilotConflictsDialog extends React.Component<
           <span className="copilot-file-explanation">{skipped.reason}</span>
         </div>
         <div className="copilot-file-actions">
-          <Button
-            className="copilot-resolution-dropdown"
+          <HeroButton
+            variant="secondary"
+            className="button-component copilot-resolution-dropdown"
+            isDisabled={this.state.isContinuing}
             onClick={onDropdownClick}
-            disabled={this.state.isContinuing}
-            ariaLabel="Choose a resolution for this file"
+            {...controlAttributes({
+              label: 'Choose a resolution for this file',
+            })}
           >
             <Octicon
               symbol={choice === undefined ? octicons.alert : octicons.check}
             />
             {choiceLabel}
             <Octicon symbol={octicons.triangleDown} />
-          </Button>
-          <Button
-            className="copilot-overflow-menu"
+          </HeroButton>
+          <HeroButton
+            variant="secondary"
+            className="button-component copilot-overflow-menu"
+            isDisabled={this.state.isContinuing}
             onClick={onOverflowClick}
-            disabled={this.state.isContinuing}
-            ariaLabel="File options"
+            {...controlAttributes({ label: 'File options' })}
           >
             <Octicon symbol={octicons.kebabHorizontal} />
-          </Button>
+          </HeroButton>
         </div>
       </li>
     )
@@ -663,57 +681,107 @@ export class CopilotConflictsDialog extends React.Component<
         : model.modelName
 
     return (
-      <Dialog
+      <ModalHost
         id="copilot-conflicts-dialog"
         titleId={CopilotConflictsDialogTitleId}
-        dismissDisabled={isContinuing}
         onDismissed={this.props.onDismissed}
         onSubmit={this.onContinue}
-        loading={isContinuing}
-        disabled={isContinuing}
+        dismissDisabled={isContinuing}
       >
-        <DialogHeader
-          title={`Resolve conflicts before ${operationKind}`}
-          titleId={CopilotConflictsDialogTitleId}
-          showCloseButton={!isContinuing}
-          onCloseButtonClick={this.props.onDismissed}
-          loading={isContinuing}
-        >
-          <div className="copilot-conflicts-dialog-model-row">
-            <span className="copilot-conflicts-dialog-model">{modelLabel}</span>
-          </div>
-        </DialogHeader>
-        <DialogContent>
-          <TabBar
-            selectedIndex={selectedTab}
-            onTabClicked={this.onTabSelected}
-            type={TabBarType.Tabs}
-          >
-            <span>Summary</span>
-            <span>Changes</span>
-          </TabBar>
-          {this.renderTabContent(unmergedFiles)}
-        </DialogContent>
-        <DialogFooter>
-          <div className="copilot-conflicts-footer">
-            <Button onClick={this.onBackToManual} disabled={isContinuing}>
-              Switch to manual
-            </Button>
-            <OkCancelButtonGroup
-              okButtonText={`Continue ${operation}`}
-              okButtonDisabled={hasUnresolvedSkippedFiles || isContinuing}
-              okButtonTitle={
-                hasUnresolvedSkippedFiles
-                  ? 'Some files were skipped by Copilot. Those need to be resolved manually.'
-                  : undefined
-              }
-              cancelButtonText={`Abort ${operation}`}
-              onCancelButtonClick={this.onAbort}
-              cancelButtonDisabled={isContinuing}
-            />
-          </div>
-        </DialogFooter>
-      </Dialog>
+        {({ dismiss, submit }) => (
+          <>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset
+                render={props => (
+                  <fieldset {...props} disabled={isContinuing} />
+                )}
+              >
+                <Modal.Header className="dialog-header">
+                  <h1
+                    id={CopilotConflictsDialogTitleId}
+                  >{`Resolve conflicts before ${operationKind}`}</h1>
+                  {isContinuing && <Spinner className="icon" size="sm" />}
+                  {!isContinuing && (
+                    <HeroButton
+                      variant="ghost"
+                      size="sm"
+                      className="close"
+                      onPress={this.props.onDismissed}
+                    >
+                      <span className="sr-only">关闭</span>
+                      <Octicon symbol={octicons.x} />
+                    </HeroButton>
+                  )}
+                  <div className="copilot-conflicts-dialog-model-row">
+                    <span className="copilot-conflicts-dialog-model">
+                      {modelLabel}
+                    </span>
+                  </div>
+                </Modal.Header>
+                <Modal.Body className="dialog-content">
+                  <Tabs
+                    className="desktop-tabs"
+                    orientation="horizontal"
+                    selectedKey={selectedTab}
+                    onSelectionChange={key => this.onTabSelected(Number(key))}
+                  >
+                    <Tabs.List className="tab-bar tabs">
+                      <Tabs.Tab id={0} className="tab-bar-item">
+                        <span>Summary</span>
+                      </Tabs.Tab>
+                      <Tabs.Tab id={1} className="tab-bar-item">
+                        <span>Changes</span>
+                      </Tabs.Tab>
+                    </Tabs.List>
+                  </Tabs>
+                  {this.renderTabContent(unmergedFiles)}
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <div className="copilot-conflicts-footer">
+                    <HeroButton
+                      variant="secondary"
+                      className="button-component"
+                      isDisabled={isContinuing}
+                      onClick={this.onBackToManual}
+                    >
+                      Switch to manual
+                    </HeroButton>
+                    <ButtonGroup className="button-group">
+                      <HeroButton
+                        variant="secondary"
+                        className="button-component"
+                        type="reset"
+                        isDisabled={isContinuing}
+                        render={interceptFormClick(this.onAbort)}
+                      >{`Abort ${operation}`}</HeroButton>
+                      <Tooltip
+                        delay={400}
+                        isDisabled={
+                          !(hasUnresolvedSkippedFiles
+                            ? 'Some files were skipped by Copilot. Those need to be resolved manually.'
+                            : undefined)
+                        }
+                      >
+                        <HeroButton
+                          variant="primary"
+                          className="button-component"
+                          type="submit"
+                          isDisabled={hasUnresolvedSkippedFiles || isContinuing}
+                        >{`Continue ${operation}`}</HeroButton>
+                        <Tooltip.Content>
+                          {hasUnresolvedSkippedFiles
+                            ? 'Some files were skipped by Copilot. Those need to be resolved manually.'
+                            : undefined}
+                        </Tooltip.Content>
+                      </Tooltip>
+                    </ButtonGroup>
+                  </div>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 }

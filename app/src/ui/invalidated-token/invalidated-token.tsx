@@ -1,9 +1,19 @@
+import { Chip } from "@heroui/react/chip"
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
+
 import { Dispatcher } from '../dispatcher'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
+
 import { Account } from '../../models/account'
-import { Ref } from '../lib/ref'
+
 
 interface IInvalidatedTokenProps {
   readonly dispatcher: Pick<Dispatcher, 'showAccountSignInDialog'>
@@ -20,24 +30,61 @@ export class InvalidatedToken extends React.Component<IInvalidatedTokenProps> {
     const { account } = this.props
 
     return (
-      <Dialog
+      <ModalHost
         id="invalidated-token"
-        type="warning"
-        title={
-          __DARWIN__ ? 'Invalidated Account Token' : 'Invalidated account token'
-        }
-        onSubmit={this.onSubmit}
         onDismissed={this.props.onDismissed}
+        onSubmit={this.onSubmit}
+        className="warning"
       >
-        <DialogContent>
-          Your account token is no longer valid and you have been signed out
-          from your <Ref>{account.login}</Ref> account on{' '}
-          <Ref>{account.friendlyEndpoint}</Ref>. Do you want to sign in again?
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup okButtonText="Yes" cancelButtonText="No" />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                {__DARWIN__
+                  ? 'Invalidated Account Token'
+                  : 'Invalidated account token'}
+              </Modal.Heading>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  Your account token is no longer valid and you have been signed
+                  out from your <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{account.login}</Chip> account on{' '}
+                  <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{account.friendlyEndpoint}</Chip>. Do you want to sign in
+                  again?
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="reset"
+                    >
+                      No
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                    >
+                      Yes
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 

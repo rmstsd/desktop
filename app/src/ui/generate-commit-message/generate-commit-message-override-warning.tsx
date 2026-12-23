@@ -1,16 +1,26 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
+import { Link } from '@heroui/react/link'
+import { openExternalLink } from '../lib/open-external-link'
+import { Checkbox } from '@heroui/react/checkbox'
+import { Label } from '@heroui/react/label'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import {
+  cancelOnSubmit,
+  interceptFormClick,
+  confirmAction,
+} from '../dialog/form-actions'
 import * as React from 'react'
 import { Repository } from '../../models/repository'
 import { WorkingDirectoryFileChange } from '../../models/status'
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  OkCancelButtonGroup,
-} from '../dialog'
+
 import { Dispatcher } from '../dispatcher'
-import { Checkbox, CheckboxValue } from '../lib/checkbox'
-import { LinkButton } from '../lib/link-button'
-import { Row } from '../lib/row'
 
 interface IGenerateCommitMessageOverrideWarningProps {
   readonly dispatcher: Dispatcher
@@ -46,46 +56,95 @@ export class GenerateCommitMessageOverrideWarning extends React.Component<
       : 'generate-commit-message-override-warning-body'
 
     return (
-      <Dialog
-        title="覆盖提交信息"
+      <ModalHost
         id="generate-commit-message-override-warning"
-        type="warning"
         onDismissed={this.props.onDismissed}
         onSubmit={this.onOverride}
-        ariaDescribedBy={ariaDescribedBy}
         role="alertdialog"
+        ariaDescribedBy={ariaDescribedBy}
+        className="warning"
       >
-        <DialogContent>
-          <Row id="generate-commit-message-override-warning-body">
-            生成的提交信息将覆盖你已输入的内容。
-          </Row>
-          {this.props.showCopilotInstructionsTip ? (
-            <Row>
-              <p id="generate-commit-message-override-warning-tip">
-                你可以使用{' '}
-                <LinkButton uri="https://gh.io/desktop-copilot-custom-instructions">
-                  Copilot 自定义指令
-                </LinkButton>{' '}
-                来调整提交信息的生成方式。
-              </p>
-            </Row>
-          ) : null}
-          <Row>
-            <Checkbox
-              label="不再显示此提示"
-              value={
-                this.state.confirmCommitMessageOverride
-                  ? CheckboxValue.Off
-                  : CheckboxValue.On
-              }
-              onChange={this.onConfirmCommitMessageOverrideChanged}
-            />
-          </Row>
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup destructive={true} okButtonText="覆盖" />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                覆盖提交信息
+              </Modal.Heading>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <div
+                    id="generate-commit-message-override-warning-body"
+                    className="row-component"
+                  >
+                    生成的提交信息将覆盖你已输入的内容。
+                  </div>
+                  {this.props.showCopilotInstructionsTip ? (
+                    <div className="row-component">
+                      <p id="generate-commit-message-override-warning-tip">
+                        你可以使用{' '}
+                        <Link
+                          href="https://gh.io/desktop-copilot-custom-instructions"
+                          className="link-button-component"
+                          onClick={openExternalLink}
+                        >
+                          Copilot 自定义指令
+                        </Link>{' '}
+                        来调整提交信息的生成方式。
+                      </p>
+                    </div>
+                  ) : null}
+                  <div className="row-component">
+                    <Checkbox
+                      className="checkbox-component"
+                      isSelected={!this.state.confirmCommitMessageOverride}
+                      onChange={this.onConfirmCommitMessageOverrideChanged}
+                      onDoubleClick={event => event.stopPropagation()}
+                    >
+                      <Checkbox.Content>
+                        <Checkbox.Control>
+                          <Checkbox.Indicator />
+                        </Checkbox.Control>
+                        <Label>不再显示此提示</Label>
+                      </Checkbox.Content>
+                    </Checkbox>
+                  </div>
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group destructive">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="submit"
+                      render={interceptFormClick(cancelOnSubmit)}
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="button"
+                      onClick={confirmAction}
+                    >
+                      覆盖
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 

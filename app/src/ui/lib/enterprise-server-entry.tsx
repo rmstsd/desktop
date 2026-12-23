@@ -1,9 +1,13 @@
+import { Alert } from '@heroui/react/alert'
+
+import { Label } from '@heroui/react/label'
+import { showEditMenu } from './edit-menu'
+import { TextField } from '@heroui/react/textfield'
+import { Input } from '@heroui/react/input'
+import { Button } from '@heroui/react/button'
+import { Spinner } from '@heroui/react/spinner'
+import { Form } from '@heroui/react/form'
 import * as React from 'react'
-import { Loading } from './loading'
-import { Form } from './form'
-import { TextBox } from './text-box'
-import { Button } from './button'
-import { Errors } from './errors'
 
 interface IEnterpriseServerEntryProps {
   /**
@@ -52,20 +56,42 @@ export class EnterpriseServerEntry extends React.Component<
       this.state.serverAddress.length === 0 || this.props.loading
 
     return (
-      <Form onSubmit={this.onSubmit}>
-        <TextBox
-          label="企业服务器地址"
-          autoFocus={true}
-          disabled={disableEntry}
-          onValueChanged={this.onServerAddressChanged}
-          placeholder="https://example.ghe.com"
-        />
+      <Form
+        className="form-component"
+        onSubmit={event => {
+          event.preventDefault()
+          this.onSubmit()
+        }}
+      >
+        <TextField
+          className="text-box-component"
+          onChange={this.onServerAddressChanged}
+          autoFocus
+          isDisabled={disableEntry}
+        >
+          <Label>企业服务器地址</Label>
+          <Input
+            placeholder="https://example.ghe.com"
+            spellCheck={false}
+            onContextMenu={showEditMenu}
+          />
+        </TextField>
 
-        {this.props.error ? <Errors>{this.props.error.message}</Errors> : null}
+        {this.props.error ? (
+          <Alert status="danger" className="errors-component" role="alert">
+            {this.props.error.message}
+          </Alert>
+        ) : null}
 
         <div className="actions">
-          <Button type="submit" disabled={disableSubmission}>
-            {this.props.loading ? <Loading /> : null} 继续
+          <Button
+            variant="primary"
+            className="button-component"
+            type="submit"
+            isDisabled={disableSubmission}
+          >
+            {this.props.loading ? <Spinner size="sm" color="current" /> : null}{' '}
+            继续
           </Button>
           {this.props.additionalButtons}
         </div>

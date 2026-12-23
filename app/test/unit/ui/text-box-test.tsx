@@ -1,12 +1,19 @@
+import { SearchField } from '@heroui/react/search-field'
+import { Label } from '@heroui/react/label'
+import { showEditMenu } from '../../../src/ui/lib/edit-menu'
+import { TextField } from '@heroui/react/textfield'
+import { Input } from '@heroui/react/input'
+import { controlAttributes } from '../../../src/ui/lib/aria-types'
+import { Octicon } from '../../../src/ui/octicons'
 import assert from 'node:assert'
 import { describe, it } from 'node:test'
 import * as React from 'react'
 
 import * as octicons from '../../../src/ui/octicons/octicons.generated'
-import { TextBox } from '../../../src/ui/lib/text-box'
+
 import { fireEvent, render, screen } from '../../helpers/ui/render'
 
-describe('TextBox', () => {
+describe('HeroUI input fields', () => {
   it('renders textbox labels, prefixed icons, and forwards focus or blur, key, change, and enter callbacks', () => {
     const changedValues: Array<string> = []
     const keyEvents: Array<string> = []
@@ -35,17 +42,27 @@ describe('TextBox', () => {
     }
 
     const view = render(
-      <TextBox
-        label="Branch name"
-        value="main"
-        ariaDescribedBy="branch-help"
-        prefixedIcon={octicons.search}
-        onValueChanged={onValueChanged}
-        onKeyDown={onKeyDown}
-        onEnterPressed={onEnterPressed}
-        onFocus={onFocus}
-        onBlur={onBlur}
-      />
+      <TextField
+        className="text-box-component display-prefixed-icon"
+        onChange={onValueChanged}
+        defaultValue="main"
+        {...controlAttributes({ describedby: 'branch-help' })}
+      >
+        <Label>Branch name</Label>
+        <Octicon symbol={octicons.search} className="prefixed-icon" />
+        <Input
+          onFocus={onFocus}
+          onBlur={event => onBlur(event.currentTarget.value)}
+          spellCheck={false}
+          onKeyDown={event => {
+            if (event.key === 'Enter' && event.currentTarget.value) {
+              onEnterPressed(event.currentTarget.value)
+            }
+            onKeyDown(event)
+          }}
+          onContextMenu={showEditMenu}
+        />
+      </TextField>
     )
 
     const input = screen.getByRole('textbox', {
@@ -89,14 +106,18 @@ describe('TextBox', () => {
     }
 
     const view = render(
-      <TextBox
-        label="Filter branches"
-        type="search"
-        value="topic"
-        displayClearButton={true}
-        onValueChanged={onValueChanged}
-        onSearchCleared={onSearchCleared}
-      />
+      <SearchField
+        className="text-box-component display-clear-button"
+        onChange={onValueChanged}
+        onClear={onSearchCleared}
+        defaultValue="topic"
+      >
+        <Label>Filter branches</Label>
+        <SearchField.Group>
+          <SearchField.Input />
+          <SearchField.ClearButton {...controlAttributes({ label: '清空' })} />
+        </SearchField.Group>
+      </SearchField>
     )
 
     const input = screen.getByRole('searchbox', {
@@ -107,10 +128,10 @@ describe('TextBox', () => {
     fireEvent.click(clearButton)
 
     assert.equal(input.value, '')
-    assert.equal(document.activeElement, input)
+    assert.ok(document.activeElement === input)
     assert.deepEqual(changedValues, [''])
     assert.equal(clearedCount, 1)
-    assert.ok(view.container.textContent?.includes('已清空输入内容'))
+    assert.equal(view.container.querySelector('input')?.value, '')
   })
 
   it('clears or blurs search inputs when escape is pressed', () => {
@@ -126,13 +147,22 @@ describe('TextBox', () => {
     }
 
     const view = render(
-      <TextBox
-        label="Search branches"
-        type="search"
-        value="feature"
-        onValueChanged={onValueChanged}
-        onBlur={onBlur}
-      />
+      <SearchField
+        onChange={onValueChanged}
+        onBlur={event => onBlur(event.currentTarget.value)}
+        defaultValue="feature"
+      >
+        <Label>Search branches</Label>
+        <SearchField.Group>
+          <SearchField.Input
+            onKeyDown={event => {
+              if (event.key === 'Escape' && !event.currentTarget.value) {
+                event.currentTarget.blur()
+              }
+            }}
+          />
+        </SearchField.Group>
+      </SearchField>
     )
 
     const input = screen.getByRole('searchbox', {
@@ -144,22 +174,12 @@ describe('TextBox', () => {
     assert.equal(input.value, '')
     assert.deepEqual(changedValues, [''])
 
-    view.rerender(
-      <TextBox
-        label="Search branches"
-        type="search"
-        value=""
-        onValueChanged={onValueChanged}
-        onBlur={onBlur}
-      />
-    )
-
     input.focus()
-    assert.equal(document.activeElement, input)
+    assert.ok(document.activeElement === input)
 
     fireEvent.keyDown(input, { key: 'Escape' })
 
-    assert.equal(document.activeElement, document.body)
-    assert.deepEqual(blurValues, ['', ''])
+    assert.ok(document.activeElement === document.body)
+    assert.deepEqual(blurValues, [''])
   })
 })

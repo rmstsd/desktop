@@ -1,36 +1,51 @@
+import { Description } from '@heroui/react/description'
+import { Octicon } from '../../../src/ui/octicons'
+import {
+  alert as warningIcon,
+  stop as errorIcon,
+} from '../../../src/ui/octicons/octicons.generated'
+import { AriaLiveContainer } from '../../../src/ui/accessibility/aria-live-container'
+import { Label } from '@heroui/react/label'
+import { showEditMenu } from '../../../src/ui/lib/edit-menu'
+import { TextArea } from '@heroui/react/textarea'
+import { controlAttributes } from '../../../src/ui/lib/aria-types'
 import assert from 'node:assert'
 import { describe, it } from 'node:test'
 import * as React from 'react'
 
-import {
-  InputDescription,
-  InputDescriptionType,
-} from '../../../src/ui/lib/input-description/input-description'
-import { TextArea } from '../../../src/ui/lib/text-area'
 import { fireEvent, render, screen } from '../../helpers/ui/render'
 
 describe('input description and textarea surfaces', () => {
   it('renders caption, warning, and error variants with the expected semantics', () => {
     const view = render(
       <>
-        <InputDescription
+        <Description
           id="caption-id"
-          inputDescriptionType={InputDescriptionType.Caption}
+          className="input-description input-description-caption"
         >
-          Optional description.
-        </InputDescription>
-        <InputDescription
+          <span className="input-description-content">
+            Optional description.
+          </span>
+        </Description>
+        <Description
           id="warning-id"
-          inputDescriptionType={InputDescriptionType.Warning}
+          className="input-description input-description-warning"
         >
-          This may be visible to your team.
-        </InputDescription>
-        <InputDescription
+          <Octicon symbol={warningIcon} />
+          <span className="input-description-content">
+            This may be visible to your team.
+          </span>
+        </Description>
+        <Description
           id="error-id"
-          inputDescriptionType={InputDescriptionType.Error}
+          className="input-description input-description-error"
+          role="alert"
         >
-          A value is required.
-        </InputDescription>
+          <Octicon symbol={errorIcon} />
+          <span className="input-description-content">
+            A value is required.
+          </span>
+        </Description>
       </>
     )
 
@@ -55,22 +70,38 @@ describe('input description and textarea surfaces', () => {
   it('renders an aria-live helper for tracked warning and error messages', () => {
     const view = render(
       <>
-        <InputDescription
-          id="tracked-warning"
-          inputDescriptionType={InputDescriptionType.Warning}
-          trackedUserInput="feature"
-          ariaLiveMessage="This branch name already exists on the remote."
-        >
-          Remote branch name collision.
-        </InputDescription>
-        <InputDescription
-          id="tracked-error"
-          inputDescriptionType={InputDescriptionType.Error}
-          trackedUserInput={true}
-          ariaLiveMessage="Branch names cannot end with a slash."
-        >
-          Invalid branch name.
-        </InputDescription>
+        <>
+          {' '}
+          <Description
+            id="tracked-warning"
+            className="input-description input-description-warning"
+          >
+            <Octicon symbol={warningIcon} />
+            <span className="input-description-content">
+              Remote branch name collision.
+            </span>
+          </Description>
+          <AriaLiveContainer
+            message="This branch name already exists on the remote."
+            trackedUserInput="feature"
+          />
+        </>
+        <>
+          {' '}
+          <Description
+            id="tracked-error"
+            className="input-description input-description-error"
+          >
+            <Octicon symbol={errorIcon} />
+            <span className="input-description-content">
+              Invalid branch name.
+            </span>
+          </Description>
+          <AriaLiveContainer
+            message="Branch names cannot end with a slash."
+            trackedUserInput
+          />
+        </>
       </>
     )
 
@@ -110,14 +141,19 @@ describe('input description and textarea surfaces', () => {
     }
 
     render(
-      <TextArea
-        label="Commit description"
-        rows={5}
-        value="Initial body"
-        ariaDescribedBy="commit-help"
-        onValueChanged={onValueChanged}
-        onTextAreaRef={onTextAreaRef}
-      />
+      <Label className="text-area-component">
+        {'Commit description'}
+        <TextArea
+          ref={onTextAreaRef}
+          rows={5}
+          value="Initial body"
+          onContextMenu={showEditMenu}
+          onChange={event => {
+            onValueChanged(event.currentTarget.value)
+          }}
+          {...controlAttributes({ describedby: 'commit-help' })}
+        />
+      </Label>
     )
 
     const textarea = screen.getByRole('textbox', {
@@ -145,11 +181,18 @@ describe('input description and textarea surfaces', () => {
     }
 
     render(
-      <TextArea
-        label="Message"
-        onChange={onChange}
-        onValueChanged={onValueChanged}
-      />
+      <Label className="text-area-component">
+        {'Message'}
+        <TextArea
+          rows={3}
+          onContextMenu={showEditMenu}
+          onChange={event => {
+            onChange(event)
+            if (event.defaultPrevented) return
+            onValueChanged(event.currentTarget.value)
+          }}
+        />
+      </Label>
     )
 
     const textarea = screen.getByRole('textbox', { name: 'Message' })

@@ -1,9 +1,18 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+import { Spinner } from '@heroui/react/spinner'
+
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
 import { Dispatcher } from '../dispatcher'
-import { DialogFooter, DialogContent, Dialog } from '../dialog'
+
 import { FetchType } from '../../models/fetch'
 import { Repository } from '../../models/repository'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
 
 interface IPushNeedsPullWarningProps {
   readonly dispatcher: Dispatcher
@@ -29,27 +38,66 @@ export class PushNeedsPullWarning extends React.Component<
 
   public render() {
     return (
-      <Dialog
-        title="远程分支有新提交"
-        dismissDisabled={this.state.isLoading}
-        disabled={this.state.isLoading}
+      <ModalHost
         onDismissed={this.props.onDismissed}
         onSubmit={this.onFetch}
-        loading={this.state.isLoading}
-        type="warning"
+        dismissDisabled={this.state.isLoading}
+        className="warning"
       >
-        <DialogContent>
-          <p>
-            远程分支包含本地分支尚未同步的提交，暂时无法推送。请先获取这些提交并将其整合到本地分支，然后再推送。
-          </p>
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup
-            okButtonText="获取"
-            okButtonDisabled={this.state.isLoading}
-          />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                远程分支有新提交
+              </Modal.Heading>
+              {this.state.isLoading && <Spinner className="icon" size="sm" />}
+              {!this.state.isLoading && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="close"
+                  onPress={dismiss}
+                >
+                  <span className="sr-only">关闭</span>
+                  <Octicon symbol={closeIcon} />
+                </Button>
+              )}
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset
+                render={props => (
+                  <fieldset {...props} disabled={this.state.isLoading} />
+                )}
+              >
+                <Modal.Body className="dialog-content">
+                  <p>
+                    远程分支包含本地分支尚未同步的提交，暂时无法推送。请先获取这些提交并将其整合到本地分支，然后再推送。
+                  </p>
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="reset"
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                      isDisabled={this.state.isLoading}
+                    >
+                      获取
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 

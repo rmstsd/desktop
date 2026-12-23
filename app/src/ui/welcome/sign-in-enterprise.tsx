@@ -1,6 +1,7 @@
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
 import { WelcomeStep } from './welcome'
-import { Button } from '../lib/button'
+
 import { SignIn } from '../lib/sign-in'
 import { Dispatcher } from '../dispatcher'
 import { SignInState } from '../../lib/stores'
@@ -24,14 +25,17 @@ export class SignInEnterprise extends React.Component<
     }
 
     return (
-      <section
-        id="sign-in-enterprise"
-        aria-label="登录 GitHub Enterprise"
-      >
+      <section id="sign-in-enterprise" aria-label="登录 GitHub Enterprise">
         <h1 className="welcome-title">登录 GitHub Enterprise</h1>
 
         <SignIn signInState={state} dispatcher={this.props.dispatcher}>
-          <Button onClick={this.cancel}>取消</Button>
+          <Button
+            variant="secondary"
+            className="button-component"
+            onClick={this.cancel}
+          >
+            取消
+          </Button>
         </SignIn>
       </section>
     )

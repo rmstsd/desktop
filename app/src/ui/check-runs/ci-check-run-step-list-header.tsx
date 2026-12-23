@@ -1,7 +1,10 @@
+import { Button } from '@heroui/react/button'
+import { controlAttributes } from '../lib/aria-types'
+import { Tooltip } from '@heroui/react/tooltip'
 import * as React from 'react'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
-import { Button } from '../lib/button'
+
 import { getCombinedStatusSummary } from './ci-check-run-popover'
 import { IRefCheck } from '../../lib/ci-checks/ci-checks'
 
@@ -32,14 +35,17 @@ export class CICheckRunStepListHeader extends React.PureComponent<ICICheckRunSte
 
     const tooltip = `重新运行 ${checkRun.name}`
     return (
-      <Button
-        className="job-rerun"
-        tooltip={tooltip}
-        onClick={this.onRerunJob}
-        ariaLabel={tooltip}
-      >
-        <Octicon symbol={octicons.sync} />
-      </Button>
+      <Tooltip delay={400} isDisabled={!tooltip}>
+        <Button
+          variant="secondary"
+          className="button-component job-rerun"
+          onClick={this.onRerunJob}
+          {...controlAttributes({ label: tooltip })}
+        >
+          <Octicon symbol={octicons.sync} />
+        </Button>
+        <Tooltip.Content>{tooltip}</Tooltip.Content>
+      </Tooltip>
     )
   }
 
@@ -52,15 +58,18 @@ export class CICheckRunStepListHeader extends React.PureComponent<ICICheckRunSte
 
     const label = `在 GitHub 上查看 ${checkRun.name}`
     return (
-      <Button
-        role="link"
-        className="view-check-externally"
-        onClick={this.props.onViewCheckExternally}
-        tooltip={label}
-        ariaLabel={label}
-      >
-        <Octicon symbol={octicons.linkExternal} />
-      </Button>
+      <Tooltip delay={400}>
+        <Button
+          variant="secondary"
+          className="button-component view-check-externally"
+          onClick={this.props.onViewCheckExternally}
+          render={props => <button {...props} role="link" />}
+          {...controlAttributes({ label: label })}
+        >
+          <Octicon symbol={octicons.linkExternal} />
+        </Button>
+        <Tooltip.Content>{label}</Tooltip.Content>
+      </Tooltip>
     )
   }
 

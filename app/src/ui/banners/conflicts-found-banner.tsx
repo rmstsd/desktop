@@ -1,8 +1,8 @@
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 import { Banner } from './banner'
-import { LinkButton } from '../lib/link-button'
 
 interface IConflictsFoundBannerProps {
   /**
@@ -44,7 +44,13 @@ export class ConflictsFoundBanner extends React.Component<
         <Octicon className="alert-icon" symbol={octicons.alert} />
         <div className="banner-message">
           <span>解决冲突后，才能继续{this.props.operationDescription}。</span>
-          <LinkButton onClick={this.openDialog}>查看冲突</LinkButton>
+          <Button
+            variant="ghost"
+            className="link-button-component"
+            onClick={this.openDialog}
+          >
+            查看冲突
+          </Button>
         </div>
       </Banner>
     )

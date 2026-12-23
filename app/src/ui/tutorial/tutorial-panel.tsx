@@ -1,7 +1,11 @@
+import { Chip } from "@heroui/react/chip"
+import { Link } from '@heroui/react/link'
+import { openExternalLink } from '../lib/open-external-link'
+import { Tooltip } from '@heroui/react/tooltip'
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
 import { join } from 'path'
-import { LinkButton } from '../lib/link-button'
-import { Button } from '../lib/button'
+
 import { Repository } from '../../models/repository'
 import { Dispatcher } from '../dispatcher'
 import { Octicon } from '../octicons'
@@ -14,7 +18,7 @@ import {
 import { encodePathAsUrl } from '../../lib/path'
 import { PopupType } from '../../models/popup'
 import { PreferencesTab } from '../../models/preferences'
-import { Ref } from '../lib/ref'
+
 import { suggestedExternalEditor } from '../../lib/editors/shared'
 import { TutorialStepInstructions } from './tutorial-step-instruction'
 import { KeyboardShortcut } from '../keyboard-shortcut/keyboard-shortcut'
@@ -127,25 +131,42 @@ export class TutorialPanel extends React.Component<
                 <p className="description">
                   It doesn’t look like you have a text editor installed. We can
                   recommend{' '}
-                  <LinkButton
-                    uri={suggestedExternalEditor.url}
-                    title={`Open the ${suggestedExternalEditor.name} website`}
+                  <Tooltip
+                    delay={400}
+                    isDisabled={
+                      !`Open the ${suggestedExternalEditor.name} website`
+                    }
                   >
-                    {suggestedExternalEditor.name}
-                  </LinkButton>
+                    <Link
+                      href={suggestedExternalEditor.url}
+                      className="link-button-component"
+                      onClick={openExternalLink}
+                    >
+                      {suggestedExternalEditor.name}
+                    </Link>
+                    <Tooltip.Content>{`Open the ${suggestedExternalEditor.name} website`}</Tooltip.Content>
+                  </Tooltip>
                   {` or `}
-                  <LinkButton
-                    uri="https://atom.io"
-                    title="Open the Atom website"
-                  >
-                    Atom
-                  </LinkButton>
+                  <Tooltip delay={400}>
+                    <Link
+                      href="https://atom.io"
+                      className="link-button-component"
+                      onClick={openExternalLink}
+                    >
+                      Atom
+                    </Link>
+                    <Tooltip.Content>Open the Atom website</Tooltip.Content>
+                  </Tooltip>
                   , but feel free to use any.
                 </p>
                 <div className="action">
-                  <LinkButton onClick={this.skipEditorInstall}>
+                  <Button
+                    variant="ghost"
+                    className="link-button-component"
+                    onClick={this.skipEditorInstall}
+                  >
                     I have an editor
-                  </LinkButton>
+                  </Button>
                 </div>
               </>
             ) : (
@@ -153,9 +174,13 @@ export class TutorialPanel extends React.Component<
                 Your default editor is{' '}
                 <strong>{this.props.resolvedExternalEditor}</strong>. You can
                 change your preferred editor in{' '}
-                <LinkButton onClick={this.onPreferencesClick}>
+                <Button
+                  variant="ghost"
+                  className="link-button-component"
+                  onClick={this.onPreferencesClick}
+                >
                   {__DARWIN__ ? 'Settings' : 'options'}
-                </LinkButton>
+                </Button>
               </p>
             )}
           </TutorialStepInstructions>
@@ -190,13 +215,17 @@ export class TutorialPanel extends React.Component<
             <p className="description">
               Open this repository in your preferred text editor. Edit the
               {` `}
-              <Ref>README.md</Ref>
+              <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>README.md</Chip>
               {` `}
               file, save it, and come back.
             </p>
             {this.props.resolvedExternalEditor && (
               <div className="action">
-                <Button onClick={this.openTutorialFileInEditor}>
+                <Button
+                  variant="secondary"
+                  className="button-component"
+                  onClick={this.openTutorialFileInEditor}
+                >
                   {__DARWIN__ ? 'Open Editor' : 'Open editor'}
                 </Button>
                 <KeyboardShortcut
@@ -254,7 +283,12 @@ export class TutorialPanel extends React.Component<
               private.
             </p>
             <div className="action">
-              <Button onClick={this.openPullRequest} role="link">
+              <Button
+                variant="secondary"
+                className="button-component"
+                onClick={this.openPullRequest}
+                render={props => <button {...props} role="link" />}
+              >
                 {__DARWIN__ ? 'Open Pull Request' : 'Open pull request'}
                 <Octicon symbol={octicons.linkExternal} />
               </Button>
@@ -263,7 +297,11 @@ export class TutorialPanel extends React.Component<
           </TutorialStepInstructions>
         </ol>
         <div className="footer">
-          <Button onClick={this.props.onExitTutorial}>
+          <Button
+            variant="secondary"
+            className="button-component"
+            onClick={this.props.onExitTutorial}
+          >
             {__DARWIN__ ? 'Exit Tutorial' : 'Exit tutorial'}
           </Button>
         </div>
@@ -285,4 +323,12 @@ export class TutorialPanel extends React.Component<
 
 const SkipLinkButton: React.FunctionComponent<{
   onClick: () => void
-}> = props => <LinkButton onClick={props.onClick}>Skip</LinkButton>
+}> = props => (
+  <Button
+    variant="ghost"
+    className="link-button-component"
+    onClick={props.onClick}
+  >
+    Skip
+  </Button>
+)

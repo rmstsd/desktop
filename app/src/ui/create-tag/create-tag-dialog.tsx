@@ -1,12 +1,23 @@
+import { Chip } from "@heroui/react/chip"
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { x as closeIcon } from '../octicons/octicons.generated'
+import { Spinner } from '@heroui/react/spinner'
+
+import { Alert } from '@heroui/react/alert'
+import { stop as stopIcon } from '../octicons/octicons.generated'
+import { Octicon } from '../octicons'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
 
 import { Repository } from '../../models/repository'
 import { Dispatcher } from '../dispatcher'
-import { Dialog, DialogError, DialogContent, DialogFooter } from '../dialog'
 
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
 import { startTimer } from '../lib/timing'
-import { Ref } from '../lib/ref'
+
 import { RefNameTextBox } from '../lib/ref-name-text-box'
 import { enablePreviousTagSuggestions } from '../../lib/feature-flag'
 
@@ -54,33 +65,81 @@ export class CreateTag extends React.Component<
     const disabled = error !== null || this.state.tagName.length === 0
 
     return (
-      <Dialog
+      <ModalHost
         id="create-tag"
-        title="创建标签"
-        onSubmit={this.createTag}
         onDismissed={this.props.onDismissed}
-        loading={this.state.isCreatingTag}
-        disabled={this.state.isCreatingTag}
+        onSubmit={this.createTag}
       >
-        {error && <DialogError>{error}</DialogError>}
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                创建标签
+              </Modal.Heading>
+              {this.state.isCreatingTag && (
+                <Spinner className="icon" size="sm" />
+              )}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset
+                render={props => (
+                  <fieldset {...props} disabled={this.state.isCreatingTag} />
+                )}
+              >
+                {error && (
+                  <Alert
+                    status="danger"
+                    className="dialog-banner dialog-error"
+                    role="alert"
+                  >
+                    <Octicon symbol={stopIcon} />
+                    <Alert.Content>{error}</Alert.Content>
+                  </Alert>
+                )}
 
-        <DialogContent>
-          <RefNameTextBox
-            label="标签名称"
-            initialValue={this.props.initialName}
-            onValueChange={this.updateTagName}
-          />
+                <Modal.Body className="dialog-content">
+                  <RefNameTextBox
+                    label="标签名称"
+                    initialValue={this.props.initialName}
+                    onValueChange={this.updateTagName}
+                  />
 
-          {this.renderPreviousTags()}
-        </DialogContent>
+                  {this.renderPreviousTags()}
+                </Modal.Body>
 
-        <DialogFooter>
-          <OkCancelButtonGroup
-            okButtonText="创建标签"
-            okButtonDisabled={disabled}
-          />
-        </DialogFooter>
-      </Dialog>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="reset"
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                      isDisabled={disabled}
+                    >
+                      创建标签
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 
@@ -105,7 +164,7 @@ export class CreateTag extends React.Component<
           <p>没有与“{tagName}”匹配的标签</p>
         ) : (
           lastThreeTags.map((item: string, index: number) => (
-            <Ref key={index}>{item}</Ref>
+            <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{item}</Chip>
           ))
         )}
       </>
@@ -122,7 +181,7 @@ export class CreateTag extends React.Component<
     if (alreadyExists) {
       return (
         <>
-          已存在名为 <Ref>{this.state.tagName}</Ref> 的标签。
+          已存在名为 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{this.state.tagName}</Chip> 的标签。
         </>
       )
     }

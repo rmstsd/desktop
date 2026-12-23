@@ -1,3 +1,6 @@
+import { Surface } from '@heroui/react/surface'
+import { preserveChildFocus } from '../lib/focus-within'
+
 import * as React from 'react'
 import { IAPIWorkflowJobStep } from '../../lib/api'
 import {
@@ -7,7 +10,7 @@ import {
   isFailure,
 } from '../../lib/ci-checks/ci-checks'
 import { CICheckRunListItem } from './ci-check-run-list-item'
-import { FocusContainer } from '../lib/focus-container'
+
 import classNames from 'classnames'
 
 interface ICICheckRunListProps {
@@ -176,7 +179,12 @@ export class CICheckRunList extends React.PureComponent<
     })
 
     return (
-      <FocusContainer className="list-focus-container">{list}</FocusContainer>
+      <Surface
+        className="focus-container list-focus-container"
+        onMouseDown={preserveChildFocus}
+      >
+        {list}
+      </Surface>
     )
   }
 
@@ -199,8 +207,8 @@ export class CICheckRunList extends React.PureComponent<
         groupName === 'Other'
           ? '其他'
           : groupName === 'Code scanning results'
-          ? '代码扫描结果'
-          : groupName
+            ? '代码扫描结果'
+            : groupName
       return (
         <div className="ci-check-run-list-group" key={i}>
           <h2 className={groupHeaderClasses}>{title}</h2>

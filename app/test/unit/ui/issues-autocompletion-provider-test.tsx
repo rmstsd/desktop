@@ -81,6 +81,12 @@ function renderIssueItem(selected = false) {
 }
 
 function hover(element: Element) {
+  fireEvent.pointerMove(document.body, { pointerType: 'mouse' })
+  fireEvent.pointerEnter(element, {
+    pointerType: 'mouse',
+    clientX: 20,
+    clientY: 20,
+  })
   fireEvent.mouseEnter(element, { clientX: 20, clientY: 20 })
   fireEvent.mouseMove(element, { clientX: 20, clientY: 20 })
   advanceTimersBy(TooltipDelay)

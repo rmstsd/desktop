@@ -1,4 +1,5 @@
-import { Button } from '../lib/button'
+import { Button } from '@heroui/react/button'
+
 import { Octicon, OcticonSymbolVariant } from '../octicons'
 
 const forcePushIcon: OcticonSymbolVariant = {
@@ -25,7 +26,11 @@ export function ForcePushDropdown({
 }: IForcePushDropdownProps) {
   return (
     <div className="push-pull-dropdown">
-      <Button className="push-pull-dropdown-item" onClick={onForcePush}>
+      <Button
+        variant="secondary"
+        className="button-component push-pull-dropdown-item"
+        onClick={onForcePush}
+      >
         <Octicon symbol={forcePushIcon} />
         <div className="text-container">
           <div className="title">强制推送到 {remoteName}</div>

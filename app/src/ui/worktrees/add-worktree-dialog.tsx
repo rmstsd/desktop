@@ -1,16 +1,26 @@
+import { Chip } from "@heroui/react/chip"
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+import { Spinner } from '@heroui/react/spinner'
+
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
 
 import { Branch, BranchType } from '../../models/branch'
 import { Repository } from '../../models/repository'
 import { Dispatcher } from '../dispatcher'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
+
 import { RefNameTextBox } from '../lib/ref-name-text-box'
-import { Row } from '../lib/row'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
+
 import { BranchAutocompletionProvider } from '../autocompletion/branch-autocompletion-provider'
 import memoizeOne from 'memoize-one'
 import { RepositoryPath } from '../lib/repository-path'
-import { Ref } from '../lib/ref'
+
 import { sanitizedRefName } from '../../lib/sanitize-ref-name'
 
 interface IAddWorktreeDialogProps {
@@ -96,8 +106,8 @@ export class AddWorktreeDialog extends React.Component<
             commitish: branch.ref,
           }
         : branch !== undefined
-        ? { commitish: branch.name }
-        : { createBranch: effectiveBranchName }
+          ? { commitish: branch.name }
+          : { createBranch: effectiveBranchName }
     const created = await this.props.dispatcher.addWorktreeAndSwitch(
       this.props.repository,
       fullPath,
@@ -123,19 +133,19 @@ export class AddWorktreeDialog extends React.Component<
     }
 
     return (
-      <Row>
+      <div className="row-component">
         <p className="branch-status-hint">
           {branch.type === BranchType.Remote ? (
             <>
-              将检出远程分支 <Ref>{effectiveName}</Ref>。
+              将检出远程分支 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{effectiveName}</Chip>。
             </>
           ) : (
             <>
-              将检出已有分支 <Ref>{effectiveName}</Ref>。
+              将检出已有分支 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{effectiveName}</Chip>。
             </>
           )}
         </p>
-      </Row>
+      </div>
     )
   }
 
@@ -147,7 +157,7 @@ export class AddWorktreeDialog extends React.Component<
 
     return (
       <div id="add-worktree-path-msg">
-        将在 <Ref>{fullPath}</Ref> 创建工作树。
+        将在 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{fullPath}</Chip> 创建工作树。
       </div>
     )
   }
@@ -160,47 +170,82 @@ export class AddWorktreeDialog extends React.Component<
     const branchPlaceholder = sanitizedRefName(this.state.worktreeName)
 
     return (
-      <Dialog
+      <ModalHost
         id="add-worktree"
-        title="添加工作树"
-        loading={this.state.creating}
-        onSubmit={this.onSubmit}
         onDismissed={this.props.onDismissed}
+        onSubmit={this.onSubmit}
       >
-        <DialogContent>
-          <RepositoryPath
-            initialName={
-              this.props.initialWorktreeName ?? this.props.initialBranchName
-            }
-            onFullPathChanged={this.onFullPathChanged}
-            onNameChanged={this.onWorktreeNameChanged}
-            nameLabel="工作树名称"
-            namePlaceholder="工作树名称"
-            pathPlaceholder="工作树路径"
-          />
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                添加工作树
+              </Modal.Heading>
+              {this.state.creating && <Spinner className="icon" size="sm" />}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <RepositoryPath
+                    initialName={
+                      this.props.initialWorktreeName ??
+                      this.props.initialBranchName
+                    }
+                    onFullPathChanged={this.onFullPathChanged}
+                    onNameChanged={this.onWorktreeNameChanged}
+                    nameLabel="工作树名称"
+                    namePlaceholder="工作树名称"
+                    pathPlaceholder="工作树路径"
+                  />
 
-          <Row>
-            <RefNameTextBox
-              label="分支名称"
-              placeholder={branchPlaceholder}
-              initialValue={this.state.branchName}
-              onValueChange={this.onBranchNameChanged}
-              autocompletionProvider={this.getAutocompletionProvider(
-                this.props.allBranches
-              )}
-            />
-          </Row>
-          {this.renderBranchStatus()}
-        </DialogContent>
+                  <div className="row-component">
+                    <RefNameTextBox
+                      label="分支名称"
+                      placeholder={branchPlaceholder}
+                      initialValue={this.state.branchName}
+                      onValueChange={this.onBranchNameChanged}
+                      autocompletionProvider={this.getAutocompletionProvider(
+                        this.props.allBranches
+                      )}
+                    />
+                  </div>
+                  {this.renderBranchStatus()}
+                </Modal.Body>
 
-        <DialogFooter>
-          {this.renderPathMessage()}
-          <OkCancelButtonGroup
-            okButtonText="创建工作树"
-            okButtonDisabled={disabled}
-          />
-        </DialogFooter>
-      </Dialog>
+                <Modal.Footer className="dialog-footer">
+                  {this.renderPathMessage()}
+                  <ButtonGroup className="button-group">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="reset"
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                      isDisabled={disabled}
+                    >
+                      创建工作树
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 }

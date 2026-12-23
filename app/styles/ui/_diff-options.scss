@@ -29,6 +29,9 @@
     }
   }
 
+}
+
+.diff-options-overlay {
   label {
     display: flex;
     flex-direction: row;
@@ -73,7 +76,7 @@
     margin-bottom: 0.5em;
   }
 
-  .popover-component {
+  &.popover-component {
     width: min(280px, calc(100vw - 24px));
 
     h3 {

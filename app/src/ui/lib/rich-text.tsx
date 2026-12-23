@@ -1,12 +1,14 @@
+import { mergeRefs } from 'react-aria/mergeRefs'
+import { Link } from '@heroui/react/link'
+import { openExternalLink } from './open-external-link'
+import { Tooltip as HeroTooltip } from '@heroui/react/tooltip'
 import * as React from 'react'
 
-import { LinkButton } from './link-button'
 import { Repository } from '../../models/repository'
 import { Tokenizer, TokenType, TokenResult } from '../../lib/text-token-parser'
 import { assertNever } from '../../lib/fatal-error'
 import memoizeOne from 'memoize-one'
 import { createObservableRef } from './observable-ref'
-import { Tooltip } from './tooltip'
 
 interface IRichTextProps {
   readonly className?: string
@@ -44,9 +46,17 @@ function getElements(
         if (renderUrlsAsLinks !== false) {
           const title = token.text !== token.url ? token.url : undefined
           return (
-            <LinkButton key={index} uri={token.url} title={title}>
-              {token.text}
-            </LinkButton>
+            <HeroTooltip delay={400} isDisabled={!title}>
+              <Link
+                key={index}
+                href={token.url}
+                className="link-button-component"
+                onClick={openExternalLink}
+              >
+                {token.text}
+              </Link>
+              <HeroTooltip.Content>{title}</HeroTooltip.Content>
+            </HeroTooltip>
           )
         } else {
           return <span key={index}>{token.text}</span>
@@ -95,6 +105,10 @@ export class RichText extends React.Component<IRichTextProps, IRichTextState> {
     })
   }
 
+  private readonly triggerRef = memoizeOne(
+    (ref: React.Ref<HTMLDivElement> | undefined) =>
+      mergeRefs(ref, this.containerRef)
+  )
   private onContainerRef = (elem: HTMLDivElement | null) => {
     if (elem === null) {
       this.resizeObserver.disconnect()
@@ -107,11 +121,14 @@ export class RichText extends React.Component<IRichTextProps, IRichTextState> {
 
   private onResized = (elem?: HTMLDivElement) => {
     elem = elem ?? this.containerRef.current ?? undefined
-    if (elem && elem.scrollWidth > elem.clientWidth) {
-      this.setState({ overflowed: true })
-    } else {
-      this.setState({ overflowed: false })
-    }
+    const overflowed = !!elem && elem.scrollWidth > elem.clientWidth
+    if (this.state.overflowed !== overflowed) this.setState({ overflowed })
+  }
+
+  public componentWillUnmount() {
+    this.resizeObserver.disconnect()
+    if (this.resizeDebounceId !== null)
+      cancelAnimationFrame(this.resizeDebounceId)
   }
 
   public render() {
@@ -124,12 +141,19 @@ export class RichText extends React.Component<IRichTextProps, IRichTextState> {
     }
 
     return (
-      <div ref={this.containerRef} className={this.props.className}>
-        {this.state.overflowed && (
-          <Tooltip target={this.containerRef}>{this.getTitle(text)}</Tooltip>
-        )}
-        {this.getElements(repository, renderUrlsAsLinks, text)}
-      </div>
+      <HeroTooltip delay={400} isDisabled={!this.state.overflowed}>
+        <HeroTooltip.Trigger
+          role="presentation"
+          tabIndex={-1}
+          className={this.props.className}
+          render={props => <div {...props} ref={this.triggerRef(props.ref)} />}
+        >
+          {this.getElements(repository, renderUrlsAsLinks, text)}
+        </HeroTooltip.Trigger>
+        <HeroTooltip.Content>
+          <div className="tooltip-content">{this.getTitle(text)}</div>
+        </HeroTooltip.Content>
+      </HeroTooltip>
     )
   }
 }

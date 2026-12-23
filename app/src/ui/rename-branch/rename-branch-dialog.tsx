@@ -1,11 +1,20 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
 
 import { Dispatcher } from '../dispatcher'
 import { Repository } from '../../models/repository'
 import { Branch } from '../../models/branch'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
+
 import { renderBranchHasRemoteWarning } from '../lib/branch-name-warnings'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
+
 import { RefNameTextBox } from '../lib/ref-name-text-box'
 import { IAPIRepoRuleset } from '../../lib/api'
 import { Account } from '../../models/account'
@@ -64,37 +73,69 @@ export class RenameBranch extends React.Component<
     const hasError = !!this.state.currentError
 
     return (
-      <Dialog
+      <ModalHost
         id="rename-branch"
-        title="重命名分支"
         onDismissed={this.props.onDismissed}
         onSubmit={this.renameBranch}
-        focusCloseButtonOnOpen={true}
+        focusCloseButtonOnOpen
       >
-        <DialogContent>
-          {renderBranchHasRemoteWarning(this.props.branch)}
-          <RefNameTextBox
-            label="分支名称"
-            warningMessageVerb="重命名"
-            ariaDescribedBy={hasError ? this.ERRORS_ID : undefined}
-            initialValue={this.props.branch.name}
-            onValueChange={this.onNameChange}
-          />
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                重命名分支
+              </Modal.Heading>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  {renderBranchHasRemoteWarning(this.props.branch)}
+                  <RefNameTextBox
+                    label="分支名称"
+                    warningMessageVerb="重命名"
+                    ariaDescribedBy={hasError ? this.ERRORS_ID : undefined}
+                    initialValue={this.props.branch.name}
+                    onValueChange={this.onNameChange}
+                  />
 
-          {renderBranchNameRuleError(
-            this.state.currentError,
-            this.ERRORS_ID,
-            this.state.newName
-          )}
-        </DialogContent>
+                  {renderBranchNameRuleError(
+                    this.state.currentError,
+                    this.ERRORS_ID,
+                    this.state.newName
+                  )}
+                </Modal.Body>
 
-        <DialogFooter>
-          <OkCancelButtonGroup
-            okButtonText={`重命名 ${this.props.branch.name}`}
-            okButtonDisabled={disabled}
-          />
-        </DialogFooter>
-      </Dialog>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="reset"
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                      isDisabled={disabled}
+                    >{`重命名 ${this.props.branch.name}`}</Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 

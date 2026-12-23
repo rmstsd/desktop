@@ -1,10 +1,18 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Button } from '@heroui/react/button'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
+import { Modal } from '@heroui/react/modal'
 import * as React from 'react'
 import { Dispatcher } from '../dispatcher'
 import {
   isRepositoryWithGitHubRepository,
   Repository,
 } from '../../models/repository'
-import { Dialog, DialogContent } from '../dialog'
+
 import { ICommitContext } from '../../models/commit'
 import { CommitIdentity } from '../../models/commit-identity'
 import { ICommitMessage } from '../../models/commit-message'
@@ -124,67 +132,90 @@ interface ICommitMessageDialogProps {
 export class CommitMessageDialog extends React.Component<ICommitMessageDialogProps> {
   public render() {
     return (
-      <Dialog
+      <ModalHost
         id="commit-message-dialog"
-        title={this.props.dialogTitle}
         onDismissed={this.props.onDismissed}
       >
-        <DialogContent>
-          <CommitMessage
-            commitIdentityMode={this.props.commitIdentityMode}
-            showInputLabels={true}
-            branch={this.props.branch}
-            mostRecentLocalCommit={null}
-            commitAuthor={this.props.commitAuthor}
-            isShowingModal={true}
-            isShowingFoldout={false}
-            commitButtonText={this.props.dialogButtonText}
-            commitToAmend={null}
-            repository={this.props.repository}
-            commitMessage={this.props.commitMessage}
-            focusCommitMessage={false}
-            autocompletionProviders={this.props.autocompletionProviders}
-            coAuthors={this.props.coAuthors}
-            placeholder={''}
-            prepopulateCommitSummary={this.props.prepopulateCommitSummary}
-            key={this.props.repository.id}
-            showBranchProtected={this.props.showBranchProtected}
-            repoRulesInfo={this.props.repoRulesInfo}
-            aheadBehind={this.props.aheadBehind}
-            showNoWriteAccess={this.props.showNoWriteAccess}
-            commitSpellcheckEnabled={this.props.commitSpellcheckEnabled}
-            showCommitLengthWarning={this.props.showCommitLengthWarning}
-            onConfirmCommitWithUnknownCoAuthors={
-              this.onConfirmCommitWithUnknownCoAuthors
-            }
-            onCreateCommit={this.props.onSubmitCommitMessage}
-            anyFilesAvailable={true}
-            anyFilesSelected={true}
-            onCommitMessageFocusSet={noop}
-            onRefreshAuthor={this.onRefreshAuthor}
-            onUpdateCommitEmail={this.onUpdateCommitEmail}
-            onShowPopup={this.onShowPopup}
-            onShowFoldout={this.onShowFoldout}
-            onCommitSpellcheckEnabledChanged={
-              this.onCommitSpellcheckEnabledChanged
-            }
-            repositoryAccount={this.props.repositoryAccount}
-            onStopAmending={this.onStopAmending}
-            onShowCreateForkDialog={this.onShowCreateForkDialog}
-            accounts={this.props.accounts}
-            isCommitting={false}
-            hookProgress={null}
-            onShowCommitProgress={undefined}
-            skipCommitHooks={this.props.skipCommitHooks}
-            signOffCommits={this.props.signOffCommits}
-            allowEmptyCommit={this.props.allowEmptyCommit}
-            showAllowEmptyCommitOption={
-              this.props.showAllowEmptyCommitOption ?? false
-            }
-            onUpdateCommitOptions={this.props.onUpdateCommitOptions}
-          />
-        </DialogContent>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                {this.props.dialogTitle}
+              </Modal.Heading>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <CommitMessage
+                    commitIdentityMode={this.props.commitIdentityMode}
+                    showInputLabels
+                    branch={this.props.branch}
+                    mostRecentLocalCommit={null}
+                    commitAuthor={this.props.commitAuthor}
+                    isShowingModal
+                    isShowingFoldout={false}
+                    commitButtonText={this.props.dialogButtonText}
+                    commitToAmend={null}
+                    repository={this.props.repository}
+                    commitMessage={this.props.commitMessage}
+                    focusCommitMessage={false}
+                    autocompletionProviders={this.props.autocompletionProviders}
+                    coAuthors={this.props.coAuthors}
+                    placeholder=""
+                    prepopulateCommitSummary={
+                      this.props.prepopulateCommitSummary
+                    }
+                    key={this.props.repository.id}
+                    showBranchProtected={this.props.showBranchProtected}
+                    repoRulesInfo={this.props.repoRulesInfo}
+                    aheadBehind={this.props.aheadBehind}
+                    showNoWriteAccess={this.props.showNoWriteAccess}
+                    commitSpellcheckEnabled={this.props.commitSpellcheckEnabled}
+                    showCommitLengthWarning={this.props.showCommitLengthWarning}
+                    onConfirmCommitWithUnknownCoAuthors={
+                      this.onConfirmCommitWithUnknownCoAuthors
+                    }
+                    onCreateCommit={this.props.onSubmitCommitMessage}
+                    anyFilesAvailable
+                    anyFilesSelected
+                    onCommitMessageFocusSet={noop}
+                    onRefreshAuthor={this.onRefreshAuthor}
+                    onUpdateCommitEmail={this.onUpdateCommitEmail}
+                    onShowPopup={this.onShowPopup}
+                    onShowFoldout={this.onShowFoldout}
+                    onCommitSpellcheckEnabledChanged={
+                      this.onCommitSpellcheckEnabledChanged
+                    }
+                    repositoryAccount={this.props.repositoryAccount}
+                    onStopAmending={this.onStopAmending}
+                    onShowCreateForkDialog={this.onShowCreateForkDialog}
+                    accounts={this.props.accounts}
+                    isCommitting={false}
+                    hookProgress={null}
+                    onShowCommitProgress={undefined}
+                    skipCommitHooks={this.props.skipCommitHooks}
+                    signOffCommits={this.props.signOffCommits}
+                    allowEmptyCommit={this.props.allowEmptyCommit}
+                    showAllowEmptyCommitOption={
+                      this.props.showAllowEmptyCommitOption ?? false
+                    }
+                    onUpdateCommitOptions={this.props.onUpdateCommitOptions}
+                  />
+                </Modal.Body>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 

@@ -33,7 +33,7 @@
     }
   }
 
-  .focus-within .list-item.selected .commit-graph {
+  :focus-within .list-item.selected .commit-graph {
     --commit-graph-main: var(--accent-hover);
   }
 
@@ -72,7 +72,7 @@
     }
   }
 
-  .focus-within:not(.in-keyboard-insertion-mode) {
+  :focus-within:not(.in-keyboard-insertion-mode) {
     .list-item.selected {
       .commit {
         .unpushed-indicator {
@@ -105,7 +105,7 @@
     }
   }
 
-  .reorder-commits-hint-popover {
+  @at-root .reorder-commits-hint-popover {
     background-color: var(--background-color);
     border: var(--base-border);
     border-radius: var(--border-radius);

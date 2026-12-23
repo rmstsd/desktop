@@ -1,7 +1,8 @@
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
-import { Button } from '../lib/button'
+
 import { encodePathAsUrl } from '../../lib/path'
 
 const PaperStackImage = encodePathAsUrl(__dirname, 'static/paper-stack.svg')
@@ -19,9 +20,10 @@ export class CICheckRunNoStepItem extends React.PureComponent<ICICheckRunNoStepP
         <p>
           此检查没有可显示的步骤。
           <Button
-            className="button-with-icon"
+            variant="secondary"
+            className="button-component button-with-icon"
             onClick={this.props.onViewCheckExternally}
-            role="link"
+            render={props => <button {...props} role="link" />}
           >
             查看检查详情
             <Octicon symbol={octicons.linkExternal} />

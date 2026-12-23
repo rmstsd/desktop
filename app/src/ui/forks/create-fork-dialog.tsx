@@ -1,21 +1,33 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+import { Spinner } from '@heroui/react/spinner'
+
+import { Link } from '@heroui/react/link'
+import { openExternalLink } from '../lib/open-external-link'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import {
+  cancelOnSubmit,
+  interceptFormClick,
+  confirmAction,
+} from '../dialog/form-actions'
 import { Disclosure } from '@heroui/react/disclosure'
 import * as React from 'react'
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DefaultDialogFooter,
-} from '../dialog'
+
 import { Dispatcher } from '../dispatcher'
 import {
   RepositoryWithGitHubRepository,
   isRepositoryWithForkedGitHubRepository,
 } from '../../models/repository'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
+
 import { sendNonFatalException } from '../../lib/helpers/non-fatal-exception'
 import { Account } from '../../models/account'
 import { API } from '../../lib/api'
-import { LinkButton } from '../lib/link-button'
+
 import { PopupType } from '../../models/popup'
 import { ForkLabel } from './fork-label'
 
@@ -78,40 +90,61 @@ export class CreateForkDialog extends React.Component<
 
   public render() {
     return (
-      <Dialog
-        title={
-          this.state.error ? (
-            <>
-              <ForkLabel />
-              失败
-            </>
-          ) : (
-            <>
-              要<ForkLabel />
-              此仓库吗？
-            </>
-          )
-        }
+      <ModalHost
+        id="create-fork"
+        key={this.props.repository.name}
         onDismissed={this.props.onDismissed}
         onSubmit={this.state.error ? undefined : this.onSubmit}
         dismissDisabled={this.state.loading}
-        loading={this.state.loading}
-        type={this.state.error ? 'error' : 'normal'}
-        key={this.props.repository.name}
-        id="create-fork"
+        className={this.state.error ? 'error' : 'normal'}
       >
-        {this.state.error !== undefined
-          ? renderCreateForkDialogError(
-              this.props.repository,
-              this.props.account,
-              this.state.error
-            )
-          : renderCreateForkDialogContent(
-              this.props.repository,
-              this.props.account,
-              this.state.loading
-            )}
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                {this.state.error ? (
+                  <>
+                    <ForkLabel />
+                    失败
+                  </>
+                ) : (
+                  <>
+                    要<ForkLabel />
+                    此仓库吗？
+                  </>
+                )}
+              </Modal.Heading>
+              {this.state.loading && <Spinner className="icon" size="sm" />}
+              {!this.state.loading && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="close"
+                  onPress={dismiss}
+                >
+                  <span className="sr-only">关闭</span>
+                  <Octicon symbol={closeIcon} />
+                </Button>
+              )}
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                {this.state.error !== undefined
+                  ? renderCreateForkDialogError(
+                      this.props.repository,
+                      this.props.account,
+                      this.state.error
+                    )
+                  : renderCreateForkDialogContent(
+                      this.props.repository,
+                      this.props.account,
+                      this.state.loading
+                    )}
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 }
@@ -124,7 +157,7 @@ function renderCreateForkDialogContent(
 ) {
   return (
     <>
-      <DialogContent>
+      <Modal.Body className="dialog-content">
         <p>
           你似乎没有 <strong>{repository.gitHubRepository.fullName}</strong>{' '}
           的写入权限。如果你认为自己应有此权限，请联系仓库管理员确认。
@@ -136,15 +169,29 @@ function renderCreateForkDialogContent(
           </strong>
           。
         </p>
-      </DialogContent>
-      <DialogFooter>
-        <OkCancelButtonGroup
-          destructive={true}
-          okButtonText={<ForkLabel />}
-          okButtonDisabled={loading}
-          cancelButtonDisabled={loading}
-        />
-      </DialogFooter>
+      </Modal.Body>
+      <Modal.Footer className="dialog-footer">
+        <ButtonGroup className="button-group destructive">
+          <Button
+            variant="secondary"
+            className="button-component"
+            type="submit"
+            isDisabled={loading}
+            render={interceptFormClick(cancelOnSubmit)}
+          >
+            取消
+          </Button>
+          <Button
+            variant="primary"
+            className="button-component"
+            type="button"
+            isDisabled={loading}
+            onClick={confirmAction}
+          >
+            <ForkLabel />
+          </Button>
+        </ButtonGroup>
+      </Modal.Footer>
     </>
   )
 }
@@ -159,16 +206,20 @@ function renderCreateForkDialogError(
     repository.gitHubRepository.htmlURL !== null ? (
       <>
         你可以尝试
-        <LinkButton uri={repository.gitHubRepository.htmlURL}>
+        <Link
+          href={repository.gitHubRepository.htmlURL}
+          className="link-button-component"
+          onClick={openExternalLink}
+        >
           在 GitHub 上手动
           <ForkLabel />
-        </LinkButton>
+        </Link>
         。
       </>
     ) : undefined
   return (
     <>
-      <DialogContent>
+      <Modal.Body className="dialog-content">
         <div>
           无法在你的账户下创建仓库{' '}
           <strong>
@@ -187,8 +238,14 @@ function renderCreateForkDialogError(
             <pre className="error">{error.message}</pre>
           </Disclosure.Content>
         </Disclosure>
-      </DialogContent>
-      <DefaultDialogFooter />
+      </Modal.Body>
+      <Modal.Footer className="dialog-footer">
+        <ButtonGroup className="button-group">
+          <Button variant="primary" className="button-component" type="submit">
+            关闭
+          </Button>
+        </ButtonGroup>
+      </Modal.Footer>
     </>
   )
 }

@@ -1,16 +1,26 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { x as closeIcon } from '../octicons/octicons.generated'
+import { Spinner } from '@heroui/react/spinner'
+
+import { Radio } from '@heroui/react/radio'
+import { Label } from '@heroui/react/label'
+import { RadioGroup } from '@heroui/react/radio-group'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
+
 import { Repository } from '../../models/repository'
 import { Dispatcher } from '../dispatcher'
-import { VerticalSegmentedControl } from '../lib/vertical-segmented-control'
-import { Row } from '../lib/row'
+
 import { Branch } from '../../models/branch'
 import { UncommittedChangesStrategy } from '../../models/uncommitted-changes-strategy'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 import { PopupType } from '../../models/popup'
 import { startTimer } from '../lib/timing'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
 
 enum StashAction {
   StashOnCurrentBranch,
@@ -57,25 +67,62 @@ export class StashAndSwitchBranch extends React.Component<
   public render() {
     const { isStashingChanges } = this.state
     return (
-      <Dialog
+      <ModalHost
         id="stash-changes"
-        title="切换分支"
-        onSubmit={this.onSubmit}
         onDismissed={this.props.onDismissed}
-        loading={isStashingChanges}
-        disabled={isStashingChanges}
+        onSubmit={this.onSubmit}
       >
-        <DialogContent>
-          {this.renderStashActions()}
-          {this.renderStashOverwriteWarning()}
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup
-            okButtonText="切换分支"
-            okButtonDisabled={isStashingChanges}
-          />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                切换分支
+              </Modal.Heading>
+              {isStashingChanges && <Spinner className="icon" size="sm" />}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset
+                render={props => (
+                  <fieldset {...props} disabled={isStashingChanges} />
+                )}
+              >
+                <Modal.Body className="dialog-content">
+                  {this.renderStashActions()}
+                  {this.renderStashOverwriteWarning()}
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="reset"
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                      isDisabled={isStashingChanges}
+                    >
+                      切换分支
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 
@@ -88,9 +135,9 @@ export class StashAndSwitchBranch extends React.Component<
     }
 
     return (
-      <Row>
+      <div className="row-component">
         <Octicon symbol={octicons.alert} /> 新贮藏将覆盖当前分支上已有的贮藏。
-      </Row>
+      </div>
     )
   }
 
@@ -110,14 +157,54 @@ export class StashAndSwitchBranch extends React.Component<
     ]
 
     return (
-      <Row>
-        <VerticalSegmentedControl
-          label="当前分支有未提交的更改。你想如何处理？"
-          items={items}
-          selectedKey={this.state.selectedStashAction}
-          onSelectionChanged={this.onSelectionChanged}
-        />
-      </Row>
+      <div className="row-component">
+        <Fieldset className="vertical-segmented-control">
+          <Fieldset.Legend id="vertical-segment-control-label">
+            当前分支有未提交的更改。你想如何处理？
+          </Fieldset.Legend>
+          <RadioGroup
+            className="vertical-segmented-control"
+            value={String(this.state.selectedStashAction)}
+            onChange={value => {
+              const selected = items.find(
+                option => String(option.key) === value
+              )
+              if (selected !== undefined) {
+                this.onSelectionChanged(selected.key)
+              }
+            }}
+          >
+            {items.map(item => (
+              <Radio
+                className="radio-button-component"
+                key={item.key}
+                value={String(item.key)}
+                inputRef={input => {
+                  if (input)
+                    input.tabIndex =
+                      item.key === this.state.selectedStashAction ? 0 : -1
+                }}
+              >
+                <Radio.Content
+                  onDoubleClick={event =>
+                    event.currentTarget.closest('form')?.requestSubmit()
+                  }
+                >
+                  <Radio.Control>
+                    <Radio.Indicator />
+                  </Radio.Control>
+                  <Label>
+                    <div className="title">{item.title}</div>
+                    {'description' in item && item.description && (
+                      <p>{item.description}</p>
+                    )}
+                  </Label>
+                </Radio.Content>
+              </Radio>
+            ))}
+          </RadioGroup>
+        </Fieldset>
+      </div>
     )
   }
 

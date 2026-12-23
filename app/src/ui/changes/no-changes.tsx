@@ -1,8 +1,10 @@
+import { Chip } from "@heroui/react/chip"
+import { Button } from '@heroui/react/button'
 import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 
 import { Repository } from '../../models/repository'
-import { LinkButton } from '../lib/link-button'
+
 import { MenuIDs } from '../../models/menu-ids'
 import { IMenu, MenuItem } from '../../models/app-menu'
 import memoizeOne from 'memoize-one'
@@ -10,7 +12,7 @@ import { getPlatformSpecificNameOrSymbolForModifier } from '../../lib/menu-item'
 import { MenuBackedSuggestedAction } from '../suggested-actions'
 import { IRepositoryState } from '../../lib/app-state'
 import { TipState, IValidBranch } from '../../models/tip'
-import { Ref } from '../lib/ref'
+
 import { IAheadBehind } from '../../models/branch'
 import { IRemote } from '../../models/remote'
 import {
@@ -327,9 +329,13 @@ export class NoChanges extends React.Component<
     const description = (
       <>
         在
-        <LinkButton onClick={this.openIntegrationPreferences}>
+        <Button
+          variant="ghost"
+          className="link-button-component"
+          onClick={this.openIntegrationPreferences}
+        >
           {__DARWIN__ ? '设置' : '选项'}
-        </LinkButton>
+        </Button>
         中选择编辑器。
       </>
     )
@@ -498,7 +504,7 @@ export class NoChanges extends React.Component<
 
     const description = (
       <>
-        当前分支 <Ref>{tip.branch.name}</Ref> 尚未发布到
+        当前分支 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{tip.branch.name}</Chip> 尚未发布到
         {isGitHub ? ' GitHub' : '远程仓库'}
         。发布后，你可以与他人共享此分支并协作
         {isGitHub && '，还可以创建拉取请求'}。
@@ -548,7 +554,7 @@ export class NoChanges extends React.Component<
     const description = (
       <>
         你还没有将{isGitHub ? ' GitHub ' : '远程仓库'}上的最新提交拉取到当前分支{' '}
-        <Ref>{tip.branch.name}</Ref>。
+        <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{tip.branch.name}</Chip>。
       </>
     )
 
@@ -654,7 +660,7 @@ export class NoChanges extends React.Component<
 
     const description = (
       <>
-        当前分支 <Ref>{tip.branch.name}</Ref> 已发布到
+        当前分支 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{tip.branch.name}</Chip> 已发布到
         GitHub。创建拉取请求，邀请他人一起讨论和完善你的更改。
       </>
     )
@@ -686,7 +692,7 @@ export class NoChanges extends React.Component<
       label: '预览拉取请求',
       description: (
         <>
-          当前分支 <Ref>{tip.branch.name}</Ref> 已发布到
+          当前分支 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{tip.branch.name}</Chip> 已发布到
           GitHub。创建拉取请求前，你可以先预览其中的更改。
         </>
       ),
@@ -716,7 +722,7 @@ export class NoChanges extends React.Component<
       <>
         <SuggestedActionGroup
           type="primary"
-          transitions={'replace'}
+          transitions="replace"
           enableTransitions={this.state.enableTransitions}
         >
           {this.renderViewStashAction() || this.renderRemoteAction()}
@@ -753,9 +759,7 @@ export class NoChanges extends React.Component<
             </div>
             <div className="text">
               <h1>没有本地更改</h1>
-              <p>
-                当前工作区干净。你可以在下方继续常用操作。
-              </p>
+              <p>当前工作区干净。你可以在下方继续常用操作。</p>
             </div>
           </div>
           {this.renderActions()}

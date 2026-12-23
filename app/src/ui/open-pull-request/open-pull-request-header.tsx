@@ -1,8 +1,13 @@
+import { Chip } from "@heroui/react/chip"
+import { Modal } from '@heroui/react/modal'
+import { Button } from '@heroui/react/button'
+import { x as xIcon } from '../octicons/octicons.generated'
+import { Octicon } from '../octicons'
 import * as React from 'react'
 import { Branch } from '../../models/branch'
 import { BranchSelect } from '../branches/branch-select'
-import { DialogHeader } from '../dialog/header'
-import { Ref } from '../lib/ref'
+
+
 import { Repository } from '../../models/repository'
 import { IChangesetData } from '../../lib/git'
 
@@ -80,11 +85,17 @@ export class OpenPullRequestDialogHeader extends React.Component<IOpenPullReques
     const commits = `${commitCount} commit${commitCount > 1 ? 's' : ''}`
 
     return (
-      <DialogHeader
-        title={title}
-        titleId={OpenPullRequestDialogId}
-        onCloseButtonClick={onDismissed}
-      >
+      <Modal.Header className="dialog-header">
+        <h1 id={OpenPullRequestDialogId}>{title}</h1>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="close"
+          onPress={onDismissed}
+        >
+          <span className="sr-only">关闭</span>
+          <Octicon symbol={xIcon} />
+        </Button>
         <div className="break"></div>
         <div className="base-branch-details">
           Merge {commits} into{' '}
@@ -103,7 +114,7 @@ export class OpenPullRequestDialogHeader extends React.Component<IOpenPullReques
               </>
             }
           />{' '}
-          from <Ref>{currentBranch.name}</Ref>.
+          from <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{currentBranch.name}</Chip>.
         </div>
         <div className="lines-added-deleted">
           <span className="sr-only">Lines changed:</span>
@@ -111,7 +122,7 @@ export class OpenPullRequestDialogHeader extends React.Component<IOpenPullReques
           <span>, </span>
           <span className="lines-deleted">{linesDeleted} removed lines</span>
         </div>
-      </DialogHeader>
+      </Modal.Header>
     )
   }
 }

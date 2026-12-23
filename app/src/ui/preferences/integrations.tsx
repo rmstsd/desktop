@@ -1,9 +1,12 @@
+import { Link } from '@heroui/react/link'
+import { openExternalLink } from '../lib/open-external-link'
+import { ListBox } from '@heroui/react/list-box'
+import { Select } from '@heroui/react/select'
+import { Label } from '@heroui/react/label'
+import { Modal } from '@heroui/react/modal'
 import { Fieldset } from '@heroui/react/fieldset'
 import * as React from 'react'
-import { DialogContent } from '../dialog'
-import { LinkButton } from '../lib/link-button'
-import { Row } from '../../ui/lib/row'
-import { Select, SelectItem } from '../lib/select'
+
 import { Shell, parse as parseShell } from '../../lib/shells'
 import { getShellDisplayName } from '../../lib/shells/labels'
 import { suggestedExternalEditor } from '../../lib/editors/shared'
@@ -180,23 +183,41 @@ export class Integrations extends React.Component<
 
     return (
       <Select
-        label="外部编辑器"
-        hideLabel
+        className="select-component"
         value={
-          useCustomEditor
+          (useCustomEditor
             ? CustomIntegrationValue
-            : selectedExternalEditor ?? undefined
+            : (selectedExternalEditor ?? undefined)) ?? null
         }
-        onChange={this.onSelectedEditorChanged}
+        onChange={key => {
+          if (key !== null) {
+            this.onSelectedEditorChanged(String(key))
+          }
+        }}
       >
-        {options.map(n => (
-          <SelectItem key={n} value={n}>
-            {n}
-          </SelectItem>
-        ))}
-        <SelectItem key={CustomIntegrationValue} value={CustomIntegrationValue}>
-          配置自定义编辑器…
-        </SelectItem>
+        <Label className="sr-only">外部编辑器</Label>
+        <Select.Trigger>
+          <Select.Value />
+          <Select.Indicator />
+        </Select.Trigger>
+        <Select.Popover>
+          <ListBox>
+            {options.map(n => (
+              <ListBox.Item key={n} id={String(n)} textValue={String(n)}>
+                {n}
+                <ListBox.ItemIndicator />
+              </ListBox.Item>
+            ))}
+            <ListBox.Item
+              key={CustomIntegrationValue}
+              id={String(CustomIntegrationValue)}
+              textValue="配置自定义编辑器…"
+            >
+              配置自定义编辑器…
+              <ListBox.ItemIndicator />
+            </ListBox.Item>
+          </ListBox>
+        </Select.Popover>
       </Select>
     )
   }
@@ -208,22 +229,26 @@ export class Integrations extends React.Component<
     }
 
     return (
-      <Row>
+      <div className="row-component">
         <div className="no-options-found">
           <span>
             未检测到其他编辑器。
-            <LinkButton uri={suggestedExternalEditor.url}>
+            <Link
+              href={suggestedExternalEditor.url}
+              className="link-button-component"
+              onClick={openExternalLink}
+            >
               安装 {suggestedExternalEditor.name}
-            </LinkButton>
+            </Link>
           </span>
         </div>
-      </Row>
+      </div>
     )
   }
 
   private renderCustomExternalEditor() {
     return (
-      <Row>
+      <div className="row-component">
         <CustomIntegrationForm
           id="custom-editor"
           ref={this.customEditorFormRef}
@@ -232,7 +257,7 @@ export class Integrations extends React.Component<
           onPathChanged={this.onCustomEditorPathChanged}
           onArgumentsChanged={this.onCustomEditorArgumentsChanged}
         />
-      </Row>
+      </div>
     )
   }
 
@@ -264,26 +289,50 @@ export class Integrations extends React.Component<
 
     return (
       <Select
-        label="终端"
-        hideLabel
-        value={useCustomShell ? CustomIntegrationValue : selectedShell}
-        onChange={this.onSelectedShellChanged}
+        className="select-component"
+        value={
+          (useCustomShell ? CustomIntegrationValue : selectedShell) ?? null
+        }
+        onChange={key => {
+          if (key !== null) {
+            this.onSelectedShellChanged(String(key))
+          }
+        }}
       >
-        {options.map(n => (
-          <SelectItem key={n} value={n}>
-            {getShellDisplayName(n)}
-          </SelectItem>
-        ))}
-        <SelectItem key={CustomIntegrationValue} value={CustomIntegrationValue}>
-          配置自定义终端…
-        </SelectItem>
+        <Label className="sr-only">终端</Label>
+        <Select.Trigger>
+          <Select.Value />
+          <Select.Indicator />
+        </Select.Trigger>
+        <Select.Popover>
+          <ListBox>
+            {options.map(n => (
+              <ListBox.Item
+                key={n}
+                id={String(n)}
+                textValue={String(getShellDisplayName(n))}
+              >
+                {getShellDisplayName(n)}
+                <ListBox.ItemIndicator />
+              </ListBox.Item>
+            ))}
+            <ListBox.Item
+              key={CustomIntegrationValue}
+              id={String(CustomIntegrationValue)}
+              textValue="配置自定义终端…"
+            >
+              配置自定义终端…
+              <ListBox.ItemIndicator />
+            </ListBox.Item>
+          </ListBox>
+        </Select.Popover>
       </Select>
     )
   }
 
   private renderCustomShell() {
     return (
-      <Row>
+      <div className="row-component">
         <CustomIntegrationForm
           id="custom-shell"
           ref={this.customShellFormRef}
@@ -292,7 +341,7 @@ export class Integrations extends React.Component<
           onPathChanged={this.onCustomShellPathChanged}
           onArgumentsChanged={this.onCustomShellArgumentsChanged}
         />
-      </Row>
+      </div>
     )
   }
 
@@ -320,12 +369,12 @@ export class Integrations extends React.Component<
 
   public render() {
     return (
-      <DialogContent>
+      <Modal.Body className="dialog-content">
         <Fieldset>
           <Fieldset.Legend>
             <h2>外部编辑器</h2>
           </Fieldset.Legend>
-          <Row>{this.renderExternalEditor()}</Row>
+          <div className="row-component">{this.renderExternalEditor()}</div>
           {this.state.useCustomEditor && this.renderCustomExternalEditor()}
           {this.renderNoExternalEditorHint()}
         </Fieldset>
@@ -333,10 +382,10 @@ export class Integrations extends React.Component<
           <Fieldset.Legend>
             <h2>终端</h2>
           </Fieldset.Legend>
-          <Row>{this.renderSelectedShell()}</Row>
+          <div className="row-component">{this.renderSelectedShell()}</div>
           {this.state.useCustomShell && this.renderCustomShell()}
         </Fieldset>
-      </DialogContent>
+      </Modal.Body>
     )
   }
 }

@@ -1,3 +1,5 @@
+import { Tooltip } from '@heroui/react/tooltip'
+import { whenClipped } from '../lib/when-clipped'
 import * as React from 'react'
 import classNames from 'classnames'
 import { Octicon } from '../octicons'
@@ -12,7 +14,7 @@ import { dragAndDropManager } from '../../lib/drag-and-drop-manager'
 import { DropTargetType } from '../../models/drag-drop'
 import { getPullRequestCommitRef } from '../../models/pull-request'
 import { getRelativeTimeInfoFromDate } from '../relative-time'
-import { TooltippedContent } from '../lib/tooltipped-content'
+
 import { getPreferAbsoluteDates } from '../../models/formatting-preferences'
 
 /** Keep search highlights aligned with the displayed pull request details. */
@@ -158,22 +160,49 @@ export class PullRequestListItem extends React.Component<
           />
         </div>
         <div className="info">
-          <TooltippedContent
-            tagName="div"
-            className="title"
-            tooltip={title}
-            onlyWhenOverflowed={true}
-          >
-            <HighlightText text={title || ''} highlight={matches.title} />
-          </TooltippedContent>
-          <TooltippedContent
-            tagName="div"
-            className="subtitle"
-            tooltip={subtitle}
-            onlyWhenOverflowed={true}
-          >
-            <HighlightText text={subtitle || ''} highlight={matches.subtitle} />
-          </TooltippedContent>
+          <Tooltip delay={400} isDisabled={!title}>
+            <Tooltip.Trigger
+              role="presentation"
+              tabIndex={-1}
+              className="title"
+              render={props => (
+                <div
+                  {...props}
+                  onMouseEnter={whenClipped(props.onMouseEnter)}
+                  onPointerEnter={whenClipped(props.onPointerEnter)}
+                  onFocus={whenClipped(props.onFocus)}
+                />
+              )}
+            >
+              <HighlightText text={title || ''} highlight={matches.title} />
+            </Tooltip.Trigger>
+            <Tooltip.Content>
+              <div className="tooltip-content">{title}</div>
+            </Tooltip.Content>
+          </Tooltip>
+          <Tooltip delay={400} isDisabled={!subtitle}>
+            <Tooltip.Trigger
+              role="presentation"
+              tabIndex={-1}
+              className="subtitle"
+              render={props => (
+                <div
+                  {...props}
+                  onMouseEnter={whenClipped(props.onMouseEnter)}
+                  onPointerEnter={whenClipped(props.onPointerEnter)}
+                  onFocus={whenClipped(props.onFocus)}
+                />
+              )}
+            >
+              <HighlightText
+                text={subtitle || ''}
+                highlight={matches.subtitle}
+              />
+            </Tooltip.Trigger>
+            <Tooltip.Content>
+              <div className="tooltip-content">{subtitle}</div>
+            </Tooltip.Content>
+          </Tooltip>
         </div>
         {this.renderPullRequestStatus()}
       </div>

@@ -1,6 +1,18 @@
+import { ModalHost } from '../../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../../octicons'
+import { x as closeIcon } from '../../octicons/octicons.generated'
+
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import {
+  cancelOnSubmit,
+  interceptFormClick,
+  confirmAction,
+} from '../../dialog/form-actions'
 import * as React from 'react'
-import { Dialog, DialogContent, DialogFooter } from '../../dialog'
-import { OkCancelButtonGroup } from '../../dialog/ok-cancel-button-group'
 
 interface IConfirmAbortDialogProps {
   /**
@@ -50,42 +62,80 @@ export class ConfirmAbortDialog extends React.Component<
   public render() {
     const { operation } = this.props
     return (
-      <Dialog
+      <ModalHost
         id="abort-warning"
-        title={
-          __DARWIN__
-            ? `Confirm Abort ${operation}`
-            : `Confirm abort ${operation.toLowerCase()}`
-        }
         onDismissed={this.onCancel}
         onSubmit={this.onSubmit}
-        disabled={this.state.isAborting}
-        type="warning"
         role="alertdialog"
         ariaDescribedBy="abort-operation-confirmation"
+        className="warning"
       >
-        <DialogContent>
-          <div className="column-left" id="abort-operation-confirmation">
-            <p>
-              Are you sure you want to abort this {operation.toLowerCase()}?
-            </p>
-            <p>
-              This will take you back to the original branch state and the
-              conflicts you have already resolved will be discarded.
-            </p>
-          </div>
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup
-            destructive={true}
-            okButtonText={
-              __DARWIN__
-                ? `Abort ${operation}`
-                : `Abort ${operation.toLowerCase()}`
-            }
-          />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                {__DARWIN__
+                  ? `Confirm Abort ${operation}`
+                  : `Confirm abort ${operation.toLowerCase()}`}
+              </Modal.Heading>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset
+                render={props => (
+                  <fieldset {...props} disabled={this.state.isAborting} />
+                )}
+              >
+                <Modal.Body className="dialog-content">
+                  <div
+                    className="column-left"
+                    id="abort-operation-confirmation"
+                  >
+                    <p>
+                      Are you sure you want to abort this{' '}
+                      {operation.toLowerCase()}?
+                    </p>
+                    <p>
+                      This will take you back to the original branch state and
+                      the conflicts you have already resolved will be discarded.
+                    </p>
+                  </div>
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group destructive">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="submit"
+                      render={interceptFormClick(cancelOnSubmit)}
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="button"
+                      onClick={confirmAction}
+                    >
+                      {__DARWIN__
+                        ? `Abort ${operation}`
+                        : `Abort ${operation.toLowerCase()}`}
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 }

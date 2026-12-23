@@ -7,6 +7,7 @@ import type { Dispatcher } from '../../../src/ui/dispatcher'
 import { RevealInFileManagerLabel } from '../../../src/ui/lib/context-menu'
 import { RepositoryActions } from '../../../src/ui/toolbar/repository-actions'
 import { fireEvent, render, screen } from '../../helpers/ui/render'
+import {advanceTimersBy,enableTestTimers,resetTestTimers} from '../../helpers/ui/timers'
 
 const repository = new Repository('/repo with spaces', 1, null, false)
 
@@ -21,6 +22,22 @@ function createDispatcher() {
 }
 
 describe('repository toolbar actions', () => {
+ it('delays toolbar hints and cleans up after the checkout closes', t=>{
+   enableTestTimers(['setTimeout'])
+   t.after(resetTestTimers)
+   const {dispatcher}=createDispatcher()
+   const view=render(<RepositoryActions dispatcher={dispatcher} repository={repository} remote={null}/>)
+   const button=screen.getByRole('button',{name:'在 VS Code 中打开'})
+   fireEvent.pointerMove(document.body,{pointerType:'mouse'})
+   fireEvent.pointerEnter(button,{pointerType:'mouse'})
+   advanceTimersBy(399)
+   assert.ok(screen.queryByRole('tooltip')===null)
+   advanceTimersBy(1)
+   assert.equal(screen.getByRole('tooltip').textContent, '在 VS Code 中打开')
+   view.unmount()
+   assert.ok(screen.queryByRole('tooltip')===null)
+ })
+
   it('uses the selected checkout for the file manager, terminal and VS Code', t => {
     const show = t.mock.method(shell, 'showFolderContents', () => {})
     const { dispatcher, openInSelectedExternalEditor, openShell } =

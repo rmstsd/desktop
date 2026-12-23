@@ -1,3 +1,17 @@
+import { Chip } from "@heroui/react/chip"
+import { Tabs } from '@heroui/react/tabs'
+import { showEditMenu } from '../lib/edit-menu'
+import { TextField } from '@heroui/react/textfield'
+import { Input } from '@heroui/react/input'
+import { Button } from '@heroui/react/button'
+import { x as clearIcon } from '../octicons/octicons.generated'
+import { Octicon } from '../octicons'
+import { controlAttributes } from '../lib/aria-types'
+import classNames from 'classnames'
+import { ListBox } from '@heroui/react/list-box'
+import { Header } from '@heroui/react/header'
+import { Select } from '@heroui/react/select'
+import { Label } from '@heroui/react/label'
 import * as React from 'react'
 
 import { Commit, CommitOneLine, ICommitContext } from '../../models/commit'
@@ -14,16 +28,15 @@ import { Branch, BranchType } from '../../models/branch'
 import { defaultErrorHandler, Dispatcher } from '../dispatcher'
 import { ThrottledScheduler } from '../lib/throttled-scheduler'
 import { BranchList } from '../branches'
-import { TextBox } from '../lib/text-box'
-import { Select, SelectItem, SelectSection } from '../lib/select'
+
 import { IBranchListItem } from '../branches/group-branches'
-import { TabBar } from '../tab-bar'
+
 import { CompareBranchListItem } from './compare-branch-list-item'
-import { FancyTextBox } from '../lib/fancy-text-box'
+
 import * as octicons from '../octicons/octicons.generated'
 import { SelectionSource } from '../lib/filter-list'
 import { IMatches } from '../../lib/fuzzy-find'
-import { Ref } from '../lib/ref'
+
 import { MergeCallToActionWithConflicts } from './merge-call-to-action-with-conflicts'
 import { AheadBehindStore } from '../../lib/stores/ahead-behind-store'
 import { DragType } from '../../models/drag-drop'
@@ -83,7 +96,7 @@ export class CompareSidebar extends React.Component<
   ICompareSidebarProps,
   ICompareSidebarState
 > {
-  private textbox: TextBox | null = null
+  private textbox: HTMLInputElement | null = null
   private readonly loadChangedFilesScheduler = new ThrottledScheduler(200)
   private branchList: BranchList | null = null
   private commitListRef = React.createRef<CommitList>()
@@ -184,19 +197,49 @@ export class CompareSidebar extends React.Component<
           />
           {(value === 'current' || value === 'compare') &&
             (branches.length > 0 || showBranchList) && (
-              <FancyTextBox
-                ariaLabel="选择要比较的分支"
-                symbol={octicons.gitBranch}
-                displayClearButton={true}
-                placeholder={placeholderText}
-                onFocus={this.onTextBoxFocused}
-                value={filterText}
-                disabled={!branches.some(b => !b.isDesktopForkRemoteBranch)}
-                onRef={this.onTextBoxRef}
-                onValueChanged={this.onBranchFilterTextChanged}
-                onKeyDown={this.onBranchFilterKeyDown}
-                onSearchCleared={this.handleEscape}
-              />
+              <div
+                className={classNames('fancy-text-box-component', {
+                  disabled: !branches.some(b => !b.isDesktopForkRemoteBranch),
+                })}
+              >
+                <Octicon
+                  symbol={octicons.gitBranch}
+                  className="fancy-octicon"
+                />
+                <TextField
+                  className="text-box-component display-clear-button"
+                  onChange={this.onBranchFilterTextChanged}
+                  isDisabled={!branches.some(b => !b.isDesktopForkRemoteBranch)}
+                  value={filterText}
+                  {...controlAttributes({ label: '选择要比较的分支' })}
+                >
+                  <Input
+                    ref={this.onTextBoxRef}
+                    placeholder={placeholderText}
+                    onFocus={this.onTextBoxFocused}
+                    spellCheck={false}
+                    onKeyDown={this.onBranchFilterKeyDown}
+                    onContextMenu={showEditMenu}
+                  />
+                  {filterText && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="clear-button"
+                      onPress={event => {
+                        const input =
+                          event.target.parentElement?.querySelector('input')
+                        this.onBranchFilterTextChanged('')
+                        this.handleEscape()
+                        input?.focus()
+                      }}
+                    >
+                      <span className="sr-only">清空</span>
+                      <Octicon symbol={clearIcon} />
+                    </Button>
+                  )}
+                </TextField>
+              </div>
             )}
         </div>
 
@@ -255,11 +298,11 @@ export class CompareSidebar extends React.Component<
       emptyListMessage =
         formState.comparisonMode === ComparisonMode.Ahead ? (
           <p>
-            <Ref>{currentlyComparedBranchName}</Ref> 已包含当前分支的所有提交
+            <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{currentlyComparedBranchName}</Chip> 已包含当前分支的所有提交
           </p>
         ) : (
           <p>
-            当前分支已包含 <Ref>{currentlyComparedBranchName}</Ref> 的所有提交
+            当前分支已包含 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{currentlyComparedBranchName}</Chip> 的所有提交
           </p>
         )
     }
@@ -455,10 +498,21 @@ export class CompareSidebar extends React.Component<
 
     return (
       <div className="compare-content">
-        <TabBar selectedIndex={selectedTab} onTabClicked={this.onTabClicked}>
-          <span>{`落后 (${formatNumber(formState.aheadBehind.behind)})`}</span>
-          <span>{`领先 (${formatNumber(formState.aheadBehind.ahead)})`}</span>
-        </TabBar>
+        <Tabs
+          className="desktop-tabs"
+          orientation="horizontal"
+          selectedKey={selectedTab}
+          onSelectionChange={key => this.onTabClicked(Number(key))}
+        >
+          <Tabs.List className="tab-bar tabs">
+            <Tabs.Tab id={0} className="tab-bar-item">
+              <span>{`落后 (${formatNumber(formState.aheadBehind.behind)})`}</span>
+            </Tabs.Tab>
+            <Tabs.Tab id={1} className="tab-bar-item">
+              <span>{`领先 (${formatNumber(formState.aheadBehind.ahead)})`}</span>
+            </Tabs.Tab>
+          </Tabs.List>
+        </Tabs>
         {this.renderActiveTab(formState)}
       </div>
     )
@@ -638,7 +692,7 @@ export class CompareSidebar extends React.Component<
     })
   }
 
-  private onTextBoxRef = (textbox: TextBox) => {
+  private onTextBoxRef = (textbox: HTMLInputElement) => {
     this.textbox = textbox
   }
 
@@ -781,7 +835,7 @@ function historyValue(formState: IDisplayHistory | ICompareBranch) {
   }
   return typeof formState.scope === 'object'
     ? formState.scope.ref
-    : formState.scope ?? 'current'
+    : (formState.scope ?? 'current')
 }
 
 interface IHistoryScopePickerProps {
@@ -806,30 +860,67 @@ const HistoryScopePicker = React.memo(function HistoryScopePicker({
     }
     const group = branch.type === BranchType.Local ? local : remote
     group.push(
-      <SelectItem key={branch.ref} value={branch.ref}>
+      <ListBox.Item
+        key={branch.ref}
+        id={String(branch.ref)}
+        textValue={String(branch.name)}
+      >
         {branch.name}
-      </SelectItem>
+        <ListBox.ItemIndicator />
+      </ListBox.Item>
     )
   }
 
   return (
     <Select
-      className="history-scope"
-      label="范围"
-      value={value}
-      onChange={onChange}
+      className="select-component history-scope"
+      value={value ?? null}
+      onChange={key => {
+        if (key !== null) {
+          onChange(String(key))
+        }
+      }}
     >
-      {value === 'compare' && <SelectItem value="compare">分支比较</SelectItem>}
-      <SelectItem value="current">
-        {currentBranch ? `当前分支 · ${currentBranch.name}` : '当前分支'}
-      </SelectItem>
-      <SelectItem value="all">所有分支</SelectItem>
-      {local.length > 0 && (
-        <SelectSection label="本地分支">{local}</SelectSection>
-      )}
-      {remote.length > 0 && (
-        <SelectSection label="远程分支">{remote}</SelectSection>
-      )}
+      <Label>范围</Label>
+      <Select.Trigger>
+        <Select.Value />
+        <Select.Indicator />
+      </Select.Trigger>
+      <Select.Popover>
+        <ListBox>
+          {value === 'compare' && (
+            <ListBox.Item id={String('compare')} textValue="分支比较">
+              分支比较
+              <ListBox.ItemIndicator />
+            </ListBox.Item>
+          )}
+          <ListBox.Item
+            id={String('current')}
+            textValue={String(
+              currentBranch ? `当前分支 · ${currentBranch.name}` : '当前分支'
+            )}
+          >
+            {currentBranch ? `当前分支 · ${currentBranch.name}` : '当前分支'}
+            <ListBox.ItemIndicator />
+          </ListBox.Item>
+          <ListBox.Item id={String('all')} textValue="所有分支">
+            所有分支
+            <ListBox.ItemIndicator />
+          </ListBox.Item>
+          {local.length > 0 && (
+            <ListBox.Section>
+              <Header>本地分支</Header>
+              {local}
+            </ListBox.Section>
+          )}
+          {remote.length > 0 && (
+            <ListBox.Section>
+              <Header>远程分支</Header>
+              {remote}
+            </ListBox.Section>
+          )}
+        </ListBox>
+      </Select.Popover>
     </Select>
   )
 })

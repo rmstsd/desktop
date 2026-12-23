@@ -1,3 +1,7 @@
+import { Tooltip } from '@heroui/react/tooltip'
+import { whenClipped } from '../lib/when-clipped'
+import { Button } from '@heroui/react/button'
+import { controlAttributes } from '../lib/aria-types'
 import * as React from 'react'
 import {
   getCheckRunConclusionAdjective,
@@ -7,11 +11,10 @@ import { Octicon } from '../octicons'
 import { getClassNameForCheck, getSymbolForCheck } from '../branches/ci-status'
 import classNames from 'classnames'
 import * as octicons from '../octicons/octicons.generated'
-import { TooltippedContent } from '../lib/tooltipped-content'
+
 import { CICheckRunActionsJobStepList } from './ci-check-run-actions-job-step-list'
 import { IAPIWorkflowJobStep } from '../../lib/api'
-import { TooltipDirection } from '../lib/tooltip'
-import { Button } from '../lib/button'
+
 import { CICheckRunNoStepItem } from './ci-check-run-no-steps'
 import { CICheckRunStepListHeader } from './ci-check-run-step-list-header'
 
@@ -127,16 +130,27 @@ export class CICheckRunListItem extends React.PureComponent<ICICheckRunListItemP
     const { name, description } = checkRun
     return (
       <div className="ci-check-list-item-detail">
-        <TooltippedContent
-          id={`check-run-header-${checkRun.id}`}
-          className="ci-check-name"
-          tooltip={name}
-          onlyWhenOverflowed={true}
-          tagName={isHeader === false ? 'span' : 'h3'}
-          direction={TooltipDirection.NORTH}
-        >
-          {name}
-        </TooltippedContent>
+        <Tooltip delay={400} isDisabled={!name}>
+          <Tooltip.Trigger
+            role="presentation"
+            tabIndex={-1}
+            id={`check-run-header-${checkRun.id}`}
+            className="ci-check-name"
+            render={props => (
+              <span
+                {...props}
+                onMouseEnter={whenClipped(props.onMouseEnter)}
+                onPointerEnter={whenClipped(props.onPointerEnter)}
+                onFocus={whenClipped(props.onFocus)}
+              />
+            )}
+          >
+            {name}
+          </Tooltip.Trigger>
+          <Tooltip.Content placement="top">
+            <div className="tooltip-content">{name}</div>
+          </Tooltip.Content>
+        </Tooltip>
 
         {isCondensedView ? null : (
           <div className="ci-check-description">{description}</div>
@@ -175,10 +189,13 @@ export class CICheckRunListItem extends React.PureComponent<ICICheckRunListItemP
 
     return (
       <Button
-        className={classes}
+        variant="secondary"
+        className={classNames('button-component', classes)}
         onClick={this.toggleCheckRunExpansion}
-        ariaExpanded={!selectable ? this.props.isCheckRunExpanded : undefined}
-        ariaControls={`checkRun-${checkRun.id}`}
+        {...controlAttributes({
+          expanded: !selectable ? this.props.isCheckRunExpanded : undefined,
+          controls: `checkRun-${checkRun.id}`,
+        })}
       >
         {content}
       </Button>

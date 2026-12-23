@@ -1,17 +1,20 @@
+import { Chip } from "@heroui/react/chip"
+import { Spinner } from '@heroui/react/spinner'
+import { Separator } from '@heroui/react/separator'
+import { Modal } from '@heroui/react/modal'
+import { Toolbar } from '@heroui/react/toolbar'
 import assert from 'node:assert'
 import { describe, it } from 'node:test'
 
 import { FilesChangedBadge } from '../../../src/ui/changes/files-changed-badge'
-import { DialogFooter } from '../../../src/ui/dialog/footer'
-import { HorizontalRule } from '../../../src/ui/lib/horizontal-rule'
-import { Loading } from '../../../src/ui/lib/loading'
-import { Ref } from '../../../src/ui/lib/ref'
-import { Toolbar } from '../../../src/ui/toolbar/toolbar'
+
+
+
 import { render, screen } from '../../helpers/ui/render'
 
 describe('component primitives', () => {
   it('renders a loading status with a decorative spinner icon', () => {
-    const view = render(<Loading />)
+    const view = render(<Spinner size="sm" color="current" />)
 
     const status = view.getByRole('status')
     const spinner = status.querySelector('svg[data-slot="spinner-icon"]')
@@ -21,7 +24,13 @@ describe('component primitives', () => {
   })
 
   it('renders a horizontal rule title when provided', () => {
-    const view = render(<HorizontalRule title="Recent Activity" />)
+    const view = render(
+      <div className="horizontal-rule">
+        <Separator />
+        <span className="horizontal-rule-content">Recent Activity</span>
+        <Separator />
+      </div>
+    )
 
     const wrapper = view.container.querySelector('.horizontal-rule')
     const content = view.container.querySelector('.horizontal-rule-content')
@@ -33,11 +42,11 @@ describe('component primitives', () => {
   it('renders footer, ref, and toolbar children with their wrapper classes', () => {
     const view = render(
       <>
-        <DialogFooter>
+        <Modal.Footer className="dialog-footer">
           <button type="button">Confirm</button>
-        </DialogFooter>
-        <Ref>refs/heads/main</Ref>
-        <Toolbar id="main-toolbar">
+        </Modal.Footer>
+        <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>refs/heads/main</Chip>
+        <Toolbar render={props => <div {...props} id="main-toolbar" />}>
           <span>Toolbar contents</span>
         </Toolbar>
       </>

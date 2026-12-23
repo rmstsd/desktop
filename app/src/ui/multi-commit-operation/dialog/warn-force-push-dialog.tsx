@@ -1,8 +1,18 @@
+import { ModalHost } from '../../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../../octicons'
+import { x as closeIcon } from '../../octicons/octicons.generated'
+
+import { Checkbox } from '@heroui/react/checkbox'
+import { Label } from '@heroui/react/label'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import { interceptFormClick } from '../../dialog/form-actions'
 import * as React from 'react'
-import { Checkbox, CheckboxValue } from '../../lib/checkbox'
+
 import { Dispatcher } from '../../dispatcher'
-import { DialogFooter, DialogContent, Dialog } from '../../dialog'
-import { OkCancelButtonGroup } from '../../dialog/ok-cancel-button-group'
 
 interface IWarnForcePushProps {
   /**
@@ -45,46 +55,83 @@ export class WarnForcePushDialog extends React.Component<
       : `${operation} will require force push`
 
     return (
-      <Dialog
-        title={title}
+      <ModalHost
         onDismissed={onDismissed}
         onSubmit={this.onBegin}
         backdropDismissable={false}
-        type="warning"
         role="alertdialog"
         ariaDescribedBy="warn-force-push-confirmation-title warn-force-push-confirmation-message"
+        className="warning"
       >
-        <DialogContent>
-          <p id="warn-force-push-confirmation-title">
-            Are you sure you want to {operation.toLowerCase()}?
-          </p>
-          <p id="warn-force-push-confirmation-message">
-            At the end of the {operation.toLowerCase()} flow, GitHub Desktop
-            will enable you to force push the branch to update the upstream
-            branch. Force pushing will alter the history on the remote and
-            potentially cause problems for others collaborating on this branch.
-          </p>
-          <div>
-            <Checkbox
-              label="Do not show this message again"
-              value={
-                this.state.askForConfirmationOnForcePush
-                  ? CheckboxValue.Off
-                  : CheckboxValue.On
-              }
-              onChange={this.onAskForConfirmationOnForcePushChanged}
-            />
-          </div>
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup
-            okButtonText={`Begin ${
-              __DARWIN__ ? operation : operation.toLowerCase()
-            }`}
-            onCancelButtonClick={this.props.onDismissed}
-          />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                {title}
+              </Modal.Heading>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <p id="warn-force-push-confirmation-title">
+                    Are you sure you want to {operation.toLowerCase()}?
+                  </p>
+                  <p id="warn-force-push-confirmation-message">
+                    At the end of the {operation.toLowerCase()} flow, GitHub
+                    Desktop will enable you to force push the branch to update
+                    the upstream branch. Force pushing will alter the history on
+                    the remote and potentially cause problems for others
+                    collaborating on this branch.
+                  </p>
+                  <div>
+                    <Checkbox
+                      className="checkbox-component"
+                      isSelected={!this.state.askForConfirmationOnForcePush}
+                      onChange={this.onAskForConfirmationOnForcePushChanged}
+                      onDoubleClick={event => event.stopPropagation()}
+                    >
+                      <Checkbox.Content>
+                        <Checkbox.Control>
+                          <Checkbox.Indicator />
+                        </Checkbox.Control>
+                        <Label>Do not show this message again</Label>
+                      </Checkbox.Content>
+                    </Checkbox>
+                  </div>
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="reset"
+                      render={interceptFormClick(this.props.onDismissed)}
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                    >{`Begin ${
+                      __DARWIN__ ? operation : operation.toLowerCase()
+                    }`}</Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 

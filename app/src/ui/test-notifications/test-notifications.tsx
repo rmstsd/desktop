@@ -1,3 +1,17 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
+import { Link } from '@heroui/react/link'
+import { openExternalLink } from '../lib/open-external-link'
+import { controlAttributes } from '../lib/aria-types'
+import { Tooltip } from '@heroui/react/tooltip'
+import { Spinner } from '@heroui/react/spinner'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button as HeroButton } from '@heroui/react/button'
+import { interceptFormClick } from '../dialog/form-actions'
 import classNames from 'classnames'
 import React from 'react'
 import { getHTMLURL, IAPIComment } from '../../lib/api'
@@ -9,17 +23,12 @@ import {
 } from '../../lib/valid-notification-pull-request-review'
 import { PullRequest } from '../../models/pull-request'
 import { RepositoryWithGitHubRepository } from '../../models/repository'
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  OkCancelButtonGroup,
-} from '../dialog'
+
 import { Dispatcher } from '../dispatcher'
-import { Button } from '../lib/button'
+
 import { RowIndexPath } from '../lib/list/list-row-index-path'
 import { SectionList } from '../lib/list/section-list'
-import { Loading } from '../lib/loading'
+
 import { getPullRequestReviewStateIcon } from '../notifications/pull-request-review-helpers'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
@@ -29,7 +38,6 @@ import {
   requestNotificationsPermission,
   supportsNotificationsPermissionRequest,
 } from 'desktop-notifications'
-import { LinkButton } from '../lib/link-button'
 
 enum TestNotificationType {
   PullRequestReview,
@@ -135,13 +143,17 @@ class TestNotificationItemRowContent extends React.Component<{
         <div className="main-content">{children}</div>
         {html_url && (
           <div className="right-accessory">
-            <LinkButton
-              uri={html_url}
-              title={linkButtonDescription}
-              ariaLabel={linkButtonDescription}
-            >
-              <Octicon symbol={octicons.linkExternal} />
-            </LinkButton>
+            <Tooltip delay={400} isDisabled={!linkButtonDescription}>
+              <Link
+                href={html_url}
+                className="link-button-component"
+                onClick={openExternalLink}
+                {...controlAttributes({ label: linkButtonDescription })}
+              >
+                <Octicon symbol={octicons.linkExternal} />
+              </Link>
+              <Tooltip.Content>{linkButtonDescription}</Tooltip.Content>
+            </Tooltip>
           </div>
         )}
       </div>
@@ -202,9 +214,13 @@ export class TestNotifications extends React.Component<
         <>
           {' '}
           You need to{' '}
-          <LinkButton onClick={this.onGrantNotificationPermission}>
+          <HeroButton
+            variant="ghost"
+            className="link-button-component"
+            onClick={this.onGrantNotificationPermission}
+          >
             grant permission
-          </LinkButton>{' '}
+          </HeroButton>{' '}
           to display these notifications from GitHub Desktop.
         </>
       )
@@ -221,9 +237,13 @@ export class TestNotifications extends React.Component<
         <>
           <span className="warning-icon">⚠️</span> GitHub Desktop has no
           permission to display notifications. Please, enable them in the{' '}
-          <LinkButton uri={notificationSettingsURL}>
+          <Link
+            href={notificationSettingsURL}
+            className="link-button-component"
+            onClick={openExternalLink}
+          >
             Notifications Settings
-          </LinkButton>
+          </Link>
           .
         </>
       )
@@ -236,9 +256,13 @@ export class TestNotifications extends React.Component<
     return (
       <>
         Make sure notifications are {verb} for GitHub Desktop in the{' '}
-        <LinkButton uri={notificationSettingsURL}>
+        <Link
+          href={notificationSettingsURL}
+          className="link-button-component"
+          onClick={openExternalLink}
+        >
           Notifications Settings
-        </LinkButton>
+        </Link>
         .
       </>
     )
@@ -264,9 +288,13 @@ export class TestNotifications extends React.Component<
     type: TestNotificationType
   ): React.JSX.Element => {
     return (
-      <Button onClick={this.getOnNotificationTypeClick(type)}>
+      <HeroButton
+        variant="secondary"
+        className="button-component"
+        onClick={this.getOnNotificationTypeClick(type)}
+      >
         {this.getTypeFriendlyName(type)}
-      </Button>
+      </HeroButton>
     )
   }
 
@@ -511,7 +539,7 @@ export class TestNotifications extends React.Component<
 
   private renderSelectPullRequest() {
     if (this.state.loading) {
-      return <Loading />
+      return <Spinner size="sm" color="current" />
     }
 
     const { pullRequests, selectedRows } = this.state
@@ -555,7 +583,7 @@ export class TestNotifications extends React.Component<
 
   private renderSelectPullRequestReview() {
     if (this.state.loading) {
-      return <Loading />
+      return <Spinner size="sm" color="current" />
     }
 
     const { reviews, selectedRows } = this.state
@@ -605,7 +633,7 @@ export class TestNotifications extends React.Component<
 
   private renderSelectPullRequestComment() {
     if (this.state.loading) {
-      return <Loading />
+      return <Spinner size="sm" color="current" />
     }
 
     const { comments, selectedRows } = this.state
@@ -732,27 +760,59 @@ export class TestNotifications extends React.Component<
 
   public render() {
     return (
-      <Dialog
+      <ModalHost
         id="test-notifications"
-        title="Test Notifications"
-        onSubmit={this.props.onDismissed}
         onDismissed={this.props.onDismissed}
+        onSubmit={this.props.onDismissed}
       >
-        <DialogContent>
-          <p>{this.renderNotificationHint()}</p>
-          {this.renderCurrentStep()}
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup
-            okButtonText="Close"
-            okButtonDisabled={false}
-            cancelButtonDisabled={false}
-            cancelButtonVisible={this.state.selectedFlow !== null}
-            cancelButtonText="Back"
-            onCancelButtonClick={this.onBack}
-          />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                Test Notifications
+              </Modal.Heading>
+              <HeroButton
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </HeroButton>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <p>{this.renderNotificationHint()}</p>
+                  {this.renderCurrentStep()}
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    {this.state.selectedFlow !== null && (
+                      <HeroButton
+                        variant="secondary"
+                        className="button-component"
+                        type="reset"
+                        render={interceptFormClick(this.onBack)}
+                      >
+                        Back
+                      </HeroButton>
+                    )}
+                    <HeroButton
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                    >
+                      Close
+                    </HeroButton>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 

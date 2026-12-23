@@ -1,9 +1,10 @@
+import { Tabs } from '@heroui/react/tabs'
+import { selectOnDragHover } from '../../../src/ui/lib/tab-drag'
 import assert from 'node:assert'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import * as React from 'react'
 
 import { dragAndDropManager } from '../../../src/lib/drag-and-drop-manager'
-import { TabBar, TabBarType } from '../../../src/ui/tab-bar'
+
 import { fireEvent, render, screen } from '../../helpers/ui/render'
 import {
   advanceTimersBy,
@@ -16,7 +17,11 @@ interface IRenderedTabBar {
 }
 
 function renderTabBar(
-  props: Partial<React.ComponentProps<typeof TabBar>> = {}
+  props: {
+    selectedIndex?: number
+    type?: string
+    allowDragOverSwitching?: boolean
+  } = {}
 ): IRenderedTabBar {
   const clicks: Array<number> = []
 
@@ -25,11 +30,66 @@ function renderTabBar(
   }
 
   render(
-    <TabBar selectedIndex={0} onTabClicked={onTabClicked} {...props}>
-      {'General'}
-      {'Integrations'}
-      {'Advanced'}
-    </TabBar>
+    <Tabs
+      className="desktop-tabs"
+      orientation={props.type === 'vertical' ? 'vertical' : 'horizontal'}
+      selectedKey={props.selectedIndex ?? 0}
+      onSelectionChange={key => onTabClicked(Number(key))}
+    >
+      <Tabs.List className={'tab-bar ' + (props.type ?? 'tabs')}>
+        <Tabs.Tab
+          id={0}
+          className="tab-bar-item"
+          onMouseEnter={event =>
+            selectOnDragHover(
+              event.currentTarget,
+              0,
+              props.selectedIndex ?? 0,
+              onTabClicked,
+              props.allowDragOverSwitching ?? false
+            )
+          }
+        >
+          General
+        </Tabs.Tab>
+        <Tabs.Tab
+          id={1}
+          className="tab-bar-item"
+          onMouseEnter={event =>
+            selectOnDragHover(
+              event.currentTarget,
+              1,
+              props.selectedIndex ?? 0,
+              onTabClicked,
+              props.allowDragOverSwitching
+            )
+          }
+        >
+          {props.type === 'switch' && (
+            <Tabs.Separator className="tab-bar-separator" />
+          )}
+          {'Integrations'}
+        </Tabs.Tab>
+        <Tabs.Tab
+          id={2}
+          className="tab-bar-item"
+          onMouseEnter={event =>
+            selectOnDragHover(
+              event.currentTarget,
+              2,
+              props.selectedIndex ?? 0,
+              onTabClicked,
+              props.allowDragOverSwitching
+            )
+          }
+        >
+          {props.type === 'switch' && (
+            <Tabs.Separator className="tab-bar-separator" />
+          )}
+          {'Advanced'}
+        </Tabs.Tab>
+      </Tabs.List>
+    </Tabs>
   )
 
   return { clicks }
@@ -46,7 +106,7 @@ describe('TabBar', () => {
   })
 
   it('renders a tablist and marks the selected tab', () => {
-    renderTabBar({ selectedIndex: 1, type: TabBarType.Switch })
+    renderTabBar({ selectedIndex: 1, type: 'switch' })
 
     const tablist = screen.getByRole('tablist')
     const tabs = screen.getAllByRole('tab')

@@ -1,12 +1,26 @@
+import { Chip } from "@heroui/react/chip"
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
+import { Label } from '@heroui/react/label'
+import { showEditMenu } from '../lib/edit-menu'
+import { TextField } from '@heroui/react/textfield'
+import { Input } from '@heroui/react/input'
+import { controlAttributes } from '../lib/aria-types'
+import { Tooltip } from '@heroui/react/tooltip'
+import { ToggleButton } from '@heroui/react/toggle-button'
+import { eye, eyeClosed } from '../octicons/octicons.generated'
+import { Octicon } from '../octicons'
+import { Link } from '@heroui/react/link'
+import { openExternalLink } from '../lib/open-external-link'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
 
-import { TextBox } from '../lib/text-box'
-import { Row } from '../lib/row'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
-import { Ref } from '../lib/ref'
-import { LinkButton } from '../lib/link-button'
-import { PasswordTextBox } from '../lib/password-text-box'
+
 
 interface IGenericGitAuthenticationProps {
   /** The remote url with which the user tried to authenticate. */
@@ -26,6 +40,7 @@ interface IGenericGitAuthenticationProps {
 }
 
 interface IGenericGitAuthenticationState {
+  readonly showPassword?: boolean
   readonly username: string
   readonly password: string
 }
@@ -44,65 +59,145 @@ export class GenericGitAuthentication extends React.Component<
   public render() {
     const disabled = !this.state.password.length || !this.state.username.length
     return (
-      <Dialog
+      <ModalHost
         id="generic-git-auth"
-        title={__DARWIN__ ? `Authentication Failed` : `Authentication failed`}
         onDismissed={this.props.onDismiss}
         onSubmit={this.save}
         role="alertdialog"
         ariaDescribedBy="generic-git-auth-error"
       >
-        <DialogContent>
-          <p id="generic-git-auth-error">
-            We were unable to authenticate with{' '}
-            <Ref>{this.props.remoteUrl}</Ref>. Please enter{' '}
-            {this.props.username ? (
-              <>
-                the password for the user <Ref>{this.props.username}</Ref>
-              </>
-            ) : (
-              'your username and password'
-            )}{' '}
-            to try again.
-          </p>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                {__DARWIN__ ? `Authentication Failed` : `Authentication failed`}
+              </Modal.Heading>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <p id="generic-git-auth-error">
+                    We were unable to authenticate with{' '}
+                    <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{this.props.remoteUrl}</Chip>. Please enter{' '}
+                    {this.props.username ? (
+                      <>
+                        the password for the user{' '}
+                        <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{this.props.username}</Chip>
+                      </>
+                    ) : (
+                      'your username and password'
+                    )}{' '}
+                    to try again.
+                  </p>
 
-          {this.props.username === undefined && (
-            <Row>
-              <TextBox
-                label="Username"
-                autoFocus={true}
-                value={this.state.username}
-                onValueChanged={this.onUsernameChange}
-              />
-            </Row>
-          )}
+                  {this.props.username === undefined && (
+                    <div className="row-component">
+                      <TextField
+                        className="text-box-component"
+                        onChange={this.onUsernameChange}
+                        autoFocus
+                        value={this.state.username}
+                      >
+                        <Label>Username</Label>
+                        <Input
+                          spellCheck={false}
+                          onContextMenu={showEditMenu}
+                        />
+                      </TextField>
+                    </div>
+                  )}
 
-          <Row>
-            <PasswordTextBox
-              label="Password"
-              value={this.state.password}
-              onValueChanged={this.onPasswordChange}
-              ariaDescribedBy="generic-git-auth-password-description"
-            />
-          </Row>
+                  <div className="row-component">
+                    <div className="password-text-box">
+                      <TextField
+                        className="text-box-component"
+                        type={this.state.showPassword ? 'text' : 'password'}
+                        onChange={this.onPasswordChange}
+                        value={this.state.password}
+                        {...controlAttributes({
+                          describedby: 'generic-git-auth-password-description',
+                        })}
+                      >
+                        <Label>Password</Label>
+                        <Input
+                          spellCheck={false}
+                          onContextMenu={showEditMenu}
+                        />
+                      </TextField>
+                      <Tooltip delay={400}>
+                        <ToggleButton
+                          className="button-component"
+                          onChange={showPassword =>
+                            this.setState({ showPassword })
+                          }
+                          onPress={event =>
+                            event.target.parentElement
+                              ?.querySelector('input')
+                              ?.focus()
+                          }
+                        >
+                          {({ isSelected }) => (
+                            <>
+                              <span className="sr-only">显示或隐藏密码</span>
+                              <Octicon symbol={isSelected ? eye : eyeClosed} />
+                            </>
+                          )}
+                        </ToggleButton>
+                        <Tooltip.Content>显示或隐藏密码</Tooltip.Content>
+                      </Tooltip>
+                    </div>
+                  </div>
 
-          <Row>
-            <div id="generic-git-auth-password-description">
-              Depending on your repository's hosting service, you might need to
-              use a Personal Access Token (PAT) as your password. Learn more
-              about creating a PAT in our{' '}
-              <LinkButton uri="https://github.com/desktop/desktop/tree/development/docs/integrations">
-                integration docs
-              </LinkButton>
-              .
-            </div>
-          </Row>
-        </DialogContent>
+                  <div className="row-component">
+                    <div id="generic-git-auth-password-description">
+                      Depending on your repository's hosting service, you might
+                      need to use a Personal Access Token (PAT) as your
+                      password. Learn more about creating a PAT in our{' '}
+                      <Link
+                        href="https://github.com/desktop/desktop/tree/development/docs/integrations"
+                        className="link-button-component"
+                        onClick={openExternalLink}
+                      >
+                        integration docs
+                      </Link>
+                      .
+                    </div>
+                  </div>
+                </Modal.Body>
 
-        <DialogFooter>
-          <OkCancelButtonGroup okButtonDisabled={disabled} />
-        </DialogFooter>
-      </Dialog>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="reset"
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                      isDisabled={disabled}
+                    >
+                      确定
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 

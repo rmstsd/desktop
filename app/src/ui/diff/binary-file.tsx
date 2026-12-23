@@ -1,10 +1,10 @@
+import { Button } from '@heroui/react/button'
 import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 
 import { Repository } from '../../models/repository'
 import { revealInFileManager } from '../../lib/app-shell'
 
-import { LinkButton } from '../lib/link-button'
 import { RevealInFileManagerLabel } from '../lib/context-menu'
 
 interface IBinaryFileProps {
@@ -24,9 +24,14 @@ export class BinaryFile extends React.Component<IBinaryFileProps, {}> {
       <Surface className="panel binary" id="diff">
         <div className="image-header">此二进制文件已更改。</div>
         <div className="image-header">
-          <LinkButton onClick={this.reveal} disabled={this.props.disabled}>
+          <Button
+            variant="ghost"
+            className="link-button-component"
+            isDisabled={this.props.disabled}
+            onClick={this.reveal}
+          >
             {RevealInFileManagerLabel}
-          </LinkButton>
+          </Button>
         </div>
       </Surface>
     )

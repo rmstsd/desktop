@@ -28,7 +28,7 @@ describe('repository creation during assisted runs', () => {
         dispatcher={h.dispatcher}
         initialPath={root}
         onDismissed={() => {}}
-        isTopMost={true}
+        isTopMost
         accounts={[]}
       />
     )
@@ -119,7 +119,7 @@ describe('repository creation during assisted runs', () => {
         dispatcher={h.dispatcher}
         initialPath={root}
         onDismissed={() => {}}
-        isTopMost={true}
+        isTopMost
         accounts={[]}
       />
     )
@@ -129,12 +129,12 @@ describe('repository creation during assisted runs', () => {
         name: '创建仓库',
         hidden: true,
       })
-      const disabled = button.getAttribute('aria-disabled')
+      const disabled = button.hasAttribute('disabled')
       const component = ref.current
       assert.ok(component !== null)
       await component['createRepository']()
       const created = await pathExists(root)
-      assert.strictEqual(disabled, 'true')
+      assert.strictEqual(disabled, true)
       assert.strictEqual(created, false)
     } finally {
       view.unmount()

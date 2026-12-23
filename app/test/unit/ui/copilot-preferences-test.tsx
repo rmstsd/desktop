@@ -478,7 +478,7 @@ describe('CopilotPreferences', () => {
             isCopilotDesktopEnabled: false,
           }),
         ]}
-        showBYOKSettings={true}
+        showBYOKSettings
         onOpenCopilotFeatureSettings={() => {
           called += 1
         }}
@@ -890,7 +890,7 @@ describe('CopilotPreferences', () => {
 
     const controlledContent = document.getElementById(controlledContentId)
     assert.ok(controlledContent instanceof HTMLElement)
-    assert.ok(controlledContent.classList.contains('popover-dropdown-content'))
+    assert.ok(controlledContent.querySelector('.popover-dropdown-content'))
 
     assert.strictEqual(screen.queryByText('GitHub Copilot'), null)
     assert.ok(document.querySelector('.popover-component'))
@@ -987,7 +987,7 @@ describe('CopilotPreferences', () => {
     assert.strictEqual(costsButton.getAttribute('aria-expanded'), 'true')
     assert.strictEqual(screen.queryByRole('button', { name: 'Close' }), null)
 
-    const costsPopover = view.container.querySelector(
+    const costsPopover = document.querySelector(
       '.copilot-model-picker-cost-details'
     )
     assert.ok(costsPopover instanceof HTMLElement)
@@ -1000,7 +1000,8 @@ describe('CopilotPreferences', () => {
       costsPopover.id
     )
 
-    fireEvent.mouseEnter(costsButton, { clientX: 20, clientY: 20 })
+    fireEvent.pointerMove(document.body, { pointerType: 'mouse' })
+    fireEvent.pointerEnter(costsButton, { pointerType: 'mouse' })
     fireEvent.mouseMove(costsButton, { clientX: 20, clientY: 20 })
     advanceTimersBy(400)
 
@@ -1053,7 +1054,7 @@ describe('CopilotPreferences', () => {
     assert.ok(costsButton instanceof HTMLButtonElement)
     fireEvent.click(costsButton)
 
-    const costsPopover = view.container.querySelector(
+    const costsPopover = document.querySelector(
       '.copilot-model-picker-cost-details'
     )
     assert.ok(costsPopover instanceof HTMLElement)
@@ -1278,7 +1279,7 @@ describe('CopilotPreferences', () => {
     const view = render(
       <CopilotPreferences
         {...defaults()}
-        showBYOKSettings={true}
+        showBYOKSettings
         onConfigureCustomProviders={() => {
           called += 1
         }}

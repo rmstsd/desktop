@@ -1,6 +1,8 @@
+import { Button } from '@heroui/react/button'
+import { Tooltip } from '@heroui/react/tooltip'
+import { Spinner } from '@heroui/react/spinner'
 import * as React from 'react'
-import { Button } from '../lib/button'
-import { Loading } from '../lib/loading'
+
 import { RebaseConflictState } from '../../lib/app-state'
 import { Dispatcher } from '../dispatcher'
 import { Repository } from '../../models/repository'
@@ -47,7 +49,9 @@ export class ContinueRebase extends React.Component<IContinueRebaseProps, {}> {
 
     const buttonEnabled = canCommit && !this.props.isCommitting
 
-    const loading = this.props.isCommitting ? <Loading /> : undefined
+    const loading = this.props.isCommitting ? (
+      <Spinner size="sm" color="current" />
+    ) : undefined
 
     const warnAboutUntrackedFiles = this.props.hasUntrackedChanges ? (
       <div className="warning-untracked-files">
@@ -57,16 +61,21 @@ export class ContinueRebase extends React.Component<IContinueRebaseProps, {}> {
 
     return (
       <div id="continue-rebase">
-        <Button
-          type="submit"
-          className="commit-button"
-          onClick={this.onSubmit}
-          disabled={!buttonEnabled}
-          tooltip={tooltip}
-        >
-          {loading}
-          <span>{loading !== undefined ? '正在变基…' : '继续变基'}</span>
-        </Button>
+        <Tooltip delay={400} isDisabled={!tooltip}>
+          <Button
+            variant="primary"
+            className="button-component commit-button"
+            type="submit"
+            isDisabled={!buttonEnabled}
+            render={props => (
+              <button {...props} onClickCapture={this.onSubmit} />
+            )}
+          >
+            {loading}
+            <span>{loading !== undefined ? '正在变基…' : '继续变基'}</span>
+          </Button>
+          <Tooltip.Content>{tooltip}</Tooltip.Content>
+        </Tooltip>
 
         {warnAboutUntrackedFiles}
       </div>

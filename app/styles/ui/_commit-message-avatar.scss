@@ -1,5 +1,4 @@
 .commit-message-avatar-component {
-  // With this, the popover's absolute position will be relative to its parent
   position: relative;
   width: var(--text-field-height);
   height: var(--text-field-height);
@@ -57,6 +56,9 @@
     }
   }
 
+}
+
+.commit-message-avatar-overlay {
   label {
     display: flex;
     flex-direction: row;
@@ -99,7 +101,7 @@
     overflow-wrap: anywhere;
   }
 
-  .popover-component {
+  &.popover-component {
     // This allows for using <Rows> to structure content within dialog content.
     // All Rows that are direct descendants of dialog content except for the
     // last one receive a bottom margin.

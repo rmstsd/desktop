@@ -1,3 +1,4 @@
+import { Spinner } from '@heroui/react/spinner'
 import * as React from 'react'
 import classNames from 'classnames'
 
@@ -16,7 +17,7 @@ import {
   ITextDiff,
   ILargeTextDiff,
 } from '../../models/diff'
-import { Loading } from '../lib/loading'
+
 import { getFileContents, IFileContents } from './syntax-highlighting'
 import { getTextDiffWithBottomDummyHunk } from './text-diff-expansion'
 import { textDiffEquals } from './diff-helpers'
@@ -355,7 +356,7 @@ export class SeamlessDiffSwitcher extends React.Component<
 
     const loadingIndicator = isLoadingDiff ? (
       <div className="loading-indicator">
-        <Loading />
+        <Spinner size="sm" color="current" />
       </div>
     ) : null
 

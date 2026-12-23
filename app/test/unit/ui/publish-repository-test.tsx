@@ -172,7 +172,7 @@ describe('Publish repository', () => {
     const view = renderPublish(t, [acmeDave])
 
     assert.strictEqual(selectedLogin(view.container), '@dave')
-    assert.strictEqual(publishButton().getAttribute('aria-disabled'), null)
+    assert.strictEqual(publishButton().hasAttribute('disabled'), false)
   })
 
   it('preselects the account assigned when the repository was created', async t => {
@@ -208,7 +208,7 @@ describe('Publish repository', () => {
         ?.textContent ?? '',
       /选择账户/
     )
-    assert.strictEqual(publishButton().getAttribute('aria-disabled'), 'true')
+    assert.strictEqual(publishButton().hasAttribute('disabled'), true)
     assert.strictEqual(fromAccount.mock.callCount(), 0)
 
     const form = view.container.querySelector('form')
@@ -218,7 +218,7 @@ describe('Publish repository', () => {
     assert.strictEqual(publishRepository.mock.callCount(), 0)
 
     await selectAccount(view.container, zebraCarol)
-    assert.strictEqual(publishButton().getAttribute('aria-disabled'), null)
+    assert.strictEqual(publishButton().hasAttribute('disabled'), false)
     fireEvent.submit(form)
     await waitFor(() =>
       assert.strictEqual(publishRepository.mock.callCount(), 1)
@@ -318,6 +318,6 @@ describe('Publish repository', () => {
     await waitFor(() =>
       assert.strictEqual(selectedLogin(view.container), '@bob')
     )
-    assert.strictEqual(publishButton().getAttribute('aria-disabled'), null)
+    assert.strictEqual(publishButton().hasAttribute('disabled'), false)
   })
 })

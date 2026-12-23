@@ -1,3 +1,5 @@
+import { Tooltip } from '@heroui/react/tooltip'
+import { whenClipped } from '../lib/when-clipped'
 import * as React from 'react'
 
 import { Octicon } from '../octicons'
@@ -8,7 +10,7 @@ import { IMatches } from '../../lib/fuzzy-find'
 import { AheadBehindStore } from '../../lib/stores/ahead-behind-store'
 import { Repository } from '../../models/repository'
 import type { Disposable } from 'event-kit'
-import { TooltippedContent } from '../lib/tooltipped-content'
+
 import { formatNumber } from '../../lib/format-number'
 
 interface ICompareBranchListItemProps {
@@ -128,17 +130,29 @@ export class CompareBranchListItem extends React.Component<
     return (
       <div className="branches-list-item">
         <Octicon className="icon" symbol={icon} />
-        <TooltippedContent
-          className="name"
-          tooltip={branch.name}
-          onlyWhenOverflowed={true}
-          tagName="div"
-        >
-          <HighlightText
-            text={branch.name}
-            highlight={this.props.matches.title}
-          />
-        </TooltippedContent>
+        <Tooltip delay={400} isDisabled={!branch.name}>
+          <Tooltip.Trigger
+            role="presentation"
+            tabIndex={-1}
+            className="name"
+            render={props => (
+              <div
+                {...props}
+                onMouseEnter={whenClipped(props.onMouseEnter)}
+                onPointerEnter={whenClipped(props.onPointerEnter)}
+                onFocus={whenClipped(props.onFocus)}
+              />
+            )}
+          >
+            <HighlightText
+              text={branch.name}
+              highlight={this.props.matches.title}
+            />
+          </Tooltip.Trigger>
+          <Tooltip.Content>
+            <div className="tooltip-content">{branch.name}</div>
+          </Tooltip.Content>
+        </Tooltip>
         {aheadBehindElement}
       </div>
     )

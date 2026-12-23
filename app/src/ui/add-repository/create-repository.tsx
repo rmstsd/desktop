@@ -1,3 +1,27 @@
+import { Chip } from "@heroui/react/chip"
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { x as closeIcon } from '../octicons/octicons.generated'
+import { Spinner } from '@heroui/react/spinner'
+import { Description } from '@heroui/react/description'
+import { AriaLiveContainer } from '../accessibility/aria-live-container'
+import { alert as warningIcon } from '../octicons/octicons.generated'
+
+import { showEditMenu } from '../lib/edit-menu'
+import { TextField } from '@heroui/react/textfield'
+import { Input } from '@heroui/react/input'
+import { Link } from '@heroui/react/link'
+import { openExternalLink } from '../lib/open-external-link'
+import { Checkbox } from '@heroui/react/checkbox'
+import { Label } from '@heroui/react/label'
+import { Alert } from '@heroui/react/alert'
+import { stop as stopIcon } from '../octicons/octicons.generated'
+import { Octicon } from '../octicons'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import { controlAttributes } from '../lib/aria-types'
 import * as React from 'react'
 import * as Path from 'path'
 
@@ -9,25 +33,21 @@ import {
   getRepositoryType,
   RepositoryType,
 } from '../../lib/git'
-import { TextBox } from '../lib/text-box'
-import { Row } from '../lib/row'
-import { Checkbox, CheckboxValue } from '../lib/checkbox'
+
 import { writeDefaultReadme } from './write-default-readme'
 import { writeGitDescription } from '../../lib/git/description'
 import { writeGitAttributes } from './git-attributes'
-import { Dialog, DialogContent, DialogFooter, DialogError } from '../dialog'
-import { LinkButton } from '../lib/link-button'
+
 import { PopupType } from '../../models/popup'
-import { Ref } from '../lib/ref'
+
 import { enableReadmeOverwriteWarning } from '../../lib/feature-flag'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
+
 import { mkdir } from 'fs/promises'
 import { directoryExists } from '../../lib/directory-exists'
 import { FoldoutType } from '../../lib/app-state'
 import { join } from 'path'
 import { isTopMostDialog } from '../dialog/is-top-most'
-import { InputError } from '../lib/input-description/input-error'
-import { InputWarning } from '../lib/input-description/input-warning'
+
 import { CreateRepositoryError } from '../../lib/error-with-metadata'
 import { RepositoryPath } from '../lib/repository-path'
 import { pathExists } from '../../lib/path-exists'
@@ -462,15 +482,15 @@ export class CreateRepository extends React.Component<
     }
 
     return (
-      <Row>
+      <div className="row-component">
         <AccountPicker
           accounts={this.props.accounts}
           selectedAccount={this.getSelectedAccount()}
           onSelectedAccountChanged={this.onSelectedAccountChanged}
           onNoAccountSelected={this.onNoAccountSelected}
-          groupByHost={true}
+          groupByHost
         />
-      </Row>
+      </div>
     )
   }
 
@@ -483,9 +503,16 @@ export class CreateRepository extends React.Component<
     }
 
     return (
-      <DialogError>
-        无法在此路径创建目录。请检查你是否有权限在此处创建目录。
-      </DialogError>
+      <Alert
+        status="danger"
+        className="dialog-banner dialog-error"
+        role="alert"
+      >
+        <Octicon symbol={stopIcon} />
+        <Alert.Content>
+          无法在此路径创建目录。请检查你是否有权限在此处创建目录。
+        </Alert.Content>
+      </Alert>
     )
   }
 
@@ -497,19 +524,32 @@ export class CreateRepository extends React.Component<
     }
 
     return (
-      <Row>
-        <InputError
-          id="existing-repository-path-error"
-          trackedUserInput={fullPath}
-          ariaLiveMessage={`目录 ${fullPath} 似乎已是 Git 仓库。要改为添加此仓库吗？`}
-        >
-          目录 <Ref>{fullPath}</Ref> 似乎已是 Git 仓库。要改为
-          <LinkButton onClick={this.onAddRepositoryClicked}>
-            添加此仓库
-          </LinkButton>
-          吗？
-        </InputError>
-      </Row>
+      <div className="row-component">
+        <>
+          {' '}
+          <Description
+            id="existing-repository-path-error"
+            className="input-description input-description-error"
+          >
+            <Octicon symbol={stopIcon} />
+            <span className="input-description-content">
+              目录 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{fullPath}</Chip> 似乎已是 Git 仓库。要改为
+              <Button
+                variant="ghost"
+                className="link-button-component"
+                onClick={this.onAddRepositoryClicked}
+              >
+                添加此仓库
+              </Button>
+              吗？
+            </span>
+          </Description>
+          <AriaLiveContainer
+            message={`目录 ${fullPath} 似乎已是 Git 仓库。要改为添加此仓库吗？`}
+            trackedUserInput={fullPath}
+          />
+        </>
+      </div>
     )
   }
 
@@ -521,16 +561,31 @@ export class CreateRepository extends React.Component<
     }
 
     return (
-      <Row>
-        <InputWarning
-          id="path-is-subfolder-of-repository"
-          trackedUserInput={fullPath}
-          ariaLiveMessage={`目录 ${fullPath} 似乎位于另一个 Git 仓库中。了解 Git 子模块。`}
-        >
-          目录 <Ref>{fullPath}</Ref> 似乎位于另一个 Git 仓库中。
-          <LinkButton uri={submoduleDocsUrl}>了解 Git 子模块</LinkButton>
-        </InputWarning>
-      </Row>
+      <div className="row-component">
+        <>
+          {' '}
+          <Description
+            id="path-is-subfolder-of-repository"
+            className="input-description input-description-warning"
+          >
+            <Octicon symbol={warningIcon} />
+            <span className="input-description-content">
+              目录 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{fullPath}</Chip> 似乎位于另一个 Git 仓库中。
+              <Link
+                href={submoduleDocsUrl}
+                className="link-button-component"
+                onClick={openExternalLink}
+              >
+                了解 Git 子模块
+              </Link>
+            </span>
+          </Description>
+          <AriaLiveContainer
+            message={`目录 ${fullPath} 似乎位于另一个 Git 仓库中。了解 Git 子模块。`}
+            trackedUserInput={fullPath}
+          />
+        </>
+      </div>
     )
   }
 
@@ -547,15 +602,24 @@ export class CreateRepository extends React.Component<
     }
 
     return (
-      <Row>
-        <InputWarning
-          id="readme-overwrite-warning"
-          trackedUserInput={this.state.createWithReadme}
-          ariaLiveMessage="此目录中已有 README.md 文件。勾选此项将覆盖现有文件。"
-        >
-          此目录中已有 <Ref>README.md</Ref> 文件。勾选此项将覆盖现有文件。
-        </InputWarning>
-      </Row>
+      <div className="row-component">
+        <>
+          {' '}
+          <Description
+            id="readme-overwrite-warning"
+            className="input-description input-description-warning"
+          >
+            <Octicon symbol={warningIcon} />
+            <span className="input-description-content">
+              此目录中已有 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>README.md</Chip> 文件。勾选此项将覆盖现有文件。
+            </span>
+          </Description>
+          <AriaLiveContainer
+            message="此目录中已有 README.md 文件。勾选此项将覆盖现有文件。"
+            trackedUserInput={this.state.createWithReadme}
+          />
+        </>
+      </div>
     )
   }
 
@@ -568,7 +632,7 @@ export class CreateRepository extends React.Component<
 
     return (
       <div id="create-repo-path-msg">
-        仓库将创建在 <Ref>{fullPath}</Ref>。
+        仓库将创建在 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{fullPath}</Chip>。
       </div>
     )
   }
@@ -602,78 +666,130 @@ export class CreateRepository extends React.Component<
       protectedDestination
 
     return (
-      <Dialog
+      <ModalHost
         id="create-repository"
-        title="新建仓库"
-        loading={this.state.creating}
-        onSubmit={this.createRepository}
         onDismissed={this.props.onDismissed}
+        onSubmit={this.createRepository}
       >
-        {this.renderInvalidPathError()}
-        {protectedDestination && (
-          <DialogError>
-            请先完成或取消辅助提交，再在此目录中新建仓库。
-          </DialogError>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                新建仓库
+              </Modal.Heading>
+              {this.state.creating && <Spinner className="icon" size="sm" />}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                {this.renderInvalidPathError()}
+                {protectedDestination && (
+                  <Alert
+                    status="danger"
+                    className="dialog-banner dialog-error"
+                    role="alert"
+                  >
+                    <Octicon symbol={stopIcon} />
+                    <Alert.Content>
+                      请先完成或取消辅助提交，再在此目录中新建仓库。
+                    </Alert.Content>
+                  </Alert>
+                )}
+
+                <Modal.Body className="dialog-content">
+                  <RepositoryPath
+                    initialName={
+                      this.props.initialPath
+                        ? Path.basename(this.props.initialPath)
+                        : undefined
+                    }
+                    initialPath={
+                      this.props.initialPath
+                        ? Path.dirname(this.props.initialPath)
+                        : undefined
+                    }
+                    onFullPathChanged={this.onFullPathChanged}
+                    onNameChanged={this.onNameChanged}
+                    onPathChanged={this.onPathChanged}
+                    namePlaceholder="仓库名称"
+                    pathPlaceholder="仓库路径"
+                    nameAriaDescribedBy="existing-repository-path-error repo-sanitized-name-warning"
+                    pathAriaDescribedBy="existing-repository-path-error path-is-subfolder-of-repository"
+                  />
+
+                  <div className="row-component">
+                    <TextField
+                      className="text-box-component"
+                      onChange={this.onDescriptionChanged}
+                      value={this.state.description}
+                    >
+                      <Label>描述</Label>
+                      <Input spellCheck={false} onContextMenu={showEditMenu} />
+                    </TextField>
+                  </div>
+
+                  {this.renderAccountPicker()}
+
+                  {this.renderGitRepositoryError()}
+                  {this.renderGitRepositorySubFolderMessage()}
+
+                  <div className="row-component">
+                    <Checkbox
+                      className="checkbox-component"
+                      isSelected={this.state.createWithReadme}
+                      onChange={this.onCreateWithReadmeChange}
+                      onDoubleClick={event => event.stopPropagation()}
+                      {...controlAttributes({
+                        describedby: 'readme-overwrite-warning',
+                      })}
+                    >
+                      <Checkbox.Content>
+                        <Checkbox.Control>
+                          <Checkbox.Indicator />
+                        </Checkbox.Control>
+                        <Label>使用 README 文件初始化仓库</Label>
+                      </Checkbox.Content>
+                    </Checkbox>
+                  </div>
+                  {this.renderReadmeOverwriteWarning()}
+                </Modal.Body>
+
+                <Modal.Footer className="dialog-footer">
+                  {this.renderPathMessage()}
+                  <ButtonGroup className="button-group">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="reset"
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                      isDisabled={disabled}
+                      {...controlAttributes({
+                        describedby: 'create-repo-path-msg',
+                      })}
+                    >
+                      创建仓库
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
         )}
-
-        <DialogContent>
-          <RepositoryPath
-            initialName={
-              this.props.initialPath
-                ? Path.basename(this.props.initialPath)
-                : undefined
-            }
-            initialPath={
-              this.props.initialPath
-                ? Path.dirname(this.props.initialPath)
-                : undefined
-            }
-            onFullPathChanged={this.onFullPathChanged}
-            onNameChanged={this.onNameChanged}
-            onPathChanged={this.onPathChanged}
-            namePlaceholder="仓库名称"
-            pathPlaceholder="仓库路径"
-            nameAriaDescribedBy="existing-repository-path-error repo-sanitized-name-warning"
-            pathAriaDescribedBy="existing-repository-path-error path-is-subfolder-of-repository"
-          />
-
-          <Row>
-            <TextBox
-              value={this.state.description}
-              label="描述"
-              onValueChanged={this.onDescriptionChanged}
-            />
-          </Row>
-
-          {this.renderAccountPicker()}
-
-          {this.renderGitRepositoryError()}
-          {this.renderGitRepositorySubFolderMessage()}
-
-          <Row>
-            <Checkbox
-              label="使用 README 文件初始化仓库"
-              value={
-                this.state.createWithReadme
-                  ? CheckboxValue.On
-                  : CheckboxValue.Off
-              }
-              onChange={this.onCreateWithReadmeChange}
-              ariaDescribedBy="readme-overwrite-warning"
-            />
-          </Row>
-          {this.renderReadmeOverwriteWarning()}
-        </DialogContent>
-
-        <DialogFooter>
-          {this.renderPathMessage()}
-          <OkCancelButtonGroup
-            okButtonText="创建仓库"
-            okButtonDisabled={disabled}
-            okButtonAriaDescribedBy="create-repo-path-msg"
-          />
-        </DialogFooter>
-      </Dialog>
+      </ModalHost>
     )
   }
 

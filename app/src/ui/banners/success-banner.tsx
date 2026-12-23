@@ -1,5 +1,6 @@
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
-import { LinkButton } from '../lib/link-button'
+
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 import { Banner } from './banner'
@@ -27,7 +28,15 @@ export class SuccessBanner extends React.Component<ISuccessBannerProps, {}> {
     if (this.props.onUndo === undefined) {
       return
     }
-    return <LinkButton onClick={this.undo}>撤销</LinkButton>
+    return (
+      <Button
+        variant="ghost"
+        className="link-button-component"
+        onClick={this.undo}
+      >
+        撤销
+      </Button>
+    )
   }
 
   public render() {

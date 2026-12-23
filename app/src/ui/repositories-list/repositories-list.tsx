@@ -1,3 +1,7 @@
+import { Tooltip } from '@heroui/react/tooltip'
+import { whenClipped } from '../lib/when-clipped'
+import { Button } from '@heroui/react/button'
+import { controlAttributes } from '../lib/aria-types'
 import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 
@@ -17,14 +21,14 @@ import { IMatches } from '../../lib/fuzzy-find'
 import { ILocalRepositoryState, Repository } from '../../models/repository'
 import { Account } from '../../models/account'
 import { Dispatcher } from '../dispatcher'
-import { Button } from '../lib/button'
+
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 import { showContextualMenu } from '../../lib/menu-item'
 import { showAddRepositoryMenu } from './add-repository-menu'
 import { PopupType } from '../../models/popup'
 import { encodePathAsUrl } from '../../lib/path'
-import { TooltippedContent } from '../lib/tooltipped-content'
+
 import memoizeOne from 'memoize-one'
 import { KeyboardShortcut } from '../keyboard-shortcut/keyboard-shortcut'
 import { generateRepositoryListContextMenu } from '../repositories-list/repository-list-item-context-menu'
@@ -260,15 +264,26 @@ export class RepositoriesList extends React.Component<
     const label = this.getGroupLabel(group)
 
     return (
-      <TooltippedContent
-        key={getGroupKey(group)}
-        className="filter-list-group-header"
-        tooltip={label}
-        onlyWhenOverflowed={true}
-        tagName="div"
-      >
-        {label}
-      </TooltippedContent>
+      <Tooltip delay={400} key={getGroupKey(group)}>
+        <Tooltip.Trigger
+          role="presentation"
+          tabIndex={-1}
+          className="filter-list-group-header"
+          render={props => (
+            <div
+              {...props}
+              onMouseEnter={whenClipped(props.onMouseEnter)}
+              onPointerEnter={whenClipped(props.onPointerEnter)}
+              onFocus={whenClipped(props.onFocus)}
+            />
+          )}
+        >
+          {label}
+        </Tooltip.Trigger>
+        <Tooltip.Content>
+          <div className="tooltip-content">{label}</div>
+        </Tooltip.Content>
+      </Tooltip>
     )
   }
 
@@ -372,10 +387,15 @@ export class RepositoriesList extends React.Component<
   private renderPostFilter = () => {
     return (
       <Button
-        className="new-repository-button"
+        variant="secondary"
+        className="button-component new-repository-button"
         onClick={this.onNewRepositoryButtonClick}
-        ariaExpanded={this.state.newRepositoryMenuExpanded}
-        onKeyDown={this.onNewRepositoryButtonKeyDown}
+        render={props => (
+          <button {...props} onKeyDown={this.onNewRepositoryButtonKeyDown} />
+        )}
+        {...controlAttributes({
+          expanded: this.state.newRepositoryMenuExpanded,
+        })}
       >
         添加
         <Octicon symbol={octicons.triangleDown} />

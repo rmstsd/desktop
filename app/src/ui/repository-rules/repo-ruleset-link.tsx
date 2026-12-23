@@ -1,6 +1,7 @@
+import { Link } from '@heroui/react/link'
+import { openExternalLink } from '../lib/open-external-link'
 import * as React from 'react'
 import { GitHubRepository } from '../../models/github-repository'
-import { LinkButton } from '../lib/link-button'
 
 interface IRepoRulesetLinkProps {
   readonly children?: React.ReactNode
@@ -23,9 +24,13 @@ export class RepoRulesetLink extends React.Component<
     const link = `${repository.htmlURL}/rules/${rulesetId}`
 
     return (
-      <LinkButton uri={link} className="repo-ruleset-link">
+      <Link
+        href={link}
+        className="link-button-component repo-ruleset-link"
+        onClick={openExternalLink}
+      >
         {children}
-      </LinkButton>
+      </Link>
     )
   }
 }

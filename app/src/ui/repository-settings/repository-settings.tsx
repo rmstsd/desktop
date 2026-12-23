@@ -1,6 +1,19 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
+import { Tabs } from '@heroui/react/tabs'
+import { ListBox } from '@heroui/react/list-box'
+import { Select } from '@heroui/react/select'
+import { Label } from '@heroui/react/label'
+import { Alert } from '@heroui/react/alert'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import { Modal } from '@heroui/react/modal'
 import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
-import { TabBar, TabBarType } from '../tab-bar'
+
 import { Remote } from './remote'
 import { GitIgnore } from './git-ignore'
 import { assertNever } from '../../lib/fatal-error'
@@ -13,10 +26,10 @@ import {
   getRepositoryAccountIdentity,
   isRepositoryWithForkedGitHubRepository,
 } from '../../models/repository'
-import { Dialog, DialogContent, DialogError, DialogFooter } from '../dialog'
+
 import { NoRemote } from './no-remote'
 import { readGitIgnoreAtRoot } from '../../lib/git'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
+
 import { ForkSettings } from './fork-settings'
 import { ForkLabel } from '../forks/fork-label'
 import { ForkContributionTarget } from '../../models/workflow-preferences'
@@ -35,7 +48,7 @@ import {
 } from '../../models/account'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
-import { Select, SelectItem } from '../lib/select'
+
 import { ICommitIdentitySettings } from '../../lib/managed-commit-identity'
 
 interface IRepositorySettingsProps {
@@ -173,7 +186,17 @@ export class RepositorySettings extends React.Component<
 
     return errors.map((err, ix) => {
       const key = `err-${ix}`
-      return <DialogError key={key}>{err}</DialogError>
+      return (
+        <Alert
+          key={key}
+          status="danger"
+          className="dialog-banner dialog-error"
+          role="alert"
+        >
+          <Octicon symbol={octicons.stop} />
+          <Alert.Content>{err}</Alert.Content>
+        </Alert>
+      )
     })
   }
 
@@ -183,51 +206,117 @@ export class RepositorySettings extends React.Component<
     )
 
     return (
-      <Dialog
+      <ModalHost
         id="repository-settings"
-        title="仓库设置"
         onDismissed={this.props.onDismissed}
         onSubmit={this.onSubmit}
-        disabled={this.state.disabled}
       >
-        {this.renderErrors()}
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                仓库设置
+              </Modal.Heading>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset
+                render={props => (
+                  <fieldset {...props} disabled={this.state.disabled} />
+                )}
+              >
+                {this.renderErrors()}
 
-        <Surface className="tab-container">
-          <TabBar
-            onTabClicked={this.onTabClicked}
-            selectedIndex={this.state.selectedTab}
-            type={TabBarType.Vertical}
-          >
-            <span>
-              <Octicon className="icon" symbol={octicons.server} />
-              远程仓库
-            </span>
-            <span>
-              <Octicon className="icon" symbol={octicons.file} />
-              忽略的文件
-            </span>
-            <span>
-              <Octicon className="icon" symbol={octicons.gitCommit} />
-              Git 配置
-            </span>
-            {showForkSettings && (
-              <span>
-                <Octicon className="icon" symbol={octicons.repoForked} />
-                <ForkLabel />
-                用途
-              </span>
-            )}
-          </TabBar>
+                <Surface className="tab-container">
+                  <Tabs
+                    className="desktop-tabs"
+                    orientation="vertical"
+                    selectedKey={this.state.selectedTab}
+                    onSelectionChange={key => this.onTabClicked(Number(key))}
+                  >
+                    <Tabs.List className="tab-bar vertical">
+                      <Tabs.Tab
+                        className="tab-bar-item"
+                        id={RepositorySettingsTab.Remote}
+                      >
+                        <span>
+                          <Octicon className="icon" symbol={octicons.server} />
+                          远程仓库
+                        </span>
+                      </Tabs.Tab>
+                      <Tabs.Tab
+                        className="tab-bar-item"
+                        id={RepositorySettingsTab.IgnoredFiles}
+                      >
+                        <span>
+                          <Octicon className="icon" symbol={octicons.file} />
+                          忽略的文件
+                        </span>
+                      </Tabs.Tab>
+                      <Tabs.Tab
+                        className="tab-bar-item"
+                        id={RepositorySettingsTab.GitConfig}
+                      >
+                        <span>
+                          <Octicon
+                            className="icon"
+                            symbol={octicons.gitCommit}
+                          />
+                          Git 配置
+                        </span>
+                      </Tabs.Tab>
+                      {showForkSettings && (
+                        <Tabs.Tab
+                          className="tab-bar-item"
+                          id={RepositorySettingsTab.ForkSettings}
+                        >
+                          <span>
+                            <Octicon
+                              className="icon"
+                              symbol={octicons.repoForked}
+                            />
+                            <ForkLabel />
+                            用途
+                          </span>
+                        </Tabs.Tab>
+                      )}
+                    </Tabs.List>
+                  </Tabs>
 
-          <div className="active-tab">{this.renderActiveTab()}</div>
-        </Surface>
-        <DialogFooter>
-          <OkCancelButtonGroup
-            okButtonText="保存"
-            okButtonDisabled={this.state.saveDisabled}
-          />
-        </DialogFooter>
-      </Dialog>
+                  <div className="active-tab">{this.renderActiveTab()}</div>
+                </Surface>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="reset"
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                      isDisabled={this.state.saveDisabled}
+                    >
+                      保存
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 
@@ -237,7 +326,7 @@ export class RepositorySettings extends React.Component<
       case RepositorySettingsTab.Remote: {
         const remote = this.state.remote
         return (
-          <DialogContent>
+          <Modal.Body className="dialog-content">
             {remote ? (
               <Remote
                 remote={remote}
@@ -247,7 +336,7 @@ export class RepositorySettings extends React.Component<
               <NoRemote onPublish={this.onPublish} />
             )}
             {this.renderAccount()}
-          </DialogContent>
+          </Modal.Body>
         )
       }
       case RepositorySettingsTab.IgnoredFiles: {
@@ -323,7 +412,7 @@ export class RepositorySettings extends React.Component<
     const identity = this.selectedIdentity
     return identity === null
       ? null
-      : this.props.accounts.find(a => isSameAccount(a, identity)) ?? null
+      : (this.props.accounts.find(a => isSameAccount(a, identity)) ?? null)
   }
 
   /**
@@ -381,31 +470,54 @@ export class RepositorySettings extends React.Component<
     return (
       <div className="repository-account">
         <Select
-          label="账户"
+          className="select-component"
           value={
-            identity === null
+            (identity === null
               ? ''
-              : this.getAccountOptionValue(this.selectedAccount ?? identity)
+              : this.getAccountOptionValue(this.selectedAccount ?? identity)) ??
+            null
           }
-          onChange={this.onAccountChanged}
+          onChange={key => {
+            if (key !== null) {
+              this.onAccountChanged(String(key))
+            }
+          }}
         >
-          <SelectItem value="">未关联账户</SelectItem>
-          {identity !== null && signedOut && (
-            <SelectItem
-              value={this.getAccountOptionValue(identity)}
-              disabled={true}
-            >
-              {this.getAccountLabel(identity)}（已退出登录）
-            </SelectItem>
-          )}
-          {this.eligibleAccounts.map(account => (
-            <SelectItem
-              key={getAccountKey(account)}
-              value={this.getAccountOptionValue(account)}
-            >
-              {this.getAccountLabel(account)}
-            </SelectItem>
-          ))}
+          <Label>账户</Label>
+          <Select.Trigger>
+            <Select.Value />
+            <Select.Indicator />
+          </Select.Trigger>
+          <Select.Popover>
+            <ListBox>
+              <ListBox.Item id={String('')} textValue="未关联账户">
+                未关联账户
+                <ListBox.ItemIndicator />
+              </ListBox.Item>
+              {identity !== null && signedOut && (
+                <ListBox.Item
+                  id={String(this.getAccountOptionValue(identity))}
+                  isDisabled
+                  textValue={[this.getAccountLabel(identity), '（已退出登录）']
+                    .filter(Boolean)
+                    .join('')}
+                >
+                  {this.getAccountLabel(identity)}（已退出登录）
+                  <ListBox.ItemIndicator />
+                </ListBox.Item>
+              )}
+              {this.eligibleAccounts.map(account => (
+                <ListBox.Item
+                  key={getAccountKey(account)}
+                  id={String(this.getAccountOptionValue(account))}
+                  textValue={String(this.getAccountLabel(account))}
+                >
+                  {this.getAccountLabel(account)}
+                  <ListBox.ItemIndicator />
+                </ListBox.Item>
+              ))}
+            </ListBox>
+          </Select.Popover>
         </Select>
         <p className="repository-account-description">
           此账户用于 GitHub API 请求和 HTTPS 身份验证。

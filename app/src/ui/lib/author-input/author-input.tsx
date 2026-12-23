@@ -1,3 +1,6 @@
+import { Surface } from '@heroui/react/surface'
+import { preserveChildFocus, trackFocusWithin } from '../focus-within'
+
 import { Label } from '@heroui/react/label'
 import * as React from 'react'
 import classNames from 'classnames'
@@ -15,7 +18,7 @@ import {
 } from '../../../models/author'
 import { getLegacyStealthEmailForUser } from '../../../lib/email'
 import memoizeOne from 'memoize-one'
-import { FocusContainer } from '../focus-container'
+
 import { AuthorHandle } from './author-handle'
 import { getFullTextForAuthor } from './author-text'
 import { arrayEquals } from '../../../lib/equality'
@@ -226,9 +229,10 @@ export class AuthorInput extends React.Component<
     )
 
     return (
-      <FocusContainer
-        className={className}
-        onFocusWithinChanged={this.onFocusWithinChanged}
+      <Surface
+        className={classNames('focus-container', className)}
+        onMouseDown={preserveChildFocus}
+        ref={trackFocusWithin(this.onFocusWithinChanged)}
       >
         <div className="sr-only" aria-live="polite" aria-atomic="true">
           {this.state.lastActionDescription}
@@ -241,7 +245,7 @@ export class AuthorInput extends React.Component<
         <AutocompletingInput<UserHit>
           elementId="author-input"
           placeholder="@username"
-          alwaysAutocomplete={true}
+          alwaysAutocomplete
           autocompletionProviders={[this.props.autoCompleteProvider]}
           autocompleteItemFilter={this.getAutocompleteItemFilter(
             this.props.authors
@@ -254,7 +258,7 @@ export class AuthorInput extends React.Component<
           onFocus={this.onInputFocus}
           readOnly={this.props.readOnly}
         />
-      </FocusContainer>
+      </Surface>
     )
   }
 
@@ -335,7 +339,7 @@ export class AuthorInput extends React.Component<
     const authors = this.authorsForUpdate
     const authorToRemove = isKnownAuthor(selectedAuthor)
       ? selectedAuthor
-      : this.pendingAuthorResolutions.get(selectedAuthor) ?? selectedAuthor
+      : (this.pendingAuthorResolutions.get(selectedAuthor) ?? selectedAuthor)
     const currentIndex = authors.indexOf(authorToRemove)
     if (currentIndex < 0) {
       return
@@ -396,7 +400,7 @@ export class AuthorInput extends React.Component<
     return authors.map(author =>
       isKnownAuthor(author)
         ? author
-        : this.pendingAuthorResolutions.get(author) ?? author
+        : (this.pendingAuthorResolutions.get(author) ?? author)
     )
   }
 

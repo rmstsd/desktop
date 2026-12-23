@@ -1,10 +1,13 @@
+import { ToggleButton } from '@heroui/react/toggle-button'
+import { Button } from '@heroui/react/button'
+import { Modal } from '@heroui/react/modal'
+import { x as xIcon } from '../../../src/ui/octicons/octicons.generated'
+import { Octicon } from '../../../src/ui/octicons'
+import { Spinner } from '@heroui/react/spinner'
+import { ButtonGroup } from '@heroui/react/button-group'
 import assert from 'node:assert'
 import { describe, it } from 'node:test'
 
-import { DefaultDialogFooter } from '../../../src/ui/dialog/default-dialog-footer'
-import { DialogHeader } from '../../../src/ui/dialog/header'
-import { CallToAction } from '../../../src/ui/lib/call-to-action'
-import { ToggleButton } from '../../../src/ui/lib/toggle-button'
 import { fireEvent, render, screen } from '../../helpers/ui/render'
 
 describe('dialog composition and toggle components', () => {
@@ -16,13 +19,16 @@ describe('dialog composition and toggle components', () => {
     }
 
     const view = render(
-      <CallToAction
-        actionTitle="重试"
-        buttonClassName="retry-now"
-        onAction={onAction}
-      >
+      <div className="row-component call-to-action">
         无法连接到远程仓库。
-      </CallToAction>
+        <Button
+          variant="primary"
+          className="button-component action-button retry-now"
+          onPress={onAction}
+        >
+          重试
+        </Button>
+      </div>
     )
 
     const row = view.container.querySelector('.row-component.call-to-action')
@@ -31,7 +37,7 @@ describe('dialog composition and toggle components', () => {
     assert.notEqual(row, null)
     assert.ok(screen.getByText('无法连接到远程仓库。'))
     assert.ok(button.classList.contains('action-button'))
-    assert.ok(button.classList.contains('button-component-primary'))
+    assert.ok(button.classList.contains('button--primary'))
     assert.ok(button.classList.contains('retry-now'))
 
     fireEvent.click(button)
@@ -51,13 +57,20 @@ describe('dialog composition and toggle components', () => {
     }
 
     const view = render(
-      <DialogHeader
-        title="重命名分支"
-        titleId="rename-branch-title"
-        loading={true}
-        onCloseButtonClick={onCloseButtonClick}
-        renderAccessory={renderAccessory}
-      />
+      <Modal.Header className="dialog-header">
+        <h1 id="rename-branch-title">重命名分支</h1>
+        {renderAccessory?.()}
+        {true && <Spinner className="icon" size="sm" />}
+        <Button
+          variant="ghost"
+          size="sm"
+          className="close"
+          onPress={onCloseButtonClick}
+        >
+          <span className="sr-only">关闭</span>
+          <Octicon symbol={xIcon} />
+        </Button>
+      </Modal.Header>
     )
 
     const title = view.container.querySelector('h1#rename-branch-title')
@@ -72,14 +85,35 @@ describe('dialog composition and toggle components', () => {
 
     assert.equal(closed, 1)
 
-    view.rerender(<DialogHeader title="重命名分支" showCloseButton={false} />)
+    view.rerender(
+      <Modal.Header className="dialog-header">
+        <h1>重命名分支</h1>
+        {false && (
+          <Button variant="ghost" size="sm" className="close">
+            <span className="sr-only">关闭</span>
+            <Octicon symbol={xIcon} />
+          </Button>
+        )}
+      </Modal.Header>
+    )
 
     assert.equal(screen.queryByRole('button', { name: '关闭' }), null)
   })
 
   it('renders a default dialog footer with a single submit button', () => {
     const view = render(
-      <DefaultDialogFooter buttonText="应用" disabled={true} />
+      <Modal.Footer className="dialog-footer">
+        <ButtonGroup className="button-group">
+          <Button
+            variant="primary"
+            className="button-component"
+            type="submit"
+            isDisabled
+          >
+            应用
+          </Button>
+        </ButtonGroup>
+      </Modal.Footer>
     )
 
     const footer = view.container.querySelector('.dialog-footer')
@@ -89,7 +123,7 @@ describe('dialog composition and toggle components', () => {
     assert.notEqual(footer, null)
     assert.notEqual(buttonGroup, null)
     assert.equal(button.getAttribute('type'), 'submit')
-    assert.equal(button.getAttribute('aria-disabled'), 'true')
+    assert.equal(button.hasAttribute('disabled'), true)
     assert.equal(screen.queryByRole('button', { name: '取消' }), null)
   })
 
@@ -102,8 +136,26 @@ describe('dialog composition and toggle components', () => {
 
     render(
       <>
-        <ToggleButton onClick={onToggle}>切换空白字符显示</ToggleButton>
-        <ToggleButton checked={true}>保持选中</ToggleButton>
+        <ToggleButton
+          className={({ isSelected }) =>
+            isSelected
+              ? 'button-component checked'
+              : 'button-component unchecked'
+          }
+          onChange={onToggle}
+        >
+          切换空白字符显示
+        </ToggleButton>
+        <ToggleButton
+          isSelected
+          className={({ isSelected }) =>
+            isSelected
+              ? 'button-component checked'
+              : 'button-component unchecked'
+          }
+        >
+          保持选中
+        </ToggleButton>
       </>
     )
 

@@ -1,7 +1,19 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import {
+  cancelOnSubmit,
+  interceptFormClick,
+  confirmAction,
+} from '../dialog/form-actions'
 import * as React from 'react'
 import * as URL from 'url'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
 
 interface IUntrustedCertificateProps {
   /** The untrusted certificate. */
@@ -36,40 +48,76 @@ export class UntrustedCertificate extends React.Component<
     const host = URL.parse(this.props.url).hostname
 
     return (
-      <Dialog
-        title={__DARWIN__ ? 'Untrusted Server' : 'Untrusted server'}
+      <ModalHost
         onDismissed={this.props.onDismissed}
         onSubmit={this.onContinue}
-        type={__DARWIN__ ? 'warning' : 'error'}
+        className={__DARWIN__ ? 'warning' : 'error'}
       >
-        <DialogContent>
-          <p>
-            GitHub Desktop cannot verify the identity of {host}. The certificate
-            ({this.props.certificate.subjectName}) is invalid or untrusted.{' '}
-            <strong>
-              This may indicate attackers are trying to steal your data.
-            </strong>
-          </p>
-          <p>In some cases, this may be expected. For example:</p>
-          <ul>
-            <li>If this is a GitHub Enterprise trial.</li>
-            <li>
-              If your GitHub Enterprise instance is run on an unusual top-level
-              domain.
-            </li>
-          </ul>
-          <p>
-            If you are unsure of what to do, cancel and contact your system
-            administrator.
-          </p>
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup
-            destructive={true}
-            okButtonText={__DARWIN__ ? 'View Certificate' : 'Add certificate'}
-          />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                {__DARWIN__ ? 'Untrusted Server' : 'Untrusted server'}
+              </Modal.Heading>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <p>
+                    GitHub Desktop cannot verify the identity of {host}. The
+                    certificate ({this.props.certificate.subjectName}) is
+                    invalid or untrusted.{' '}
+                    <strong>
+                      This may indicate attackers are trying to steal your data.
+                    </strong>
+                  </p>
+                  <p>In some cases, this may be expected. For example:</p>
+                  <ul>
+                    <li>If this is a GitHub Enterprise trial.</li>
+                    <li>
+                      If your GitHub Enterprise instance is run on an unusual
+                      top-level domain.
+                    </li>
+                  </ul>
+                  <p>
+                    If you are unsure of what to do, cancel and contact your
+                    system administrator.
+                  </p>
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group destructive">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="submit"
+                      render={interceptFormClick(cancelOnSubmit)}
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="button"
+                      onClick={confirmAction}
+                    >
+                      {__DARWIN__ ? 'View Certificate' : 'Add certificate'}
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 

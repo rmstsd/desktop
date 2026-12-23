@@ -38,7 +38,7 @@ dialog#cherry-pick {
   }
 
   .dialog-footer {
-    button[type='submit'] {
+    button.button--primary {
       height: auto;
       width: 100%;
       padding: var(--spacing-half);

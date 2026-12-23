@@ -1,6 +1,7 @@
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
 import { encodePathAsUrl } from '../../lib/path'
-import { Button } from '../lib/button'
+
 import { KeyboardShortcut } from '../keyboard-shortcut/keyboard-shortcut'
 
 const BlankSlateImage = encodePathAsUrl(
@@ -29,9 +30,15 @@ export class NoBranches extends React.Component<INoBranchesProps> {
           <div className="subtitle">要新建分支吗？</div>
 
           <Button
-            className="create-branch-button"
-            onClick={this.props.onCreateNewBranch}
+            variant="primary"
+            className="button-component create-branch-button"
             type="submit"
+            render={props => (
+              <button
+                {...props}
+                onClickCapture={this.props.onCreateNewBranch}
+              />
+            )}
           >
             新建分支
           </Button>

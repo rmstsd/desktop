@@ -2,6 +2,7 @@
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "@heroui/styles/base/overlay-motion.css" layer(base);
 @import "@heroui/styles/themes/default";
 @import "@heroui/styles/utilities";
 @import "@heroui/styles/variants";
@@ -38,10 +39,19 @@
 @import "@heroui/styles/components/toggle-button-group.css" layer(components);
 @import "@heroui/styles/components/button-group.css" layer(components);
 @import "@heroui/styles/components/toolbar.css" layer(components);
+@import "@heroui/styles/components/textfield.css" layer(components);
+@import "@heroui/styles/components/tooltip.css" layer(components);
+@import "@heroui/styles/components/search-field.css" layer(components);
+@import "@heroui/styles/components/dropdown.css" layer(components);
+@import "@heroui/styles/components/menu.css" layer(components);
+@import "@heroui/styles/components/menu-item.css" layer(components);
+@import "@heroui/styles/components/menu-section.css" layer(components);
+@import "@heroui/styles/components/popover.css" layer(components);
 
 /* Use the 4px HeroUI scale only inside controls. Desktop panels have 10px gutters. */
 :where(.button, .toggle-button, .input, .textarea, .chip, .card, .spinner,
-  .checkbox, .radio, .select, .select__popover, .list-box, .slider, .progress-bar, .kbd) {
+  .checkbox, .radio, .select, .select__popover, .list-box, .slider, .progress-bar, .kbd,
+  .dropdown__popover, .dropdown__menu, .search-field, .operation-menu) {
   --spacing: 4px;
 }
 
@@ -64,8 +74,17 @@
   }
 
   /* Desktop file headers and descriptions share these names with HeroUI. */
+  .menu-pane > .menu-item,
+  #app-menu-bar .menu-item,
   :is(.header, .description):not([data-slot]) {
     all: revert-layer;
+  }
+
+  .surface:is(.menu-item, .list-item, .focus-container) {
+    background: transparent;
+    color: inherit;
+    box-shadow: none;
+    border-radius: 0;
   }
 
   .label {
@@ -117,12 +136,20 @@
     gap: var(--spacing-half);
   }
 
-  .surface:is(.tooltip-content, .popover-content) {
+  .surface.popover-content {
     background: transparent;
     color: inherit;
   }
 
-  .link.link-button-component {
+  .button.link-button-component {
+    min-width: 0;
+    height: auto;
+    padding: 0;
+    background: transparent;
+    border: 0;
+  }
+
+  :is(.link, .button).link-button-component {
     display: inline;
     font: inherit;
     white-space: inherit;
@@ -138,6 +165,8 @@
 }
 
 :root {
+  --tooltip-delay: 400ms;
+  --tooltip-close-delay: 100ms;
   color-scheme: only light;
   --accent: #0969e8;
   --accent-foreground: #ffffff;

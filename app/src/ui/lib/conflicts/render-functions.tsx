@@ -1,6 +1,6 @@
+import { Button } from '@heroui/react/button'
 import { Octicon } from '../../octicons'
 import * as octicons from '../../octicons/octicons.generated'
-import { LinkButton } from '../link-button'
 
 export function renderUnmergedFilesSummary(conflictedFilesCount: number) {
   // localization, it burns :vampire:
@@ -25,9 +25,13 @@ export function renderAllResolved() {
 export function renderShellLink(openThisRepositoryInShell: () => void) {
   return (
     <div>
-      <LinkButton onClick={openThisRepositoryInShell}>
+      <Button
+        variant="ghost"
+        className="link-button-component"
+        onClick={openThisRepositoryInShell}
+      >
         Open in command line,
-      </LinkButton>{' '}
+      </Button>{' '}
       your tool of choice, or close to resolve manually.
     </div>
   )

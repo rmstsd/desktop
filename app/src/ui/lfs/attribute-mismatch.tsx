@@ -1,7 +1,13 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
-import { LinkButton } from '../lib/link-button'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
 
 interface IAttributeMismatchProps {
   /** Called when the dialog should be dismissed. */
@@ -16,36 +22,71 @@ interface IAttributeMismatchProps {
 export class AttributeMismatch extends React.Component<IAttributeMismatchProps> {
   public render() {
     return (
-      <Dialog
+      <ModalHost
         id="lfs-attribute-mismatch"
-        title={
-          __DARWIN__
-            ? 'Update Existing Git LFS Filters?'
-            : 'Update existing Git LFS filters?'
-        }
         onDismissed={this.props.onDismissed}
         onSubmit={this.onSubmit}
       >
-        <DialogContent>
-          <p>
-            Git LFS filters are already configured in{' '}
-            <LinkButton onClick={this.props.onEditGlobalGitConfig}>
-              your global git config
-            </LinkButton>{' '}
-            but are not the values it expects. Would you like to update them
-            now?
-          </p>
-        </DialogContent>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                {__DARWIN__
+                  ? 'Update Existing Git LFS Filters?'
+                  : 'Update existing Git LFS filters?'}
+              </Modal.Heading>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <p>
+                    Git LFS filters are already configured in{' '}
+                    <Button
+                      variant="ghost"
+                      className="link-button-component"
+                      onClick={this.props.onEditGlobalGitConfig}
+                    >
+                      your global git config
+                    </Button>{' '}
+                    but are not the values it expects. Would you like to update
+                    them now?
+                  </p>
+                </Modal.Body>
 
-        <DialogFooter>
-          <OkCancelButtonGroup
-            okButtonText={
-              __DARWIN__ ? 'Update Existing Filters' : 'Update existing filters'
-            }
-            cancelButtonText={__DARWIN__ ? 'Not Now' : 'Not now'}
-          />
-        </DialogFooter>
-      </Dialog>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="reset"
+                    >
+                      {__DARWIN__ ? 'Not Now' : 'Not now'}
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                    >
+                      {__DARWIN__
+                        ? 'Update Existing Filters'
+                        : 'Update existing filters'}
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 

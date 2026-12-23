@@ -1,8 +1,14 @@
-import { Progress } from '../../lib/progress'
+import { ModalHost } from '../../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+
+import { ProgressBar } from '@heroui/react/progress-bar'
+import { Modal } from '@heroui/react/modal'
+
 import * as React from 'react'
 import { formatRebaseValue } from '../../../lib/rebase'
 import { RichText } from '../../lib/rich-text'
-import { Dialog, DialogContent } from '../../dialog'
+
 import { Octicon } from '../../octicons'
 import * as octicons from '../../octicons/octicons.generated'
 import { IMultiCommitOperationProgress } from '../../../models/progress'
@@ -28,31 +34,49 @@ export class ProgressDialog extends React.Component<IProgressDialogProps> {
 
     const progressValue = formatRebaseValue(value)
     return (
-      <Dialog
-        dismissDisabled={true}
-        id="multi-commit-progress"
-        title={`${operation} in progress`}
-      >
-        <DialogContent>
-          <div>
-            <Progress value={progressValue} />
+      <ModalHost id="multi-commit-progress" dismissDisabled>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading
+                level={1}
+                id={headingId}
+              >{`${operation} in progress`}</Modal.Heading>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <div>
+                    <ProgressBar
+                      value={progressValue}
+                      maxValue={1}
+                      isIndeterminate={progressValue == null}
+                    >
+                      <ProgressBar.Track>
+                        <ProgressBar.Fill />
+                      </ProgressBar.Track>
+                    </ProgressBar>
 
-            <div className="details">
-              <div className="green-circle">
-                <Octicon symbol={octicons.check} />
-              </div>
-              <div className="summary">
-                <div className="message">
-                  Commit {position} of {totalCommitCount}
-                </div>
-                <div className="detail">
-                  <RichText text={currentCommitSummary || ''} />
-                </div>
-              </div>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+                    <div className="details">
+                      <div className="green-circle">
+                        <Octicon symbol={octicons.check} />
+                      </div>
+                      <div className="summary">
+                        <div className="message">
+                          Commit {position} of {totalCommitCount}
+                        </div>
+                        <div className="detail">
+                          <RichText text={currentCommitSummary || ''} />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </Modal.Body>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 }

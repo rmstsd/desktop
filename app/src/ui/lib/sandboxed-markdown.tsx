@@ -6,9 +6,7 @@ import {
 } from '../../lib/markdown-filters/node-filter'
 import { GitHubRepository } from '../../models/github-repository'
 import { readFile } from 'fs/promises'
-import { Tooltip } from './tooltip'
-import { createObservableRef } from './observable-ref'
-import { getObjectId } from './object-id'
+import { Tooltip } from '@heroui/react/tooltip'
 import debounce from 'lodash/debounce'
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
@@ -60,8 +58,7 @@ interface ISandboxedMarkdownProps {
 }
 
 interface ISandboxedMarkdownState {
-  readonly tooltipElements: ReadonlyArray<HTMLElement>
-  readonly tooltipOffset?: DOMRect
+  readonly tooltipTarget?: HTMLElement
 }
 
 /**
@@ -80,9 +77,7 @@ export class SandboxedMarkdown extends React.PureComponent<
     if (this.frameRef == null) {
       return
     }
-    this.setState({
-      tooltipOffset: this.frameRef?.getBoundingClientRect() ?? new DOMRect(),
-    })
+    this.setState({ tooltipTarget: undefined })
   }, 100)
 
   private lastContainerHeight = -Infinity
@@ -90,7 +85,7 @@ export class SandboxedMarkdown extends React.PureComponent<
   public constructor(props: ISandboxedMarkdownProps) {
     super(props)
 
-    this.state = { tooltipElements: [] }
+    this.state = {}
   }
 
   /**
@@ -211,7 +206,8 @@ export class SandboxedMarkdown extends React.PureComponent<
   }
 
   public componentWillUnmount() {
-    document.removeEventListener('scroll', this.onDocumentScroll)
+    document.removeEventListener('scroll', this.onDocumentScroll, true)
+    this.onDocumentScroll.cancel()
   }
 
   /**
@@ -268,20 +264,14 @@ export class SandboxedMarkdown extends React.PureComponent<
   }
 
   private setupTooltips(doc: Document) {
-    const tooltipElements = new Array<HTMLElement>()
-
-    for (const e of doc.querySelectorAll('[aria-label]')) {
-      if (doc.defaultView?.HTMLElement) {
-        if (e instanceof doc.defaultView.HTMLElement) {
-          tooltipElements.push(e)
-        }
-      }
+    for (const element of doc.querySelectorAll<HTMLElement>('[aria-label]')) {
+      const show = () => this.setState({ tooltipTarget: element })
+      const hide = () => this.setState({ tooltipTarget: undefined })
+      element.addEventListener('mouseenter', show)
+      element.addEventListener('focus', show)
+      element.addEventListener('mouseleave', hide)
+      element.addEventListener('blur', hide)
     }
-
-    this.setState({
-      tooltipElements,
-      tooltipOffset: this.frameRef?.getBoundingClientRect(),
-    })
   }
 
   /**
@@ -395,8 +385,6 @@ export class SandboxedMarkdown extends React.PureComponent<
   }
 
   public render() {
-    const { tooltipElements, tooltipOffset } = this.state
-
     return (
       <div
         className="sandboxed-markdown-iframe-container"
@@ -422,15 +410,14 @@ export class SandboxedMarkdown extends React.PureComponent<
           ref={this.onFrameRef}
           onLoad={this.refreshHeight}
         />
-        {tooltipElements.map(e => (
-          <Tooltip<HTMLElement>
-            target={createObservableRef(e)}
-            key={getObjectId(e)}
-            tooltipOffset={tooltipOffset}
+        {this.state.tooltipTarget && (
+          <Tooltip.Content
+            isOpen
+            triggerRef={{ current: this.state.tooltipTarget }}
           >
-            {e.ariaLabel}
-          </Tooltip>
-        ))}
+            {this.state.tooltipTarget.ariaLabel}
+          </Tooltip.Content>
+        )}
       </div>
     )
   }

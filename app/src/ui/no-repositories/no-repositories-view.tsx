@@ -2,7 +2,7 @@ import * as React from 'react'
 import { Button as ActionButton } from '@heroui/react/button'
 import { Card } from '@heroui/react/card'
 import { UiView } from '../ui-view'
-import { Button } from '../lib/button'
+
 import { Octicon, OcticonSymbol } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 import { IAccountRepositories } from '../../lib/stores/api-repositories-store'
@@ -229,16 +229,19 @@ export class NoRepositoriesView extends React.Component<
     }
 
     return (
-      <Button
+      <ActionButton
+        variant="primary"
+        className="button-component clone-selected-repository"
         type="submit"
-        className="clone-selected-repository"
-        onClick={this.onCloneSelectedRepository}
+        render={props => (
+          <button {...props} onClickCapture={this.onCloneSelectedRepository} />
+        )}
       >
         克隆{' '}
         <strong>
           {selectedItem.owner.login}/{selectedItem.name}
         </strong>
-      </Button>
+      </ActionButton>
     )
   }
 

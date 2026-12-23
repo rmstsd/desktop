@@ -1,8 +1,10 @@
+import { preserveChildFocus, trackFocusWithin } from '../focus-within'
+
 import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 import { Grid, AutoSizer, Index } from 'react-virtualized'
 import { shallowEquals, structuralEquals } from '../../../lib/equality'
-import { FocusContainer } from '../../lib/focus-container'
+
 import { ListRow } from './list-row'
 import {
   findNextSelectableRow,
@@ -1293,7 +1295,7 @@ export class SectionList extends React.Component<
     } else {
       // Legacy in the event that we don't have ResizeObserver
       content = (
-        <AutoSizer disableWidth={true} disableHeight={true}>
+        <AutoSizer disableWidth disableHeight>
           {({ width, height }: { width: number; height: number }) =>
             this.renderContents(width, height)
           }
@@ -1387,7 +1389,7 @@ export class SectionList extends React.Component<
           id={this.props.accessibleListId}
           role="listbox"
           ref={this.getOnGridRef(section)}
-          autoContainerWidth={true}
+          autoContainerWidth
           containerRole="presentation"
           aria-multiselectable={
             this.props.selectionMode !== 'single' ? true : undefined
@@ -1480,17 +1482,18 @@ export class SectionList extends React.Component<
     // keyboard navigation and select an item.
     const tabIndex = selectedRows.length > 0 ? -1 : 0
     return (
-      <FocusContainer
-        className="list-focus-container"
+      <Surface
+        className="focus-container list-focus-container"
         onKeyDown={this.onFocusContainerKeyDown}
-        onFocusWithinChanged={this.onFocusWithinChanged}
+        onMouseDown={preserveChildFocus}
+        ref={trackFocusWithin(this.onFocusWithinChanged)}
       >
         <Grid
           id={this.props.accessibleListId}
           role="presentation"
           ref={this.onRootGridRef}
           elementRef={this.rootGridElement}
-          autoContainerWidth={true}
+          autoContainerWidth
           containerRole="presentation"
           containerProps={containerProps}
           width={width}
@@ -1506,7 +1509,7 @@ export class SectionList extends React.Component<
           style={this.gridStyle}
           tabIndex={tabIndex}
         />
-      </FocusContainer>
+      </Surface>
     )
   }
 

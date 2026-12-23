@@ -1,5 +1,11 @@
+import { Popover } from '@heroui/react/popover'
+import { Button } from '@heroui/react/button'
+import { Octicon } from './octicons'
+import { x as closeIcon, triangleDown } from './octicons/octicons.generated'
+import { Label } from '@heroui/react/label'
+import classNames from 'classnames'
 import * as React from 'react'
-import { PopoverDropdown } from './lib/popover-dropdown'
+
 import {
   Account,
   accountEquals,
@@ -51,6 +57,7 @@ interface IAccountPickerProps {
 }
 
 interface IAccountPickerState {
+  readonly pickerOpen: boolean
   readonly filterText: string
   readonly selectedItemId: string | undefined
 }
@@ -142,17 +149,18 @@ export class AccountPicker extends React.Component<
           selectedItemId
             ? x.id === selectedItemId
             : selectedAccount === null
-            ? x.account === null
-            : x.account !== null && accountEquals(x.account, selectedAccount)
+              ? x.account === null
+              : x.account !== null && accountEquals(x.account, selectedAccount)
         ) ?? null
   )
 
-  private popoverRef = React.createRef<PopoverDropdown>()
+  private readonly pickerId = crypto.randomUUID()
 
   public constructor(props: IAccountPickerProps) {
     super(props)
 
     this.state = {
+      pickerOpen: false,
       filterText: '',
       selectedItemId: undefined,
     }
@@ -206,7 +214,7 @@ export class AccountPicker extends React.Component<
 
   private onItemClick = (item: IAccountListItem, source: SelectionSource) => {
     const account = item.account
-    this.popoverRef.current?.closePopover()
+    this.setState({ pickerOpen: false })
 
     this.setState({ selectedItemId: item.id })
     if (account === null) {
@@ -238,11 +246,7 @@ export class AccountPicker extends React.Component<
     }
 
     if (account === null) {
-      return (
-        <div className="account placeholder">
-          选择账户…
-        </div>
-      )
+      return <div className="account placeholder">选择账户…</div>
     }
 
     return (
@@ -258,39 +262,76 @@ export class AccountPicker extends React.Component<
     const allowNoAccount = this.props.onNoAccountSelected !== undefined
 
     return (
-      <PopoverDropdown
-        className="account-picker"
-        contentTitle="选择账户"
-        buttonContent={this.renderButtonContent()}
-        label="账户"
-        ref={this.popoverRef}
-        openButtonClassName={this.props.openButtonClassName}
-      >
-        <SectionFilterList<IAccountListItem>
-          className="account-list"
-          rowHeight={groupByHost ? this.getRowHeight : 47}
-          groups={this.getFilterListGroups(
-            this.props.accounts,
-            groupByHost,
-            allowNoAccount
-          )}
-          renderGroupHeader={groupByHost ? this.renderGroupHeader : undefined}
-          selectedItem={this.getSelectedItem(
-            this.props.accounts,
-            groupByHost,
-            allowNoAccount,
-            this.state.selectedItemId,
-            this.props.selectedAccount
-          )}
-          renderItem={this.renderAccount}
-          filterText={this.state.filterText}
-          onFilterTextChanged={this.onFilterTextChanged}
-          invalidationProps={this.props.accounts}
-          onItemClick={this.onItemClick}
-          onSelectionChanged={this.onSelectionChanged}
-          getItemAriaLabel={this.getItemAriaLabel}
-        />
-      </PopoverDropdown>
+      <div className="popover-dropdown-component account-picker">
+        <Label htmlFor={this.pickerId}>账户</Label>
+        <Popover
+          isOpen={this.state.pickerOpen}
+          onOpenChange={pickerOpen => this.setState({ pickerOpen })}
+        >
+          <Button
+            variant="secondary"
+            id={this.pickerId}
+            className={classNames(
+              'button-component',
+              this.props.openButtonClassName
+            )}
+          >
+            <div className="button-content">{this.renderButtonContent()}</div>
+            <Octicon symbol={triangleDown} />
+          </Button>
+          <Popover.Content
+            placement="bottom start"
+            className="popover-component popover-dropdown-popover"
+            maxHeight={500}
+          >
+            <Popover.Arrow />
+            <Popover.Dialog className="popover-content">
+              <div className="popover-dropdown-wrapper">
+                <div className="popover-dropdown-header">
+                  <Popover.Heading level={3}>选择账户</Popover.Heading>
+                  <Button
+                    slot="close"
+                    variant="ghost"
+                    size="sm"
+                    className="close"
+                  >
+                    <span className="sr-only">关闭</span>
+                    <Octicon symbol={closeIcon} />
+                  </Button>
+                </div>
+                <div className="popover-dropdown-content">
+                  <SectionFilterList<IAccountListItem>
+                    className="account-list"
+                    rowHeight={groupByHost ? this.getRowHeight : 47}
+                    groups={this.getFilterListGroups(
+                      this.props.accounts,
+                      groupByHost,
+                      allowNoAccount
+                    )}
+                    renderGroupHeader={
+                      groupByHost ? this.renderGroupHeader : undefined
+                    }
+                    selectedItem={this.getSelectedItem(
+                      this.props.accounts,
+                      groupByHost,
+                      allowNoAccount,
+                      this.state.selectedItemId,
+                      this.props.selectedAccount
+                    )}
+                    renderItem={this.renderAccount}
+                    filterText={this.state.filterText}
+                    onFilterTextChanged={this.onFilterTextChanged}
+                    invalidationProps={this.props.accounts}
+                    onItemClick={this.onItemClick}
+                    onSelectionChanged={this.onSelectionChanged}
+                    getItemAriaLabel={this.getItemAriaLabel}
+                  />
+                </div>
+              </div>
+            </Popover.Dialog>
+          </Popover.Content>
+        </Popover>
+      </div>
     )
   }
 }

@@ -95,7 +95,7 @@ describe('TestTokenExpirationDialog', () => {
     await waitFor(() => assert.equal(dateInput().disabled, false))
     assert.equal(new Date(dateInput().value).getTime(), initial.expiresAt)
     assert.equal(view.container.textContent?.includes(account.token), false)
-    assert.equal(button('Reset override').getAttribute('aria-disabled'), 'true')
+    assert.equal(button('Reset override').hasAttribute('disabled'), true)
     assert.deepEqual(writes, [])
   })
 
@@ -137,10 +137,7 @@ describe('TestTokenExpirationDialog', () => {
     assert.deepEqual(writes, [
       { account, expiresAt: new Date(chosen).getTime() },
     ])
-    assert.notEqual(
-      button('Reset override').getAttribute('aria-disabled'),
-      'true'
-    )
+    assert.notEqual(button('Reset override').hasAttribute('disabled'), true)
     assert.ok(screen.getByText(/Original expiry:/))
   })
 
@@ -150,12 +147,9 @@ describe('TestTokenExpirationDialog', () => {
     renderDialog(dispatcher)
     await waitFor(() => assert.equal(dateInput().disabled, false))
     fireEvent.change(dateInput(), { target: { value: '' } })
-    assert.equal(button('Apply expiry').getAttribute('aria-disabled'), 'true')
+    assert.equal(button('Apply expiry').hasAttribute('disabled'), true)
     fireEvent.click(button('Expired'))
-    assert.notEqual(
-      button('Apply expiry').getAttribute('aria-disabled'),
-      'true'
-    )
+    assert.notEqual(button('Apply expiry').hasAttribute('disabled'), true)
     applyExpiry()
     await screen.findByText('Expiration override applied.')
     assert.equal(writes[0].expiresAt, now - 60_000)
@@ -169,10 +163,7 @@ describe('TestTokenExpirationDialog', () => {
     })
     renderDialog(dispatcher)
     await waitFor(() =>
-      assert.notEqual(
-        button('Reset override').getAttribute('aria-disabled'),
-        'true'
-      )
+      assert.notEqual(button('Reset override').hasAttribute('disabled'), true)
     )
     fireEvent.click(button('Reset override'))
     await screen.findByText('Original expiration restored.')
@@ -181,7 +172,7 @@ describe('TestTokenExpirationDialog', () => {
       new Date(dateInput().value).getTime(),
       initial.originalExpiresAt
     )
-    assert.equal(button('Reset override').getAttribute('aria-disabled'), 'true')
+    assert.equal(button('Reset override').hasAttribute('disabled'), true)
   })
 
   it('disables controls for non-refreshable accounts', async () => {
@@ -193,8 +184,8 @@ describe('TestTokenExpirationDialog', () => {
     renderDialog(dispatcher)
     await screen.findByText(/This account does not have a refreshable token/)
     assert.equal(dateInput().disabled, true)
-    assert.equal(button('In 10 min').getAttribute('aria-disabled'), 'true')
-    assert.equal(button('Apply expiry').getAttribute('aria-disabled'), 'true')
+    assert.equal(button('In 10 min').hasAttribute('disabled'), true)
+    assert.equal(button('Apply expiry').hasAttribute('disabled'), true)
   })
 
   it('explains when no account is signed in', () => {
@@ -202,7 +193,7 @@ describe('TestTokenExpirationDialog', () => {
     assert.ok(
       screen.getByText(/Sign in to an account with a refreshable token/)
     )
-    assert.equal(button('Apply expiry').getAttribute('aria-disabled'), 'true')
+    assert.equal(button('Apply expiry').hasAttribute('disabled'), true)
     assert.equal(screen.queryByLabelText('Account'), null)
   })
 
@@ -290,10 +281,7 @@ describe('TestTokenExpirationDialog', () => {
     })
     const view = renderDialog(dispatcher)
     await waitFor(() =>
-      assert.notEqual(
-        button('Reset override').getAttribute('aria-disabled'),
-        'true'
-      )
+      assert.notEqual(button('Reset override').hasAttribute('disabled'), true)
     )
     t.mock.method(
       dispatcher,
@@ -310,7 +298,7 @@ describe('TestTokenExpirationDialog', () => {
     await waitFor(() =>
       assert.equal(new Date(dateInput().value).getTime(), initial.expiresAt)
     )
-    assert.equal(button('Reset override').getAttribute('aria-disabled'), 'true')
+    assert.equal(button('Reset override').hasAttribute('disabled'), true)
   })
 
   it('shows metadata load errors', async t => {
@@ -327,7 +315,7 @@ describe('TestTokenExpirationDialog', () => {
       (await screen.findByRole('alert', { hidden: true })).textContent,
       'Test controls unavailable'
     )
-    assert.equal(button('Apply expiry').getAttribute('aria-disabled'), 'true')
+    assert.equal(button('Apply expiry').hasAttribute('disabled'), true)
   })
 
   it('shows apply errors and allows retrying without dismissing', async t => {
@@ -346,9 +334,6 @@ describe('TestTokenExpirationDialog', () => {
       (await screen.findByRole('alert', { hidden: true })).textContent,
       'Token renewal is in progress.'
     )
-    assert.notEqual(
-      button('Apply expiry').getAttribute('aria-disabled'),
-      'true'
-    )
+    assert.notEqual(button('Apply expiry').hasAttribute('disabled'), true)
   })
 })

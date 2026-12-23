@@ -1,19 +1,20 @@
 .suggested-action-group {
   display: flex;
   --spacing: var(--desktop-spacing);
-  gap: 0;
+  gap: var(--spacing);
   padding: 0;
-  border-radius: var(--radius);
+  background: transparent;
   box-shadow: none;
   flex-direction: column;
 
-  &.primary {
+  &.primary:not(:empty) {
     margin-bottom: var(--spacing);
   }
 
   // 'replace' animation styles
   &.replace {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
 
     > * {
       grid-area: 1 / 1;

@@ -139,7 +139,7 @@
     }
   }
 
-  &.focus-within {
+  &:focus-within {
     /** Ahead/behind badge colors when list item is selected and focused */
     .list-item.selected {
       .repository-list-item,

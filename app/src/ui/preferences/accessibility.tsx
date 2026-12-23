@@ -1,6 +1,8 @@
+import { Checkbox } from '@heroui/react/checkbox'
+import { Label } from '@heroui/react/label'
+import { controlAttributes } from '../lib/aria-types'
+import { Modal } from '@heroui/react/modal'
 import * as React from 'react'
-import { DialogContent } from '../dialog'
-import { Checkbox, CheckboxValue } from '../lib/checkbox'
 
 interface IAccessibilityPreferencesProps {
   readonly underlineLinks: boolean
@@ -20,34 +22,50 @@ export class Accessibility extends React.Component<
 
   public render() {
     return (
-      <DialogContent>
+      <Modal.Body className="dialog-content">
         <div className="accessibility-section">
           <h2>辅助功能</h2>
           <Checkbox
-            label="为链接添加下划线"
-            value={
-              this.props.underlineLinks ? CheckboxValue.On : CheckboxValue.Off
-            }
+            className="checkbox-component"
+            isSelected={this.props.underlineLinks}
             onChange={this.onUnderlineLinksChanged}
-            ariaDescribedBy="underline-setting-description"
-          />
+            onDoubleClick={event => event.stopPropagation()}
+            {...controlAttributes({
+              describedby: 'underline-setting-description',
+            })}
+          >
+            <Checkbox.Content>
+              <Checkbox.Control>
+                <Checkbox.Indicator />
+              </Checkbox.Control>
+              <Label>为链接添加下划线</Label>
+            </Checkbox.Content>
+          </Checkbox>
           <p
             id="underline-setting-description"
             className="settings-description"
           >
-              启用后，GitHub Desktop 会为提交说明、评论和其他文本字段中的链接添加下划线，方便识别。{this.renderExampleLink()}
+            启用后，GitHub Desktop
+            会为提交说明、评论和其他文本字段中的链接添加下划线，方便识别。
+            {this.renderExampleLink()}
           </p>
 
           <Checkbox
-            label="在差异视图中显示勾选框"
-            value={
-              this.props.showDiffCheckMarks
-                ? CheckboxValue.On
-                : CheckboxValue.Off
-            }
+            className="checkbox-component"
+            isSelected={this.props.showDiffCheckMarks}
             onChange={this.onShowDiffCheckMarksChanged}
-            ariaDescribedBy="diff-checkmarks-setting-description"
-          />
+            onDoubleClick={event => event.stopPropagation()}
+            {...controlAttributes({
+              describedby: 'diff-checkmarks-setting-description',
+            })}
+          >
+            <Checkbox.Content>
+              <Checkbox.Control>
+                <Checkbox.Indicator />
+              </Checkbox.Control>
+              <Label>在差异视图中显示勾选框</Label>
+            </Checkbox.Content>
+          </Checkbox>
           <p
             id="diff-checkmarks-setting-description"
             className="settings-description"
@@ -55,7 +73,7 @@ export class Accessibility extends React.Component<
             启用后，提交时会在差异视图的行号旁显示勾选框。关闭后，行号控件会变得不那么醒目。
           </p>
         </div>
-      </DialogContent>
+      </Modal.Body>
     )
   }
 

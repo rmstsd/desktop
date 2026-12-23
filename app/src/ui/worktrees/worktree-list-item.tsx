@@ -9,8 +9,7 @@ import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 import { HighlightText } from '../lib/highlight-text'
 import classNames from 'classnames'
-import { createObservableRef } from '../lib/observable-ref'
-import { Tooltip } from '../lib/tooltip'
+import { Tooltip } from '@heroui/react/tooltip'
 import { enableAccessibleListToolTips } from '../../lib/feature-flag'
 
 interface IWorktreeListItemProps {
@@ -55,8 +54,6 @@ export function renderWorktreeListItemTooltip(
 }
 
 export class WorktreeListItem extends React.Component<IWorktreeListItemProps> {
-  private readonly listItemRef = createObservableRef<HTMLDivElement>()
-
   public render() {
     const { worktree, isCurrentWorktree, matches } = this.props
     const name = getWorktreeDisplayName(worktree)
@@ -65,28 +62,33 @@ export class WorktreeListItem extends React.Component<IWorktreeListItemProps> {
     const icon = isCurrentWorktree
       ? octicons.check
       : isMissing
-      ? octicons.alert
-      : octicons.fileDirectory
+        ? octicons.alert
+        : octicons.fileDirectory
     const className = classNames('worktrees-list-item', {
       'current-worktree': isCurrentWorktree,
       'missing-worktree': isMissing,
     })
 
     return (
-      <div className={className} ref={this.listItemRef}>
-        <Tooltip
-          target={this.listItemRef}
-          disabled={enableAccessibleListToolTips()}
+      <Tooltip delay={400} isDisabled={enableAccessibleListToolTips()}>
+        <Tooltip.Trigger
+          role="presentation"
+          tabIndex={-1}
+          className={className}
         >
-          {renderWorktreeListItemTooltip(worktree)}
-        </Tooltip>
-        <Octicon className="icon" symbol={icon} />
-        <div className="name">
-          <HighlightText text={name} highlight={matches.title} />
-        </div>
-        {isMissing && <div className="missing-indicator">（缺失）</div>}
-        <div className="description">{description}</div>
-      </div>
+          <Octicon className="icon" symbol={icon} />
+          <div className="name">
+            <HighlightText text={name} highlight={matches.title} />
+          </div>
+          {isMissing && <div className="missing-indicator">（缺失）</div>}
+          <div className="description">{description}</div>
+        </Tooltip.Trigger>
+        <Tooltip.Content>
+          <div className="tooltip-content">
+            {renderWorktreeListItemTooltip(worktree)}
+          </div>
+        </Tooltip.Content>
+      </Tooltip>
     )
   }
 }

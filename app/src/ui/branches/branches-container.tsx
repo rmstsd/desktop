@@ -1,3 +1,7 @@
+import { Tabs } from '@heroui/react/tabs'
+import { selectOnDragHover } from '../lib/tab-drag'
+import { Button } from '@heroui/react/button'
+import { Tooltip } from '@heroui/react/tooltip'
 import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 
@@ -14,12 +18,8 @@ import { Dispatcher } from '../dispatcher'
 import { FoldoutType } from '../../lib/app-state'
 import { assertNever } from '../../lib/fatal-error'
 
-import { TabBar } from '../tab-bar'
-
-import { Row } from '../lib/row'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
-import { Button } from '../lib/button'
 
 import { BranchList } from './branch-list'
 import type { IBranchOperations } from './branch-list-item-context-menu'
@@ -170,16 +170,22 @@ export class BranchesContainer extends React.Component<
     }
 
     return (
-      <Row className="merge-button-row">
-        <Button
-          className="merge-button"
-          onClick={this.onMergeClick}
-          tooltip={`选择要合并到 ${currentBranch.name} 的分支`}
+      <div className="row-component merge-button-row">
+        <Tooltip
+          delay={400}
+          isDisabled={!`选择要合并到 ${currentBranch.name} 的分支`}
         >
-          <Octicon className="icon" symbol={octicons.gitMerge} />
-          选择要合并到 <strong>{currentBranch.name}</strong> 的分支
-        </Button>
-      </Row>
+          <Button
+            variant="secondary"
+            className="button-component merge-button"
+            onClick={this.onMergeClick}
+          >
+            <Octicon className="icon" symbol={octicons.gitMerge} />
+            选择要合并到 <strong>{currentBranch.name}</strong> 的分支
+          </Button>
+          <Tooltip.Content>{`选择要合并到 ${currentBranch.name} 的分支`}</Tooltip.Content>
+        </Tooltip>
+      </div>
     )
   }
 
@@ -199,17 +205,46 @@ export class BranchesContainer extends React.Component<
     }
 
     return (
-      <TabBar
-        onTabClicked={this.onTabClicked}
-        selectedIndex={this.props.selectedTab}
-        allowDragOverSwitching={true}
+      <Tabs
+        className="desktop-tabs"
+        orientation="horizontal"
+        selectedKey={this.props.selectedTab}
+        onSelectionChange={key => this.onTabClicked(Number(key))}
       >
-        <span id="branches-tab">分支</span>
-        <span id="pull-requests-tab" className="pull-request-tab">
-          拉取请求
-          {this.renderOpenPullRequestsBubble()}
-        </span>
-      </TabBar>
+        <Tabs.List className="tab-bar tabs">
+          <Tabs.Tab
+            id={0}
+            className="tab-bar-item"
+            onMouseEnter={event =>
+              selectOnDragHover(
+                event.currentTarget,
+                0,
+                this.props.selectedTab,
+                this.onTabClicked
+              )
+            }
+          >
+            <span id="branches-tab">分支</span>
+          </Tabs.Tab>
+          <Tabs.Tab
+            id={1}
+            className="tab-bar-item"
+            onMouseEnter={event =>
+              selectOnDragHover(
+                event.currentTarget,
+                1,
+                this.props.selectedTab,
+                this.onTabClicked
+              )
+            }
+          >
+            <span id="pull-requests-tab" className="pull-request-tab">
+              拉取请求
+              {this.renderOpenPullRequestsBubble()}
+            </span>
+          </Tabs.Tab>
+        </Tabs.List>
+      </Tabs>
     )
   }
 
@@ -276,7 +311,7 @@ export class BranchesContainer extends React.Component<
             onFilterTextChanged={this.onBranchFilterTextChanged}
             selectedBranch={this.state.selectedBranch}
             onSelectionChanged={this.onBranchSelectionChanged}
-            canCreateNewBranch={true}
+            canCreateNewBranch
             onCreateNewBranch={this.onCreateBranchWithName}
             renderBranch={this.renderBranch}
             getBranchAriaLabel={this.getBranchAriaLabel}

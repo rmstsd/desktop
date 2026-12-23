@@ -1,8 +1,13 @@
+import { Chip } from "@heroui/react/chip"
+import { Button } from '@heroui/react/button'
+import { showEditMenu } from '../lib/edit-menu'
+import { TextArea } from '@heroui/react/textarea'
+import { Label } from '@heroui/react/label'
+import { controlAttributes } from '../lib/aria-types'
+import { Modal } from '@heroui/react/modal'
 import * as React from 'react'
-import { DialogContent } from '../dialog'
-import { TextArea } from '../lib/text-area'
-import { LinkButton } from '../lib/link-button'
-import { Ref } from '../lib/ref'
+
+
 
 interface IGitIgnoreProps {
   readonly text: string | null
@@ -14,24 +19,36 @@ interface IGitIgnoreProps {
 export class GitIgnore extends React.Component<IGitIgnoreProps, {}> {
   public render() {
     return (
-      <DialogContent>
+      <Modal.Body className="dialog-content">
         <p id="ignored-files-description">
-          正在编辑 <Ref>.gitignore</Ref>。此文件指定 Git
+          正在编辑 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>.gitignore</Chip>。此文件指定 Git
           应忽略哪些未跟踪的文件。已跟踪的文件不受影响。
-          <LinkButton onClick={this.props.onShowExamples}>
+          <Button
+            variant="ghost"
+            className="link-button-component"
+            onClick={this.props.onShowExamples}
+          >
             了解 .gitignore 文件
-          </LinkButton>
+          </Button>
         </p>
 
-        <TextArea
-          ariaLabel="忽略的文件"
-          ariaDescribedBy="ignored-files-description"
-          placeholder="忽略的文件"
-          value={this.props.text || ''}
-          onValueChanged={this.props.onIgnoreTextChanged}
-          textareaClassName="gitignore"
-        />
-      </DialogContent>
+        <Label className="text-area-component">
+          <TextArea
+            className="gitignore"
+            rows={3}
+            placeholder="忽略的文件"
+            value={this.props.text || ''}
+            onContextMenu={showEditMenu}
+            onChange={event => {
+              this.props.onIgnoreTextChanged(event.currentTarget.value)
+            }}
+            {...controlAttributes({
+              label: '忽略的文件',
+              describedby: 'ignored-files-description',
+            })}
+          />
+        </Label>
+      </Modal.Body>
     )
   }
 }

@@ -1,20 +1,34 @@
+import { Chip } from "@heroui/react/chip"
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { x as closeIcon } from '../octicons/octicons.generated'
+import { Spinner } from '@heroui/react/spinner'
+import { Description } from '@heroui/react/description'
+import { Octicon } from '../octicons'
+import { stop as errorIcon } from '../octicons/octicons.generated'
+
+import { Label } from '@heroui/react/label'
+import { showEditMenu } from '../lib/edit-menu'
+import { TextField } from '@heroui/react/textfield'
+import { Input } from '@heroui/react/input'
+import { controlAttributes } from '../lib/aria-types'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button as HeroButton } from '@heroui/react/button'
 import * as React from 'react'
 import * as Path from 'path'
 import { Dispatcher } from '../dispatcher'
 import { addSafeDirectory, getRepositoryType } from '../../lib/git'
-import { Button } from '../lib/button'
-import { TextBox } from '../lib/text-box'
-import { Row } from '../lib/row'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
-import { LinkButton } from '../lib/link-button'
+
 import { PopupType } from '../../models/popup'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
+
 import { FoldoutType } from '../../lib/app-state'
 
 import untildify from 'untildify'
 import { showOpenDialog } from '../main-process-proxy'
-import { Ref } from '../lib/ref'
-import { InputError } from '../lib/input-description/input-error'
+
+
 import { IAccessibleMessage } from '../../models/accessible-message'
 
 interface IAddExistingRepositoryProps {
@@ -50,7 +64,7 @@ export class AddExistingRepository extends React.Component<
   IAddExistingRepositoryProps,
   IAddExistingRepositoryState
 > {
-  private pathTextBoxRef = React.createRef<TextBox>()
+  private pathTextBoxRef = React.createRef<HTMLInputElement>()
 
   public constructor(props: IAddExistingRepositoryProps) {
     super(props)
@@ -154,16 +168,20 @@ export class AddExistingRepository extends React.Component<
           此 Git 仓库
           {repositoryUnsafePath !== convertedPath && (
             <>
-              （<Ref>{repositoryUnsafePath}</Ref>）
+              （<Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{repositoryUnsafePath}</Chip>）
             </>
           )}
           似乎属于这台计算机上的其他用户。添加不受信任的仓库可能会自动执行其中的文件。
         </p>
         <p>
           如果你信任该目录的所有者，可以
-          <LinkButton onClick={this.onTrustDirectory}>
+          <HeroButton
+            variant="ghost"
+            className="link-button-component"
+            onClick={this.onTrustDirectory}
+          >
             将此目录添加到例外列表
-          </LinkButton>
+          </HeroButton>
           后继续。
         </p>
       </>
@@ -184,9 +202,13 @@ export class AddExistingRepository extends React.Component<
         <p>此目录似乎不是 Git 仓库。</p>
         <p>
           要在此处
-          <LinkButton onClick={this.onCreateRepositoryClicked}>
+          <HeroButton
+            variant="ghost"
+            className="link-button-component"
+            onClick={this.onCreateRepositoryClicked}
+          >
             新建仓库
-          </LinkButton>
+          </HeroButton>
           吗？
         </p>
       </>
@@ -208,45 +230,101 @@ export class AddExistingRepository extends React.Component<
     }
 
     return (
-      <Row>
-        <InputError
+      <div className="row-component">
+        <Description
           id="add-existing-repository-path-error"
-          ariaLiveMessage={msg.screenReaderMessage}
+          className="input-description input-description-error"
+          role="alert"
         >
-          {msg.displayedMessage}
-        </InputError>
-      </Row>
+          <Octicon symbol={errorIcon} />
+          <span className="input-description-content">
+            {msg.displayedMessage}
+          </span>
+        </Description>
+      </div>
     )
   }
 
   public render() {
     return (
-      <Dialog
+      <ModalHost
         id="add-existing-repository"
-        title="添加本地仓库"
-        onSubmit={this.addRepository}
         onDismissed={this.props.onDismissed}
-        loading={this.state.isTrustingRepository}
+        onSubmit={this.addRepository}
       >
-        <DialogContent>
-          <Row>
-            <TextBox
-              ref={this.pathTextBoxRef}
-              value={this.state.path}
-              label="本地路径"
-              placeholder="仓库路径"
-              onValueChanged={this.onPathChanged}
-              ariaDescribedBy="add-existing-repository-path-error"
-            />
-            <Button onClick={this.showFilePicker}>选择</Button>
-          </Row>
-          {this.renderErrors()}
-        </DialogContent>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                添加本地仓库
+              </Modal.Heading>
+              {this.state.isTrustingRepository && (
+                <Spinner className="icon" size="sm" />
+              )}
+              <HeroButton
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </HeroButton>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <div className="row-component">
+                    <TextField
+                      className="text-box-component"
+                      onChange={this.onPathChanged}
+                      value={this.state.path}
+                      {...controlAttributes({
+                        describedby: 'add-existing-repository-path-error',
+                      })}
+                    >
+                      <Label>本地路径</Label>
+                      <Input
+                        ref={this.pathTextBoxRef}
+                        placeholder="仓库路径"
+                        spellCheck={false}
+                        onContextMenu={showEditMenu}
+                      />
+                    </TextField>
+                    <HeroButton
+                      variant="secondary"
+                      className="button-component"
+                      onClick={this.showFilePicker}
+                    >
+                      选择
+                    </HeroButton>
+                  </div>
+                  {this.renderErrors()}
+                </Modal.Body>
 
-        <DialogFooter>
-          <OkCancelButtonGroup okButtonText="添加仓库" />
-        </DialogFooter>
-      </Dialog>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    <HeroButton
+                      variant="secondary"
+                      className="button-component"
+                      type="reset"
+                    >
+                      取消
+                    </HeroButton>
+                    <HeroButton
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                    >
+                      添加仓库
+                    </HeroButton>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 

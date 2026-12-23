@@ -1,5 +1,12 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Button } from '@heroui/react/button'
+import { x as closeIcon } from './octicons.generated'
+
+import { Modal } from '@heroui/react/modal'
 import * as React from 'react'
-import { Dialog, DialogContent } from '../dialog'
+
 import * as octicons from './octicons.generated'
 import { Octicon, OcticonSymbolVariant, OcticonSymbolVariants } from '.'
 
@@ -10,20 +17,41 @@ interface IIconPreviewDialogProps {
 export class IconPreviewDialog extends React.Component<IIconPreviewDialogProps> {
   public render() {
     return (
-      <Dialog
+      <ModalHost
         id="octicons-preview-dialog"
-        className="octicons-preview-dialog"
-        title="Icon Preview"
         onDismissed={this.props.onDismissed}
+        className="octicons-preview-dialog"
       >
-        <DialogContent>
-          <ul className="octicons-preview-list">
-            {Object.entries(octicons).map(([name, variants]) =>
-              this.renderIconVariants(name, variants)
-            )}
-          </ul>
-        </DialogContent>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                Icon Preview
+              </Modal.Heading>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <ul className="octicons-preview-list">
+                    {Object.entries(octicons).map(([name, variants]) =>
+                      this.renderIconVariants(name, variants)
+                    )}
+                  </ul>
+                </Modal.Body>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 

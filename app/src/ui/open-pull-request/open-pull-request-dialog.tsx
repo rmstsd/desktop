@@ -1,12 +1,21 @@
+import { Chip } from "@heroui/react/chip"
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import { Tooltip } from '@heroui/react/tooltip'
+import { Modal } from '@heroui/react/modal'
 import * as React from 'react'
 import { IConstrainedValue, IPullRequestState } from '../../lib/app-state'
 import { getDotComAPIEndpoint } from '../../lib/api'
 import { Branch } from '../../models/branch'
 import { ImageDiffType } from '../../models/diff'
 import { Repository } from '../../models/repository'
-import { DialogFooter, OkCancelButtonGroup, Dialog } from '../dialog'
+
 import { Dispatcher } from '../dispatcher'
-import { Ref } from '../lib/ref'
+
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 import {
@@ -207,12 +216,12 @@ export class OpenPullRequestDialog extends React.Component<IOpenPullRequestDialo
     const hasMergeBase = mergeStatus?.kind !== ComputedAction.Invalid
     const message = hasMergeBase ? (
       <>
-        <Ref>{baseBranch.name}</Ref> is up to date with all commits from{' '}
-        <Ref>{currentBranch.name}</Ref>.
+        <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{baseBranch.name}</Chip> is up to date with all commits from{' '}
+        <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{currentBranch.name}</Chip>.
       </>
     ) : (
       <>
-        <Ref>{baseBranch.name}</Ref> and <Ref>{currentBranch.name}</Ref> are
+        <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{baseBranch.name}</Chip> and <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{currentBranch.name}</Chip> are
         entirely different commit histories.
       </>
     )
@@ -270,31 +279,49 @@ export class OpenPullRequestDialog extends React.Component<IOpenPullRequestDialo
     )
 
     return (
-      <DialogFooter>
+      <Modal.Footer className="dialog-footer">
         <PullRequestMergeStatus mergeStatus={mergeStatus} />
 
-        <OkCancelButtonGroup
-          okButtonText={okButton}
-          okButtonTitle={buttonTitle}
-          cancelButtonText="Cancel"
-          okButtonDisabled={commitSHAs === null || commitSHAs.length === 0}
-        />
-      </DialogFooter>
+        <ButtonGroup className="button-group">
+          <Button variant="secondary" className="button-component" type="reset">
+            Cancel
+          </Button>
+          <Tooltip delay={400} isDisabled={!buttonTitle}>
+            <Button
+              variant="primary"
+              className="button-component"
+              type="submit"
+              isDisabled={commitSHAs === null || commitSHAs.length === 0}
+            >
+              {okButton}
+            </Button>
+            <Tooltip.Content>{buttonTitle}</Tooltip.Content>
+          </Tooltip>
+        </ButtonGroup>
+      </Modal.Footer>
     )
   }
 
   public render() {
     return (
-      <Dialog
+      <ModalHost
         titleId={OpenPullRequestDialogId}
-        className="open-pull-request"
-        onSubmit={this.onCreatePullRequest}
         onDismissed={this.props.onDismissed}
+        onSubmit={this.onCreatePullRequest}
+        className="open-pull-request"
       >
-        {this.renderHeader()}
-        {this.renderContent()}
-        {this.renderFooter()}
-      </Dialog>
+        {({ dismiss, submit }) => (
+          <>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                {this.renderHeader()}
+                {this.renderContent()}
+                {this.renderFooter()}
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 }

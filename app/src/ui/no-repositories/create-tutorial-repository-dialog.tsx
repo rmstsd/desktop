@@ -1,13 +1,25 @@
-import { Progress as GitProgress } from '../lib/progress'
+import { Chip } from "@heroui/react/chip"
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+import { Spinner } from '@heroui/react/spinner'
+
+import { Link } from '@heroui/react/link'
+import { openExternalLink } from '../lib/open-external-link'
+import { ProgressBar } from '@heroui/react/progress-bar'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+
 import * as React from 'react'
 
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
 import { Account } from '../../models/account'
 import { getHTMLURL } from '../../lib/api'
-import { Ref } from '../lib/ref'
-import { LinkButton } from '../lib/link-button'
+
+
 import { Progress } from '../../models/progress'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
 
 interface ICreateTutorialRepositoryDialogProps {
   /**
@@ -60,7 +72,15 @@ export class CreateTutorialRepositoryDialog extends React.Component<ICreateTutor
     return (
       <div className="progress-container">
         <div>{progress.title}</div>
-        <GitProgress value={progress.value} />
+        <ProgressBar
+          value={progress.value}
+          maxValue={1}
+          isIndeterminate={progress.value == null}
+        >
+          <ProgressBar.Track>
+            <ProgressBar.Fill />
+          </ProgressBar.Track>
+        </ProgressBar>
         {description}
       </div>
     )
@@ -71,30 +91,73 @@ export class CreateTutorialRepositoryDialog extends React.Component<ICreateTutor
     const loading = progress !== undefined
 
     return (
-      <Dialog
+      <ModalHost
         id="create-tutorial-repository-dialog"
-        title="开始入门教程"
         onDismissed={this.props.onDismissed}
         onSubmit={this.onSubmit}
         dismissDisabled={loading}
-        loading={loading}
-        disabled={loading}
       >
-        <DialogContent>
-          <div>
-            这会在本机创建一个仓库，并将其推送到账户{' '}
-            <Ref>@{this.props.account.login}</Ref>（
-            <LinkButton uri={getHTMLURL(account.endpoint)}>
-              {account.friendlyEndpoint}
-            </LinkButton>
-            ）。此仓库仅对你可见，不会公开显示。
-          </div>
-          {this.renderProgress()}
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup okButtonText="继续" />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                开始入门教程
+              </Modal.Heading>
+              {loading && <Spinner className="icon" size="sm" />}
+              {!loading && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="close"
+                  onPress={dismiss}
+                >
+                  <span className="sr-only">关闭</span>
+                  <Octicon symbol={closeIcon} />
+                </Button>
+              )}
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset
+                render={props => <fieldset {...props} disabled={loading} />}
+              >
+                <Modal.Body className="dialog-content">
+                  <div>
+                    这会在本机创建一个仓库，并将其推送到账户{' '}
+                    <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>@{this.props.account.login}</Chip>（
+                    <Link
+                      href={getHTMLURL(account.endpoint)}
+                      className="link-button-component"
+                      onClick={openExternalLink}
+                    >
+                      {account.friendlyEndpoint}
+                    </Link>
+                    ）。此仓库仅对你可见，不会公开显示。
+                  </div>
+                  {this.renderProgress()}
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="reset"
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                    >
+                      继续
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 }

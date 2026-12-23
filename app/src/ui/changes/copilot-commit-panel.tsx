@@ -10,7 +10,7 @@ import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 import { AriaLiveContainer } from '../accessibility/aria-live-container'
 import { AssistedCommitRunState } from '../../models/assisted-commit-run'
-import { Button } from '../lib/button'
+
 import { assertNever } from '../../lib/fatal-error'
 
 /** The one-shot animations the mascot plays in response to the user. */
@@ -193,7 +193,7 @@ export class CopilotCommitPanel extends React.Component<
 
   private getAnimation(): CopilotAnimationKind {
     const { isThinking, reaction } = this.state
-    return isThinking ? 'thinking' : reaction ?? 'idle'
+    return isThinking ? 'thinking' : (reaction ?? 'idle')
   }
 
   private renderSparkles() {
@@ -210,7 +210,7 @@ export class CopilotCommitPanel extends React.Component<
 
     // Changing the key restarts the burst's CSS animations
     return (
-      <div className="sparkles" key={sparkleBurst} aria-hidden={true}>
+      <div className="sparkles" key={sparkleBurst} aria-hidden>
         {sparkles}
       </div>
     )
@@ -227,8 +227,8 @@ export class CopilotCommitPanel extends React.Component<
             {state.retry === 'recovery'
               ? '需要先处理恢复操作，然后才能继续。'
               : state.retry === 'refresh'
-              ? '请先刷新仓库，然后继续。'
-              : '打开详情查看更多信息。'}
+                ? '请先刷新仓库，然后继续。'
+                : '打开详情查看更多信息。'}
           </div>
           {state.settling && (
             <div className="description">正在完成仓库刷新…</div>
@@ -239,26 +239,36 @@ export class CopilotCommitPanel extends React.Component<
             </div>
           )}
           <div className="assisted-commit-actions">
-            {state.retry !== null && this.props.onRetryRecovery !== undefined && (
-              <Button
-                onClick={this.props.onRetryRecovery}
-                disabled={state.settling}
-              >
-                {state.retry === 'recovery'
-                  ? '重试回滚'
-                  : '重试刷新'}
-              </Button>
-            )}
-            {state.retry === null && this.props.onDismissError !== undefined && (
-              <Button
-                onClick={this.props.onDismissError}
-                disabled={state.settling}
-              >
-                忽略
-              </Button>
-            )}
+            {state.retry !== null &&
+              this.props.onRetryRecovery !== undefined && (
+                <HeroButton
+                  variant="secondary"
+                  className="button-component"
+                  isDisabled={state.settling}
+                  onClick={this.props.onRetryRecovery}
+                >
+                  {state.retry === 'recovery' ? '重试回滚' : '重试刷新'}
+                </HeroButton>
+              )}
+            {state.retry === null &&
+              this.props.onDismissError !== undefined && (
+                <HeroButton
+                  variant="secondary"
+                  className="button-component"
+                  isDisabled={state.settling}
+                  onClick={this.props.onDismissError}
+                >
+                  忽略
+                </HeroButton>
+              )}
             {this.props.onErrorDetails !== undefined && (
-              <Button onClick={this.props.onErrorDetails}>详情</Button>
+              <HeroButton
+                variant="secondary"
+                className="button-component"
+                onClick={this.props.onErrorDetails}
+              >
+                详情
+              </HeroButton>
             )}
           </div>
         </Alert>
@@ -273,16 +283,18 @@ export class CopilotCommitPanel extends React.Component<
           )}
           {this.props.onCancel !== undefined && (
             <div className="assisted-commit-actions">
-              <Button
-                onClick={this.props.onCancel}
-                disabled={
+              <HeroButton
+                variant="secondary"
+                className="button-component"
+                isDisabled={
                   state.kind === 'rolling-back' ||
                   state.kind === 'refreshing' ||
                   state.kind === 'closing'
                 }
+                onClick={this.props.onCancel}
               >
                 取消
-              </Button>
+              </HeroButton>
             </div>
           )}
         </>
@@ -364,7 +376,7 @@ export class CopilotCommitPanel extends React.Component<
               onAnimationEnd={this.onAnimationEnd}
             />
           </HeroButton>
-          <div className="copilot-shadow" aria-hidden={true} />
+          <div className="copilot-shadow" aria-hidden />
         </div>
         <div className="caption">{this.renderCaption()}</div>
         <AriaLiveContainer
@@ -372,11 +384,11 @@ export class CopilotCommitPanel extends React.Component<
             this.props.runState?.kind === 'error'
               ? null
               : this.props.runState !== undefined &&
-                this.props.runState.kind !== 'idle'
-              ? getRunStatus(this.props.runState)
-              : this.props.isWorking
-              ? 'Copilot 正在将更改整理为一个或多个提交'
-              : null
+                  this.props.runState.kind !== 'idle'
+                ? getRunStatus(this.props.runState)
+                : this.props.isWorking
+                  ? 'Copilot 正在将更改整理为一个或多个提交'
+                  : null
           }
         />
       </div>

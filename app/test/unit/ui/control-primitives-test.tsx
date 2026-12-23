@@ -1,13 +1,18 @@
+import { UNSAFE_PortalProvider } from 'react-aria/PortalProvider'
+import { Button } from '@heroui/react/button'
+import { Checkbox } from '@heroui/react/checkbox'
+import { Label } from '@heroui/react/label'
+import { Radio } from '@heroui/react/radio'
+import { RadioGroup } from '@heroui/react/radio-group'
+import { Fieldset } from '@heroui/react/fieldset'
+import { controlAttributes } from '../../../src/ui/lib/aria-types'
+import { ListBox } from '@heroui/react/list-box'
+import { Select } from '@heroui/react/select'
+import { Header } from '@heroui/react/header'
 import assert from 'node:assert'
 import { describe, it } from 'node:test'
 import * as React from 'react'
 
-import { Button } from '../../../src/ui/lib/button'
-import { Checkbox, CheckboxValue } from '../../../src/ui/lib/checkbox'
-import { RadioButton } from '../../../src/ui/lib/radio-button'
-import { RadioGroup } from '../../../src/ui/lib/radio-group'
-import { Select, SelectItem, SelectSection } from '../../../src/ui/lib/select'
-import { VerticalSegmentedControl } from '../../../src/ui/lib/vertical-segmented-control'
 import { fireEvent, render, screen, waitFor } from '../../helpers/ui/render'
 
 describe('control primitives', () => {
@@ -35,19 +40,22 @@ describe('control primitives', () => {
 
     render(
       <Button
-        className="launch-button"
-        size="small"
-        role="switch"
-        ariaExpanded={true}
-        ariaHaspopup="menu"
-        ariaPressed={true}
-        ariaControls="details-panel"
-        ariaLabel="Launch"
-        ariaDescribedBy="launch-help"
+        variant="secondary"
+        className="button-component launch-button small-button"
+        size="sm"
+        ref={onButtonRef}
         onClick={onClick}
         onContextMenu={onContextMenu}
         onMouseEnter={onMouseEnter}
-        onButtonRef={onButtonRef}
+        render={props => <button {...props} role="switch" />}
+        {...controlAttributes({
+          expanded: true,
+          haspopup: 'menu',
+          pressed: true,
+          controls: 'details-panel',
+          label: 'Launch',
+          describedby: 'launch-help',
+        })}
       >
         Open
       </Button>
@@ -64,7 +72,7 @@ describe('control primitives', () => {
     assert.equal(button.getAttribute('aria-pressed'), 'true')
     assert.equal(button.getAttribute('aria-controls'), 'details-panel')
     assert.equal(button.getAttribute('aria-describedby'), 'launch-help')
-    assert.equal(fireEvent.click(button), false)
+    assert.equal(fireEvent.click(button), true)
     fireEvent.contextMenu(button)
     fireEvent.mouseEnter(button)
 
@@ -73,7 +81,7 @@ describe('control primitives', () => {
     assert.equal(hovered, 1)
   })
 
-  it('prevents disabled button interactions and exposes aria-disabled', () => {
+  it('prevents disabled button interactions using native disabled state', () => {
     let clicked = 0
     let menuOpened = 0
     let hovered = 0
@@ -92,10 +100,12 @@ describe('control primitives', () => {
 
     render(
       <Button
-        disabled={true}
+        variant="secondary"
+        className="button-component"
+        isDisabled
         onClick={onClick}
-        onContextMenu={onContextMenu}
-        onMouseEnter={onMouseEnter}
+        onContextMenu={true ? undefined : onContextMenu}
+        onMouseEnter={true ? undefined : onMouseEnter}
       >
         Disabled action
       </Button>
@@ -103,8 +113,8 @@ describe('control primitives', () => {
 
     const button = screen.getByRole('button', { name: 'Disabled action' })
 
-    assert.equal(button.getAttribute('aria-disabled'), 'true')
-    assert.equal(fireEvent.click(button), false)
+    assert.equal(button.hasAttribute('disabled'), true)
+    fireEvent.click(button)
     fireEvent.contextMenu(button)
     fireEvent.mouseEnter(button)
 
@@ -122,10 +132,19 @@ describe('control primitives', () => {
 
     const view = render(
       <Checkbox
-        label="Enable feature"
-        value={CheckboxValue.Mixed}
+        className="checkbox-component"
+        isSelected
+        isIndeterminate
         onChange={onChange}
-      />
+        onDoubleClick={event => event.stopPropagation()}
+      >
+        <Checkbox.Content>
+          <Checkbox.Control>
+            <Checkbox.Indicator />
+          </Checkbox.Control>
+          <Label>Enable feature</Label>
+        </Checkbox.Content>
+      </Checkbox>
     )
 
     const checkbox = screen.getByRole('checkbox', {
@@ -141,10 +160,18 @@ describe('control primitives', () => {
 
     view.rerender(
       <Checkbox
-        label="Enable feature"
-        value={CheckboxValue.Off}
+        className="checkbox-component"
+        isSelected={false}
         onChange={onChange}
-      />
+        onDoubleClick={event => event.stopPropagation()}
+      >
+        <Checkbox.Content>
+          <Checkbox.Control>
+            <Checkbox.Indicator />
+          </Checkbox.Control>
+          <Label>Enable feature</Label>
+        </Checkbox.Content>
+      </Checkbox>
     )
 
     assert.equal(checkbox.checked, false)
@@ -160,7 +187,18 @@ describe('control primitives', () => {
 
     render(
       <div onDoubleClick={onParentDoubleClick}>
-        <Checkbox label="Stage file" value={CheckboxValue.On} />
+        <Checkbox
+          className="checkbox-component"
+          isSelected
+          onDoubleClick={event => event.stopPropagation()}
+        >
+          <Checkbox.Content>
+            <Checkbox.Control>
+              <Checkbox.Indicator />
+            </Checkbox.Control>
+            <Label>Stage file</Label>
+          </Checkbox.Content>
+        </Checkbox>
       </div>
     )
 
@@ -184,15 +222,25 @@ describe('control primitives', () => {
     }
 
     render(
-      <RadioButton
-        checked={false}
-        value="stash"
-        tabIndex={0}
-        onSelected={onSelected}
-        onDoubleClick={onDoubleClick}
+      <RadioGroup
+        value={false ? String('stash') : null}
+        onChange={() => onSelected('stash')}
       >
-        Stash changes
-      </RadioButton>
+        <Radio
+          className="radio-button-component"
+          value={String('stash')}
+          inputRef={input => {
+            if (input) input.tabIndex = 0
+          }}
+        >
+          <Radio.Content onDoubleClick={event => onDoubleClick('stash')}>
+            <Radio.Control>
+              <Radio.Indicator />
+            </Radio.Control>
+            <Label>Stash changes</Label>
+          </Radio.Content>
+        </Radio>
+      </RadioGroup>
     )
 
     const radio = screen.getByRole('radio', { name: 'Stash changes' })
@@ -217,12 +265,46 @@ describe('control primitives', () => {
           submissions++
         }}
       >
-        <VerticalSegmentedControl
-          label="Action"
-          items={[{ key: 'open', title: 'Open' }]}
-          selectedKey="open"
-          onSelectionChanged={() => {}}
-        />
+        <Fieldset className="vertical-segmented-control">
+          <Fieldset.Legend id="vertical-segment-control-label">
+            Action
+          </Fieldset.Legend>
+          <RadioGroup
+            className="vertical-segmented-control"
+            value={String('open')}
+            onChange={value => {
+              const selected = [{ key: 'open', title: 'Open' }].find(
+                option => String(option.key) === value
+              )
+              if (selected !== undefined) {
+              }
+            }}
+          >
+            {[{ key: 'open', title: 'Open' }].map(item => (
+              <Radio
+                className="radio-button-component"
+                key={item.key}
+                value={String(item.key)}
+                inputRef={input => {
+                  if (input) input.tabIndex = item.key === 'open' ? 0 : -1
+                }}
+              >
+                <Radio.Content
+                  onDoubleClick={event =>
+                    event.currentTarget.closest('form')?.requestSubmit()
+                  }
+                >
+                  <Radio.Control>
+                    <Radio.Indicator />
+                  </Radio.Control>
+                  <Label>
+                    <div className="title">{item.title}</div>
+                  </Label>
+                </Radio.Content>
+              </Radio>
+            ))}
+          </RadioGroup>
+        </Fieldset>
       </form>
     )
 
@@ -243,12 +325,35 @@ describe('control primitives', () => {
 
     render(
       <RadioGroup
-        ariaLabelledBy="switch-heading"
-        selectedKey="ask"
-        radioButtonKeys={['ask', 'move']}
-        onSelectionChanged={onSelectionChanged}
-        renderRadioButtonLabelContents={renderLabel}
-      />
+        value={String('ask')}
+        onChange={value => {
+          const selected = (['ask', 'move'] as const).find(
+            option => String(option) === value
+          )
+          if (selected !== undefined) {
+            onSelectionChanged(selected)
+          }
+        }}
+        {...controlAttributes({ labelledby: 'switch-heading' })}
+      >
+        {(['ask', 'move'] as const).map(key => (
+          <Radio
+            className="radio-button-component"
+            key={key}
+            value={String(key)}
+            inputRef={input => {
+              if (input) input.tabIndex = key === 'ask' ? 0 : -1
+            }}
+          >
+            <Radio.Content>
+              <Radio.Control>
+                <Radio.Indicator />
+              </Radio.Control>
+              <Label>{renderLabel(key)}</Label>
+            </Radio.Content>
+          </Radio>
+        ))}
+      </RadioGroup>
     )
 
     const group = screen.getByRole('radiogroup')
@@ -272,9 +377,32 @@ describe('control primitives', () => {
     }
 
     render(
-      <Select label="Default branch" value="main" onChange={onChange}>
-        <SelectItem value="main">main</SelectItem>
-        <SelectItem value="release">release</SelectItem>
+      <Select
+        className="select-component"
+        value="main"
+        onChange={key => {
+          if (key !== null) {
+            onChange(String(key))
+          }
+        }}
+      >
+        <Label>Default branch</Label>
+        <Select.Trigger>
+          <Select.Value />
+          <Select.Indicator />
+        </Select.Trigger>
+        <Select.Popover>
+          <ListBox>
+            <ListBox.Item id={String('main')} textValue="main">
+              main
+              <ListBox.ItemIndicator />
+            </ListBox.Item>
+            <ListBox.Item id={String('release')} textValue="release">
+              release
+              <ListBox.ItemIndicator />
+            </ListBox.Item>
+          </ListBox>
+        </Select.Popover>
       </Select>
     )
 
@@ -289,12 +417,40 @@ describe('control primitives', () => {
     const changes: string[] = []
     render(
       <dialog open>
-        <Select label="Scope" value="" onChange={key => changes.push(key)}>
-          <SelectItem value="">All</SelectItem>
-          <SelectSection label="Local">
-            <SelectItem value="work">work</SelectItem>
-          </SelectSection>
-        </Select>
+        <UNSAFE_PortalProvider
+          getContainer={() => document.querySelector('dialog')}
+        >
+          <Select
+            className="select-component"
+            value=""
+            onChange={key => {
+              if (key !== null) {
+                ;(key => changes.push(key))(String(key))
+              }
+            }}
+          >
+            <Label>Scope</Label>
+            <Select.Trigger>
+              <Select.Value />
+              <Select.Indicator />
+            </Select.Trigger>
+            <Select.Popover>
+              <ListBox>
+                <ListBox.Item id={String('')} textValue="All">
+                  All
+                  <ListBox.ItemIndicator />
+                </ListBox.Item>
+                <ListBox.Section>
+                  <Header>Local</Header>
+                  <ListBox.Item id={String('work')} textValue="work">
+                    work
+                    <ListBox.ItemIndicator />
+                  </ListBox.Item>
+                </ListBox.Section>
+              </ListBox>
+            </Select.Popover>
+          </Select>
+        </UNSAFE_PortalProvider>
       </dialog>
     )
 

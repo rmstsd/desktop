@@ -1,10 +1,25 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+import { Spinner } from '@heroui/react/spinner'
+
+import { Checkbox } from '@heroui/react/checkbox'
+import { Label } from '@heroui/react/label'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import {
+  cancelOnSubmit,
+  interceptFormClick,
+  confirmAction,
+} from '../dialog/form-actions'
+import { Modal } from '@heroui/react/modal'
 import * as React from 'react'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
+
 import { Repository } from '../../models/repository'
 import { Dispatcher } from '../dispatcher'
-import { Row } from '../lib/row'
-import { Checkbox, CheckboxValue } from '../lib/checkbox'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
+
 import { Commit } from '../../models/commit'
 
 interface IWarnLocalChangesBeforeUndoProps {
@@ -41,22 +56,63 @@ export class WarnLocalChangesBeforeUndo extends React.Component<
     const title = '撤销提交'
 
     return (
-      <Dialog
+      <ModalHost
         id="warn-local-changes-before-undo"
-        type="warning"
-        title={title}
-        loading={this.state.isLoading}
-        disabled={this.state.isLoading}
-        onSubmit={this.onSubmit}
         onDismissed={this.props.onDismissed}
+        onSubmit={this.onSubmit}
         role="alertdialog"
         ariaDescribedBy="undo-warning-message"
+        className="warning"
       >
-        {this.getWarningDialog()}
-        <DialogFooter>
-          <OkCancelButtonGroup destructive={true} okButtonText="继续" />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                {title}
+              </Modal.Heading>
+              {this.state.isLoading && <Spinner className="icon" size="sm" />}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset
+                render={props => (
+                  <fieldset {...props} disabled={this.state.isLoading} />
+                )}
+              >
+                {this.getWarningDialog()}
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group destructive">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="submit"
+                      render={interceptFormClick(cancelOnSubmit)}
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="button"
+                      onClick={confirmAction}
+                    >
+                      继续
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 
@@ -65,40 +121,44 @@ export class WarnLocalChangesBeforeUndo extends React.Component<
       return this.getMergeCommitWarningDialog()
     }
     return (
-      <DialogContent>
-        <Row id="undo-warning-message">
+      <Modal.Body className="dialog-content">
+        <div id="undo-warning-message" className="row-component">
           你有尚未提交的更改。撤销此提交可能会丢失部分更改。确定要继续吗？
-        </Row>
-        <Row>
+        </div>
+        <div className="row-component">
           <Checkbox
-            label="不再显示此提示"
-            value={
-              this.state.confirmUndoCommit
-                ? CheckboxValue.Off
-                : CheckboxValue.On
-            }
+            className="checkbox-component"
+            isSelected={!this.state.confirmUndoCommit}
             onChange={this.onConfirmUndoCommitChanged}
-          />
-        </Row>
-      </DialogContent>
+            onDoubleClick={event => event.stopPropagation()}
+          >
+            <Checkbox.Content>
+              <Checkbox.Control>
+                <Checkbox.Indicator />
+              </Checkbox.Control>
+              <Label>不再显示此提示</Label>
+            </Checkbox.Content>
+          </Checkbox>
+        </div>
+      </Modal.Body>
     )
   }
 
   private getMergeCommitWarningDialog() {
     if (this.props.isWorkingDirectoryClean) {
       return (
-        <DialogContent>
+        <Modal.Body className="dialog-content">
           <p>{this.getMergeCommitUndoWarningText()}</p>
           <p>确定要继续吗？</p>
-        </DialogContent>
+        </Modal.Body>
       )
     }
     return (
-      <DialogContent>
+      <Modal.Body className="dialog-content">
         <p>你有尚未提交的更改。撤销此合并提交可能会丢失部分更改。</p>
         <p>{this.getMergeCommitUndoWarningText()}</p>
         <p>确定要继续吗？</p>
-      </DialogContent>
+      </Modal.Body>
     )
   }
 

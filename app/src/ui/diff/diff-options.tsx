@@ -1,18 +1,17 @@
+import { Popover } from '@heroui/react/popover'
+import { controlAttributes } from '../lib/aria-types'
+import { Radio } from '@heroui/react/radio'
+import { Checkbox } from '@heroui/react/checkbox'
 import { Label } from '@heroui/react/label'
 import { RadioGroup } from '@heroui/react/radio-group'
 import { Button as HeroButton } from '@heroui/react/button'
 import { Fieldset } from '@heroui/react/fieldset'
 import * as React from 'react'
-import { Checkbox, CheckboxValue } from '../lib/checkbox'
+
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
-import { RadioButton } from '../lib/radio-button'
-import {
-  Popover,
-  PopoverAnchorPosition,
-  PopoverDecoration,
-} from '../lib/popover'
-import { Tooltip, TooltipDirection } from '../lib/tooltip'
+
+import { Tooltip } from '@heroui/react/tooltip'
 import { createObservableRef } from '../lib/observable-ref'
 
 interface IDiffOptionsProps {
@@ -85,26 +84,24 @@ export class DiffOptions extends React.Component<
     const buttonLabel = '差异显示选项'
     return (
       <div className="diff-options-component" ref={this.diffOptionsRef}>
-        <HeroButton
-          variant="ghost"
-          size="sm"
-          aria-label={buttonLabel}
-          onClick={this.onButtonClick}
-          aria-expanded={this.state.isPopoverOpen}
-          ref={this.innerButtonRef}
-        >
-          <Tooltip
-            target={this.innerButtonRef}
-            direction={TooltipDirection.NORTH}
-            applyAriaDescribedBy={false}
+        <Tooltip delay={400}>
+          <HeroButton
+            variant="ghost"
+            size="sm"
+            aria-label={buttonLabel}
+            onClick={this.onButtonClick}
+            aria-expanded={this.state.isPopoverOpen}
+            ref={this.innerButtonRef}
           >
-            {buttonLabel}
-          </Tooltip>
-          <span ref={this.gearIconRef}>
-            <Octicon symbol={octicons.gear} />
-          </span>
-          <Octicon symbol={octicons.triangleDown} />
-        </HeroButton>
+            <span ref={this.gearIconRef}>
+              <Octicon symbol={octicons.gear} />
+            </span>
+            <Octicon symbol={octicons.triangleDown} />
+          </HeroButton>
+          <Tooltip.Content>
+            <div className="tooltip-content">{buttonLabel}</div>
+          </Tooltip.Content>
+        </Tooltip>
         {this.state.isPopoverOpen && this.renderPopover(buttonLabel)}
       </div>
     )
@@ -112,18 +109,26 @@ export class DiffOptions extends React.Component<
 
   private renderPopover(header: string) {
     return (
-      <Popover
-        ariaLabelledby="diff-options-popover-header"
-        anchor={this.gearIconRef.current}
-        anchorPosition={PopoverAnchorPosition.BottomRight}
-        decoration={PopoverDecoration.Balloon}
-        onMousedownOutside={this.closePopover}
-        onClickOutside={this.closePopover}
+      <Popover.Content
+        isOpen
+        triggerRef={{ current: this.gearIconRef.current }}
+        placement="bottom end"
+        containerPadding={10}
+        onOpenChange={open => {
+          if (!open) this.closePopover()
+        }}
+        className="popover popover-component diff-options-overlay"
       >
-        <h3 id="diff-options-popover-header">{header}</h3>
-        {this.renderHideWhitespaceChanges()}
-        {this.renderShowSideBySide()}
-      </Popover>
+        <Popover.Arrow />
+        <Popover.Dialog
+          className="popover-content"
+          {...controlAttributes({ labelledby: 'diff-options-popover-header' })}
+        >
+          <h3 id="diff-options-popover-header">{header}</h3>
+          {this.renderHideWhitespaceChanges()}
+          {this.renderShowSideBySide()}
+        </Popover.Dialog>
+      </Popover.Content>
     )
   }
 
@@ -136,8 +141,22 @@ export class DiffOptions extends React.Component<
         }
       >
         <Label>差异显示方式</Label>
-        <RadioButton value="Unified" label="统一视图" />
-        <RadioButton value="Split" label="并排视图" />
+        <Radio className="radio-button-component" value={String('Unified')}>
+          <Radio.Content>
+            <Radio.Control>
+              <Radio.Indicator />
+            </Radio.Control>
+            <Label>统一视图</Label>
+          </Radio.Content>
+        </Radio>
+        <Radio className="radio-button-component" value={String('Split')}>
+          <Radio.Content>
+            <Radio.Control>
+              <Radio.Indicator />
+            </Radio.Control>
+            <Label>并排视图</Label>
+          </Radio.Content>
+        </Radio>
       </RadioGroup>
     )
   }
@@ -147,14 +166,18 @@ export class DiffOptions extends React.Component<
       <Fieldset>
         <Fieldset.Legend>空白字符</Fieldset.Legend>
         <Checkbox
-          value={
-            this.props.hideWhitespaceChanges
-              ? CheckboxValue.On
-              : CheckboxValue.Off
-          }
+          className="checkbox-component"
+          isSelected={this.props.hideWhitespaceChanges}
           onChange={this.onHideWhitespaceChangesChanged}
-          label="隐藏空白字符更改"
-        />
+          onDoubleClick={event => event.stopPropagation()}
+        >
+          <Checkbox.Content>
+            <Checkbox.Control>
+              <Checkbox.Indicator />
+            </Checkbox.Control>
+            <Label>隐藏空白字符更改</Label>
+          </Checkbox.Content>
+        </Checkbox>
         {this.props.isInteractiveDiff && (
           <p className="secondary-text">
             隐藏空白字符时，将无法单独选择行或代码块。

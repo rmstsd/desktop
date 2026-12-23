@@ -1,3 +1,7 @@
+import { Surface } from '@heroui/react/surface'
+import { preserveChildFocus, trackFocusWithin } from './lib/focus-within'
+
+import { Tabs } from '@heroui/react/tabs'
 import * as React from 'react'
 import { Repository } from '../models/repository'
 import { Commit, CommitOneLine } from '../models/commit'
@@ -10,7 +14,7 @@ import { MultipleSelection } from './changes/multiple-selection'
 import { FilesChangedBadge } from './changes/files-changed-badge'
 import { SelectedCommits, CompareSidebar } from './history'
 import { Resizable } from './resizable'
-import { TabBar } from './tab-bar'
+
 import {
   IRepositoryState,
   RepositorySectionTab,
@@ -22,7 +26,7 @@ import { Dispatcher } from './dispatcher'
 import { IssuesStore, GitHubUserStore } from '../lib/stores'
 import { assertNever } from '../lib/fatal-error'
 import { Account } from '../models/account'
-import { FocusContainer } from './lib/focus-container'
+
 import { ImageDiffType } from '../models/diff'
 import { IMenu } from '../models/app-menu'
 import { StashDiffViewer } from './stashing'
@@ -222,16 +226,26 @@ export class RepositoryView extends React.Component<
         : Tab.History
 
     return (
-      <TabBar selectedIndex={selectedTab} onTabClicked={this.onTabClicked}>
-        <span className="with-indicator" id="changes-tab">
-          <span>更改</span>
-          {this.renderChangesBadge()}
-        </span>
-
-        <div className="with-indicator" id="history-tab">
-          <span>历史记录</span>
-        </div>
-      </TabBar>
+      <Tabs
+        className="desktop-tabs"
+        orientation="horizontal"
+        selectedKey={selectedTab}
+        onSelectionChange={key => this.onTabClicked(Number(key))}
+      >
+        <Tabs.List className="tab-bar tabs">
+          <Tabs.Tab id={0} className="tab-bar-item">
+            <span className="with-indicator" id="changes-tab">
+              <span>更改</span>
+              {this.renderChangesBadge()}
+            </span>
+          </Tabs.Tab>
+          <Tabs.Tab id={1} className="tab-bar-item">
+            <div className="with-indicator" id="history-tab">
+              <span>历史记录</span>
+            </div>
+          </Tabs.Tab>
+        </Tabs.List>
+      </Tabs>
     )
   }
 
@@ -415,7 +429,11 @@ export class RepositoryView extends React.Component<
 
   private renderSidebar(): React.JSX.Element {
     return (
-      <FocusContainer onFocusWithinChanged={this.onSidebarFocusWithinChanged}>
+      <Surface
+        className="focus-container"
+        onMouseDown={preserveChildFocus}
+        ref={trackFocusWithin(this.onSidebarFocusWithinChanged)}
+      >
         <Resizable
           id="repository-sidebar"
           width={this.props.sidebarWidth.value}
@@ -428,7 +446,7 @@ export class RepositoryView extends React.Component<
           {this.renderTabs()}
           {this.renderSidebarContents()}
         </Resizable>
-      </FocusContainer>
+      </Surface>
     )
   }
 

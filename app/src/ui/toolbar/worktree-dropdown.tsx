@@ -1,9 +1,21 @@
+import { Surface } from '@heroui/react/surface'
+import { Button } from '@heroui/react/button'
+import {
+  positionFoldout,
+  dismissFoldout,
+  foldoutFocusOptions,
+} from '../window/foldout'
+import { FocusTrap } from 'focus-trap-react'
+import classNames from 'classnames'
+import { Octicon } from '../octicons'
+import { Tooltip } from '@heroui/react/tooltip'
+import { controlAttributes } from '../lib/aria-types'
 import * as React from 'react'
 import * as Path from 'path'
 import { Dispatcher } from '../dispatcher'
 import * as octicons from '../octicons/octicons.generated'
 import { Repository } from '../../models/repository'
-import { ToolbarDropdown, DropdownState } from './dropdown'
+import { DropdownState } from '../window/foldout'
 import { FoldoutType, IConstrainedValue } from '../../lib/app-state'
 import { clamp } from '../../lib/clamp'
 import { WorktreeEntry } from '../../models/worktree'
@@ -161,7 +173,6 @@ export class WorktreeDropdown extends React.Component<
 
   public render() {
     const { isOpen, enableFocusTrap } = this.props
-    const currentState: DropdownState = isOpen ? 'open' : 'closed'
     const currentWorktree = this.getCurrentWorktree()
     const title = currentWorktree
       ? Path.basename(currentWorktree.path)
@@ -169,26 +180,72 @@ export class WorktreeDropdown extends React.Component<
     const description = '当前工作树'
 
     const toolbarDropdown = (
-      <ToolbarDropdown
-        className="worktree-button"
-        icon={octicons.fileDirectory}
-        title={title}
-        description={description}
-        tooltip={isOpen ? undefined : `当前工作树为 ${title}`}
-        onDropdownStateChanged={this.props.onDropDownStateChanged}
-        onContextMenu={this.onContextMenu}
-        dropdownContentRenderer={this.renderWorktreeFoldout}
-        dropdownState={currentState}
-        disabled={this.props.disabled}
-        showDisclosureArrow={true}
-        enableFocusTrap={enableFocusTrap}
-        foldoutStyleOverrides={{
-          width: Math.min(
-            window.innerWidth,
-            Math.max(365, clamp(this.props.worktreeDropdownWidth))
-          ),
-        }}
-      />
+      <div
+        className={classNames(
+          'toolbar-dropdown foldout-style worktree-button',
+          isOpen ? 'open' : 'closed'
+        )}
+      >
+        {isOpen && (
+          <FocusTrap
+            active={enableFocusTrap}
+            focusTrapOptions={foldoutFocusOptions}
+          >
+            <div id="foldout-container" ref={positionFoldout}>
+              <div
+                className="overlay"
+                tabIndex={-1}
+                onClick={() => this.props.onDropDownStateChanged('closed')}
+              />
+              <Surface
+                className="foldout"
+                style={{
+                  width: Math.min(
+                    window.innerWidth,
+                    Math.max(365, clamp(this.props.worktreeDropdownWidth))
+                  ),
+                }}
+                tabIndex={-1}
+                onKeyDown={event =>
+                  dismissFoldout(event, () =>
+                    this.props.onDropDownStateChanged('closed')
+                  )
+                }
+              >
+                {this.renderWorktreeFoldout()}
+              </Surface>
+            </div>
+          </FocusTrap>
+        )}
+        <div className="toolbar-button">
+          <Tooltip delay={400} isDisabled={isOpen}>
+            <Button
+              variant="ghost"
+              isDisabled={this.props.disabled}
+              onContextMenu={this.onContextMenu}
+              onPress={() =>
+                this.props.onDropDownStateChanged(isOpen ? 'closed' : 'open')
+              }
+              {...controlAttributes({ expanded: isOpen })}
+            >
+              <Octicon symbol={octicons.fileDirectory} className="icon" />
+              <div className="text">
+                {description && (
+                  <div className="description">{description}</div>
+                )}
+                <div className="title">{title}</div>
+              </div>
+              <Octicon
+                className="dropdownArrow"
+                symbol={isOpen ? octicons.triangleUp : octicons.triangleDown}
+              />
+            </Button>
+            <Tooltip.Content placement="bottom">
+              {isOpen ? undefined : `当前工作树为 ${title}`}
+            </Tooltip.Content>
+          </Tooltip>
+        </div>
+      </div>
     )
 
     return (

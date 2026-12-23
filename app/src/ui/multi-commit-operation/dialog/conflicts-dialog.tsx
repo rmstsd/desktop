@@ -1,5 +1,19 @@
+import { ModalHost } from '../../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { x as closeIcon } from '../../octicons/octicons.generated'
+import { Spinner } from '@heroui/react/spinner'
+
+import { Alert } from '@heroui/react/alert'
+import { check as checkIcon } from '../../octicons/octicons.generated'
+import { Octicon } from '../../octicons'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import { interceptFormClick } from '../../dialog/form-actions'
+import { Tooltip } from '@heroui/react/tooltip'
 import * as React from 'react'
-import { Dialog, DialogContent, DialogFooter } from '../../dialog'
+
 import { Dispatcher } from '../../dispatcher'
 import { sendNonFatalException } from '../../../lib/helpers/non-fatal-exception'
 import { Repository } from '../../../models/repository'
@@ -20,8 +34,6 @@ import {
   renderAllResolved,
 } from '../../lib/conflicts'
 import { ManualConflictResolution } from '../../../models/manual-conflict-resolution'
-import { OkCancelButtonGroup } from '../../dialog/ok-cancel-button-group'
-import { DialogSuccess } from '../../dialog/success'
 
 interface IConflictsDialogProps {
   readonly dispatcher: Dispatcher
@@ -218,20 +230,45 @@ export class ConflictsDialog extends React.Component<
     }
 
     if (countResolved === 0) {
-      return <DialogSuccess>All resolutions have been undone.</DialogSuccess>
+      return (
+        <Alert
+          status="success"
+          className="dialog-banner dialog-success"
+          role="alert"
+        >
+          <Octicon symbol={checkIcon} />
+          <Alert.Content>All resolutions have been undone.</Alert.Content>
+        </Alert>
+      )
     }
 
     if (conflictedFilesCount === 0) {
       return (
-        <DialogSuccess>All conflicted files have been resolved. </DialogSuccess>
+        <Alert
+          status="success"
+          className="dialog-banner dialog-success"
+          role="alert"
+        >
+          <Octicon symbol={checkIcon} />
+          <Alert.Content>
+            All conflicted files have been resolved.{' '}
+          </Alert.Content>
+        </Alert>
       )
     }
 
     const conflictPluralized = countResolved === 1 ? 'file has' : 'files have'
     return (
-      <DialogSuccess>
-        {countResolved} conflicted {conflictPluralized} been resolved.
-      </DialogSuccess>
+      <Alert
+        status="success"
+        className="dialog-banner dialog-success"
+        role="alert"
+      >
+        <Octicon symbol={checkIcon} />
+        <Alert.Content>
+          {countResolved} conflicted {conflictPluralized} been resolved.
+        </Alert.Content>
+      </Alert>
     )
   }
 
@@ -256,30 +293,72 @@ export class ConflictsDialog extends React.Component<
         : undefined
 
     return (
-      <Dialog
+      <ModalHost
         id="conflicts-dialog"
-        dismissDisabled={this.state.isCommitting}
         onDismissed={this.props.onDismissed}
         onSubmit={this.onSubmit}
-        title={headerTitle}
-        loading={this.state.isCommitting}
-        disabled={this.state.isCommitting}
+        dismissDisabled={this.state.isCommitting}
       >
-        {this.renderBanner(conflictedFiles.length)}
-        <DialogContent>
-          {this.renderContent(unmergedFiles, conflictedFiles.length)}
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup
-            okButtonText={submitButton}
-            okButtonDisabled={conflictedFiles.length > 0}
-            okButtonTitle={tooltipString}
-            cancelButtonText={abortButton}
-            onCancelButtonClick={this.onAbort}
-            cancelButtonDisabled={this.state.isAborting}
-          />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                {headerTitle}
+              </Modal.Heading>
+              {this.state.isCommitting && (
+                <Spinner className="icon" size="sm" />
+              )}
+              {!this.state.isCommitting && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="close"
+                  onPress={dismiss}
+                >
+                  <span className="sr-only">关闭</span>
+                  <Octicon symbol={closeIcon} />
+                </Button>
+              )}
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset
+                render={props => (
+                  <fieldset {...props} disabled={this.state.isCommitting} />
+                )}
+              >
+                {this.renderBanner(conflictedFiles.length)}
+                <Modal.Body className="dialog-content">
+                  {this.renderContent(unmergedFiles, conflictedFiles.length)}
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="reset"
+                      isDisabled={this.state.isAborting}
+                      render={interceptFormClick(this.onAbort)}
+                    >
+                      {abortButton}
+                    </Button>
+                    <Tooltip delay={400} isDisabled={!tooltipString}>
+                      <Button
+                        variant="primary"
+                        className="button-component"
+                        type="submit"
+                        isDisabled={conflictedFiles.length > 0}
+                      >
+                        {submitButton}
+                      </Button>
+                      <Tooltip.Content>{tooltipString}</Tooltip.Content>
+                    </Tooltip>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 }

@@ -1,8 +1,16 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
+import { Checkbox } from '@heroui/react/checkbox'
+import { Label } from '@heroui/react/label'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
 import * as React from 'react'
 import { Account } from '../../models/account'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
-import { Checkbox, CheckboxValue } from '../lib/checkbox'
 
 interface IConfirmAccountSignOutProps {
   readonly account: Account
@@ -42,32 +50,75 @@ export class ConfirmAccountSignOut extends React.Component<
   public render() {
     const { account, repositoryCount } = this.props
     return (
-      <Dialog
+      <ModalHost
         id="confirm-account-sign-out"
-        title={`要退出账户 @${account.login} 吗？`}
-        onSubmit={this.onSubmit}
         onDismissed={this.onDismissed}
+        onSubmit={this.onSubmit}
       >
-        <DialogContent>
-          <p>
-            {account.friendlyEndpoint} 上有 {repositoryCount} 个仓库已关联账户 @
-            {account.login}。
-          </p>
-          <p>
-            保留关联后，重新登录时这些仓库会继续使用此账户。解除关联后，下次使用这些仓库时需要重新选择账户。
-          </p>
-          <Checkbox
-            label="解除这些仓库与此账户的关联"
-            value={
-              this.state.clearAssignments ? CheckboxValue.On : CheckboxValue.Off
-            }
-            onChange={this.onChange}
-          />
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup okButtonText="退出登录" />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading
+                level={1}
+                id={headingId}
+              >{`要退出账户 @${account.login} 吗？`}</Modal.Heading>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <p>
+                    {account.friendlyEndpoint} 上有 {repositoryCount}{' '}
+                    个仓库已关联账户 @{account.login}。
+                  </p>
+                  <p>
+                    保留关联后，重新登录时这些仓库会继续使用此账户。解除关联后，下次使用这些仓库时需要重新选择账户。
+                  </p>
+                  <Checkbox
+                    className="checkbox-component"
+                    isSelected={this.state.clearAssignments}
+                    onChange={this.onChange}
+                    onDoubleClick={event => event.stopPropagation()}
+                  >
+                    <Checkbox.Content>
+                      <Checkbox.Control>
+                        <Checkbox.Indicator />
+                      </Checkbox.Control>
+                      <Label>解除这些仓库与此账户的关联</Label>
+                    </Checkbox.Content>
+                  </Checkbox>
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="reset"
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="submit"
+                    >
+                      退出登录
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 }

@@ -1,3 +1,7 @@
+import { whenClipped } from '../lib/when-clipped'
+import { Button } from '@heroui/react/button'
+import { controlAttributes } from '../lib/aria-types'
+import { Tooltip } from '@heroui/react/tooltip'
 import * as React from 'react'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
@@ -12,9 +16,6 @@ import {
   getFormattedCheckRunDuration,
   getFormattedCheckRunLongDuration,
 } from '../../lib/ci-checks/ci-checks'
-import { TooltippedContent } from '../lib/tooltipped-content'
-import { TooltipDirection } from '../lib/tooltip'
-import { Button } from '../lib/button'
 
 interface ICICheckRunActionsJobStepListItemProps {
   readonly step: IAPIWorkflowJobStep
@@ -61,28 +62,42 @@ export class CICheckRunActionsJobStepListItem extends React.PureComponent<ICIChe
           />
         </div>
 
-        <TooltippedContent
-          className="job-step-name"
-          tooltip={step.name}
-          onlyWhenOverflowed={true}
-          tagName="span"
-          direction={TooltipDirection.NORTH}
-        >
-          {step.name}
-        </TooltippedContent>
+        <Tooltip delay={400} isDisabled={!step.name}>
+          <Tooltip.Trigger
+            role="presentation"
+            tabIndex={-1}
+            className="job-step-name"
+            render={props => (
+              <span
+                {...props}
+                onMouseEnter={whenClipped(props.onMouseEnter)}
+                onPointerEnter={whenClipped(props.onPointerEnter)}
+                onFocus={whenClipped(props.onFocus)}
+              />
+            )}
+          >
+            {step.name}
+          </Tooltip.Trigger>
+          <Tooltip.Content placement="top">
+            <div className="tooltip-content">{step.name}</div>
+          </Tooltip.Content>
+        </Tooltip>
 
         <div className="job-step-duration">
           {getFormattedCheckRunDuration(step)}
         </div>
-        <Button
-          role="link"
-          className="view-check-externally"
-          onClick={this.onViewJobStepExternally}
-          tooltip={`在 GitHub 上查看 ${step.name}`}
-          ariaLabel={`在 GitHub 上查看 ${step.name}`}
-        >
-          <Octicon symbol={octicons.linkExternal} />
-        </Button>
+        <Tooltip delay={400} isDisabled={!`在 GitHub 上查看 ${step.name}`}>
+          <Button
+            variant="secondary"
+            className="button-component view-check-externally"
+            onClick={this.onViewJobStepExternally}
+            render={props => <button {...props} role="link" />}
+            {...controlAttributes({ label: `在 GitHub 上查看 ${step.name}` })}
+          >
+            <Octicon symbol={octicons.linkExternal} />
+          </Button>
+          <Tooltip.Content>{`在 GitHub 上查看 ${step.name}`}</Tooltip.Content>
+        </Tooltip>
       </li>
     )
   }

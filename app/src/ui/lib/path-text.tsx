@@ -1,7 +1,8 @@
+import { mergeRefs } from 'react-aria/mergeRefs'
 import * as React from 'react'
 import * as Path from 'path'
 import { clamp } from '../../lib/clamp'
-import { Tooltip } from './tooltip'
+import { Tooltip } from '@heroui/react/tooltip'
 import { createObservableRef } from './observable-ref'
 import { IMatches } from '../../lib/fuzzy-find'
 import { HighlightText } from './highlight-text'
@@ -339,21 +340,24 @@ export class PathText extends React.PureComponent<
     )
 
     return (
-      <div className="path-text-component" ref={this.pathElementRef}>
-        <span ref={this.onPathInnerElementRef}>
-          {directoryElement}
-          <span className="filename">{fileText}</span>
-        </span>
-        {truncated && (
-          <Tooltip
-            target={this.pathElementRef}
-            interactive={true}
-            className="selectable path-text"
-          >
-            {tooltipText}
-          </Tooltip>
-        )}
-      </div>
+      <Tooltip delay={400} isDisabled={!truncated}>
+        <Tooltip.Trigger
+          role="presentation"
+          tabIndex={-1}
+          className="path-text-component"
+          render={props => (
+            <div {...props} ref={mergeRefs(props.ref, this.pathElementRef)} />
+          )}
+        >
+          <span ref={this.onPathInnerElementRef}>
+            {directoryElement}
+            <span className="filename">{fileText}</span>
+          </span>
+        </Tooltip.Trigger>
+        <Tooltip.Content className="selectable path-text">
+          <div className="tooltip-content">{tooltipText}</div>
+        </Tooltip.Content>
+      </Tooltip>
     )
   }
 

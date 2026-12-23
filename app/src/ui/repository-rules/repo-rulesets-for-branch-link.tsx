@@ -1,6 +1,7 @@
+import { Link } from '@heroui/react/link'
+import { openExternalLink } from '../lib/open-external-link'
 import * as React from 'react'
 import { GitHubRepository } from '../../models/github-repository'
-import { LinkButton } from '../lib/link-button'
 
 interface IRepoRulesetsForBranchLinkProps {
   readonly children?: React.ReactNode
@@ -29,9 +30,13 @@ export class RepoRulesetsForBranchLink extends React.Component<
     )}`
 
     return (
-      <LinkButton uri={link} className="repo-rulesets-for-branch-link">
+      <Link
+        href={link}
+        className="link-button-component repo-rulesets-for-branch-link"
+        onClick={openExternalLink}
+      >
         {children}
-      </LinkButton>
+      </Link>
     )
   }
 }

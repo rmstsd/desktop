@@ -1,15 +1,14 @@
+import { Chip } from "@heroui/react/chip"
+import { Button } from '@heroui/react/button'
+import { Spinner } from '@heroui/react/spinner'
 import * as React from 'react'
 
 import { UiView } from './ui-view'
 import { Dispatcher } from './dispatcher'
 import { Repository } from '../models/repository'
 
-import { Button } from './lib/button'
-import { Row } from './lib/row'
-import { LinkButton } from './lib/link-button'
 import { addSafeDirectory, getRepositoryType } from '../lib/git'
-import { Ref } from './lib/ref'
-import { Loading } from './lib/loading'
+
 
 interface IMissingRepositoryProps {
   readonly dispatcher: Dispatcher
@@ -79,14 +78,25 @@ export class MissingRepository extends React.Component<
 
     if (!isPathUnsafe) {
       buttons.push(
-        <Button key="locate" onClick={this.locate} type="submit">
+        <Button
+          key="locate"
+          variant="primary"
+          className="button-component"
+          type="submit"
+          render={props => <button {...props} onClickCapture={this.locate} />}
+        >
           重新定位…
         </Button>
       )
 
       if (this.canCloneAgain()) {
         buttons.push(
-          <Button key="clone-again" onClick={this.cloneAgain}>
+          <Button
+            key="clone-again"
+            variant="secondary"
+            className="button-component"
+            onClick={this.cloneAgain}
+          >
             重新克隆
           </Button>
         )
@@ -95,18 +105,27 @@ export class MissingRepository extends React.Component<
       buttons.push(
         <Button
           key="trustDirectory"
-          onClick={this.onTrustDirectory}
+          variant="primary"
+          className="button-component"
           type="submit"
-          disabled={this.state.isTrustingPath}
+          isDisabled={this.state.isTrustingPath}
+          render={props => (
+            <button {...props} onClickCapture={this.onTrustDirectory} />
+          )}
         >
-          {this.state.isTrustingPath && <Loading />}
+          {this.state.isTrustingPath && <Spinner size="sm" color="current" />}
           信任仓库
         </Button>
       )
     }
 
     buttons.push(
-      <Button key="remove" onClick={this.remove}>
+      <Button
+        key="remove"
+        variant="secondary"
+        className="button-component"
+        onClick={this.remove}
+      >
         移除
       </Button>
     )
@@ -120,7 +139,7 @@ export class MissingRepository extends React.Component<
             </div>
             <div className="details">
               <p>
-                位于 <Ref>{unsafePath}</Ref> 的 Git
+                位于 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{unsafePath}</Chip> 的 Git
                 仓库似乎属于这台计算机上的其他用户。添加不受信任的仓库可能会自动执行其中的文件。
               </p>
               <p>
@@ -129,7 +148,7 @@ export class MissingRepository extends React.Component<
             </div>
           </div>
 
-          <Row>{buttons}</Row>
+          <div className="row-component">{buttons}</div>
         </UiView>
       )
     }
@@ -141,11 +160,17 @@ export class MissingRepository extends React.Component<
           <div className="details">
             上次所在位置为{' '}
             <span className="path">{this.props.repository.path}</span>。
-            <LinkButton onClick={this.checkAgain}>重新检查</LinkButton>
+            <Button
+              variant="ghost"
+              className="link-button-component"
+              onClick={this.checkAgain}
+            >
+              重新检查
+            </Button>
           </div>
         </div>
 
-        <Row>{buttons}</Row>
+        <div className="row-component">{buttons}</div>
       </UiView>
     )
   }

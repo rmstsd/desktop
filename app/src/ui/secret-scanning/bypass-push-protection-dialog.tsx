@@ -1,8 +1,23 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
+import { Radio } from '@heroui/react/radio'
+import { Label } from '@heroui/react/label'
+import { RadioGroup } from '@heroui/react/radio-group'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import {
+  cancelOnSubmit,
+  interceptFormClick,
+  confirmAction,
+} from '../dialog/form-actions'
 import * as React from 'react'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
+
 import { ISecretScanResult } from './push-protection-error-dialog'
-import { VerticalSegmentedControl } from '../lib/vertical-segmented-control'
 
 export enum BypassReason {
   FalsePositive = 'false_positive',
@@ -67,27 +82,102 @@ export class BypassPushProtectionDialog extends React.Component<
     ]
 
     return (
-      <Dialog
-        title={__DARWIN__ ? 'Bypass Push Detection' : 'Bypass push detection'}
+      <ModalHost
         onDismissed={this.props.onDismissed}
         onSubmit={this.bypassPushProtection}
         className="bypass-push-protection-dialog"
       >
-        <DialogContent>
-          <VerticalSegmentedControl
-            label={`Why are you bypassing this ${this.props.secret.description}?`}
-            items={items}
-            selectedKey={this.state.reason}
-            onSelectionChanged={this.onSelectionChanged}
-          />
-        </DialogContent>
-        <DialogFooter>
-          <OkCancelButtonGroup
-            okButtonText="Allow me to expose this secret"
-            destructive={true}
-          />
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                {__DARWIN__ ? 'Bypass Push Detection' : 'Bypass push detection'}
+              </Modal.Heading>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <Fieldset className="vertical-segmented-control">
+                    <Fieldset.Legend id="vertical-segment-control-label">{`Why are you bypassing this ${this.props.secret.description}?`}</Fieldset.Legend>
+                    <RadioGroup
+                      className="vertical-segmented-control"
+                      value={String(this.state.reason)}
+                      onChange={value => {
+                        const selected = items.find(
+                          option => String(option.key) === value
+                        )
+                        if (selected !== undefined) {
+                          this.onSelectionChanged(selected.key)
+                        }
+                      }}
+                    >
+                      {items.map(item => (
+                        <Radio
+                          className="radio-button-component"
+                          key={item.key}
+                          value={String(item.key)}
+                          inputRef={input => {
+                            if (input)
+                              input.tabIndex =
+                                item.key === this.state.reason ? 0 : -1
+                          }}
+                        >
+                          <Radio.Content
+                            onDoubleClick={event =>
+                              event.currentTarget
+                                .closest('form')
+                                ?.requestSubmit()
+                            }
+                          >
+                            <Radio.Control>
+                              <Radio.Indicator />
+                            </Radio.Control>
+                            <Label>
+                              <div className="title">{item.title}</div>
+                              {'description' in item && item.description && (
+                                <p>{item.description}</p>
+                              )}
+                            </Label>
+                          </Radio.Content>
+                        </Radio>
+                      ))}
+                    </RadioGroup>
+                  </Fieldset>
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <ButtonGroup className="button-group destructive">
+                    <Button
+                      variant="secondary"
+                      className="button-component"
+                      type="submit"
+                      render={interceptFormClick(cancelOnSubmit)}
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="button-component"
+                      type="button"
+                      onClick={confirmAction}
+                    >
+                      Allow me to expose this secret
+                    </Button>
+                  </ButtonGroup>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 

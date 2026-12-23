@@ -1,3 +1,4 @@
+import { Popover } from '@heroui/react/popover'
 import { Input } from '@heroui/react/input'
 import { TextArea } from '@heroui/react/textarea'
 import { Label } from '@heroui/react/label'
@@ -15,11 +16,6 @@ import getCaretCoordinates from 'textarea-caret'
 import { showContextualMenu } from '../../lib/menu-item'
 import { AriaLiveContainer } from '../accessibility/aria-live-container'
 import { createUniqueId, releaseUniqueId } from '../lib/id-pool'
-import {
-  Popover,
-  PopoverAnchorPosition,
-  PopoverDecoration,
-} from '../lib/popover'
 
 interface IRange {
   readonly start: number
@@ -173,7 +169,7 @@ interface IAutocompletingTextInputState<T> {
 /** A text area which provides autocompletions as the user types. */
 export abstract class AutocompletingTextInput<
   ElementType extends HTMLInputElement | HTMLTextAreaElement,
-  AutocompleteItemType extends object
+  AutocompleteItemType extends object,
 > extends React.Component<
   IAutocompletingTextInputProps<ElementType, AutocompleteItemType>,
   IAutocompletingTextInputState<AutocompleteItemType>
@@ -302,40 +298,43 @@ export abstract class AutocompletingTextInput<
     const className = classNames('autocompletion-popup', state.provider.kind)
 
     return (
-      <Popover
-        anchor={
-          this.props.anchorToCaret === false
-            ? this.element
-            : this.invisibleCaretRef.current
-        }
-        anchorPosition={PopoverAnchorPosition.BottomLeft}
-        anchorOffset={this.props.anchorOffset}
-        decoration={PopoverDecoration.None}
+      <Popover.Content
+        isOpen
+        triggerRef={{
+          current:
+            this.props.anchorToCaret === false
+              ? this.element
+              : this.invisibleCaretRef.current,
+        }}
+        placement="bottom start"
+        containerPadding={10}
+        offset={this.props.anchorOffset}
         maxHeight={Math.min(DefaultPopupHeight, noOverflowItemHeight)}
-        minHeight={minHeight}
-        trapFocus={false}
-        className={className}
-        isDialog={false}
+        style={{ height: noOverflowItemHeight, minHeight }}
+        isNonModal
+        className={classNames('popover popover-component', className)}
       >
-        <List
-          accessibleListId={this.state.autocompleteContainerId}
-          ref={this.onAutocompletionListRef}
-          rowCount={items.length}
-          rowHeight={RowHeight}
-          rowId={this.getRowId}
-          selectedRows={selectedRows}
-          rowRenderer={this.renderItem}
-          getRowAriaLabel={this.getItemAriaLabel}
-          scrollToRow={selectedRows.at(0)}
-          onRowMouseDown={this.onRowMouseDown}
-          onRowClick={this.insertCompletionOnClick}
-          onSelectedRowChanged={this.onSelectedRowChanged}
-          invalidationProps={searchText}
-          // Disable tab focus so that the user can't tab to the list of autocompletions
-          // Focus belongs to the input field.
-          shouldDisableTabFocus={true}
-        />
-      </Popover>
+        <div className="popover-content">
+          <List
+            accessibleListId={this.state.autocompleteContainerId}
+            ref={this.onAutocompletionListRef}
+            rowCount={items.length}
+            rowHeight={RowHeight}
+            rowId={this.getRowId}
+            selectedRows={selectedRows}
+            rowRenderer={this.renderItem}
+            getRowAriaLabel={this.getItemAriaLabel}
+            scrollToRow={selectedRows.at(0)}
+            onRowMouseDown={this.onRowMouseDown}
+            onRowClick={this.insertCompletionOnClick}
+            onSelectedRowChanged={this.onSelectedRowChanged}
+            invalidationProps={searchText}
+            // Disable tab focus so that the user can't tab to the list of autocompletions
+            // Focus belongs to the input field.
+            shouldDisableTabFocus
+          />
+        </div>
+      </Popover.Content>
     )
   }
 
@@ -588,7 +587,7 @@ export abstract class AutocompletingTextInput<
     const autoCompleteItems =
       this.props.readOnly === true
         ? []
-        : this.state.autocompletionState?.items ?? []
+        : (this.state.autocompletionState?.items ?? [])
 
     const suggestionsMessage =
       autoCompleteItems.length === 1

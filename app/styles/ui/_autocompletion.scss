@@ -12,7 +12,14 @@
 }
 
 .autocompletion-popup {
-  overflow: hidden; // To get those sweet rounded corners
+  overflow: hidden;
+
+  .popover-content {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+  }
 }
 
 .autocompletion-popup {

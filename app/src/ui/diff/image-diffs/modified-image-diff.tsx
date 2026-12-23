@@ -1,8 +1,9 @@
+import { Tabs } from '@heroui/react/tabs'
 import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 
 import { Image, ImageDiffType } from '../../../models/diff'
-import { TabBar, TabBarType } from '../../tab-bar'
+
 import { TwoUp } from './two-up'
 import { DifferenceBlend } from './difference-blend'
 import { OnionSkin } from './onion-skin'
@@ -149,16 +150,30 @@ export class ModifiedImageDiff extends React.Component<
   public render() {
     return (
       <Surface className="panel image" id="diff">
-        <TabBar
-          selectedIndex={this.props.diffType}
-          onTabClicked={this.props.onChangeDiffType}
-          type={TabBarType.Switch}
+        <Tabs
+          className="desktop-tabs"
+          orientation="horizontal"
+          selectedKey={this.props.diffType}
+          onSelectionChange={key => this.props.onChangeDiffType(Number(key))}
         >
-          <span>并排</span>
-          <span>滑动</span>
-          <span>半透明叠加</span>
-          <span>差异</span>
-        </TabBar>
+          <Tabs.List className="tab-bar switch">
+            <Tabs.Tab id={0} className="tab-bar-item">
+              <span>并排</span>
+            </Tabs.Tab>
+            <Tabs.Tab id={1} className="tab-bar-item">
+              <Tabs.Separator className="tab-bar-separator" />
+              <span>滑动</span>
+            </Tabs.Tab>
+            <Tabs.Tab id={2} className="tab-bar-item">
+              <Tabs.Separator className="tab-bar-separator" />
+              <span>半透明叠加</span>
+            </Tabs.Tab>
+            <Tabs.Tab id={3} className="tab-bar-item">
+              <Tabs.Separator className="tab-bar-separator" />
+              <span>差异</span>
+            </Tabs.Tab>
+          </Tabs.List>
+        </Tabs>
 
         {this.renderCurrentDiffType()}
       </Surface>

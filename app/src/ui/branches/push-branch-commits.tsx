@@ -1,10 +1,21 @@
+import { Chip } from "@heroui/react/chip"
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+import { Spinner } from '@heroui/react/spinner'
+
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import { interceptFormClick } from '../dialog/form-actions'
 import * as React from 'react'
 import { Dispatcher } from '../dispatcher'
 import { Branch } from '../../models/branch'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
+
 import { Repository } from '../../models/repository'
-import { Ref } from '../lib/ref'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
+
 
 interface IPushBranchCommitsProps {
   readonly dispatcher: Dispatcher
@@ -61,46 +72,77 @@ export class PushBranchCommits extends React.Component<
 
   public render() {
     return (
-      <Dialog
+      <ModalHost
         id="push-branch-commits"
         key="push-branch-commits"
-        title={this.renderDialogTitle()}
         onDismissed={this.props.onDismissed}
         onSubmit={this.onSubmit}
-        loading={this.state.isPushingOrPublishing}
-        disabled={this.state.isPushingOrPublishing}
         role="alertdialog"
         ariaDescribedBy="push-branch-commits-title push-branch-commits-message"
       >
-        {this.renderDialogContent()}
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                {this.renderDialogTitle()}
+              </Modal.Heading>
+              {this.state.isPushingOrPublishing && (
+                <Spinner className="icon" size="sm" />
+              )}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset
+                render={props => (
+                  <fieldset
+                    {...props}
+                    disabled={this.state.isPushingOrPublishing}
+                  />
+                )}
+              >
+                {this.renderDialogContent()}
 
-        <DialogFooter>{this.renderButtonGroup()}</DialogFooter>
-      </Dialog>
+                <Modal.Footer className="dialog-footer">
+                  {this.renderButtonGroup()}
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 
   private renderDialogContent() {
     if (renderPublishView(this.props.unPushedCommits)) {
       return (
-        <DialogContent>
+        <Modal.Body className="dialog-content">
           <p id="push-branch-commits-title">创建拉取请求前需要先发布分支。</p>
           <p id="push-branch-commits-message">
-            要立即发布 <Ref>{this.props.branch.name}</Ref> 并创建拉取请求吗？
+            要立即发布 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{this.props.branch.name}</Chip> 并创建拉取请求吗？
           </p>
-        </DialogContent>
+        </Modal.Body>
       )
     }
 
     return (
-      <DialogContent>
+      <Modal.Body className="dialog-content">
         <p id="push-branch-commits-title">
           还有 {this.props.unPushedCommits} 个本地提交尚未推送到远程仓库。
         </p>
         <p id="push-branch-commits-message">
-          要在创建拉取请求之前将更改推送到 <Ref>{this.props.branch.name}</Ref>{' '}
+          要在创建拉取请求之前将更改推送到 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{this.props.branch.name}</Chip>{' '}
           吗？
         </p>
-      </DialogContent>
+      </Modal.Body>
     )
   }
 
@@ -114,15 +156,32 @@ export class PushBranchCommits extends React.Component<
 
   private renderButtonGroup() {
     if (renderPublishView(this.props.unPushedCommits)) {
-      return <OkCancelButtonGroup okButtonText="发布分支" />
+      return (
+        <ButtonGroup className="button-group">
+          <Button variant="secondary" className="button-component" type="reset">
+            取消
+          </Button>
+          <Button variant="primary" className="button-component" type="submit">
+            发布分支
+          </Button>
+        </ButtonGroup>
+      )
     }
 
     return (
-      <OkCancelButtonGroup
-        okButtonText="推送提交"
-        cancelButtonText="不推送，直接创建"
-        onCancelButtonClick={this.onCreateWithoutPushButtonClick}
-      />
+      <ButtonGroup className="button-group">
+        <Button
+          variant="secondary"
+          className="button-component"
+          type="reset"
+          render={interceptFormClick(this.onCreateWithoutPushButtonClick)}
+        >
+          不推送，直接创建
+        </Button>
+        <Button variant="primary" className="button-component" type="submit">
+          推送提交
+        </Button>
+      </ButtonGroup>
     )
   }
 

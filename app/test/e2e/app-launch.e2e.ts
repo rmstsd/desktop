@@ -170,6 +170,84 @@ test.describe('GitHub Desktop - App Launch', () => {
     }
 
     await repoFile.waitFor({ state: 'visible', timeout: 15000 })
+
+    if (process.platform === 'win32') {
+      const menuBar = page.locator('#app-menu-bar')
+      await test.step('File menu fits its items and closes on a click below', async () => {
+        await menuBar.getByRole('menuitem', { name: '文件' }).click()
+        const foldout = menuBar.locator('.foldout')
+        const pane = foldout.locator('.menu-pane')
+        await expect(pane).toBeVisible()
+        // HeroUI menu styles must not enlarge the desktop menu rows.
+        const rowHeight = await pane.locator('.menu-item').first().evaluate(
+          el => el.getBoundingClientRect().height
+        )
+        expect(rowHeight).toBeGreaterThan(0)
+        expect(rowHeight).toBeLessThanOrEqual(40)
+        const bounds = await pane.evaluate(el => {
+          const { x, bottom } = el.getBoundingClientRect()
+          return { x, bottom, height: el.clientHeight }
+        })
+        expect(await foldout.evaluate(el => el.clientHeight)).toBe(bounds.height)
+        await page.mouse.click(bounds.x + 10, bounds.bottom + 6)
+        await expect(foldout).toBeHidden()
+      })
+
+      await test.step('Settings dropdown stays inside the active window', async () => {
+        await menuBar.getByRole('menuitem', { name: '文件' }).click()
+        await menuBar.getByText('选项', { exact: true }).click()
+        const settings = page.locator('dialog#preferences[open]')
+        await settings.getByRole('tab', { name: '外观' }).click()
+        const trigger = settings.locator('.select__trigger').first()
+        await trigger.click()
+        await expect(settings.getByRole('listbox')).toBeVisible()
+        await page.keyboard.press('Escape')
+        await expect(settings.getByRole('listbox')).toBeHidden()
+        await expect(trigger).toBeFocused()
+        const cancel = settings.getByRole('button', { name: '取消' })
+        await expect(cancel).toHaveClass(/\bbutton--secondary\b/)
+        await cancel.click()
+        await expect(settings).toBeHidden()
+      })
+
+      await test.step('Cancelling discard keeps all working changes', async () => {
+        const branchMenu = menuBar.getByRole('menuitem', {
+          name: '分支',
+          exact: true,
+        })
+        const discard = menuBar.getByText('丢弃所有更改', { exact: true })
+        const dialog = page.locator('dialog#discard-changes')
+        const cancel = dialog.getByRole('button', { name: '取消' })
+        const status = getSmokeRepoStatus()
+        expect(status).toContain(smokeRepoFileName)
+
+        for (const action of ['Enter', 'Space', 'Escape', 'click']) {
+          await branchMenu.click()
+          // Dialog ignores dismissals until its opening grace period ends.
+          await Promise.all([
+            page.evaluate(
+              () =>
+                new Promise<void>(resolve => {
+                  document.addEventListener('dialog-appeared', () => resolve(), {
+                    once: true,
+                  })
+                })
+            ),
+            discard.click(),
+          ])
+          await expect(cancel).toBeFocused()
+          await expect(cancel).toHaveClass(/\bbutton--secondary\b/)
+          if (action === 'click') {
+            await cancel.click()
+          } else {
+            await page.keyboard.press(action)
+          }
+          await expect(dialog).toBeHidden()
+          expect(getSmokeRepoStatus()).toBe(status)
+        }
+      })
+    }
+
     await repoFile.click()
 
     // ── Diff ────────────────────────────────────────────────────────

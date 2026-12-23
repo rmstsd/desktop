@@ -139,7 +139,9 @@ function createRepository(login: string | null = null, host = endpoint) {
 }
 
 async function renderDialog(element: React.ReactElement) {
-  const { DialogStackContext } = await import('../../../src/ui/dialog/dialog')
+  const { DialogStackContext } = await import(
+    '../../../src/ui/window/modal-host'
+  )
   const view = render(element, {
     wrapper: ({ children }) => (
       <DialogStackContext.Provider value={{ isTopMost: true }}>

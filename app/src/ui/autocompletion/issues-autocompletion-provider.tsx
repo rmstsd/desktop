@@ -1,3 +1,6 @@
+import { mergeRefs } from 'react-aria/mergeRefs'
+import { Tooltip } from '@heroui/react/tooltip'
+import { whenClipped } from '../lib/when-clipped'
 import * as React from 'react'
 import { IAutocompletionProvider } from './index'
 import { IssuesStore, IIssueHit } from '../../lib/stores/issues-store'
@@ -5,7 +8,6 @@ import { Dispatcher } from '../dispatcher'
 import { GitHubRepository } from '../../models/github-repository'
 import { Repository } from '../../models/repository'
 import { ThrottledScheduler } from '../lib/throttled-scheduler'
-import { TooltippedContent } from '../lib/tooltipped-content'
 
 /** The interval we should use to throttle the issues update. */
 const UpdateIssuesThrottleInterval = 1000 * 60
@@ -58,21 +60,7 @@ export class IssuesAutocompletionProvider
     // the arrow keys while focus stays in the input, so the selected item is
     // what stands in for focus here. There's no pointer to anchor to in that
     // case, hence positioning the tooltip relative to the title instead.
-    return (
-      <div className="issue" key={item.number}>
-        <span className="number">#{item.number}</span>&nbsp;
-        <TooltippedContent
-          className="title"
-          tagName="span"
-          tooltip={item.title}
-          onlyWhenOverflowed={true}
-          ancestorFocused={selected}
-          positionRelativeToTarget={selected}
-        >
-          {item.title}
-        </TooltippedContent>
-      </div>
-    )
+    return <IssueSuggestion key={item.number} item={item} selected={selected} />
   }
 
   public getItemAriaLabel(item: IIssueHit): string {
@@ -82,4 +70,51 @@ export class IssuesAutocompletionProvider
   public getCompletionText(item: IIssueHit): string {
     return `#${item.number}`
   }
+}
+
+function IssueSuggestion({
+  item,
+  selected,
+}: {
+  item: IIssueHit
+  selected: boolean
+}) {
+  const [hovered, setHovered] = React.useState(false)
+  const title = React.useRef<HTMLDivElement>(null)
+  const [isTitleClipped, setTitleClipped] = React.useState(false)
+  React.useLayoutEffect(() => {
+    const el = title.current
+    setTitleClipped(!!el && el.scrollWidth > el.clientWidth)
+  }, [item.title, selected])
+  return (
+    <div className="issue" key={item.number}>
+      <span className="number">#{item.number}</span>&nbsp;
+      <Tooltip
+        delay={400}
+        isDisabled={!item.title}
+        isOpen={selected ? isTitleClipped : hovered}
+        onOpenChange={setHovered}
+      >
+        <Tooltip.Trigger
+          role="presentation"
+          tabIndex={-1}
+          className="title"
+          render={props => (
+            <div
+              {...props}
+              ref={mergeRefs(props.ref, title)}
+              onMouseEnter={whenClipped(props.onMouseEnter)}
+              onPointerEnter={whenClipped(props.onPointerEnter)}
+              onFocus={whenClipped(props.onFocus)}
+            />
+          )}
+        >
+          {item.title}
+        </Tooltip.Trigger>
+        <Tooltip.Content>
+          <div className="tooltip-content">{item.title}</div>
+        </Tooltip.Content>
+      </Tooltip>
+    </div>
+  )
 }

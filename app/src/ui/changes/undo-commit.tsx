@@ -1,9 +1,10 @@
+import { Button } from '@heroui/react/button'
+import { Tooltip } from '@heroui/react/tooltip'
 import * as React from 'react'
 
 import { Commit } from '../../models/commit'
 import { RichText } from '../lib/rich-text'
 import { RelativeTime } from '../relative-time'
-import { Button } from '../lib/button'
 
 interface IUndoCommitProps {
   readonly nodeRef?: React.Ref<HTMLDivElement>
@@ -30,7 +31,12 @@ export class UndoCommit extends React.Component<IUndoCommitProps, {}> {
 
     const authorDate = this.props.commit.author.date
     return (
-      <div ref={this.props.nodeRef} id="undo-commit" role="group" aria-label="撤销提交">
+      <div
+        ref={this.props.nodeRef}
+        id="undo-commit"
+        role="group"
+        aria-label="撤销提交"
+      >
         <div className="commit-info">
           <div className="ago">
             <RelativeTime date={authorDate} />
@@ -43,14 +49,18 @@ export class UndoCommit extends React.Component<IUndoCommitProps, {}> {
           />
         </div>
         <div className="actions">
-          <Button
-            size="small"
-            disabled={disabled}
-            onClick={this.props.onUndo}
-            tooltip={title}
-          >
-            撤销
-          </Button>
+          <Tooltip delay={400} isDisabled={!title}>
+            <Button
+              variant="secondary"
+              className="button-component small-button"
+              size="sm"
+              isDisabled={disabled}
+              onClick={this.props.onUndo}
+            >
+              撤销
+            </Button>
+            <Tooltip.Content>{title}</Tooltip.Content>
+          </Tooltip>
         </div>
       </div>
     )

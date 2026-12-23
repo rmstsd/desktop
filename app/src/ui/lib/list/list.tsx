@@ -1,8 +1,10 @@
+import { preserveChildFocus, trackFocusWithin } from '../focus-within'
+
 import { Surface } from '@heroui/react/surface'
 import * as React from 'react'
 import { Grid, AutoSizer } from 'react-virtualized'
 import { shallowEquals, arrayEquals } from '../../../lib/equality'
-import { FocusContainer } from '../../lib/focus-container'
+
 import { ListRow } from './list-row'
 import {
   findNextSelectableRow,
@@ -1254,7 +1256,7 @@ export class List extends React.Component<IListProps, IListState> {
     } else {
       // Legacy in the event that we don't have ResizeObserver
       content = (
-        <AutoSizer disableWidth={true} disableHeight={true}>
+        <AutoSizer disableWidth disableHeight>
           {({ width, height }: { width: number; height: number }) =>
             this.renderContents(width, height)
           }
@@ -1387,8 +1389,8 @@ export class List extends React.Component<IListProps, IListState> {
       this.props.shouldDisableTabFocus === true
         ? -1
         : this.props.selectedRows.length < 1
-        ? 0
-        : -1
+          ? 0
+          : -1
 
     // we select the last item from the selection array for this prop
     const activeDescendant =
@@ -1405,10 +1407,11 @@ export class List extends React.Component<IListProps, IListState> {
     })
 
     return (
-      <FocusContainer
-        className={className}
+      <Surface
+        className={classNames('focus-container', className)}
         onKeyDown={this.onFocusContainerKeyDown}
-        onFocusWithinChanged={this.onFocusWithinChanged}
+        onMouseDown={preserveChildFocus}
+        ref={trackFocusWithin(this.onFocusWithinChanged)}
       >
         <Grid
           id={this.props.accessibleListId}
@@ -1417,7 +1420,7 @@ export class List extends React.Component<IListProps, IListState> {
           role={this.props.role ?? 'listbox'}
           ref={this.onGridRef}
           elementRef={this.gridElement}
-          autoContainerWidth={true}
+          autoContainerWidth
           containerRole="presentation"
           containerProps={containerProps}
           width={width}
@@ -1438,7 +1441,7 @@ export class List extends React.Component<IListProps, IListState> {
           style={this.gridStyle}
           tabIndex={tabIndex}
         />
-      </FocusContainer>
+      </Surface>
     )
   }
 

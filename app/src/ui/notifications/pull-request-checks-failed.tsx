@@ -1,7 +1,15 @@
+import { ModalHost } from '../window/modal-host'
+import { Form } from '@heroui/react/form'
+import { Fieldset } from '@heroui/react/fieldset'
+import { x as closeIcon } from '../octicons/octicons.generated'
+import { Spinner } from '@heroui/react/spinner'
+
+import { Modal } from '@heroui/react/modal'
+import { ButtonGroup } from '@heroui/react/button-group'
+import { Button } from '@heroui/react/button'
+import { interceptFormClick } from '../dialog/form-actions'
 import * as React from 'react'
-import { Dialog, DialogContent, DialogFooter } from '../dialog'
-import { Row } from '../lib/row'
-import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
+
 import { PullRequest, getPullRequestCommitRef } from '../../models/pull-request'
 import { Dispatcher } from '../dispatcher'
 import { CICheckRunList } from '../check-runs/ci-check-run-list'
@@ -113,46 +121,84 @@ export class PullRequestChecksFailed extends React.Component<
           </div>
           <span className="pr-title">
             {pullRequest.title}{' '}
-            <span className="pr-number">#{pullRequest.pullRequestNumber}</span>{' '}
+            <span className="pr-number">
+              #{pullRequest.pullRequestNumber}
+            </span>{' '}
           </span>
         </div>
       </div>
     )
 
     return (
-      <Dialog
+      <ModalHost
         id="pull-request-checks-failed"
-        type="normal"
-        title={header}
-        renderHeaderAccessory={this.renderRerunButton}
-        backdropDismissable={false}
-        onSubmit={this.props.onSubmit}
         onDismissed={this.props.onDismissed}
-        loading={loadingChecksInfo || this.state.switchingToPullRequest}
+        onSubmit={this.props.onSubmit}
+        backdropDismissable={false}
+        className=""
       >
-        <DialogContent>
-          <Row>
-            <div className="ci-check-run-dialog-container">
-              <div className="ci-check-run-content">
-                {this.renderCheckRunJobs()}
-                {this.renderCheckRunSteps()}
-              </div>
-            </div>
-          </Row>
-        </DialogContent>
-        <DialogFooter>
-          <Row>
-            {this.renderSummary()}
-            <OkCancelButtonGroup
-              onCancelButtonClick={this.props.onDismissed}
-              cancelButtonText="Dismiss"
-              okButtonText={okButtonTitle}
-              okButtonDisabled={this.state.switchingToPullRequest}
-              onOkButtonClick={this.onSubmit}
-            />
-          </Row>
-        </DialogFooter>
-      </Dialog>
+        {({ headingId, dismiss, submit }) => (
+          <>
+            <Modal.Header className="dialog-header">
+              <Modal.Heading level={1} id={headingId}>
+                {header}
+              </Modal.Heading>
+              {this.renderRerunButton()}
+              {loadingChecksInfo ||
+                (this.state.switchingToPullRequest && (
+                  <Spinner className="icon" size="sm" />
+                ))}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="close"
+                onPress={dismiss}
+              >
+                <span className="sr-only">关闭</span>
+                <Octicon symbol={closeIcon} />
+              </Button>
+            </Modal.Header>
+            <Form onSubmit={submit} onReset={dismiss}>
+              <Fieldset>
+                <Modal.Body className="dialog-content">
+                  <div className="row-component">
+                    <div className="ci-check-run-dialog-container">
+                      <div className="ci-check-run-content">
+                        {this.renderCheckRunJobs()}
+                        {this.renderCheckRunSteps()}
+                      </div>
+                    </div>
+                  </div>
+                </Modal.Body>
+                <Modal.Footer className="dialog-footer">
+                  <div className="row-component">
+                    {this.renderSummary()}
+                    <ButtonGroup className="button-group">
+                      <Button
+                        variant="secondary"
+                        className="button-component"
+                        type="reset"
+                        render={interceptFormClick(this.props.onDismissed)}
+                      >
+                        Dismiss
+                      </Button>
+                      <Button
+                        variant="primary"
+                        className="button-component"
+                        type="submit"
+                        isDisabled={this.state.switchingToPullRequest}
+                        render={interceptFormClick(this.onSubmit)}
+                      >
+                        {okButtonTitle}
+                      </Button>
+                    </ButtonGroup>
+                  </div>
+                </Modal.Footer>
+              </Fieldset>
+            </Form>
+          </>
+        )}
+      </ModalHost>
     )
   }
 
@@ -177,7 +223,7 @@ export class PullRequestChecksFailed extends React.Component<
     return (
       <CICheckRunList
         checkRuns={this.state.checks}
-        selectable={true}
+        selectable
         onViewCheckDetails={this.onViewOnGitHub}
         onCheckRunClick={this.onCheckRunClick}
         onRerunJob={

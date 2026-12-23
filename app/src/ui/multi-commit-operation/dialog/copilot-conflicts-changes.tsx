@@ -1,3 +1,6 @@
+import { Button } from '@heroui/react/button'
+import { controlAttributes } from '../../lib/aria-types'
+import { Tooltip } from '@heroui/react/tooltip'
 import * as React from 'react'
 import * as Path from 'path'
 import { AppFileStatusKind, CommittedFileChange } from '../../../models/status'
@@ -16,7 +19,7 @@ import {
   IFileContents,
   MaxDiffExpansionNewContentLength,
 } from '../../diff/syntax-highlighting'
-import { Button } from '../../lib/button'
+
 import { Octicon } from '../../octicons'
 import * as octicons from '../../octicons/octicons.generated'
 import {
@@ -407,33 +410,39 @@ export class CopilotConflictsChanges extends React.Component<
                 <div className="copilot-changes-diff-header-actions">
                   {(this.state.isSubheaderOverflowed ||
                     this.state.isSubheaderExpanded) && (
-                    <Button
-                      className="copilot-changes-diff-subheader-toggle"
-                      onClick={this.onToggleSubheaderExpanded}
-                      tooltip={
-                        this.state.isSubheaderExpanded ? 'Collapse' : 'Expand'
-                      }
-                      ariaExpanded={this.state.isSubheaderExpanded}
-                      ariaLabel={
-                        this.state.isSubheaderExpanded
-                          ? 'Collapse description'
-                          : 'Expand description'
-                      }
-                      ariaControls="copilot-changes-diff-description"
-                    >
-                      <Octicon
-                        symbol={
-                          this.state.isSubheaderExpanded
-                            ? octicons.fold
-                            : octicons.unfold
-                        }
-                      />
-                    </Button>
+                    <Tooltip delay={400}>
+                      <Button
+                        variant="secondary"
+                        className="button-component copilot-changes-diff-subheader-toggle"
+                        onClick={this.onToggleSubheaderExpanded}
+                        {...controlAttributes({
+                          expanded: this.state.isSubheaderExpanded,
+                          label: this.state.isSubheaderExpanded
+                            ? 'Collapse description'
+                            : 'Expand description',
+                          controls: 'copilot-changes-diff-description',
+                        })}
+                      >
+                        <Octicon
+                          symbol={
+                            this.state.isSubheaderExpanded
+                              ? octicons.fold
+                              : octicons.unfold
+                          }
+                        />
+                      </Button>
+                      <Tooltip.Content>
+                        {this.state.isSubheaderExpanded ? 'Collapse' : 'Expand'}
+                      </Tooltip.Content>
+                    </Tooltip>
                   )}
                   <Button
-                    className="copilot-resolution-dropdown"
+                    variant="secondary"
+                    className="button-component copilot-resolution-dropdown"
                     onClick={this.onDropdownClick}
-                    ariaLabel="Change resolution choice"
+                    {...controlAttributes({
+                      label: 'Change resolution choice',
+                    })}
                   >
                     <Octicon symbol={choiceIcon} />
                     {choiceLabel}
@@ -445,7 +454,7 @@ export class CopilotConflictsChanges extends React.Component<
             {selectedFile !== null && !noResolution && !diffError && (
               <SeamlessDiffSwitcher
                 repository={this.props.repository}
-                readOnly={true}
+                readOnly
                 file={selectedFile}
                 diff={diff}
                 externalFileContents={fileContents}

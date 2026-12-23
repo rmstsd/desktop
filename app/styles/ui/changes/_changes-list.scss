@@ -45,7 +45,7 @@
   }
 
   &.filtered-changes-list {
-    .filter-popover {
+    @at-root .filter-popover {
       text-align: right;
       min-width: 200px;
 
@@ -60,6 +60,9 @@
       }
 
       .filter-options {
+        display: grid;
+        gap: var(--spacing);
+        text-align: left;
         margin: var(--spacing) 0;
       }
 
