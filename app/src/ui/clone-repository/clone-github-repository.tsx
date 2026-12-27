@@ -1,9 +1,6 @@
-import { Label } from '../lib/antd-ui/label'
-import { showEditMenu } from '../lib/edit-menu'
-import { TextField } from '../lib/antd-ui/textfield'
-import { Input } from '../lib/antd-ui/input'
-import { Button } from '../lib/antd-ui/button'
-import { Modal } from '../lib/antd-ui/modal'
+import { Flex } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
+import { LocalPathField } from './local-path-field'
 import * as React from 'react'
 
 import { Account } from '../../models/account'
@@ -103,13 +100,19 @@ export class CloneGithubRepository extends React.PureComponent<ICloneGithubRepos
 
   public render() {
     return (
-      <Modal.Body className="dialog-content clone-github-repository-content">
-        {this.props.accounts.length > 1 && (
-          <div className="row-component account-picker-row">
-            {this.renderAccountPicker()}
-          </div>
-        )}
-        <div className="row-component">
+      <Flex
+        vertical={true}
+        gap={token.marginLG}
+        style={{ padding: token.paddingLG, minHeight: 0 }}
+      >
+        {this.props.accounts.length > 1 && this.renderAccountPicker()}
+        <Flex
+          vertical={true}
+          style={{
+            height: 'clamp(160px, calc(100vh - 420px), 320px)',
+            minHeight: 0,
+          }}
+        >
           <CloneableRepositoryFilterList
             account={this.props.account}
             selectedItem={this.props.selectedItem}
@@ -121,30 +124,13 @@ export class CloneGithubRepository extends React.PureComponent<ICloneGithubRepos
             onRefreshRepositories={this.props.onRefreshRepositories}
             onItemClicked={this.props.onItemClicked}
           />
-        </div>
-
-        <div className="row-component local-path-field">
-          <TextField
-            className="text-box-component"
-            onChange={this.props.onPathChanged}
-            value={this.props.path}
-          >
-            <Label>本地路径</Label>
-            <Input
-              placeholder="仓库路径"
-              spellCheck={false}
-              onContextMenu={showEditMenu}
-            />
-          </TextField>
-          <Button
-            variant="secondary"
-            className="button-component"
-            onClick={this.props.onChooseDirectory}
-          >
-            选择
-          </Button>
-        </div>
-      </Modal.Body>
+        </Flex>
+        <LocalPathField
+          path={this.props.path}
+          onPathChanged={this.props.onPathChanged}
+          onChooseDirectory={this.props.onChooseDirectory}
+        />
+      </Flex>
     )
   }
 }

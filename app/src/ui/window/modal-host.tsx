@@ -53,6 +53,7 @@ interface IWindowProps {
   readonly onDismissed?: () => void
   readonly onSubmit?: () => void
   readonly className?: string
+  readonly width?: React.CSSProperties['width']
   readonly focusCloseButtonOnOpen?: boolean
   readonly onDialogRef?: (ref: HTMLElement | null) => void
 }
@@ -592,7 +593,7 @@ export class ModalHost extends React.Component<WindowProps, IWindowState> {
         footer={null}
         closable={false}
         keyboard
-        width="auto"
+        width={this.props.width ?? 'auto'}
         mask={{
           closable: this.isBackdropDismissable() && this.isDismissable(),
         }}
@@ -606,7 +607,10 @@ export class ModalHost extends React.Component<WindowProps, IWindowState> {
             overflow: 'hidden',
             borderRadius: token.borderRadiusLG,
           },
-          body: { padding: 0, minWidth: 'min(36em, 90vw)' },
+          body: {
+            padding: 0,
+            minWidth: this.props.width !== undefined ? 0 : 'min(36em, 90vw)',
+          },
         }}
       >
         <div
@@ -615,6 +619,7 @@ export class ModalHost extends React.Component<WindowProps, IWindowState> {
           role={this.props.role ?? 'dialog'}
           tabIndex={-1}
           className="app-modal-dialog"
+          style={this.props.width !== undefined ? { width: '100%' } : undefined}
           {...this.getAriaAttributes()}
         >
           {this.props.children({

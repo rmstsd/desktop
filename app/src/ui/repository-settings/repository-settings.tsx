@@ -1,17 +1,10 @@
+import { Alert, Button, Flex, Form, Select, Typography } from 'antd'
+import { SettingsTabs } from '../lib/settings-tabs'
+import { desktopToken as token } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
-import { Tabs } from '../lib/antd-ui/tabs'
-import { ListBox } from '../lib/antd-ui/list-box'
-import { Select } from '../lib/antd-ui/select'
-import { Label } from '../lib/antd-ui/label'
-import { Alert } from '../lib/antd-ui/alert'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
 import { Modal } from '../lib/antd-ui/modal'
-import { Surface } from '../lib/antd-ui/surface'
 import * as React from 'react'
 
 import { Remote } from './remote'
@@ -184,135 +177,85 @@ export class RepositorySettings extends React.Component<
       return null
     }
 
-    return errors.map((err, ix) => {
-      const key = `err-${ix}`
-      return (
-        <Alert
-          key={key}
-          status="danger"
-          className="dialog-banner dialog-error"
-          role="alert"
-        >
-          <Octicon symbol={octicons.stop} />
-          <Alert.Content>{err}</Alert.Content>
-        </Alert>
-      )
-    })
+    return errors.map((err, ix) => (
+      <Alert key={ix} type="error" showIcon={true} title={err} />
+    ))
   }
 
   public render() {
-    const showForkSettings = isRepositoryWithForkedGitHubRepository(
-      this.props.repository
-    )
+    const items = [
+      {
+        key: RepositorySettingsTab.Remote,
+        label: '远程仓库',
+        icon: <Octicon symbol={octicons.server} />,
+      },
+      {
+        key: RepositorySettingsTab.IgnoredFiles,
+        label: '忽略的文件',
+        icon: <Octicon symbol={octicons.file} />,
+      },
+      {
+        key: RepositorySettingsTab.GitConfig,
+        label: 'Git 配置',
+        icon: <Octicon symbol={octicons.gitCommit} />,
+      },
+      ...(isRepositoryWithForkedGitHubRepository(this.props.repository)
+        ? [{
+            key: RepositorySettingsTab.ForkSettings,
+            label: <><ForkLabel />用途</>,
+            icon: <Octicon symbol={octicons.repoForked} />,
+          }]
+        : []),
+    ]
 
     return (
       <ModalHost
         id="repository-settings"
+        width="min(800px, calc(100vw - 48px))"
         onDismissed={this.props.onDismissed}
         onSubmit={this.onSubmit}
       >
-        {({ headingId, dismiss, submit }) => (
+        {({ headingId, dismiss }) => (
           <>
             <Modal.Header className="dialog-header">
               <Modal.Heading level={1} id={headingId}>
                 仓库设置
               </Modal.Heading>
               <Button
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
-              >
-                <span className="sr-only">关闭</span>
-                <Octicon symbol={closeIcon} />
-              </Button>
+                title="关闭"
+                icon={<Octicon symbol={closeIcon} />}
+                onClick={dismiss}
+              />
             </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset
-                render={props => (
-                  <fieldset {...props} disabled={this.state.disabled} />
-                )}
+            <Form layout="vertical" onFinish={this.onSubmit} onReset={dismiss}>
+              <fieldset
+                disabled={this.state.disabled}
+                style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}
               >
                 {this.renderErrors()}
-
-                <Surface className="tab-container">
-                  <Tabs
-                    className="desktop-tabs"
-                    orientation="vertical"
-                    selectedKey={this.state.selectedTab}
-                    onSelectionChange={key => this.onTabClicked(Number(key))}
-                  >
-                    <Tabs.List className="tab-bar vertical">
-                      <Tabs.Tab
-                        className="tab-bar-item"
-                        id={RepositorySettingsTab.Remote}
-                      >
-                        <span>
-                          <Octicon className="icon" symbol={octicons.server} />
-                          远程仓库
-                        </span>
-                      </Tabs.Tab>
-                      <Tabs.Tab
-                        className="tab-bar-item"
-                        id={RepositorySettingsTab.IgnoredFiles}
-                      >
-                        <span>
-                          <Octicon className="icon" symbol={octicons.file} />
-                          忽略的文件
-                        </span>
-                      </Tabs.Tab>
-                      <Tabs.Tab
-                        className="tab-bar-item"
-                        id={RepositorySettingsTab.GitConfig}
-                      >
-                        <span>
-                          <Octicon
-                            className="icon"
-                            symbol={octicons.gitCommit}
-                          />
-                          Git 配置
-                        </span>
-                      </Tabs.Tab>
-                      {showForkSettings && (
-                        <Tabs.Tab
-                          className="tab-bar-item"
-                          id={RepositorySettingsTab.ForkSettings}
-                        >
-                          <span>
-                            <Octicon
-                              className="icon"
-                              symbol={octicons.repoForked}
-                            />
-                            <ForkLabel />
-                            用途
-                          </span>
-                        </Tabs.Tab>
-                      )}
-                    </Tabs.List>
-                  </Tabs>
-
-                  <div className="active-tab">{this.renderActiveTab()}</div>
-                </Surface>
+                <SettingsTabs
+                  activeKey={this.state.selectedTab}
+                  onChange={this.onTabClicked}
+                  items={items}
+                >
+                  {this.renderActiveTab()}
+                </SettingsTabs>
                 <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group">
+                  <Flex gap={token.marginXS} justify="end">
+                    <Button htmlType="reset">取消</Button>
                     <Button
-                      variant="secondary"
-                      className="button-component"
-                      type="reset"
-                    >
-                      取消
-                    </Button>
-                    <Button
-                      variant="primary"
-                      className="button-component"
-                      type="submit"
-                      isDisabled={this.state.saveDisabled}
+                      type="primary"
+                      htmlType="submit"
+                      disabled={this.state.saveDisabled}
                     >
                       保存
                     </Button>
-                  </ButtonGroup>
+                  </Flex>
                 </Modal.Footer>
-              </Fieldset>
+              </fieldset>
             </Form>
           </>
         )}
@@ -467,65 +410,41 @@ export class RepositorySettings extends React.Component<
       return null
     }
 
+    const options = [
+      { value: '', label: '未关联账户' },
+      ...(identity !== null && signedOut
+        ? [{
+            value: this.getAccountOptionValue(identity),
+            label: `${this.getAccountLabel(identity)}（已退出登录）`,
+            disabled: true,
+          }]
+        : []),
+      ...this.eligibleAccounts.map(account => ({
+        value: this.getAccountOptionValue(account),
+        label: this.getAccountLabel(account),
+      })),
+    ]
+
     return (
-      <div className="repository-account">
-        <Select
-          className="select-component"
-          value={
-            (identity === null
-              ? ''
-              : this.getAccountOptionValue(this.selectedAccount ?? identity)) ??
-            null
-          }
-          onChange={key => {
-            if (key !== null) {
-              this.onAccountChanged(String(key))
+      <Flex vertical={true} gap={token.marginXS}>
+        <Form.Item label="账户" style={{ marginBottom: 0 }}>
+          <Select
+            value={
+              identity === null
+                ? ''
+                : this.getAccountOptionValue(this.selectedAccount ?? identity)
             }
-          }}
-        >
-          <Label>账户</Label>
-          <Select.Trigger>
-            <Select.Value />
-            <Select.Indicator />
-          </Select.Trigger>
-          <Select.Popover>
-            <ListBox>
-              <ListBox.Item id={String('')} textValue="未关联账户">
-                未关联账户
-                <ListBox.ItemIndicator />
-              </ListBox.Item>
-              {identity !== null && signedOut && (
-                <ListBox.Item
-                  id={String(this.getAccountOptionValue(identity))}
-                  isDisabled
-                  textValue={[this.getAccountLabel(identity), '（已退出登录）']
-                    .filter(Boolean)
-                    .join('')}
-                >
-                  {this.getAccountLabel(identity)}（已退出登录）
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-              )}
-              {this.eligibleAccounts.map(account => (
-                <ListBox.Item
-                  key={getAccountKey(account)}
-                  id={String(this.getAccountOptionValue(account))}
-                  textValue={String(this.getAccountLabel(account))}
-                >
-                  {this.getAccountLabel(account)}
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-              ))}
-            </ListBox>
-          </Select.Popover>
-        </Select>
-        <p className="repository-account-description">
+            onChange={this.onAccountChanged}
+            options={options}
+          />
+        </Form.Item>
+        <Typography.Text type="secondary">
           此账户用于 GitHub API 请求和 HTTPS 身份验证。
           {this.props.commitIdentitySettings?.mode === 'desktop'
             ? '选择账户也会决定 GitHub Desktop 使用的提交身份。'
             : '选择账户不会更改 Git 提交作者的姓名或邮箱。'}
-        </p>
-      </div>
+        </Typography.Text>
+      </Flex>
     )
   }
 

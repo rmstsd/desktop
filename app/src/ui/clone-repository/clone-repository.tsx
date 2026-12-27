@@ -1,15 +1,9 @@
+import { Alert, Button, Flex, Form, Spin, Tabs } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
 import { x as closeIcon } from '../octicons/octicons.generated'
-import { Spinner } from '../lib/antd-ui/spinner'
 
-import { Tabs } from '../lib/antd-ui/tabs'
-import { Alert } from '../lib/antd-ui/alert'
-import { stop as stopIcon } from '../octicons/octicons.generated'
 import { Octicon } from '../octicons'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
 import { Modal } from '../lib/antd-ui/modal'
 import * as Path from 'path'
 import * as React from 'react'
@@ -305,74 +299,56 @@ export class CloneRepository extends React.Component<
         onDismissed={this.props.onDismissed}
         onSubmit={this.clone}
         className="clone-repository"
+        width="min(640px, calc(100vw - 48px))"
       >
-        {({ headingId, dismiss, submit }) => (
+        {({ headingId, dismiss }) => (
           <>
             <Modal.Header className="dialog-header">
               <Modal.Heading level={1} id={headingId}>
                 克隆仓库
               </Modal.Heading>
-              {this.state.loading && <Spinner className="icon" size="sm" />}
+              {this.state.loading && <Spin size="small" />}
               <Button
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
-              >
-                <span className="sr-only">关闭</span>
-                <Octicon symbol={closeIcon} />
-              </Button>
+                title="关闭"
+                icon={<Octicon symbol={closeIcon} />}
+                onClick={dismiss}
+              />
             </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset
-                render={props => (
-                  <fieldset {...props} disabled={this.state.loading} />
-                )}
+            <Form layout="vertical" onFinish={this.clone} onReset={dismiss}>
+              <fieldset
+                disabled={this.state.loading}
+                style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
               >
                 <Tabs
-                  className="desktop-tabs"
-                  orientation="horizontal"
-                  selectedKey={this.props.selectedTab}
-                  onSelectionChange={key => this.onTabClicked(Number(key))}
-                >
-                  <Tabs.List className="tab-bar tabs">
-                    <Tabs.Tab id={0} className="tab-bar-item">
-                      <span id="github-tab">GitHub</span>
-                    </Tabs.Tab>
-                    <Tabs.Tab id={1} className="tab-bar-item">
-                      <span id="url-tab">仓库 URL</span>
-                    </Tabs.Tab>
-                  </Tabs.List>
-                </Tabs>
-
-                {error ? (
+                  activeKey={String(this.props.selectedTab)}
+                  onChange={key => this.onTabClicked(Number(key))}
+                  styles={{
+                    header: { margin: 0, paddingInline: token.paddingLG },
+                  }}
+                  items={[
+                    { key: String(CloneRepositoryTab.GitHub), label: 'GitHub' },
+                    { key: String(CloneRepositoryTab.Generic), label: '仓库 URL' },
+                  ]}
+                />
+                {error && (
                   <Alert
-                    status="danger"
-                    className="dialog-banner dialog-error"
-                    role="alert"
-                  >
-                    <Octicon symbol={stopIcon} />
-                    <Alert.Content>{error.message}</Alert.Content>
-                  </Alert>
-                ) : null}
-
-                <div role="tabpanel" aria-labelledby={this.getSelectedTabId()}>
-                  {this.renderActiveTab()}
-                </div>
-
+                    type="error"
+                    showIcon={true}
+                    title={error.message}
+                    style={{ margin: token.marginLG, marginBottom: 0 }}
+                  />
+                )}
+                {this.renderActiveTab()}
                 {this.renderFooter()}
-              </Fieldset>
+              </fieldset>
             </Form>
           </>
         )}
       </ModalHost>
     )
-  }
-
-  private getSelectedTabId = () => {
-    return this.props.selectedTab === CloneRepositoryTab.GitHub
-      ? 'github-tab'
-      : 'url-tab'
   }
 
   private checkIfCloningDisabled = () => {
@@ -416,19 +392,16 @@ export class CloneRepository extends React.Component<
 
     return (
       <Modal.Footer className="dialog-footer">
-        <ButtonGroup className="button-group">
-          <Button variant="secondary" className="button-component" type="reset">
-            取消
-          </Button>
+        <Flex gap={token.marginXS} justify="end">
+          <Button htmlType="reset">取消</Button>
           <Button
-            variant="primary"
-            className="button-component"
-            type="submit"
-            isDisabled={disabled}
+            type="primary"
+            htmlType="submit"
+            disabled={disabled}
           >
             克隆
           </Button>
-        </ButtonGroup>
+        </Flex>
       </Modal.Footer>
     )
   }
@@ -624,25 +597,22 @@ export class CloneRepository extends React.Component<
   private renderSignIn() {
     return (
       <>
-        <div className="row-component call-to-action">
+        <Flex
+          gap={token.marginSM}
+          align="center"
+          justify="space-between"
+          wrap={true}
+        >
           <div>登录 GitHub.com 以查看你的仓库。</div>
-          <Button
-            variant="primary"
-            className="button-component action-button"
-            onPress={this.signInDotCom}
-          >
+          <Button type="primary" onClick={this.signInDotCom}>
             登录
           </Button>
-        </div>
-        <div className="row-component sign-in-enterprise">
-          <Button
-            variant="ghost"
-            className="link-button-component"
-            onClick={this.signInEnterprise}
-          >
+        </Flex>
+        <Flex justify="center">
+          <Button type="link" onClick={this.signInEnterprise}>
             登录 GitHub Enterprise
           </Button>
-        </div>
+        </Flex>
       </>
     )
   }
