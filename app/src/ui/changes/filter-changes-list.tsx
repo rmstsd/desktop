@@ -1122,7 +1122,7 @@ export class FilterChangesList extends React.Component<
 
     return (
       <CommitMessage
-        summaryOnly={!this.props.commitMessageContainer}
+        summaryOnly={true}
         wide={!!this.props.commitMessageContainer}
         commitIdentityMode={this.props.commitIdentityMode}
         onCreateCommit={this.props.onCreateCommit}

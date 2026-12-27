@@ -1,5 +1,5 @@
-import { Popover } from '../lib/antd-ui/popover'
-import { Surface } from '../lib/antd-ui/surface'
+import { Flex, Typography } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import * as React from 'react'
 import memoize from 'memoize-one'
 import { GitHubRepository } from '../../models/github-repository'
@@ -23,11 +23,6 @@ import debounce from 'lodash/debounce'
 
 import { KeyboardShortcut } from '../keyboard-shortcut/keyboard-shortcut'
 import { Account } from '../../models/account'
-import { getAvatarUsersForCommit, IAvatarUser } from '../../models/avatar'
-import { formatCommitDate } from '../../lib/format-date'
-import { Avatar } from '../lib/avatar'
-import { Octicon } from '../octicons'
-import * as octicons from '../octicons/octicons.generated'
 
 const RowHeight = 50
 
@@ -315,9 +310,7 @@ export class CommitList extends React.Component<
       <CommitListItem
         key={commit.sha}
         graph={
-          graph && (
-            <CommitGraph row={graph.rows[row]} height={RowHeight} />
-          )
+          graph && <CommitGraph row={graph.rows[row]} height={RowHeight} />
         }
         branchNames={this.branchTips(this.props.branches).get(commit.sha)}
         gitHubRepository={this.props.gitHubRepository}
@@ -493,86 +486,6 @@ export class CommitList extends React.Component<
     return rowClassMap
   }
 
-  private renderExpandedAuthor(user: IAvatarUser): string | React.JSX.Element {
-    if (!user) {
-      return '未知用户'
-    }
-
-    if (user.name) {
-      return (
-        <>
-          <div>{user.name}</div>
-          <div>{user.email}</div>
-        </>
-      )
-    }
-
-    return user.email
-  }
-
-  private renderRowFocusTooltip = (indexPath: RowIndexPath | undefined) => {
-    if (!indexPath) {
-      return null
-    }
-    const row = indexPath.row
-    const sha = this.props.commitSHAs[row]
-    const commit = this.props.commitLookup.get(sha)
-    if (!commit) {
-      return null
-    }
-
-    const avatarUsers = getAvatarUsersForCommit(
-      this.props.gitHubRepository,
-      commit
-    )
-
-    const {
-      author: { date },
-    } = commit
-
-    const absoluteDate = formatCommitDate(date)
-
-    const authorList = avatarUsers.map((user, i) => {
-      return (
-        <div className="author" key={i}>
-          <div className="label">
-            <Avatar accounts={this.props.accounts} user={user} title={null} />
-          </div>
-          <div>{this.renderExpandedAuthor(user)}</div>
-        </div>
-      )
-    })
-
-    const isLocal = this.isLocalCommit(commit.sha)
-    const unpushedTags = this.getUnpushedTags(commit)
-
-    const showUnpushedIndicator =
-      (isLocal || unpushedTags.length > 0) &&
-      this.props.isLocalRepository === false
-
-    return (
-      <div className="commit-list-item-tooltip list-item-tooltip">
-        {authorList}
-        <div>
-          <div className="label">日期</div>
-          {absoluteDate}
-        </div>
-        {showUnpushedIndicator ? (
-          <div>
-            <div className="label">
-              <span className="unpushed-indicator">
-                <Octicon symbol={octicons.arrowUp} />
-              </span>
-            </div>
-            <div>
-              {this.getUnpushedIndicatorTitle(isLocal, unpushedTags.length)}
-            </div>
-          </div>
-        ) : null}
-      </div>
-    )
-  }
-
   public focus() {
     this.listRef.current?.focus()
   }
@@ -589,9 +502,13 @@ export class CommitList extends React.Component<
     } = this.props
     if (commitSHAs.length === 0) {
       return (
-        <Surface className="panel blankslate">
+        <Flex
+          align="center"
+          justify="center"
+          style={{ padding: token.padding }}
+        >
           {emptyListMessage ?? '暂无提交记录'}
-        </Surface>
+        </Flex>
       )
     }
 
@@ -603,7 +520,6 @@ export class CommitList extends React.Component<
     const selectedRows = selectedSHAs
       .map(sha => this.rowForSHA(sha))
       .filter(r => r !== -1)
-
 
     return (
       <div id="commit-list" className={classes} ref={this.containerRef}>
@@ -649,7 +565,6 @@ export class CommitList extends React.Component<
           }}
           setScrollTop={this.props.compareListScrollTop}
           rowCustomClassNameMap={this.getRowCustomClassMap()}
-          renderRowFocusTooltip={this.renderRowFocusTooltip}
         />
         <AriaLiveContainer message={this.state.reorderingMessage} />
       </div>
@@ -661,33 +576,22 @@ export class CommitList extends React.Component<
       return null
     }
 
-    const containerWidth = this.containerRef.current?.clientWidth ?? 0
-
     return (
-      <Popover.Content
-        isOpen
-        triggerRef={{ current: this.containerRef.current }}
-        placement="top"
-        containerPadding={10}
-        offset={10}
-        style={{
-          width: `${containerWidth - 2 * 10}px`,
-        }}
-        isNonModal
-        className="popover popover-component reorder-commits-hint-popover"
+      <Flex
+        vertical={true}
+        gap={token.marginXS}
+        style={{ padding: token.paddingSM }}
       >
-        <div className="popover-content">
-          <h4>调整提交顺序</h4>
-          <p>
-            使用 <KeyboardShortcut darwinKeys={['↑']} keys={['↑']} />
-            <KeyboardShortcut darwinKeys={['↓']} keys={['↓']} /> 选择新位置。
-          </p>
-          <p>
-            按 <KeyboardShortcut darwinKeys={['⏎']} keys={['⏎']} /> 确认，按{' '}
-            <KeyboardShortcut darwinKeys={['Esc']} keys={['Esc']} /> 取消。
-          </p>
-        </div>
-      </Popover.Content>
+        <Typography.Text strong={true}>调整提交顺序</Typography.Text>
+        <Typography.Text>
+          使用 <KeyboardShortcut darwinKeys={['↑']} keys={['↑']} />
+          <KeyboardShortcut darwinKeys={['↓']} keys={['↓']} /> 选择新位置。
+        </Typography.Text>
+        <Typography.Text>
+          按 <KeyboardShortcut darwinKeys={['⏎']} keys={['⏎']} /> 确认，按{' '}
+          <KeyboardShortcut darwinKeys={['Esc']} keys={['Esc']} /> 取消。
+        </Typography.Text>
+      </Flex>
     )
   }
 

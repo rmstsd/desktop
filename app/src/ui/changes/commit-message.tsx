@@ -1603,9 +1603,11 @@ export class CommitMessage extends React.Component<
           </div>
 
           {this.props.summaryOnly ? (
-            <div className="compact-commit-actions">
-              {this.renderActionBar()}
-            </div>
+            !this.props.wide && (
+              <div className="compact-commit-actions">
+                {this.renderActionBar()}
+              </div>
+            )
           ) : (
             <>
               {this.props.showInputLabels === true && (
@@ -1622,7 +1624,6 @@ export class CommitMessage extends React.Component<
                   screenReaderLabel={
                     this.props.showInputLabels !== true ? '提交说明' : undefined
                   }
-                  placeholder="补充提交描述（可选）"
                   value={this.state.commitMessage.description || ''}
                   onValueChanged={this.onDescriptionChanged}
                   autocompletionProviders={this.props.autocompletionProviders}

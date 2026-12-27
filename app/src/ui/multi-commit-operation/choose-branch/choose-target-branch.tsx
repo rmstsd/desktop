@@ -1,13 +1,9 @@
+import { Button, Flex, Form, Tooltip, Typography } from 'antd'
 import { ModalHost } from '../../window/modal-host'
-import { Form } from '../../lib/antd-ui/form'
-import { Fieldset } from '../../lib/antd-ui/fieldset'
+import { desktopToken as token } from '../../lib/antd-theme'
 import { Octicon } from '../../octicons'
 import { x as closeIcon } from '../../octicons/octicons.generated'
 
-import { Modal } from '../../lib/antd-ui/modal'
-import { ButtonGroup } from '../../lib/antd-ui/button-group'
-import { Button } from '../../lib/antd-ui/button'
-import { Tooltip } from '../../lib/antd-ui/tooltip'
 import * as React from 'react'
 import { Branch } from '../../../models/branch'
 import { IMatches } from '../../../lib/fuzzy-find'
@@ -77,7 +73,7 @@ interface IChooseTargetBranchDialogState {
   readonly isCreateBranchState: boolean
 }
 
-/** A component for initiating a rebase of the current branch. */
+/** A component for choosing the target branch for cherry-picking commits. */
 export class ChooseTargetBranchDialog extends React.Component<
   IChooseTargetBranchDialogProps,
   IChooseTargetBranchDialogState
@@ -155,18 +151,15 @@ export class ChooseTargetBranchDialog extends React.Component<
     const { selectedBranch, isCreateBranchState } = this.state
 
     if (isCreateBranchState) {
-      return __DARWIN__
-        ? 'Cherry-pick to New Branch'
-        : 'Cherry-pick to new branch'
+      return '拣选到新分支'
     }
 
-    const pluralize = this.props.commitCount > 1 ? 'commits' : 'commit'
-    const okButtonText = `Cherry-pick ${this.props.commitCount} ${pluralize}`
+    const okButtonText = `拣选 ${this.props.commitCount} 个提交`
 
     if (selectedBranch !== null) {
       return (
         <>
-          {okButtonText} to <strong>{selectedBranch.name}</strong>…
+          {okButtonText}到 <strong>{selectedBranch.name}</strong>…
         </>
       )
     }
@@ -185,71 +178,84 @@ export class ChooseTargetBranchDialog extends React.Component<
 
   public render() {
     const tooltip = this.selectedBranchIsCurrentBranch()
-      ? 'You are not able to cherry-pick from and to the same branch'
+      ? '不能将提交拣选到其所在的分支'
       : undefined
 
-    const pluralize = this.props.commitCount > 1 ? 'commits' : 'commit'
     return (
       <ModalHost
         id="cherry-pick"
         onDismissed={this.props.onDismissed}
         onSubmit={this.onSubmit}
       >
-        {({ headingId, dismiss, submit }) => (
+        {({ headingId, dismiss }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
-                <strong>
-                  Cherry-pick {this.props.commitCount} {pluralize} to a branch
-                </strong>
-              </Modal.Heading>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="close"
-                onPress={dismiss}
+            <Flex
+              className="dialog-header"
+              align="center"
+              gap={token.marginXS}
+              style={{ padding: `${token.paddingSM}px ${token.paddingLG}px` }}
+            >
+              <Typography.Title
+                level={5}
+                id={headingId}
+                style={{ margin: 0, flex: 1 }}
               >
-                <span className="sr-only">关闭</span>
-                <Octicon symbol={closeIcon} />
-              </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content">
-                  <BranchList
-                    repository={this.props.repository}
-                    allBranches={this.props.allBranches}
-                    currentBranch={this.props.currentBranch}
-                    defaultBranch={this.props.defaultBranch}
-                    recentBranches={this.props.recentBranches}
-                    filterText={this.state.filterText}
-                    onFilterTextChanged={this.onFilterTextChanged}
-                    onFilterListResultsChanged={this.onFilterListResultsChanged}
-                    selectedBranch={this.state.selectedBranch}
-                    onSelectionChanged={this.onSelectionChanged}
-                    canCreateNewBranch
-                    onCreateNewBranch={this.props.onCreateNewBranch}
-                    renderBranch={this.renderBranch}
-                    getBranchAriaLabel={this.getBranchAriaLabel}
-                    onItemClick={this.onEnterPressed}
-                  />
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group">
-                    <Tooltip delay={400} isDisabled={!tooltip}>
-                      <Button
-                        variant="primary"
-                        className="button-component"
-                        type="submit"
-                        isDisabled={!this.canCherryPickOntoSelectedBranch()}
-                      >
-                        {this.renderOkButtonText()}
-                      </Button>
-                      <Tooltip.Content>{tooltip}</Tooltip.Content>
-                    </Tooltip>
-                  </ButtonGroup>
-                </Modal.Footer>
-              </Fieldset>
+                将 {this.props.commitCount} 个提交拣选到分支
+              </Typography.Title>
+              <Button
+                type="text"
+                size="small"
+                className="close"
+                title="关闭"
+                icon={<Octicon symbol={closeIcon} />}
+                onClick={dismiss}
+              />
+            </Flex>
+            <Form layout="vertical" onFinish={this.onSubmit} onReset={dismiss}>
+              <Flex
+                vertical={true}
+                style={{
+                  padding: token.paddingLG,
+                  paddingTop: token.paddingXS,
+                }}
+              >
+                <BranchList
+                  repository={this.props.repository}
+                  allBranches={this.props.allBranches}
+                  currentBranch={this.props.currentBranch}
+                  defaultBranch={this.props.defaultBranch}
+                  recentBranches={this.props.recentBranches}
+                  filterText={this.state.filterText}
+                  onFilterTextChanged={this.onFilterTextChanged}
+                  onFilterListResultsChanged={this.onFilterListResultsChanged}
+                  selectedBranch={this.state.selectedBranch}
+                  onSelectionChanged={this.onSelectionChanged}
+                  canCreateNewBranch={true}
+                  onCreateNewBranch={this.props.onCreateNewBranch}
+                  renderBranch={this.renderBranch}
+                  getBranchAriaLabel={this.getBranchAriaLabel}
+                  onItemClick={this.onEnterPressed}
+                />
+              </Flex>
+              <Flex
+                justify="end"
+                gap={token.marginXS}
+                style={{
+                  padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                  background: token.colorBgLayout,
+                  borderTop: `1px solid ${token.colorBorderSecondary}`,
+                }}
+              >
+                <Tooltip mouseEnterDelay={0.4} title={tooltip}>
+                  <Button
+                    type="primary"
+                    htmlType="submit"
+                    disabled={!this.canCherryPickOntoSelectedBranch()}
+                  >
+                    {this.renderOkButtonText()}
+                  </Button>
+                </Tooltip>
+              </Flex>
             </Form>
           </>
         )}

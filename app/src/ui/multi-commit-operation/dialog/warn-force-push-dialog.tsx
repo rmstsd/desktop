@@ -1,29 +1,24 @@
+import { Button, Checkbox, Flex, Form, Typography } from 'antd'
 import { ModalHost } from '../../window/modal-host'
-import { Form } from '../../lib/antd-ui/form'
-import { Fieldset } from '../../lib/antd-ui/fieldset'
+import { desktopToken as token } from '../../lib/antd-theme'
 import { Octicon } from '../../octicons'
 import { x as closeIcon } from '../../octicons/octicons.generated'
 
-import { Checkbox } from '../../lib/antd-ui/checkbox'
-import { Label } from '../../lib/antd-ui/label'
-import { Modal } from '../../lib/antd-ui/modal'
-import { ButtonGroup } from '../../lib/antd-ui/button-group'
-import { Button } from '../../lib/antd-ui/button'
-import { interceptFormClick } from '../../dialog/form-actions'
 import * as React from 'react'
 
 import { Dispatcher } from '../../dispatcher'
 
+const operationNames: Record<string, string> = {
+  Amend: '修改最后一次提交',
+  Rebase: '变基',
+  Squash: '压缩提交',
+  Reorder: '调整提交顺序',
+  'Cherry-pick': '拣选提交',
+  Merge: '合并',
+}
+
 interface IWarnForcePushProps {
-  /**
-   * This is expected to be capitalized for correct output on windows and macOs.
-   *
-   * Examples:
-   *  - Rebase
-   *  - Squash
-   *  - Reorder
-   *  - Amend
-   */
+  /** The operation identifier, translated for display in the dialog. */
   readonly operation: string
   readonly dispatcher: Dispatcher
   readonly askForConfirmationOnForcePush: boolean
@@ -50,9 +45,7 @@ export class WarnForcePushDialog extends React.Component<
   public render() {
     const { operation, onDismissed } = this.props
 
-    const title = __DARWIN__
-      ? `${operation} Will Require Force Push`
-      : `${operation} will require force push`
+    const operationName = operationNames[operation] ?? operation
 
     return (
       <ModalHost
@@ -63,71 +56,80 @@ export class WarnForcePushDialog extends React.Component<
         ariaDescribedBy="warn-force-push-confirmation-title warn-force-push-confirmation-message"
         className="warning"
       >
-        {({ headingId, dismiss, submit }) => (
+        {({ headingId, dismiss }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
-                {title}
-              </Modal.Heading>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="close"
-                onPress={dismiss}
+            <Flex
+              className="dialog-header"
+              align="center"
+              gap={token.marginXS}
+              style={{ padding: `${token.paddingSM}px ${token.paddingLG}px` }}
+            >
+              <Typography.Title
+                level={5}
+                id={headingId}
+                style={{ margin: 0, flex: 1 }}
               >
-                <span className="sr-only">关闭</span>
-                <Octicon symbol={closeIcon} />
-              </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content">
-                  <p id="warn-force-push-confirmation-title">
-                    Are you sure you want to {operation.toLowerCase()}?
-                  </p>
-                  <p id="warn-force-push-confirmation-message">
-                    At the end of the {operation.toLowerCase()} flow, GitHub
-                    Desktop will enable you to force push the branch to update
-                    the upstream branch. Force pushing will alter the history on
-                    the remote and potentially cause problems for others
-                    collaborating on this branch.
-                  </p>
-                  <div>
-                    <Checkbox
-                      className="checkbox-component"
-                      isSelected={!this.state.askForConfirmationOnForcePush}
-                      onChange={this.onAskForConfirmationOnForcePushChanged}
-                      onDoubleClick={event => event.stopPropagation()}
-                    >
-                      <Checkbox.Content>
-                        <Checkbox.Control>
-                          <Checkbox.Indicator />
-                        </Checkbox.Control>
-                        <Label>Do not show this message again</Label>
-                      </Checkbox.Content>
-                    </Checkbox>
-                  </div>
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group">
-                    <Button
-                      variant="secondary"
-                      className="button-component"
-                      type="reset"
-                      render={interceptFormClick(this.props.onDismissed)}
-                    >
-                      取消
-                    </Button>
-                    <Button
-                      variant="primary"
-                      className="button-component"
-                      type="submit"
-                    >{`Begin ${
-                      __DARWIN__ ? operation : operation.toLowerCase()
-                    }`}</Button>
-                  </ButtonGroup>
-                </Modal.Footer>
-              </Fieldset>
+                {operationName}后需要强制推送
+              </Typography.Title>
+              <Button
+                type="text"
+                size="small"
+                className="close"
+                title="关闭"
+                icon={<Octicon symbol={closeIcon} />}
+                onClick={dismiss}
+              />
+            </Flex>
+            <Form layout="vertical" onFinish={this.onBegin} onReset={dismiss}>
+              <Flex
+                vertical={true}
+                gap={token.marginSM}
+                style={{
+                  padding: token.paddingLG,
+                  paddingTop: token.paddingXS,
+                }}
+              >
+                <Typography.Paragraph
+                  id="warn-force-push-confirmation-title"
+                  style={{ margin: 0 }}
+                >
+                  确定要{operationName}吗？
+                </Typography.Paragraph>
+                <Typography.Paragraph
+                  id="warn-force-push-confirmation-message"
+                  style={{ margin: 0 }}
+                >
+                  {operationName}完成后，GitHub Desktop
+                  将允许你强制推送此分支，以更新上游分支。强制推送会改写远程提交历史，可能影响在此分支上协作的其他人。
+                </Typography.Paragraph>
+                <Flex onDoubleClick={event => event.stopPropagation()}>
+                  <Checkbox
+                    checked={!this.state.askForConfirmationOnForcePush}
+                    onChange={event =>
+                      this.onAskForConfirmationOnForcePushChanged(
+                        event.target.checked
+                      )
+                    }
+                  >
+                    不再显示此提示
+                  </Checkbox>
+                </Flex>
+              </Flex>
+              <Flex
+                justify="end"
+                gap={token.marginXS}
+                wrap={true}
+                style={{
+                  padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                  background: token.colorBgLayout,
+                  borderTop: `1px solid ${token.colorBorderSecondary}`,
+                }}
+              >
+                <Button htmlType="reset">取消</Button>
+                <Button type="primary" htmlType="submit">
+                  开始{operationName}
+                </Button>
+              </Flex>
             </Form>
           </>
         )}
