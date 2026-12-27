@@ -1,35 +1,41 @@
 @mixin close-button {
   .close {
     flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 
     border: 0;
-    height: 16px;
-    width: 16px;
+    border-radius: 6px;
+    height: 26px;
+    width: 26px;
 
-    // Set the left margin to auto so that flexbox positions the button
-    // on the right hand side of the dialog and add a -10px right hand
-    // side margin to put the button where it should be (we use a double
-    // margin for the header itself).
-    margin: 0 calc(var(--spacing) * -1) 0 auto;
+    margin: 0 -4px 0 auto;
     padding: 0;
     background: transparent;
 
-    color: var(--text-secondary-color);
+    color: var(--muted);
     cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
 
-    // Let the button deal with all mouse events.
-    // Without this the octicon resets the cursor when
-    // hovering over the <path>.
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+
     .octicon {
       pointer-events: none;
+      margin: 0;
     }
 
-    &:hover {
-      color: var(--text-color);
+    &:hover,
+    &[data-hovered='true'] {
+      color: var(--foreground);
+      background-color: var(--default);
     }
 
-    &:focus {
-      outline-offset: 3px;
+    &:active,
+    &[data-pressed='true'] {
+      background-color: var(--default-hover);
     }
   }
 }

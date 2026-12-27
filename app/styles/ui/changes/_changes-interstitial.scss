@@ -29,7 +29,7 @@
       place-items: center;
       width: 48px;
       height: 48px;
-      border: 1px solid #d7e7ff;
+      border: 1px solid color-mix(in oklab, var(--accent) 22%, var(--border));
       border-radius: 14px;
       color: var(--accent);
       background: var(--accent-soft);

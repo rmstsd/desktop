@@ -127,7 +127,7 @@ export class DiscardChangesRetryDialog extends React.Component<
           </Button>
           <Tooltip delay={400}>
             <Button
-              variant="primary"
+              variant="danger"
               className="button-component"
               type="button"
               onClick={confirmAction}

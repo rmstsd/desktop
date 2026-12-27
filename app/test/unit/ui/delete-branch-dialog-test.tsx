@@ -58,6 +58,8 @@ describe('Delete branch dialogs', () => {
       )
       assert.equal(buttons[0].getAttribute('type'), 'submit')
       assert.equal(buttons[1].getAttribute('type'), 'button')
+      assert.ok(buttons[0].classList.contains('button--secondary'))
+      assert.ok(buttons[1].classList.contains('button--danger'))
       const form = view.container.querySelector('form')
       assert.ok(form)
       const onReset = t.mock.fn()

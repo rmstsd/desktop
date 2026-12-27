@@ -132,7 +132,7 @@ describe('dialog action wrappers', () => {
             Keep
           </Button>
           <Button
-            variant="primary"
+            variant="danger"
             className="button-component"
             type="button"
             onClick={afterClick(onOkButtonClick, confirmAction)}
@@ -153,7 +153,7 @@ describe('dialog action wrappers', () => {
     assert.equal((deleteButton as HTMLButtonElement).type, 'button')
     assert.equal((keepButton as HTMLButtonElement).type, 'submit')
     assert.ok(keepButton.classList.contains('button--secondary'))
-    assert.ok(deleteButton.classList.contains('button--primary'))
+    assert.ok(deleteButton.classList.contains('button--danger'))
 
     fireEvent.click(deleteButton)
     fireEvent.click(keepButton)

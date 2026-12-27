@@ -1,13 +1,15 @@
 .checkbox-component {
   .checkbox__content {
-    gap: var(--spacing-half);
+    gap: 8px;
     min-width: 0;
+    font-size: inherit;
+    font-weight: inherit;
   }
 
   .checkbox__control {
-    width: 15px;
-    height: 15px;
-    border-radius: 4px;
+    width: 16px;
+    height: 16px;
+    border-radius: 5px;
     flex: none;
   }
 }

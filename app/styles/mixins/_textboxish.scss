@@ -1,25 +1,34 @@
 @import './platform';
 
-// Essentially all the styles needed to transform a text box
-// input element into something that doesn't look horrendous.
-// It's a mix in because the styles are shared between inputs
-// and select components.
 @mixin textboxish {
-  border: var(--contrast-border);
-  border-radius: var(--border-radius);
-  background: var(--box-background-color);
-  color: currentColor;
+  border: 1px solid var(--field-border);
+  border-radius: var(--field-radius);
+  background: var(--field-background);
+  box-shadow: var(--field-shadow);
+  color: var(--field-foreground);
   font-size: var(--font-size);
   font-family: var(--font-family-sans-serif);
   height: var(--text-field-height);
-  padding: 0 var(--spacing-half);
+  padding: 0 10px;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
+  &:hover:not(:focus):not(:disabled):not(:read-only) {
+    border-color: var(--field-border-hover, var(--box-border-contrast-color));
+  }
 
   &:focus {
     @include textboxish-focus-styles;
   }
 
   &::-webkit-input-placeholder {
-    color: var(--box-placeholder-color);
+    color: var(--field-placeholder);
   }
 
   &:disabled {
@@ -29,11 +38,12 @@
 
 @mixin textboxish-focus-styles {
   outline: none;
-  border-color: var(--focus-color);
-  box-shadow: 0 0 0 1px var(--text-field-focus-shadow-color);
+  border-color: var(--focus);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--focus) 22%, transparent);
 }
 
 @mixin textboxish-disabled-styles {
-  background: var(--box-alt-background-color);
-  color: var(--text-secondary-color);
+  background: var(--surface-secondary);
+  color: var(--muted);
+  opacity: 0.75;
 }

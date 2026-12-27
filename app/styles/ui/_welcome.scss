@@ -119,15 +119,15 @@
     font-size: var(--welcome-font-size-md);
   }
 
-  input {
+  input:not(.input) {
     padding: var(--spacing-half);
   }
 
-  select {
+  select:not(.select) {
     padding: 0 1px;
   }
 
-  button {
+  button:not(.button) {
     margin-right: var(--spacing);
     padding: var(--spacing-half) var(--spacing);
   }
@@ -203,7 +203,7 @@
 
 .welcome-text {
   margin: 14px 0;
-  color: #66758b;
+  color: var(--muted);
   line-height: 1.8;
   max-width: 520px;
 }
@@ -252,7 +252,7 @@
     align-items: center;
     gap: 9px;
     margin-bottom: 24px;
-    color: #50627b;
+    color: var(--default-foreground);
     font-size: 13px;
     font-weight: 600;
     letter-spacing: 0.01em;
@@ -277,21 +277,21 @@
     margin-top: 32px;
     font-size: 11px;
     line-height: 1.65;
-    color: #8994a5;
+    color: var(--muted);
 
     p {
       margin: 5px 0;
     }
 
     a {
-      color: #526780;
+      color: var(--default-foreground);
     }
   }
 
   .skip-action-container {
     margin-top: 30px;
     padding-top: 18px;
-    border-top: 1px solid #e8edf4;
+    border-top: 1px solid var(--separator);
 
     .welcome-text {
       margin: 0 0 10px;
@@ -302,7 +302,7 @@
       display: inline-flex;
       align-items: center;
       padding: 4px 0;
-      color: #65758b;
+      color: var(--muted);
       font-size: 13px;
       text-decoration: none;
 
@@ -326,16 +326,16 @@
   padding: 48px 34px;
   position: relative;
   overflow: hidden;
-  border-left: 1px solid #e7edf5;
+  border-left: 1px solid var(--border);
   background:
-    radial-gradient(circle at 88% 10%, rgba(194, 216, 255, 0.45), transparent 34%),
-    linear-gradient(145deg, #f8fbff 0%, var(--accent-soft) 100%);
+    radial-gradient(circle at 88% 10%, color-mix(in oklab, var(--accent) 18%, transparent), transparent 34%),
+    linear-gradient(145deg, var(--surface) 0%, var(--accent-soft) 100%);
 
   &::before {
     content: '';
     position: absolute;
     inset: 0;
-    background-image: radial-gradient(#c6d8f2 0.8px, transparent 0.8px);
+    background-image: radial-gradient(color-mix(in oklab, var(--accent) 28%, var(--border)) 0.8px, transparent 0.8px);
     background-size: 24px 24px;
     opacity: 0.34;
     pointer-events: none;
@@ -347,7 +347,7 @@
     display: block;
     width: min(100%, 540px);
     max-height: min(74vh, 650px);
-    filter: drop-shadow(0 20px 32px rgba(55, 83, 128, 0.08));
+    filter: drop-shadow(0 20px 32px oklch(0.32 0.06 255 / 0.08));
   }
 
   .welcome-illustration-caption {
@@ -356,14 +356,14 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    color: #43536a;
+    color: var(--default-foreground);
     font-size: 12px;
     font-weight: 600;
 
     span + span {
-      border-left: 1px solid #cbd8e9;
+      border-left: 1px solid var(--border);
       padding-left: 10px;
-      color: #7c8ba1;
+      color: var(--muted);
       font-weight: 500;
     }
   }

@@ -18,32 +18,47 @@
     min-height: 0;
     height: calc(100% - 6px);
     padding-inline: 9px;
+    transition: background-color 120ms ease, color 120ms ease;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
   }
 
   .toolbar-dropdown.open > .toolbar-button > button {
     background-color: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-soft-foreground);
   }
 }
 
 #desktop-app-toolbar {
   --toolbar-height: 48px;
+  background: var(--surface);
   border-bottom: 1px solid var(--border);
 
   .toolbar-button > button {
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--field-radius);
     margin: 5px 2px;
     height: calc(100% - 10px);
     padding-inline: 10px;
     gap: 7px;
     transition: background-color 120ms ease, color 120ms ease;
 
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+
     > svg.octicon.icon {
       flex: none;
       width: 18px;
       height: 18px;
     }
+  }
+
+  .toolbar-dropdown.open > .toolbar-button > button {
+    background-color: var(--accent-soft);
+    color: var(--foreground);
   }
 
   .repository-toolbar-actions .toolbar-button > button {
@@ -86,16 +101,22 @@
 
 .repository-tab-strip {
   height: 38px;
-  padding: 3px 6px 0;
-  background: var(--surface-secondary);
+  padding: 4px 6px 0;
+  background: var(--background);
   border-bottom-color: var(--border);
 
   .tab-bar.tabs .tab-bar-item {
     border: 0;
-    border-radius: 7px 7px 0 0;
+    border-radius: 8px 8px 0 0;
+    transition: background-color 120ms ease, color 120ms ease;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
 
     &[data-selected] {
       color: var(--foreground);
+      font-weight: 600;
       background: var(--surface);
       box-shadow: inset 0 2px var(--accent), 0 0 0 1px var(--border);
     }
@@ -106,38 +127,46 @@
   border-top: 0;
 
   &-sidebar {
+    background: var(--surface);
     border-right-color: var(--border);
 
     > .desktop-tabs > .tab-bar.tabs:not(.vertical) {
       margin: 8px 10px 7px;
       padding: 3px;
-      height: 36px;
+      height: 34px;
       border: 1px solid var(--border);
-      border-radius: 9px;
-      background: var(--surface-secondary);
+      border-radius: var(--radius);
+      background: var(--default);
       gap: 2px;
 
       .tab-bar-item {
-        border-radius: 6px;
+        border-radius: 7px;
         border: 0;
         box-shadow: none;
         color: var(--muted);
         background: transparent;
-        transition: background-color 120ms ease, color 120ms ease;
+        font-weight: 500;
+        transition: background-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
+
+        @media (prefers-reduced-motion: reduce) {
+          transition: none;
+        }
 
         &[data-selected] {
-          color: var(--foreground);
-          background: var(--surface);
-          box-shadow: 0 1px 3px rgba(27, 42, 63, 0.12);
+          color: var(--segment-foreground);
+          font-weight: 600;
+          background: var(--segment);
+          box-shadow: var(--surface-shadow);
         }
 
         &:hover:not([data-selected]) {
-          background: var(--accent-soft);
+          color: var(--foreground);
+          background: color-mix(in oklab, var(--segment) 55%, transparent);
         }
       }
 
       .counter {
-        color: var(--accent);
+        color: var(--accent-soft-foreground);
         background: var(--accent-soft);
       }
     }
@@ -178,15 +207,31 @@
   padding: 12px;
 
   .description-focus-container {
-    border-color: var(--field-border);
-    border-radius: 9px;
+    border: 1px solid var(--field-border);
+    border-radius: var(--field-radius);
+    box-shadow: var(--field-shadow);
     overflow: hidden;
-    background: var(--surface);
+    background: var(--field-background);
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+
+    &:hover:not(:focus-within) {
+      border-color: var(--field-border-hover, var(--border));
+    }
+
+    &:focus-within {
+      border-color: var(--focus);
+      box-shadow: 0 0 0 2px color-mix(in oklab, var(--focus) 22%, transparent);
+    }
   }
 
   .commit-button {
     width: 100%;
     height: 34px;
+    min-height: 34px;
     border-radius: var(--field-radius);
     justify-content: center;
     font-weight: 600;
@@ -199,74 +244,15 @@
   }
 }
 
-.button-component {
-  min-height: var(--button-height);
-  border-color: var(--border);
-  border-radius: var(--button-border-radius);
-  box-shadow: 0 1px 1px rgba(31, 41, 55, 0.04);
-  transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
-
-  &:not(:is(:disabled, [data-disabled], [aria-disabled='true'])):hover {
-    border-color: #b9c8da;
-    background-color: var(--background);
-  }
-
-  &:focus-visible {
-    outline-offset: 2px;
-    box-shadow: 0 0 0 3px rgba(9, 105, 232, 0.16);
-  }
-}
-
-.button-component.button--primary {
-  background-color: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-foreground);
-
-  &:not(:is(:disabled, [data-disabled], [aria-disabled='true'])):hover {
-    background-color: var(--accent-hover);
-    border-color: var(--accent-hover);
-  }
-}
-
-.small-button {
-  min-height: 24px;
-  height: 24px;
-}
-
-.text-box-component input,
-.text-area-component textarea {
-  border-color: var(--field-border);
-  border-radius: 8px;
-  background: var(--surface);
-  transition: border-color 120ms ease, box-shadow 120ms ease;
-
-  &:focus {
-    border-color: #6ca5ef;
-    box-shadow: 0 0 0 3px rgba(9, 105, 232, 0.12);
-  }
-}
-
-input[type='checkbox'] {
+input[type='checkbox'],
+input[type='radio'] {
   accent-color: var(--accent);
-}
-
-dialog {
-  border-color: var(--border);
-  border-radius: 13px;
-  box-shadow: 0 18px 50px rgba(26, 42, 66, 0.2);
-
-  .dialog-footer {
-    background: var(--background);
-    border-radius: 0 0 12px 12px;
-  }
-
-  .dialog-header {
-    border-bottom-color: var(--border);
-  }
 }
 
 #foldout-container .foldout {
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius);
+  background: var(--overlay);
+  color: var(--overlay-foreground);
   box-shadow: var(--overlay-shadow);
 }

@@ -5,8 +5,9 @@
   min-width: 274px;
   max-width: 350px;
   height: 100%;
-  background-color: var(--background-color);
-  box-shadow: var(--base-box-shadow);
+  background-color: var(--surface);
+  border-left: 1px solid var(--border);
+  box-shadow: var(--panel-shadow);
 
   @media (max-width: 850px) {
     min-width: 200px;
@@ -107,22 +108,21 @@
     }
     .green-circle {
       @extend %circle;
-      background-color: $green;
-      border-color: $green;
-      color: var(--badge-icon-color);
+      background-color: var(--success);
+      border-color: var(--success);
+      color: var(--success-foreground);
     }
     .blue-circle {
       @extend %circle;
-      background-color: $blue;
-      border-color: $blue;
-      color: var(--badge-icon-color);
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-foreground);
     }
     .empty-circle {
       @extend %circle;
       background-color: transparent;
-      border-color: var(--text-color);
-      opacity: 0.5;
-      color: var(--text-color);
+      border-color: var(--border);
+      color: var(--muted);
     }
   }
 

@@ -117,7 +117,7 @@ export class InstallingUpdate extends React.Component<IInstallingUpdateProps> {
                       取消
                     </Button>
                     <Button
-                      variant="primary"
+                      variant="danger"
                       className="button-component"
                       type="button"
                       onClick={afterClick(
