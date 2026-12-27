@@ -48,15 +48,102 @@
 @import "@heroui/styles/components/menu-section.css" layer(components);
 @import "@heroui/styles/components/popover.css" layer(components);
 
+@layer theme {
+  :root,
+  .light,
+  .default,
+  [data-theme="light"],
+  [data-theme="default"] {
+    color-scheme: only light;
+    --tooltip-delay: 400ms;
+    --tooltip-close-delay: 100ms;
+    --cursor-interactive: pointer;
+
+    /* Canvas, surfaces & overlays (oklch) */
+    --background: oklch(0.976 0.005 248);
+    --foreground: oklch(0.245 0.024 256);
+    --surface: oklch(1 0 0);
+    --surface-foreground: var(--foreground);
+    --surface-secondary: oklch(0.962 0.007 248);
+    --surface-secondary-foreground: var(--foreground);
+    --surface-tertiary: oklch(0.942 0.009 248);
+    --surface-tertiary-foreground: var(--foreground);
+    --overlay: oklch(1 0 0);
+    --overlay-foreground: var(--foreground);
+    --backdrop: oklch(0.2 0.03 255 / 0.38);
+    --muted: oklch(0.545 0.024 254);
+
+    /* Neutral fills & segments */
+    --default: oklch(0.952 0.008 248);
+    --default-foreground: oklch(0.285 0.024 256);
+    --default-hover: oklch(0.928 0.011 248);
+    --segment: oklch(1 0 0);
+    --segment-foreground: var(--foreground);
+
+    /* Brand & semantic status colors */
+    --accent: oklch(0.562 0.208 256.8);
+    --accent-foreground: oklch(1 0 0);
+    --accent-hover: oklch(0.515 0.2 256.8);
+    --accent-soft: color-mix(in oklab, var(--accent) 11%, var(--surface));
+    --accent-soft-hover: color-mix(in oklab, var(--accent) 16%, var(--surface));
+    --accent-soft-foreground: oklch(0.44 0.165 256.8);
+
+    --success: oklch(0.62 0.175 148);
+    --success-foreground: oklch(1 0 0);
+    --warning: oklch(0.76 0.16 74);
+    --warning-foreground: oklch(0.24 0.04 65);
+    --danger: oklch(0.59 0.215 26);
+    --danger-foreground: oklch(1 0 0);
+
+    /* Borders, lines & focus */
+    --border: oklch(0.9 0.012 248);
+    --separator: oklch(0.92 0.01 248);
+    --focus: var(--accent);
+    --link: var(--accent);
+    --ring-offset-width: 2px;
+
+    /* Shape & elevation — never set shadow tokens to `none` so focus rings compose cleanly */
+    --radius: 10px;
+    --field-radius: 8px;
+    --surface-shadow: 0 1px 2px 0 oklch(0.24 0.03 255 / 0.05), 0 0 0 1px oklch(0.24 0.03 255 / 0.03);
+    --panel-shadow: 0 6px 22px 0 oklch(0.24 0.04 255 / 0.07), 0 1px 3px 0 oklch(0.24 0.03 255 / 0.04);
+    --overlay-shadow: 0 4px 12px 0 oklch(0.22 0.04 255 / 0.08), 0 16px 40px 0 oklch(0.22 0.04 255 / 0.14);
+    --field-shadow: 0 1px 2px 0 oklch(0.24 0.03 255 / 0.04);
+
+    /* Form fields */
+    --field-background: var(--surface);
+    --field-foreground: var(--foreground);
+    --field-border: var(--border);
+    --field-border-width: 1px;
+    --field-placeholder: var(--muted);
+  }
+}
+
 /* Use the 4px HeroUI scale only inside controls. Desktop panels have 10px gutters. */
 :where(.button, .toggle-button, .input, .textarea, .chip, .card, .spinner,
   .checkbox, .radio, .select, .select__popover, .list-box, .slider, .progress-bar, .kbd,
-  .dropdown__popover, .dropdown__menu, .search-field, .operation-menu) {
+  .dropdown__popover, .dropdown__menu, .search-field, .operation-menu, .popover, .tooltip) {
   --spacing: 4px;
 }
 
-/* Preserve the dimensions of icon controls, splitters and virtualized rows. */
+/* Preserve the dimensions of icon controls, splitters and virtualized rows while keeping HeroUI tactile states. */
 @layer components {
+  .button {
+    border-radius: var(--field-radius);
+    font-size: var(--font-size);
+    line-height: 1.25;
+  }
+
+  .button--secondary {
+    --button-fg: var(--default-foreground);
+    box-shadow: inset 0 0 0 1px var(--border), var(--field-shadow);
+  }
+
+  .button--primary,
+  .button--danger {
+    box-shadow: 0 1px 2px 0 oklch(0.22 0.04 255 / 0.12);
+  }
+
   .button.button--ghost {
     height: auto;
     min-width: 0;
@@ -69,8 +156,33 @@
   }
 
   .button.button-component {
-    transform: none;
-    gap: 0;
+    height: var(--button-height);
+    min-height: var(--button-height);
+    padding-inline: 12px;
+    gap: 6px;
+  }
+
+  .button.button-component svg:not([data-slot="spinner"] svg, [data-slot="link-icon"] svg) {
+    margin: 0;
+    width: 14px;
+    height: 14px;
+  }
+
+  .input,
+  .textarea {
+    font-size: var(--font-size);
+    font-family: var(--font-family-sans-serif);
+  }
+
+  .input {
+    height: var(--text-field-height);
+    padding-block: 0;
+    padding-inline: 10px;
+  }
+
+  .textarea {
+    padding: 8px 10px;
+    line-height: 1.5;
   }
 
   /* Desktop file headers and descriptions share these names with HeroUI. */
@@ -121,6 +233,7 @@
     flex-direction: column;
     gap: var(--spacing-half);
     padding: var(--spacing);
+    border-radius: var(--field-radius);
     box-shadow: none;
   }
 
@@ -147,6 +260,7 @@
     padding: 0;
     background: transparent;
     border: 0;
+    box-shadow: none;
   }
 
   :is(.link, .button).link-button-component {
@@ -162,39 +276,13 @@
   .avatar.desktop-avatar > .avatar {
     display: inline-block;
   }
-}
 
-:root {
-  --tooltip-delay: 400ms;
-  --tooltip-close-delay: 100ms;
-  color-scheme: only light;
-  --accent: #0969e8;
-  --accent-foreground: #ffffff;
-  --background: #f6f8fb;
-  --foreground: #1f2937;
-  --surface: #ffffff;
-  --surface-foreground: #1f2937;
-  --surface-secondary: #f3f6fa;
-  --surface-secondary-foreground: #1f2937;
-  --overlay: #ffffff;
-  --overlay-foreground: #1f2937;
-  --muted: #687586;
-  --default: #f1f4f8;
-  --default-foreground: #273548;
-  --border: #dce3ec;
-  --focus: var(--accent);
-  --accent-hover: #075ecf;
-  --accent-soft: color-mix(in srgb, var(--accent) 8%, var(--surface));
-  --accent-soft-foreground: #074caa;
-  --panel-shadow: 0 6px 22px rgb(25 49 83 / 7%);
-  --overlay-shadow: 0 12px 36px rgb(25 49 83 / 16%);
-  --radius: 0.625rem;
-  --field-radius: 0.5rem;
-  --field-background: var(--surface);
-  --field-foreground: var(--foreground);
-  --field-border: var(--border);
-  --field-placeholder: var(--muted);
-  --field-border-width: 1px;
-  --field-shadow: none;
-  --cursor-interactive: pointer;
+  .tooltip {
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--field-radius);
+    background-color: var(--overlay);
+    color: var(--overlay-foreground);
+    box-shadow: var(--overlay-shadow);
+  }
 }

@@ -51,13 +51,13 @@ dialog {
   --dialog-icon-stop: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><path d="M12 7a.75.75 0 01.75.75v4.5a.75.75 0 01-1.5 0v-4.5A.75.75 0 0112 7zm0 10a1 1 0 100-2 1 1 0 000 2z"></path><path fill-rule="evenodd" d="M7.328 1.47a.75.75 0 01.53-.22h8.284a.75.75 0 01.53.22l5.858 5.858c.141.14.22.33.22.53v8.284a.75.75 0 01-.22.53l-5.858 5.858a.75.75 0 01-.53.22H7.858a.75.75 0 01-.53-.22L1.47 16.672a.75.75 0 01-.22-.53V7.858a.75.75 0 01.22-.53L7.328 1.47zm.84 1.28L2.75 8.169v7.662l5.419 5.419h7.662l5.419-5.418V8.168L15.832 2.75H8.168z"></path></svg>');
   --dialog-icon-size: 24px;
 
-  border: var(--base-border);
-  box-shadow: var(--base-box-shadow);
+  border: 1px solid var(--border);
+  box-shadow: var(--overlay-shadow);
   padding: 0;
-  border-radius: var(--border-radius);
+  border-radius: 14px;
 
-  color: var(--text-color);
-  background: var(--background-color);
+  color: var(--overlay-foreground);
+  background: var(--overlay);
 
   // This resets the properties we animate in the transition group
   // such that if there's ever a race condition between the JS timing
@@ -134,7 +134,7 @@ dialog {
   }
 
   &::backdrop {
-    background: var(--overlay-background-color);
+    background: var(--backdrop, var(--overlay-background-color));
     opacity: 1;
   }
 
@@ -297,23 +297,21 @@ dialog {
     display: flex;
     flex-direction: column;
 
-    border-top: var(--base-border);
-    padding: var(--spacing-double);
+    border-top: 1px solid var(--border);
+    padding: 14px var(--spacing-double);
+    background: var(--surface-secondary);
+    border-radius: 0 0 13px 13px;
 
     .button-group {
       display: flex;
       flex-direction: row;
       justify-content: flex-end;
+      gap: 8px;
     }
 
     button {
       @include ellipsis;
-      margin-right: var(--spacing-half);
-      min-width: 120px;
-
-      &:last-child {
-        margin-right: 0;
-      }
+      min-width: 96px;
     }
   }
 
@@ -341,17 +339,17 @@ dialog {
     }
 
     &.dialog-error {
-      color: var(--form-error-text-color);
-      background: var(--form-error-background);
-      border-bottom: 1px solid var(--form-error-border-color);
-      border-top: 1px solid var(--form-error-border-color);
+      color: var(--danger-soft-foreground);
+      background: var(--danger-soft);
+      border-bottom: 1px solid color-mix(in oklab, var(--danger) 25%, var(--border));
+      border-top: 1px solid color-mix(in oklab, var(--danger) 25%, var(--border));
     }
 
     &.dialog-success {
-      color: var(--dialog-banner-success-text-color);
-      background: var(--dialog-banner-success-background);
-      border-top: 1px solid var(--dialog-banner-success-border-color);
-      border-bottom: 1px solid var(--dialog-banner-success-border-color);
+      color: var(--success-soft-foreground);
+      background: var(--success-soft);
+      border-top: 1px solid color-mix(in oklab, var(--success) 25%, var(--border));
+      border-bottom: 1px solid color-mix(in oklab, var(--success) 25%, var(--border));
     }
   }
 

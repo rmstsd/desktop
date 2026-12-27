@@ -164,7 +164,7 @@ export class BypassPushProtectionDialog extends React.Component<
                       取消
                     </Button>
                     <Button
-                      variant="primary"
+                      variant="danger"
                       className="button-component"
                       type="button"
                       onClick={confirmAction}

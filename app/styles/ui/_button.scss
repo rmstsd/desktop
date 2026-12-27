@@ -2,63 +2,41 @@
 
 .button-component {
   @include ellipsis;
-  // Chrome on Windows ignores the body element
-  // font-family and uses Arial so we redefine
-  // it here
   font-family: var(--font-family-sans-serif);
   font-size: var(--font-size);
 
-  padding: 0 12px;
+  &:not(.button) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px;
+    height: var(--button-height);
+    border: 1px solid var(--border);
+    border-radius: var(--field-radius);
+    color: var(--default-foreground);
+    background-color: var(--default);
 
-  border: 1px solid var(--secondary-button-border-color);
-  height: var(--button-height);
+    &:not(:is(:disabled, [data-disabled], [aria-disabled='true'])):hover {
+      background-color: var(--default-hover);
+    }
 
-  color: var(--secondary-button-text-color);
-  background-color: var(--secondary-button-background);
-
-  border-radius: var(--button-border-radius);
-
-  &:not(:is(:disabled, [data-disabled], [aria-disabled='true'])):hover {
-    border-color: var(--secondary-button-hover-border-color);
-    background-color: var(--secondary-button-hover-background);
-  }
-
-  &:focus {
-    outline-offset: 4px;
-  }
-
-  &:is(:disabled, [data-disabled], [aria-disabled='true']) {
-    opacity: 0.6;
+    &:is(:disabled, [data-disabled], [aria-disabled='true']) {
+      opacity: var(--disabled-opacity);
+    }
   }
 
   .octicon {
     vertical-align: middle;
+    flex-shrink: 0;
   }
 
   &.button-with-icon .octicon {
-    margin-left: var(--spacing);
-  }
-}
-
-.button-component.button--primary {
-  background-color: var(--button-background);
-  color: var(--button-text-color);
-  border: 1px solid var(--button-background);
-
-  &:not(:is(:disabled, [data-disabled], [aria-disabled='true'])):hover {
-    border-color: var(--button-background);
-    background-color: var(--button-hover-background);
-  }
-
-  &:focus {
-    background-color: var(--button-hover-background);
-    border-color: var(--button-background);
-    outline-offset: 4px;
+    margin-left: 2px;
   }
 }
 
 .link-button-component {
-  color: var(--link-button-color);
+  color: var(--link);
   text-decoration: none;
   cursor: pointer !important;
 
@@ -66,11 +44,12 @@
   align-items: center;
 
   &:hover {
+    color: var(--accent-hover);
     text-decoration: underline;
   }
 
   &:is(:disabled, [data-disabled], [aria-disabled='true']) {
-    opacity: 0.6;
+    opacity: var(--disabled-opacity);
     cursor: default;
     text-decoration: none;
   }
@@ -82,8 +61,9 @@
 
 .small-button {
   font-size: var(--font-size-sm);
-  padding: 0 var(--spacing-half);
-  height: 21px;
+  padding: 0 8px;
+  min-height: 24px;
+  height: 24px;
 }
 
 .button-group-item {
@@ -111,9 +91,7 @@
       border-left-width: 0;
     }
   }
-}
 
-.button-group-item {
   &:focus,
   &:active {
     z-index: 1;

@@ -1,40 +1,31 @@
-@import '../mixins';
-
 fieldset.vertical-segmented-control {
-  // Reset styles for fieldset
   border: none;
   margin: 0;
   padding: 0;
   min-width: 0;
+  width: 100%;
 
   legend {
-    margin-bottom: var(--spacing-third);
-    padding: 0 0 5px 0;
+    margin-bottom: 6px;
+    padding: 0;
+    font-weight: 500;
+    color: var(--foreground);
     @include ellipsis;
   }
 
-  // Make the component use the whole width of its container.
-  width: 100%;
-
   .radio-group {
-    gap: 0;
+    gap: 8px;
   }
 
   .radio-button-component {
     margin: 0;
-    border: var(--base-border);
-    // Last child to have a border-bottom
-    border-bottom: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 
-    &:first-child {
-      border-top-left-radius: var(--border-radius);
-      border-top-right-radius: var(--border-radius);
-    }
-
-    &:last-child {
-      border-bottom: var(--base-border);
-      border-bottom-left-radius: var(--border-radius);
-      border-bottom-right-radius: var(--border-radius);
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
     }
 
     label > span {
@@ -43,32 +34,39 @@ fieldset.vertical-segmented-control {
 
     .title {
       font-weight: var(--font-weight-semibold);
+      color: var(--foreground);
       @include ellipsis;
     }
 
     p {
-      color: var(--text-secondary-color);
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: var(--font-size-sm);
+    }
+
+    .radio__content {
+      width: 100%;
+      padding: 10px 12px;
+      align-items: flex-start;
     }
 
     .radio__control {
-      margin-right: var(--spacing-half);
-      margin-left: var(--spacing-half);
-      align-self: flex-start;
-      margin-top: 4px;
+      margin-top: 2px;
     }
-    &:has(input[type='radio']:focus),
+
     &:hover {
-      background: var(--box-hover-background-color);
-      color: var(--box-hover-text-color);
-
-      p {
-        color: var(--box-hover-text-color);
-      }
+      background: var(--surface-secondary);
+      border-color: color-mix(in oklab, var(--border) 70%, var(--foreground) 30%);
     }
 
-    > label {
-      min-width: 100%;
-      padding: var(--spacing);
+    &[data-selected],
+    &:has(input[type='radio']:checked) {
+      background: var(--accent-soft);
+      border-color: color-mix(in oklab, var(--accent) 42%, var(--border));
+    }
+
+    &:has(input[type='radio']:focus-visible) {
+      box-shadow: 0 0 0 2px color-mix(in oklab, var(--focus) 24%, transparent);
     }
   }
 }

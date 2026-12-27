@@ -1,13 +1,20 @@
 .radio-button-component {
   .radio__content {
-    gap: var(--spacing-half);
+    gap: 8px;
     min-width: 0;
+    font-size: inherit;
+    font-weight: inherit;
   }
 
   .radio__control {
-    width: 15px;
-    height: 15px;
+    width: 16px;
+    height: 16px;
+    border-radius: 9999px;
     flex: none;
+  }
+
+  .radio__indicator:empty::before {
+    border-radius: 9999px;
   }
 
   .radio-button-description {

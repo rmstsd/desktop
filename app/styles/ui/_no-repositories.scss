@@ -103,7 +103,7 @@
 
     &:hover,
     &:focus-visible {
-      color: #125db8;
+      color: var(--accent-soft-foreground);
       background: var(--accent-soft);
     }
 
@@ -132,7 +132,7 @@
       width: 14px;
       height: 14px;
       margin-left: auto;
-      color: #93a0b2;
+      color: var(--muted);
     }
   }
 
@@ -142,17 +142,17 @@
     gap: 10px;
     margin-top: 12px;
     padding: 13px 15px;
-    border: 1px dashed #c9d7e8;
+    border: 1px dashed color-mix(in oklab, var(--accent) 28%, var(--border));
     border-radius: 12px;
-    color: #627187;
-    background: #f8faff;
+    color: var(--muted);
+    background: var(--surface-secondary);
     font-size: 12px;
 
     .octicon {
       flex: none;
       width: 16px;
       height: 16px;
-      color: #5386d8;
+      color: var(--accent);
     }
   }
 

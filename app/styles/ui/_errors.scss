@@ -1,8 +1,8 @@
 .errors-component {
-  background: var(--form-error-background);
-  border: 1px solid var(--form-error-border-color);
-  border-radius: var(--border-radius);
-  color: var(--text-color);
+  background: var(--danger-soft);
+  border: 1px solid color-mix(in oklab, var(--danger) 25%, var(--border));
+  border-radius: var(--field-radius);
+  color: var(--danger-soft-foreground);
   font-size: var(--font-size-sm);
-  padding: var(--spacing-half);
+  padding: 8px 10px;
 }

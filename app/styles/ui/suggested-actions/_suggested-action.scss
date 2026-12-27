@@ -5,13 +5,13 @@
   gap: 18px;
   padding: 15px 18px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: 0 2px 6px rgba(28, 48, 76, 0.035);
+  box-shadow: var(--surface-shadow);
 
   &.primary {
-    border-color: color-mix(in srgb, var(--accent) 22%, var(--surface));
-    box-shadow: 0 4px 14px rgba(28, 83, 154, 0.07);
+    border-color: color-mix(in oklab, var(--accent) 25%, var(--border));
+    box-shadow: var(--panel-shadow);
   }
 
   .text-wrapper {
@@ -31,9 +31,9 @@
     width: 36px;
     height: 36px;
     margin-right: 0;
-    border-radius: 10px;
-    color: #0969e8;
-    background: #edf4ff;
+    border-radius: var(--radius);
+    color: var(--accent);
+    background: var(--accent-soft);
 
     .octicon {
       width: 18px;
@@ -66,7 +66,7 @@
 
   p.discoverability {
     kbd {
-      color: #3f5065;
+      color: var(--default-foreground);
     }
   }
 

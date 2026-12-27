@@ -160,7 +160,14 @@ export function desktopConfig(action: 'build' | 'serve'): RsbuildConfig {
     environments.crash = {
       source: source('crash', 'crash/index.tsx'),
       html: { title: 'GitHub Desktop' },
-      tools: { rspack: { target: 'electron-renderer' } },
+      tools: {
+        postcss: {
+          postcssOptions: ({ resourcePath }) => ({
+            plugins: resourcePath.endsWith('heroui.css') ? [tailwindcss()] : [],
+          }),
+        },
+        rspack: { target: 'electron-renderer' },
+      },
     }
     environments.cli = nodeEntry('cli', 'cli/main.ts')
     environments.highlighter = highlighter()
