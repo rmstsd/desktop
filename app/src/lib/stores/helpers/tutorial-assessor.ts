@@ -61,8 +61,6 @@ export class OnboardingTutorialAssessor {
       return TutorialStep.MakeCommit
     } else if (!this.commitPushed(repositoryState)) {
       return TutorialStep.PushBranch
-    } else if (!this.pullRequestCreated(repositoryState)) {
-      return TutorialStep.OpenPullRequest
     } else if (!this.tutorialAnnounced) {
       return TutorialStep.AllDone
     } else {

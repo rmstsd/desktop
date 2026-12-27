@@ -339,7 +339,6 @@ export class Preferences extends React.Component<
       { key: PreferencesTab.Integrations, label: '集成', icon: octicons.person },
       { key: PreferencesTab.Git, label: 'Git', icon: octicons.gitCommit },
       { key: PreferencesTab.Appearance, label: '外观', icon: octicons.paintbrush },
-      { key: PreferencesTab.Notifications, label: '通知', icon: octicons.bell },
       { key: PreferencesTab.Prompts, label: '提示', icon: octicons.question },
       { key: PreferencesTab.Advanced, label: '高级', icon: octicons.gear },
       {

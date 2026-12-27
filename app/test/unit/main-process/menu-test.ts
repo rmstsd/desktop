@@ -171,6 +171,27 @@ describe('main-process menu', () => {
   })
 
   describe('buildDefaultMenuTemplate', () => {
+    it('omits pull request actions while keeping repository synchronization commands', () => {
+      const template = buildDefaultMenuTemplate({
+        selectedShell: null,
+        selectedExternalEditor: null,
+        hasCurrentPullRequest: true,
+      })
+      const labels = Array.from(menuLabels(template))
+      assert.ok(labels.every(label => !label.includes('拉取请求')))
+      const collectIds = (
+        items: ReadonlyArray<Electron.MenuItemConstructorOptions>
+      ): string[] =>
+        items.flatMap(item => [
+          item.id ?? '',
+          ...(Array.isArray(item.submenu) ? collectIds(item.submenu) : []),
+        ])
+      const ids = collectIds(template)
+      for (const id of ['fetch', 'pull', 'push']) assert.ok(ids.includes(id))
+      for (const id of ['preview-pull-request', 'create-pull-request'])
+        assert.ok(!ids.includes(id))
+    })
+
     it('omits Copilot handoff in production', t => {
       const preview = process.env.GITHUB_DESKTOP_PREVIEW_FEATURES
       const originalGlobals = {
@@ -211,7 +232,7 @@ describe('main-process menu', () => {
       'isForcePushForCurrentRepository',
     ] as const
 
-    type VariantKey = typeof variantKeys[number]
+    type VariantKey = (typeof variantKeys)[number]
 
     const baseParams: MenuLabelsEvent = {
       selectedShell: null,

@@ -1,29 +1,19 @@
-import { Tabs } from '../lib/antd-ui/tabs'
-import { selectOnDragHover } from '../lib/tab-drag'
-import { Button } from '../lib/antd-ui/button'
-import { Tooltip } from '../lib/antd-ui/tooltip'
-import { Surface } from '../lib/antd-ui/surface'
+import { Button, Flex, Typography } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import * as React from 'react'
 
-import { PullRequest } from '../../models/pull-request'
-import {
-  Repository,
-  isRepositoryWithGitHubRepository,
-} from '../../models/repository'
+import { Repository } from '../../models/repository'
 import { Branch } from '../../models/branch'
-import { BranchesTab } from '../../models/branches-tab'
 import { PopupType } from '../../models/popup'
 
 import { Dispatcher } from '../dispatcher'
 import { FoldoutType } from '../../lib/app-state'
-import { assertNever } from '../../lib/fatal-error'
 
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 
 import { BranchList } from './branch-list'
 import type { IBranchOperations } from './branch-list-item-context-menu'
-import { PullRequestList } from './pull-request-list'
 import { IBranchListItem } from './group-branches'
 import {
   getDefaultAriaLabelForBranch,
@@ -33,218 +23,73 @@ import { IMatches } from '../../lib/fuzzy-find'
 import { startTimer } from '../lib/timing'
 import { dragAndDropManager } from '../../lib/drag-and-drop-manager'
 import { DragType, DropTargetType } from '../../models/drag-drop'
-import { enablePullRequestQuickView } from '../../lib/feature-flag'
-import { PullRequestQuickView } from '../pull-request-quick-view'
 
 interface IBranchesContainerProps {
   readonly dispatcher: Dispatcher
   readonly repository: Repository
-  readonly selectedTab: BranchesTab
   readonly allBranches: ReadonlyArray<Branch>
   readonly defaultBranch: Branch | null
   readonly currentBranch: Branch | null
   readonly operations?: IBranchOperations
   readonly recentBranches: ReadonlyArray<Branch>
-  readonly pullRequests: ReadonlyArray<PullRequest>
   readonly onRenameBranch: (branchName: string) => void
   readonly onDeleteBranch: (branchName: string) => void
   readonly onCheckoutInNewWorktree?: (branch: Branch) => void
-
-  /** Optional callback to checkout a PR in a new worktree */
-  readonly onCheckoutPRInNewWorktree?: (pullRequest: PullRequest) => void
-
-  /** The pull request associated with the current branch. */
-  readonly currentPullRequest: PullRequest | null
-
-  /** Are we currently loading pull requests? */
-  readonly isLoadingPullRequests: boolean
-
-  readonly underlineLinks: boolean
 }
 
 interface IBranchesContainerState {
-  /**
-   * A copy of the last seen currentPullRequest property
-   * from props. Used in order to be able to detect when
-   * the selected PR in props changes in getDerivedStateFromProps
-   */
-  readonly currentPullRequest: PullRequest | null
-  readonly selectedPullRequest: PullRequest | null
   readonly selectedBranch: Branch | null
   readonly branchFilterText: string
-  readonly pullRequestBeingViewed: {
-    pr: PullRequest
-    prListItemTop: number
-  } | null
 }
 
-/** The unified Branches and Pull Requests component. */
+/** Branch selection and local branch operations. */
 export class BranchesContainer extends React.Component<
   IBranchesContainerProps,
   IBranchesContainerState
 > {
-  public static getDerivedStateFromProps(
-    props: IBranchesContainerProps,
-    state: IBranchesContainerProps
-  ): Partial<IBranchesContainerState> | null {
-    if (state.currentPullRequest !== props.currentPullRequest) {
-      return {
-        currentPullRequest: props.currentPullRequest,
-        selectedPullRequest: props.currentPullRequest,
-      }
-    }
-
-    return null
-  }
-
-  private pullRequestQuickViewTimerId: number | null = null
-
   public constructor(props: IBranchesContainerProps) {
     super(props)
 
     this.state = {
       selectedBranch: props.currentBranch,
-      selectedPullRequest: props.currentPullRequest,
-      currentPullRequest: props.currentPullRequest,
       branchFilterText: '',
-      pullRequestBeingViewed: null,
     }
   }
-
-  public componentWillUnmount = () => {
-    this.clearPullRequestQuickViewTimer()
-  }
-
   public render() {
     return (
-      <Surface className="branches-container">
-        {this.renderTabBar()}
-        {this.renderSelectedTab()}
+      <Flex vertical={true} className="branches-container">
+        <div className="branches-container-panel">
+          {this.renderBranchList()}
+        </div>
         {this.renderMergeButtonRow()}
-        {this.renderPullRequestQuickView()}
-      </Surface>
+      </Flex>
     )
-  }
-
-  private renderPullRequestQuickView = (): React.JSX.Element | null => {
-    if (
-      !enablePullRequestQuickView() ||
-      this.state.pullRequestBeingViewed === null
-    ) {
-      return null
-    }
-
-    const { pr, prListItemTop } = this.state.pullRequestBeingViewed
-
-    return (
-      <PullRequestQuickView
-        dispatcher={this.props.dispatcher}
-        localRepository={this.props.repository}
-        pullRequest={pr}
-        pullRequestItemTop={prListItemTop}
-        onMouseEnter={this.onMouseEnterPullRequestQuickView}
-        onMouseLeave={this.onMouseLeavePullRequestQuickView}
-        underlineLinks={this.props.underlineLinks}
-      />
-    )
-  }
-
-  private onMouseEnterPullRequestQuickView = () => {
-    this.clearPullRequestQuickViewTimer()
-  }
-
-  private onMouseLeavePullRequestQuickView = () => {
-    this.setState({
-      pullRequestBeingViewed: null,
-    })
-    this.clearPullRequestQuickViewTimer()
   }
 
   private renderMergeButtonRow() {
     const { currentBranch } = this.props
-
-    // This could happen if HEAD is detached, in that
-    // case it's better to not render anything at all.
-    if (currentBranch === null) {
-      return null
-    }
-
+    if (currentBranch === null) return null
+    const label = '选择要合并到 ' + currentBranch.name + ' 的分支'
     return (
-      <div className="row-component merge-button-row">
-        <Tooltip
-          delay={400}
-          isDisabled={!`选择要合并到 ${currentBranch.name} 的分支`}
-        >
-          <Button
-            variant="secondary"
-            className="button-component merge-button"
-            onClick={this.onMergeClick}
-          >
-            <Octicon className="icon" symbol={octicons.gitMerge} />
-            选择要合并到 <strong>{currentBranch.name}</strong> 的分支
-          </Button>
-          <Tooltip.Content>{`选择要合并到 ${currentBranch.name} 的分支`}</Tooltip.Content>
-        </Tooltip>
-      </div>
-    )
-  }
-
-  private renderOpenPullRequestsBubble() {
-    const pullRequests = this.props.pullRequests
-
-    if (pullRequests.length > 0) {
-      return <span className="count">{pullRequests.length}</span>
-    }
-
-    return null
-  }
-
-  private renderTabBar() {
-    if (!this.props.repository.gitHubRepository) {
-      return null
-    }
-
-    return (
-      <Tabs
-        className="desktop-tabs"
-        orientation="horizontal"
-        selectedKey={this.props.selectedTab}
-        onSelectionChange={key => this.onTabClicked(Number(key))}
+      <Flex
+        style={{
+          padding: token.paddingXS,
+          borderTop: token.lineWidth + 'px solid ' + token.colorBorderSecondary,
+        }}
       >
-        <Tabs.List className="tab-bar tabs">
-          <Tabs.Tab
-            id={0}
-            className="tab-bar-item"
-            onMouseEnter={event =>
-              selectOnDragHover(
-                event.currentTarget,
-                0,
-                this.props.selectedTab,
-                this.onTabClicked
-              )
-            }
+        <Button
+          block={true}
+          icon={<Octicon symbol={octicons.gitMerge} />}
+          onClick={this.onMergeClick}
+        >
+          <Typography.Text
+            ellipsis={{ tooltip: label }}
+            style={{ minWidth: 0, color: 'inherit' }}
           >
-            <span id="branches-tab">分支</span>
-          </Tabs.Tab>
-          <Tabs.Tab
-            id={1}
-            className="tab-bar-item"
-            onMouseEnter={event =>
-              selectOnDragHover(
-                event.currentTarget,
-                1,
-                this.props.selectedTab,
-                this.onTabClicked
-              )
-            }
-          >
-            <span id="pull-requests-tab" className="pull-request-tab">
-              拉取请求
-              {this.renderOpenPullRequestsBubble()}
-            </span>
-          </Tabs.Tab>
-        </Tabs.List>
-      </Tabs>
+            {label}
+          </Typography.Text>
+        </Button>
+      </Flex>
     )
   }
 
@@ -269,67 +114,33 @@ export class BranchesContainer extends React.Component<
   ): string => {
     return getDefaultAriaLabelForBranch(item, authorDate)
   }
-
-  private renderSelectedTab() {
-    const { selectedTab, repository } = this.props
-
-    const ariaLabelledBy =
-      selectedTab === BranchesTab.Branches || !repository.gitHubRepository
-        ? 'branches-tab'
-        : 'pull-requests-tab'
-
+  private renderBranchList() {
     return (
-      <Surface
-        role="tabpanel"
-        aria-labelledby={ariaLabelledBy}
-        className="branches-container-panel"
-      >
-        {this.renderSelectedTabContent()}
-      </Surface>
+      <BranchList
+        repository={this.props.repository}
+        defaultBranch={this.props.defaultBranch}
+        currentBranch={this.props.currentBranch}
+        operations={this.props.operations}
+        allBranches={this.props.allBranches}
+        recentBranches={this.props.recentBranches}
+        onItemClick={this.onBranchItemClick}
+        filterText={this.state.branchFilterText}
+        onFilterTextChanged={this.onBranchFilterTextChanged}
+        selectedBranch={this.state.selectedBranch}
+        onSelectionChanged={this.onBranchSelectionChanged}
+        canCreateNewBranch
+        onCreateNewBranch={this.onCreateBranchWithName}
+        renderBranch={this.renderBranch}
+        getBranchAriaLabel={this.getBranchAriaLabel}
+        hideFilterRow={dragAndDropManager.isDragOfTypeInProgress(
+          DragType.Commit
+        )}
+        renderPreList={this.renderPreList}
+        onRenameBranch={this.props.onRenameBranch}
+        onDeleteBranch={this.props.onDeleteBranch}
+        onCheckoutInNewWorktree={this.props.onCheckoutInNewWorktree}
+      />
     )
-  }
-
-  private renderSelectedTabContent() {
-    let tab = this.props.selectedTab
-
-    if (!this.props.repository.gitHubRepository) {
-      tab = BranchesTab.Branches
-    }
-
-    switch (tab) {
-      case BranchesTab.Branches:
-        return (
-          <BranchList
-            repository={this.props.repository}
-            defaultBranch={this.props.defaultBranch}
-            currentBranch={this.props.currentBranch}
-            operations={this.props.operations}
-            allBranches={this.props.allBranches}
-            recentBranches={this.props.recentBranches}
-            onItemClick={this.onBranchItemClick}
-            filterText={this.state.branchFilterText}
-            onFilterTextChanged={this.onBranchFilterTextChanged}
-            selectedBranch={this.state.selectedBranch}
-            onSelectionChanged={this.onBranchSelectionChanged}
-            canCreateNewBranch
-            onCreateNewBranch={this.onCreateBranchWithName}
-            renderBranch={this.renderBranch}
-            getBranchAriaLabel={this.getBranchAriaLabel}
-            hideFilterRow={dragAndDropManager.isDragOfTypeInProgress(
-              DragType.Commit
-            )}
-            renderPreList={this.renderPreList}
-            onRenameBranch={this.props.onRenameBranch}
-            onDeleteBranch={this.props.onDeleteBranch}
-            onCheckoutInNewWorktree={this.props.onCheckoutInNewWorktree}
-          />
-        )
-      case BranchesTab.PullRequests: {
-        return this.renderPullRequests()
-      }
-      default:
-        return assertNever(tab, `Unknown Branches tab: ${tab}`)
-    }
   }
 
   private renderPreList = () => {
@@ -386,59 +197,6 @@ export class BranchesContainer extends React.Component<
     dragAndDropManager.emitLeaveDropTarget()
   }
 
-  private renderPullRequests() {
-    const repository = this.props.repository
-    if (!isRepositoryWithGitHubRepository(repository)) {
-      return null
-    }
-
-    const isOnDefaultBranch =
-      this.props.defaultBranch &&
-      this.props.currentBranch &&
-      this.props.defaultBranch.name === this.props.currentBranch.name
-
-    return (
-      <PullRequestList
-        key="pr-list"
-        pullRequests={this.props.pullRequests}
-        selectedPullRequest={this.state.selectedPullRequest}
-        isOnDefaultBranch={!!isOnDefaultBranch}
-        onSelectionChanged={this.onPullRequestSelectionChanged}
-        onCreateBranch={this.onCreateBranch}
-        dispatcher={this.props.dispatcher}
-        repository={repository}
-        isLoadingPullRequests={this.props.isLoadingPullRequests}
-        onMouseEnterPullRequest={this.onMouseEnterPullRequestListItem}
-        onMouseLeavePullRequest={this.onMouseLeavePullRequestListItem}
-        onCheckoutInNewWorktree={this.props.onCheckoutPRInNewWorktree}
-      />
-    )
-  }
-
-  private onMouseEnterPullRequestListItem = (
-    pr: PullRequest,
-    prListItemTop: number
-  ) => {
-    this.clearPullRequestQuickViewTimer()
-    this.setState({ pullRequestBeingViewed: null })
-    this.pullRequestQuickViewTimerId = window.setTimeout(
-      () => this.setState({ pullRequestBeingViewed: { pr, prListItemTop } }),
-      250
-    )
-  }
-
-  private onMouseLeavePullRequestListItem = async () => {
-    this.clearPullRequestQuickViewTimer()
-    this.pullRequestQuickViewTimerId = window.setTimeout(
-      () => this.setState({ pullRequestBeingViewed: null }),
-      500
-    )
-  }
-
-  private onTabClicked = (tab: BranchesTab) => {
-    this.props.dispatcher.changeBranchesTab(tab)
-  }
-
   private onMergeClick = () => {
     this.props.dispatcher.closeFoldout(FoldoutType.Branch)
     this.props.dispatcher.startMergeBranchOperation(this.props.repository)
@@ -469,16 +227,6 @@ export class BranchesContainer extends React.Component<
       repository,
       initialName: name,
     })
-  }
-
-  private onCreateBranch = () => {
-    this.onCreateBranchWithName('')
-  }
-
-  private onPullRequestSelectionChanged = (
-    selectedPullRequest: PullRequest | null
-  ) => {
-    this.setState({ selectedPullRequest })
   }
 
   /**
@@ -513,14 +261,5 @@ export class BranchesContainer extends React.Component<
     if (dragAndDropManager.isDragOfType(DragType.Commit)) {
       this.props.dispatcher.incrementMetric('dragStartedAndCanceledCount')
     }
-  }
-
-  private clearPullRequestQuickViewTimer = () => {
-    if (this.pullRequestQuickViewTimerId === null) {
-      return
-    }
-
-    window.clearTimeout(this.pullRequestQuickViewTimerId)
-    this.pullRequestQuickViewTimerId = null
   }
 }

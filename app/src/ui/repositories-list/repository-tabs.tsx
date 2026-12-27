@@ -101,14 +101,13 @@ const RepositoryTab = React.memo(function RepositoryTab({
         height: token.controlHeight,
         maxWidth: 'min(22em, 50vw)',
         paddingInline: token.paddingSM,
-        borderRadius: token.borderRadius,
-        background: selected ? token.colorBgContainer : undefined,
-        boxShadow: selected ? token.boxShadowTertiary : undefined,
-        fontWeight: selected ? token.fontWeightStrong : undefined,
+        borderRadius: 0,
+        borderBottom: `${token.lineWidthBold}px solid ${selected ? token.colorPrimary : 'transparent'}`,
+        background: selected ? token.colorFillSecondary : undefined,
+        color: token.colorText,
         cursor: 'pointer',
       }}
     >
-      <Octicon symbol={iconForRepository(repository)} />
       <Typography.Text
         ellipsis={{
           tooltip: {

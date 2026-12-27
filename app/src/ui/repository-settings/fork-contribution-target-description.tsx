@@ -17,10 +17,6 @@ export function ForkSettingsDescription(props: IForkSettingsDescription) {
   return (
     <ul className="fork-settings-description">
       <li>
-        拉取请求列表将显示目标仓库为{' '}
-        <strong>{targetRepository.fullName}</strong> 的拉取请求。
-      </li>
-      <li>
         新议题将在 <strong>{targetRepository.fullName}</strong> 中创建。
       </li>
       <li>

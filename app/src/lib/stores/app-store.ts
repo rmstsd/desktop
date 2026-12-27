@@ -2464,9 +2464,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
       this._refreshIssues(repository)
       this.refreshMentionables(repository)
 
-      this.pullRequestCoordinator.getAllPullRequests(repository).then(prs => {
-        this.onPullRequestChanged(repository, prs)
-      })
     }
 
     // The selected repository could have changed while we were refreshing.
@@ -2482,7 +2479,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
     this.stopBackgroundPruner()
 
     this.startBackgroundFetching(repository, !previouslySelectedRepository)
-    this.startPullRequestUpdater(repository)
 
     this.startBackgroundPruner(repository)
 
@@ -2550,22 +2546,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
       getNonForkGitHubRepository(repository),
       account
     )
-  }
-
-  private startPullRequestUpdater(repository: Repository) {
-    // We don't want to run the pull request updater when the app is in
-    // the background.
-    if (this.appIsFocused && isRepositoryWithGitHubRepository(repository)) {
-      const account = getAccountForRepository(this.accounts, repository)
-      if (account !== null) {
-        return this.pullRequestCoordinator.startPullRequestUpdater(
-          repository,
-          account
-        )
-      }
-    }
-    // we always want to stop the current one, to be safe
-    this.pullRequestCoordinator.stopPullRequestUpdater()
   }
 
   private stopPullRequestUpdater() {
@@ -5746,7 +5726,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
     }
 
     this.stopPullRequestUpdater()
-    this.startPullRequestUpdater(repository)
     this.clearBranchProtectionState(repository)
     await this.repositoryWithRefreshedGitHubRepository(repository)
   }
@@ -9497,7 +9476,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
     if (this.appIsFocused) {
       this.repositoryIndicatorUpdater.resume()
       if (this.selectedRepository instanceof Repository) {
-        this.startPullRequestUpdater(this.selectedRepository)
         // if we're in the tutorial and we don't have an editor yet, check for one!
         if (this.currentOnboardingTutorialStep === TutorialStep.PickEditor) {
           await this._resolveCurrentEditor()

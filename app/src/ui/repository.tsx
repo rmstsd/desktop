@@ -1,5 +1,11 @@
-import { Flex, Segmented } from 'antd'
-import { desktopToken as token, getPanelPaddingBlock } from './lib/antd-theme'
+import { Button, Flex, Typography } from 'antd'
+import { desktopToken as token } from './lib/antd-theme'
+import {
+  RepositoryFiles,
+  WorkspaceTags,
+  WorkspaceEmpty,
+  WorkspaceSection,
+} from './workspace-panels'
 import { Octicon } from './octicons'
 import * as octicons from './octicons/octicons.generated'
 import { preserveChildFocus, trackFocusWithin } from './lib/focus-within'
@@ -11,9 +17,7 @@ import { TipState } from '../models/tip'
 import { UiView } from './ui-view'
 import { BranchSidebar } from './branches/branch-sidebar'
 import { Changes, ChangesSidebar } from './changes'
-import { NoChanges } from './changes/no-changes'
 import { MultipleSelection } from './changes/multiple-selection'
-import { FilesChangedBadge } from './changes/files-changed-badge'
 import { SelectedCommits, CompareSidebar } from './history'
 import { Resizable } from './resizable'
 
@@ -38,7 +42,6 @@ import { TutorialStep, isValidTutorialStep } from '../models/tutorial-step'
 import { AheadBehindStore } from '../lib/stores/ahead-behind-store'
 import { dragAndDropManager } from '../lib/drag-and-drop-manager'
 import { DragType } from '../models/drag-drop'
-import { PullRequestSuggestedNextAction } from '../models/pull-request'
 import { clamp } from '../lib/clamp'
 import { PopupType } from '../models/popup'
 import { isAssistedCommitRepositoryLocked } from '../models/assisted-commit-run'
@@ -118,9 +121,6 @@ interface IRepositoryViewProps {
     commits: ReadonlyArray<CommitOneLine>
   ) => void
 
-  /** The user's preference of pull request suggested next action to use **/
-  readonly pullRequestSuggestedNextAction?: PullRequestSuggestedNextAction
-
   /** Whether or not to show the changes filter */
   readonly showChangesFilter: boolean
 
@@ -151,19 +151,123 @@ interface IRepositoryViewProps {
 }
 
 interface IRepositoryViewState {
+  readonly customListWidth?: number
+  readonly workspace: WorkspaceSection
+  readonly commitMessageContainer: HTMLElement | null
   readonly changesListScrollTop: number
   readonly compareListScrollTop: number
-}
-
-const enum Tab {
-  Changes = 0,
-  History = 1,
 }
 
 export class RepositoryView extends React.Component<
   IRepositoryViewProps,
   IRepositoryViewState
 > {
+  private get workspaceListWidth() {
+    return (
+      this.state.customListWidth ??
+      Math.min(
+        this.props.sidebarWidth.max,
+        Math.max(
+          this.props.sidebarWidth.value,
+          Math.round(window.innerWidth * 0.3)
+        )
+      )
+    )
+  }
+
+  private onCommitMessageContainer = (element: HTMLDivElement | null) => {
+    if (element !== this.state.commitMessageContainer)
+      this.setState({ commitMessageContainer: element })
+  }
+
+  private onNavigateWorkspace = (workspace: WorkspaceSection) => {
+    this.setState({ workspace })
+    if (
+      workspace === 'changes' ||
+      workspace === 'history' ||
+      workspace === 'tags'
+    ) {
+      this.props.dispatcher.changeRepositorySection(
+        this.props.repository,
+        workspace === 'changes'
+          ? RepositorySectionTab.Changes
+          : RepositorySectionTab.History
+      )
+    }
+  }
+
+  private onSelectTag = (name: string) => {
+    this.props.dispatcher.showBranchHistory(this.props.repository, {
+      ref: 'refs/tags/' + name,
+    })
+  }
+
+  private renderWorkspaceNavigation() {
+    const compact = this.props.branchSidebarWidth.max === 0
+    const entries: ReadonlyArray<{
+      key: WorkspaceSection
+      label: string
+      icon: typeof octicons.diff
+    }> = [
+      {
+        key: 'changes',
+        label:
+          '本地更改 (' +
+          this.props.state.changesState.workingDirectory.files.length +
+          ')',
+        icon: octicons.diff,
+      },
+      { key: 'history', label: '提交历史', icon: octicons.history },
+      { key: 'tags', label: '标签列表', icon: octicons.tag },
+      { key: 'files', label: '目录树', icon: octicons.fileDirectory },
+    ]
+    return (
+      <Flex
+        vertical={!compact}
+        wrap={compact}
+        gap={token.marginXXS}
+        style={{
+          padding: compact ? token.paddingXXS : token.paddingXS,
+          flex: 'none',
+          borderBottom:
+            token.lineWidth + 'px solid ' + token.colorBorderSecondary,
+        }}
+      >
+        {!compact && (
+          <Typography.Text strong={true} style={{ padding: token.paddingXS }}>
+            工作空间
+          </Typography.Text>
+        )}
+        {entries.map(entry => (
+          <Button
+            key={entry.key}
+            size={compact ? 'small' : 'middle'}
+            id={
+              entry.key === 'changes'
+                ? 'changes-tab'
+                : entry.key === 'history'
+                  ? 'history-tab'
+                  : undefined
+            }
+            type="text"
+            icon={<Octicon symbol={entry.icon} />}
+            onClick={() => this.onNavigateWorkspace(entry.key)}
+            style={{
+              justifyContent: 'start',
+              background:
+                this.state.workspace === entry.key
+                  ? token.colorFillSecondary
+                  : undefined,
+              color: token.colorText,
+            }}
+          >
+            {entry.label}
+          </Button>
+        ))}
+      </Flex>
+    )
+  }
+
   private previousSection: RepositorySectionTab =
     this.props.state.selectedSection
 
@@ -181,6 +285,11 @@ export class RepositoryView extends React.Component<
     super(props)
 
     this.state = {
+      workspace:
+        this.props.state.selectedSection === RepositorySectionTab.Changes
+          ? 'changes'
+          : 'history',
+      commitMessageContainer: null,
       changesListScrollTop: 0,
       compareListScrollTop: 0,
     }
@@ -208,74 +317,6 @@ export class RepositoryView extends React.Component<
 
   private onCompareListScrolled = (scrollTop: number) => {
     this.setState({ compareListScrollTop: scrollTop })
-  }
-
-  private renderChangesBadge(): React.JSX.Element | null {
-    const filesChangedCount =
-      this.props.state.changesState.workingDirectory.files.length
-
-    if (filesChangedCount <= 0) {
-      return null
-    }
-
-    return <FilesChangedBadge filesChangedCount={filesChangedCount} />
-  }
-
-  private renderTabs(): React.JSX.Element {
-    const selectedTab =
-      this.props.state.selectedSection === RepositorySectionTab.Changes
-        ? Tab.Changes
-        : Tab.History
-
-    return (
-      <div
-        style={{
-          paddingInline: token.paddingXS,
-          paddingBlock: getPanelPaddingBlock(),
-          flex: 'none',
-        }}
-      >
-        <Segmented
-          block={true}
-          value={selectedTab}
-          onChange={this.onTabClicked}
-          options={[
-            {
-              value: Tab.Changes,
-              label: (
-                <Flex
-                  id="changes-tab"
-                  align="center"
-                  justify="center"
-                  gap={token.marginXXS}
-                >
-                  <Octicon symbol={octicons.diff} height={token.fontSizeLG} />
-                  更改
-                  {this.renderChangesBadge()}
-                </Flex>
-              ),
-            },
-            {
-              value: Tab.History,
-              label: (
-                <Flex
-                  id="history-tab"
-                  align="center"
-                  justify="center"
-                  gap={token.marginXXS}
-                >
-                  <Octicon
-                    symbol={octicons.history}
-                    height={token.fontSizeLG}
-                  />
-                  历史记录
-                </Flex>
-              ),
-            },
-          ]}
-        />
-      </div>
-    )
   }
 
   private onShowCommitProgress = () => {
@@ -309,7 +350,7 @@ export class RepositoryView extends React.Component<
         : null) || null
 
     // -1 Because of right hand side border
-    const availableWidth = clamp(this.props.sidebarWidth) - 1
+    const availableWidth = this.workspaceListWidth - 1
 
     const scrollTop =
       this.previousSection === RepositorySectionTab.History
@@ -319,6 +360,7 @@ export class RepositoryView extends React.Component<
 
     return (
       <ChangesSidebar
+        commitMessageContainer={this.state.commitMessageContainer}
         commitIdentityMode={this.props.commitIdentityMode}
         ref={this.changesSidebarRef}
         repository={this.props.repository}
@@ -435,17 +477,17 @@ export class RepositoryView extends React.Component<
       />
     )
   }
-
   private renderSidebarContents(): React.JSX.Element {
-    const selectedSection = this.props.state.selectedSection
-
-    if (selectedSection === RepositorySectionTab.Changes) {
-      return this.renderChangesSidebar()
-    } else if (selectedSection === RepositorySectionTab.History) {
-      return this.renderCompareSidebar()
-    } else {
-      return assertNever(selectedSection, 'Unknown repository section')
-    }
+    if (this.state.workspace === 'tags')
+      return (
+        <WorkspaceTags
+          tags={this.props.state.localTags}
+          onSelect={this.onSelectTag}
+        />
+      )
+    return this.props.state.selectedSection === RepositorySectionTab.Changes
+      ? this.renderChangesSidebar()
+      : this.renderCompareSidebar()
   }
 
   private handleSidebarWidthReset = () => {
@@ -453,6 +495,7 @@ export class RepositoryView extends React.Component<
   }
 
   private handleSidebarResize = (width: number) => {
+    this.setState({ customListWidth: width })
     this.props.dispatcher.setSidebarWidth(width)
   }
 
@@ -461,6 +504,9 @@ export class RepositoryView extends React.Component<
       <div
         className="focus-container"
         style={{
+          display: 'flex',
+          minHeight: 0,
+          flex: 'none',
           background: token.colorBgContainer,
           borderColor: token.colorBorderSecondary,
         }}
@@ -469,14 +515,13 @@ export class RepositoryView extends React.Component<
       >
         <Resizable
           id="repository-sidebar"
-          width={this.props.sidebarWidth.value}
+          width={this.workspaceListWidth}
           maximumWidth={this.props.sidebarWidth.max}
           minimumWidth={this.props.sidebarWidth.min}
           onReset={this.handleSidebarWidthReset}
           onResize={this.handleSidebarResize}
           description="仓库侧边栏"
         >
-          {this.renderTabs()}
           {this.renderSidebarContents()}
         </Resizable>
       </div>
@@ -628,16 +673,11 @@ export class RepositoryView extends React.Component<
         return this.renderTutorialPane()
       } else {
         return (
-          <NoChanges
+          <WorkspaceEmpty
+            onNavigate={this.onNavigateWorkspace}
             key={this.props.repository.id}
-            appMenu={this.props.appMenu}
             repository={this.props.repository}
-            repositoryState={this.props.state}
-            isExternalEditorAvailable={this.props.isExternalEditorAvailable}
             dispatcher={this.props.dispatcher}
-            pullRequestSuggestedNextAction={
-              this.props.pullRequestSuggestedNextAction
-            }
           />
         )
       }
@@ -699,19 +739,51 @@ export class RepositoryView extends React.Component<
       return assertNever(selectedSection, 'Unknown repository section')
     }
   }
-
   public render() {
+    const workspace = this.state.workspace
+    const compact = this.props.branchSidebarWidth.max === 0
     return (
       <UiView id="repository">
-        <BranchSidebar
-          repository={this.props.repository}
-          repositoryState={this.props.state}
-          dispatcher={this.props.dispatcher}
-          width={this.props.branchSidebarWidth}
-        />
-        {this.renderSidebar()}
-        {this.renderContent()}
-        {this.maybeRenderTutorialPanel()}
+        <Flex vertical={true} style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
+          {compact && this.renderWorkspaceNavigation()}
+          <Flex style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
+            <BranchSidebar
+              repository={this.props.repository}
+              repositoryState={this.props.state}
+              dispatcher={this.props.dispatcher}
+              width={this.props.branchSidebarWidth}
+              workspaceNavigation={this.renderWorkspaceNavigation()}
+              onShowHistory={() => this.setState({ workspace: 'history' })}
+            />
+            {workspace === 'files' ? (
+              <RepositoryFiles
+                key={this.props.repository.path}
+                repository={this.props.repository}
+                dispatcher={this.props.dispatcher}
+                width={this.workspaceListWidth}
+              />
+            ) : (
+              <>
+                {this.renderSidebar()}
+                <Flex
+                  vertical={true}
+                  style={{ flex: 1, minWidth: 0, minHeight: 0 }}
+                >
+                  <Flex style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
+                    {this.renderContent()}
+                  </Flex>
+                  {workspace === 'changes' && (
+                    <div
+                      ref={this.onCommitMessageContainer}
+                      style={{ flex: 'none' }}
+                    />
+                  )}
+                </Flex>
+              </>
+            )}
+            {this.maybeRenderTutorialPanel()}
+          </Flex>
+        </Flex>
       </UiView>
     )
   }
@@ -736,7 +808,18 @@ export class RepositoryView extends React.Component<
     window.removeEventListener('keydown', this.onGlobalKeyDown)
   }
 
-  public componentDidUpdate(): void {
+  public componentDidUpdate(previousProps: IRepositoryViewProps): void {
+    if (
+      previousProps.state.selectedSection !==
+        this.props.state.selectedSection &&
+      this.state.workspace !== 'tags'
+    ) {
+      const workspace =
+        this.props.state.selectedSection === RepositorySectionTab.Changes
+          ? 'changes'
+          : 'history'
+      if (workspace !== this.state.workspace) this.setState({ workspace })
+    }
     if (this.focusChangesNeeded) {
       this.focusChangesNeeded = false
       this.changesSidebarRef.current?.focus()
@@ -776,23 +859,6 @@ export class RepositoryView extends React.Component<
       this.props.repository,
       section
     )
-  }
-
-  private onTabClicked = (tab: Tab) => {
-    const section =
-      tab === Tab.History
-        ? RepositorySectionTab.History
-        : RepositorySectionTab.Changes
-
-    this.props.dispatcher.changeRepositorySection(
-      this.props.repository,
-      section
-    )
-    if (!!section) {
-      this.props.dispatcher.updateCompareForm(this.props.repository, {
-        showBranchList: false,
-      })
-    }
   }
 
   private maybeRenderTutorialPanel(): React.JSX.Element | null {

@@ -1,4 +1,5 @@
-import { Button, Divider, Flex } from 'antd'
+import { Button, Flex } from 'antd'
+import { ActionButton, RepositoryIndicator } from './toolbar/action-button'
 import { desktopToken as token } from './lib/antd-theme'
 import {
   positionFoldout,
@@ -545,9 +546,8 @@ export class App extends React.Component<IAppProps, IAppState> {
       case 'go-to-commit-message':
         return this.goToCommitMessage()
       case 'open-pull-request':
-        return this.openPullRequest()
       case 'preview-pull-request':
-        return this.startPullRequest()
+        return
       case 'install-darwin-cli':
         return this.props.dispatcher.installDarwinCLI()
       case 'install-windows-cli':
@@ -775,34 +775,17 @@ export class App extends React.Component<IAppProps, IAppState> {
       })
     }
   }
-
   private deleteBranch() {
     const state = this.state.selectedState
-    if (state === null || state.type !== SelectionType.Repository) {
-      return
-    }
-
+    if (state?.type !== SelectionType.Repository) return
     const tip = state.state.branchesState.tip
-
     if (tip.kind === TipState.Valid) {
-      const currentPullRequest = state.state.branchesState.currentPullRequest
-      if (currentPullRequest !== null) {
-        this.props.dispatcher.showPopup({
-          type: PopupType.DeletePullRequest,
-          repository: state.repository,
-          branch: tip.branch,
-          pullRequest: currentPullRequest,
-        })
-      } else {
-        const existsOnRemote = state.state.aheadBehind !== null
-
-        this.props.dispatcher.showPopup({
-          type: PopupType.DeleteBranch,
-          repository: state.repository,
-          branch: tip.branch,
-          existsOnRemote: existsOnRemote,
-        })
-      }
+      this.props.dispatcher.showPopup({
+        type: PopupType.DeleteBranch,
+        repository: state.repository,
+        branch: tip.branch,
+        existsOnRemote: state.state.aheadBehind !== null,
+      })
     }
   }
 
@@ -3519,81 +3502,21 @@ export class App extends React.Component<IAppProps, IAppState> {
       this.onRepositoryDropdownStateChanged('open')
     }
   }
-
   private renderRepositoryTabs() {
     const { selectedState, currentFoldout, repositories } = this.state
     const repositoriesOpen = currentFoldout?.type === FoldoutType.Repository
     return (
       <Flex
         align="center"
-        gap={token.marginXS}
+        gap={0}
         style={{
           flex: 'none',
           minWidth: 0,
-          paddingInline: token.paddingXS,
-          paddingBlock: token.paddingXXS,
+          padding: 0,
           background: token.colorBgLayout,
           borderBottom: `1px solid ${token.colorBorderSecondary}`,
         }}
       >
-        <div
-          style={{ flex: 'none' }}
-          className={classNames(
-            'toolbar-dropdown foldout-style',
-            repositoriesOpen ? 'open' : 'closed'
-          )}
-        >
-          {repositoriesOpen && (
-            <FocusTrap
-              active={this.state.currentPopup === null}
-              focusTrapOptions={foldoutFocusOptions}
-            >
-              <div id="foldout-container" ref={positionFoldout}>
-                <div
-                  className="overlay"
-                  tabIndex={-1}
-                  onClick={() =>
-                    this.onRepositoryDropdownStateChanged('closed')
-                  }
-                />
-                <div
-                  className="foldout"
-                  style={{ width: clamp(this.state.sidebarWidth) }}
-                  tabIndex={-1}
-                  onKeyDown={event =>
-                    dismissFoldout(event, () =>
-                      this.onRepositoryDropdownStateChanged('closed')
-                    )
-                  }
-                >
-                  {this.renderRepositoryList()}
-                </div>
-              </div>
-            </FocusTrap>
-          )}
-          <Button
-            type="text"
-            icon={<Octicon symbol={octicons.repo} />}
-            onClick={() =>
-              this.onRepositoryDropdownStateChanged(
-                repositoriesOpen ? 'closed' : 'open'
-              )
-            }
-            style={{
-              fontWeight: token.fontWeightStrong,
-              background: repositoriesOpen ? token.colorPrimaryBg : undefined,
-            }}
-          >
-            仓库
-            <Octicon
-              height={token.fontSize}
-              symbol={
-                repositoriesOpen ? octicons.chevronUp : octicons.chevronDown
-              }
-            />
-          </Button>
-        </div>
-        <Divider orientation="vertical" style={{ margin: 0 }} />
         <RepositoryTabs
           repositories={repositories}
           selectedRepository={selectedState?.repository ?? null}
@@ -3603,6 +3526,68 @@ export class App extends React.Component<IAppProps, IAppState> {
           onAdd={this.onAddRepositoryTab}
         />
       </Flex>
+    )
+  }
+
+  private renderRepositoryPicker() {
+    const repositoriesOpen =
+      this.state.currentFoldout?.type === FoldoutType.Repository
+    return (
+      <div
+        style={{ flex: 'none' }}
+        className={classNames(
+          'toolbar-dropdown foldout-style',
+          repositoriesOpen ? 'open' : 'closed'
+        )}
+      >
+        {repositoriesOpen && (
+          <FocusTrap
+            active={this.state.currentPopup === null}
+            focusTrapOptions={foldoutFocusOptions}
+          >
+            <div id="foldout-container" ref={positionFoldout}>
+              <div
+                className="overlay"
+                tabIndex={-1}
+                onClick={() => this.onRepositoryDropdownStateChanged('closed')}
+              />
+              <div
+                className="foldout"
+                style={{ width: clamp(this.state.sidebarWidth) }}
+                tabIndex={-1}
+                onKeyDown={event =>
+                  dismissFoldout(event, () =>
+                    this.onRepositoryDropdownStateChanged('closed')
+                  )
+                }
+              >
+                {this.renderRepositoryList()}
+              </div>
+            </div>
+          </FocusTrap>
+        )}
+        <Button
+          type="text"
+          icon={<Octicon symbol={octicons.repo} />}
+          onClick={() =>
+            this.onRepositoryDropdownStateChanged(
+              repositoriesOpen ? 'closed' : 'open'
+            )
+          }
+          style={{
+            fontWeight: token.fontWeightStrong,
+            background: repositoriesOpen ? token.colorPrimaryBg : undefined,
+          }}
+        >
+          全部仓库
+          <Octicon
+            height={token.fontSize}
+            symbol={
+              repositoriesOpen ? octicons.chevronUp : octicons.chevronDown
+            }
+          />
+        </Button>
+      </div>
     )
   }
 
@@ -3888,52 +3873,75 @@ export class App extends React.Component<IAppProps, IAppState> {
   private onBannerDismissed = () => {
     this.props.dispatcher.clearBanner()
   }
-
   private renderToolbar() {
-    /**
-     * No toolbar if we're in the blank slate view.
-     */
-    if (this.inNoRepositoriesViewState()) {
-      return null
-    }
-
+    if (this.inNoRepositoriesViewState()) return null
     const { selectedState } = this.state
-
+    const selection =
+      selectedState?.type === SelectionType.Repository ? selectedState : null
+    const tip = selection?.state.branchesState.tip
+    const branchName =
+      tip?.kind === TipState.Valid
+        ? tip.branch.name
+        : tip?.kind === TipState.Unborn
+          ? tip.ref
+          : '分离的 HEAD'
     return (
       <>
-        {this.renderRepositoryTabs()}
-        {selectedState?.type === SelectionType.Repository && (
+        {selection && (
           <Flex
             id="desktop-app-toolbar"
             align="center"
             style={{
               height: 'auto',
               padding: 0,
+              position: 'relative',
+              background: token.colorBgLayout,
               borderColor: token.colorBorderSecondary,
             }}
           >
-            {this.renderRepositoryToolbarActions()}
-            {this.renderWorktreeToolbarButton()}
+            <Flex align="center" gap={token.marginXXS}>
+              {this.renderRepositoryToolbarActions()}
+              <ActionButton
+                label="添加仓库"
+                icon={<Octicon symbol={octicons.fileDirectory} />}
+                onClick={this.onAddRepositoryTab}
+              />
+              <ActionButton
+                label="克隆仓库"
+                icon={<Octicon symbol={octicons.repoClone} />}
+                onClick={() => this.showCloneRepo()}
+              />
+            </Flex>
+            <RepositoryIndicator
+              name={selection.repository.alias ?? selection.repository.name}
+              branch={branchName}
+              onClick={() =>
+                this.props.dispatcher.showFoldout({ type: FoldoutType.Branch })
+              }
+            />
+            <Flex align="center" style={{ marginLeft: 'auto' }}>
+              {this.renderRepositoryPicker()}
+              <RepositoryActions
+                dispatcher={this.props.dispatcher}
+                repository={selection.repository}
+                remote={selection.state.remote}
+                shellLabel={
+                  this.state.useCustomShell
+                    ? undefined
+                    : this.state.selectedShell
+                }
+              />
+            </Flex>
             <BranchDropdown
               dispatcher={this.props.dispatcher}
               isOpen={this.state.currentFoldout?.type === FoldoutType.Branch}
-              repository={selectedState.repository}
-              repositoryState={selectedState.state}
-              selectedTab={this.state.selectedBranchesTab}
-              showCIStatusPopover={this.state.showCIStatusPopover}
+              repository={selection.repository}
+              repositoryState={selection.state}
               enableFocusTrap={this.state.currentPopup === null}
-              underlineLinks={this.state.underlineLinks}
-            />
-            <RepositoryActions
-              dispatcher={this.props.dispatcher}
-              repository={selectedState.repository}
-              remote={selectedState.state.remote}
-              shellLabel={
-                this.state.useCustomShell ? undefined : this.state.selectedShell
-              }
             />
           </Flex>
         )}
+        {this.renderRepositoryTabs()}
       </>
     )
   }
@@ -4016,7 +4024,6 @@ export class App extends React.Component<IAppProps, IAppState> {
           commitSpellcheckEnabled={this.state.commitSpellcheckEnabled}
           showCommitLengthWarning={this.state.showCommitLengthWarning}
           onCherryPick={this.startCherryPickWithoutBranch}
-          pullRequestSuggestedNextAction={state.pullRequestSuggestedNextAction}
           showChangesFilter={state.showChangesFilter}
           skipCommitHooks={selectedState.state.skipCommitHooks}
           signOffCommits={selectedState.state.signOffCommits}

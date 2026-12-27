@@ -1,5 +1,14 @@
 import { showEditMenu } from '../lib/edit-menu'
-import { Button, Checkbox, Input, type InputRef, type CheckboxRef } from 'antd'
+import { createPortal } from 'react-dom'
+import {
+  Button,
+  Checkbox,
+  Flex,
+  Input,
+  Typography,
+  type InputRef,
+  type CheckboxRef,
+} from 'antd'
 import { desktopToken as token } from '../lib/antd-theme'
 import * as React from 'react'
 import * as Path from 'path'
@@ -114,6 +123,7 @@ const StashIcon: OcticonSymbolVariant = {
 const GitIgnoreFileName = '.gitignore'
 
 interface IFilterChangesListProps {
+  readonly commitMessageContainer?: HTMLElement | null
   readonly commitIdentityMode?: CommitIdentityMode
   readonly repository: Repository
   readonly repositoryAccount: Account | null
@@ -378,7 +388,7 @@ export class FilterChangesList extends React.Component<
     super(props)
 
     const listItems = this.createListItems(props.workingDirectory.files)
-    const groups = [listItems]
+    const groups = this.createGroups(props.workingDirectory.files)
 
     this.state = {
       treeView: getTreeView(),
@@ -414,9 +424,68 @@ export class FilterChangesList extends React.Component<
     ) {
       this.setState({
         selectedItems: getSelectedItemsFromProps(nextProps),
-        groups: [this.createListItems(nextProps.workingDirectory.files)],
+        groups: this.createGroups(nextProps.workingDirectory.files),
       })
     }
+  }
+
+  private createGroups(files: ReadonlyArray<WorkingDirectoryFileChange>) {
+    return [
+      {
+        ...this.createListItems(
+          files.filter(file => !file.isExcludedFromCommit())
+        ),
+        identifier: 'included',
+      },
+      {
+        ...this.createListItems(
+          files.filter(file => file.isExcludedFromCommit())
+        ),
+        identifier: 'excluded',
+      },
+    ]
+  }
+
+  private renderGroupHeader = (identifier: string) => {
+    const include = identifier === 'included'
+    const files = Array.from(
+      this.state.filteredItems.values(),
+      item => item.change
+    ).filter(file =>
+      include ? !file.isExcludedFromCommit() : file.isExcludedFromCommit()
+    )
+    return (
+      <Flex
+        align="center"
+        justify="space-between"
+        style={{
+          height: '100%',
+          width: '100%',
+          flex: 1,
+          paddingInline: token.paddingXS,
+          background: token.colorBgLayout,
+          borderBlock:
+            token.lineWidth + 'px solid ' + token.colorBorderSecondary,
+        }}
+      >
+        <Typography.Text type="secondary">
+          {include ? '已选择提交' : '未选择提交'} ({files.length})
+        </Typography.Text>
+        <Button
+          type="text"
+          size="small"
+          onClick={() => {
+            if (
+              !this.isSelectionDisabled &&
+              this.props.rebaseConflictState === null
+            )
+              this.props.onIncludeChanged(files, !include)
+          }}
+        >
+          {include ? '全部取消' : '全部选择'}
+        </Button>
+      </Flex>
+    )
   }
 
   private createListItems(
@@ -1053,7 +1122,8 @@ export class FilterChangesList extends React.Component<
 
     return (
       <CommitMessage
-        summaryOnly
+        summaryOnly={!this.props.commitMessageContainer}
+        wide={!!this.props.commitMessageContainer}
         commitIdentityMode={this.props.commitIdentityMode}
         onCreateCommit={this.props.onCreateCommit}
         branch={this.props.branch}
@@ -1104,6 +1174,18 @@ export class FilterChangesList extends React.Component<
         onShowFoldout={this.onShowFoldout}
         onCommitSpellcheckEnabledChanged={this.onCommitSpellcheckEnabledChanged}
         onStopAmending={this.onStopAmending}
+        onStartAmending={() => {
+          if (
+            this.props.mostRecentLocalCommit !== null &&
+            !this.isSelectionDisabled
+          ) {
+            this.props.dispatcher.startAmendingRepository(
+              this.props.repository,
+              this.props.mostRecentLocalCommit,
+              true
+            )
+          }
+        }}
         onShowCreateForkDialog={this.onShowCreateForkDialog}
         onFilesToCommitNotVisible={this.onFilesToCommitNotVisible}
         accounts={this.props.accounts}
@@ -1477,6 +1559,7 @@ export class FilterChangesList extends React.Component<
             }
             selectionMode="multi"
             renderItem={this.renderChangedFile}
+            renderGroupHeader={this.renderGroupHeader}
             onItemClick={this.onChangedFileClick}
             onItemDoubleClick={this.onChangedFileDoubleClick}
             onItemKeyboardFocus={this.onChangedFileFocus}
@@ -1512,7 +1595,12 @@ export class FilterChangesList extends React.Component<
         </div>
         {this.renderStashedChanges()}
         {this.renderHiddenChangesWarning()}
-        {this.renderCommitMessageForm()}
+        {this.props.commitMessageContainer
+          ? createPortal(
+              this.renderCommitMessageForm(),
+              this.props.commitMessageContainer
+            )
+          : null}
       </>
     )
   }
@@ -1551,6 +1639,33 @@ export class FilterChangesList extends React.Component<
   }
 
   private renderNoChanges = () => {
+    if (this.props.workingDirectory.files.length === 0) {
+      return (
+        <Flex vertical={true} style={{ flex: 1, minHeight: 0 }}>
+          {['已选择提交', '未选择提交'].map(label => (
+            <Flex
+              key={label}
+              vertical={true}
+              style={{
+                flex: 1,
+                borderBottom: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
+              }}
+            >
+              <Typography.Text
+                type="secondary"
+                style={{
+                  padding: token.paddingXS,
+                  background: token.colorBgLayout,
+                  borderBottom: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
+                }}
+              >
+                {label} (0)
+              </Typography.Text>
+            </Flex>
+          ))}
+        </Flex>
+      )
+    }
     if (!hasActiveFilters(this.props.fileListFilter)) {
       return null
     }

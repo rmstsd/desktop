@@ -1,4 +1,13 @@
-import { Button, Flex, Input, Popover, Spin, Tooltip, Typography } from 'antd'
+import {
+  Button,
+  Checkbox,
+  Flex,
+  Input,
+  Popover,
+  Spin,
+  Tooltip,
+  Typography,
+} from 'antd'
 import { desktopToken as token, getPanelPaddingBlock } from '../lib/antd-theme'
 import { preserveChildFocus } from '../lib/focus-within'
 
@@ -76,6 +85,7 @@ interface ICreateCommitOptions {
 }
 
 interface ICommitMessageProps {
+  readonly wide?: boolean
   readonly commitIdentityMode?: CommitIdentityMode
   readonly onCreateCommit: (context: ICommitContext) => Promise<boolean>
   readonly branch: string | null
@@ -167,6 +177,7 @@ interface ICommitMessageProps {
   readonly onShowFoldout: (foldout: Foldout) => void
   readonly onCommitSpellcheckEnabledChanged: (enabled: boolean) => void
   readonly onStopAmending: () => void
+  readonly onStartAmending?: () => void
   readonly onShowCreateForkDialog: () => void
   readonly onFilesToCommitNotVisible?: (onCommitAnyway: () => void) => void
   readonly onSuccessfulCommitCreated?: () => void
@@ -941,6 +952,13 @@ export class CommitMessage extends React.Component<
     elem?.addEventListener('input', this.checkDescriptionScrollState)
     elem?.addEventListener('scroll', this.checkDescriptionScrollState)
     this.descriptionTextArea = elem
+    if (elem !== null && this.props.wide) {
+      Object.assign(elem.style, {
+        minHeight: `${token.controlHeight}px`,
+        height: `${token.controlHeight}px`,
+        padding: `${token.paddingXXS}px ${token.paddingXS}px`,
+      })
+    }
   }
 
   private onSummaryInputRef = (elem: HTMLInputElement | null) => {
@@ -1551,19 +1569,24 @@ export class CommitMessage extends React.Component<
           paddingInline: token.paddingSM,
           paddingBlock: getPanelPaddingBlock(token.paddingSM),
           borderTop: `1px solid ${token.colorBorderSecondary}`,
+          flex: 'none',
         }}
         ref={this.wrapperRef}
       >
         <div className="manual-commit-fields">
           <div className={summaryClassName}>
-            {this.renderAvatar()}
+            {!this.props.wide && this.renderAvatar()}
 
             <AutocompletingInput
               required
               label={this.props.showInputLabels === true ? '摘要' : undefined}
               screenReaderLabel="提交摘要"
               className={summaryInputClassName}
-              placeholder={placeholder}
+              placeholder={
+                this.props.wide
+                  ? '提交标题（必填，Ctrl+Enter 提交）'
+                  : placeholder
+              }
               value={this.state.commitMessage.summary}
               onValueChanged={this.onSummaryChanged}
               onElementRef={this.onSummaryInputRef}
@@ -1576,6 +1599,7 @@ export class CommitMessage extends React.Component<
             {showRepoRuleCommitMessageFailureHint &&
               this.renderRepoRuleCommitMessageFailureHint()}
             {showSummaryLengthHint && this.renderSummaryLengthHint()}
+            {this.props.wide && this.renderActionBar()}
           </div>
 
           {this.props.summaryOnly ? (
@@ -1598,7 +1622,7 @@ export class CommitMessage extends React.Component<
                   screenReaderLabel={
                     this.props.showInputLabels !== true ? '提交说明' : undefined
                   }
-                  placeholder="说明"
+                  placeholder="补充提交描述（可选）"
                   value={this.state.commitMessage.description || ''}
                   onValueChanged={this.onDescriptionChanged}
                   autocompletionProviders={this.props.autocompletionProviders}
@@ -1609,7 +1633,7 @@ export class CommitMessage extends React.Component<
                   readOnly={this.isBusy}
                   spellcheck={commitSpellcheckEnabled}
                 />
-                {this.renderActionBar()}
+                {!this.props.wide && this.renderActionBar()}
               </div>
             </>
           )}
@@ -1618,7 +1642,57 @@ export class CommitMessage extends React.Component<
         {this.renderAmendCommitNotice()}
         {this.renderBranchProtectionsRepoRulesCommitWarning()}
 
-        {this.renderSubmitButton()}
+        {this.props.wide ? (
+          <Flex
+            align="center"
+            justify="space-between"
+            gap={token.marginXS}
+            wrap={true}
+            style={{ marginTop: token.marginXS }}
+          >
+            <Flex gap={token.marginSM} align="center" wrap={true}>
+              {(this.props.mostRecentLocalCommit !== null ||
+                this.props.commitToAmend !== null) && (
+                <Checkbox
+                  checked={this.props.commitToAmend !== null}
+                  onChange={() => {
+                    if (!this.isBusy) {
+                      this.props.commitToAmend !== null
+                        ? this.props.onStopAmending()
+                        : this.props.onStartAmending?.()
+                    }
+                  }}
+                >
+                  修改最后一次提交
+                </Checkbox>
+              )}
+              <Checkbox
+                checked={this.props.skipCommitHooks}
+                onChange={() =>
+                  this.updateCommitOptions({
+                    skipCommitHooks: !this.props.skipCommitHooks,
+                  })
+                }
+              >
+                绕过提交钩子
+              </Checkbox>
+              {this.props.canPushAfterCommit && (
+                <Checkbox
+                  checked={this.props.pushAfterCommit === true}
+                  onChange={this.onPushAfterCommitChanged}
+                >
+                  提交并推送
+                </Checkbox>
+              )}
+            </Flex>
+            <Flex align="center" gap={token.marginXS}>
+              {this.renderAvatar()}
+              <div>{this.renderSubmitButton()}</div>
+            </Flex>
+          </Flex>
+        ) : (
+          this.renderSubmitButton()
+        )}
         {this.renderCommitProgress()}
         <span className="sr-only" aria-live="polite" aria-atomic="true">
           {this.state.isCommittingStatusMessage}

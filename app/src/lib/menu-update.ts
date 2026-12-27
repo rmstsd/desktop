@@ -139,8 +139,6 @@ const allMenuIds: ReadonlyArray<MenuIDs> = [
   'clone-repository',
   'about',
   'check-for-updates',
-  'create-pull-request',
-  'preview-pull-request',
   'squash-and-merge-branch',
   'toggle-stashed-changes',
   'create-worktree',
@@ -302,14 +300,6 @@ function getRepositoryMenuBuilder(state: IAppState): MenuStateBuilder {
       'create-issue-in-repository-on-github',
       repoIssuesEnabled
     )
-    menuStateBuilder.setEnabled(
-      'create-pull-request',
-      isHostedOnGitHub && !branchIsUnborn && !onDetachedHead
-    )
-    menuStateBuilder.setEnabled(
-      'preview-pull-request',
-      !branchIsUnborn && !onDetachedHead && isHostedOnGitHub
-    )
 
     menuStateBuilder.setEnabled(
       'push',
@@ -351,8 +341,6 @@ function getRepositoryMenuBuilder(state: IAppState): MenuStateBuilder {
     }
 
     menuStateBuilder.disable('view-repository-on-github')
-    menuStateBuilder.disable('create-pull-request')
-    menuStateBuilder.disable('preview-pull-request')
     if (
       selectedState &&
       selectedState.type === SelectionType.MissingRepository
@@ -407,7 +395,6 @@ function getRepositoryMenuBuilder(state: IAppState): MenuStateBuilder {
       'show-worktrees-list',
       'create-worktree',
       'show-repository-settings',
-      'preview-pull-request',
     ]
     for (const id of disabledIds) {
       menuStateBuilder.disable(id)

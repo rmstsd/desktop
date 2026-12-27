@@ -1,4 +1,5 @@
 import { Badge, Button, Progress, Spin } from 'antd'
+import { ActionButton } from './action-button'
 import { desktopToken as token } from '../lib/antd-theme'
 import {
   positionFoldout,
@@ -123,10 +124,9 @@ export function PushPullButtons({
   ) {
     const running = progress !== null && (active ?? 'fetch') === name
     return (
-      <Button
-        type="text"
-        size="small"
-        style={{ paddingInline: token.paddingXXS }}
+      <ActionButton
+        label={actionLabels[name]}
+        compact={compact}
         disabled={disabled}
         title={compact ? actionLabels[name] : undefined}
         onClick={onClick}
@@ -142,7 +142,6 @@ export function PushPullButtons({
             name === 'push' && shouldNudge && !upstream,
         })}
       >
-        {!compact && actionLabels[name]}
         {renderCount(count)}
         {running && progress.value !== undefined && (
           <Progress
@@ -157,7 +156,7 @@ export function PushPullButtons({
             size={{ height: token.lineWidthBold }}
           />
         )}
-      </Button>
+      </ActionButton>
     )
   }
 

@@ -91,7 +91,7 @@ export class NotificationsStore {
     private readonly statsStore: StatsStore,
     repositoriesStore: RepositoriesStore
   ) {
-    this.aliveStore.setEnabled(getNotificationsEnabled())
+    this.aliveStore.setEnabled(false)
     this.aliveStore.onAliveEventReceived(this.onAliveEventReceived)
     repositoriesStore.onDidUpdate(repositories => {
       const selected = repositories.find(r => r.id === this.repository?.id)
@@ -115,7 +115,7 @@ export class NotificationsStore {
     }
 
     setBoolean(NotificationsEnabledKey, enabled)
-    this.aliveStore.setEnabled(enabled)
+    this.aliveStore.setEnabled(false)
   }
 
   private onAliveEventReceived = async (e: DesktopAliveEvent) =>

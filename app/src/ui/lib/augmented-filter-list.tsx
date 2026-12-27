@@ -688,9 +688,15 @@ export class AugmentedSectionFilterList<
     const row = this.state.rows[index.section][index.row]
     const tree = this.props.fileTree
     if (row.kind === 'directory' && tree?.onContextMenu) {
+      const group = this.props.groups[this.state.groups[index.section]]
+      const ids = new Set(group.items.map(item => item.id))
       tree.onContextMenu(
         row,
-        getFilesInDirectory(this.state.filteredItems, tree.getPath, row.path),
+        getFilesInDirectory(
+          this.state.filteredItems.filter(item => ids.has(item.id)),
+          tree.getPath,
+          row.path
+        ),
         source
       )
     } else if (row.kind === 'item') {

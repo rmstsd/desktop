@@ -33,7 +33,6 @@ export const orderedTutorialSteps: ReadonlyArray<ValidTutorialStep> = [
   TutorialStep.EditFile,
   TutorialStep.MakeCommit,
   TutorialStep.PushBranch,
-  TutorialStep.OpenPullRequest,
   TutorialStep.AllDone,
   TutorialStep.Announced,
 ]

@@ -33,6 +33,8 @@ import {
 } from './branch-list-item-context-menu'
 
 interface IBranchSidebarProps {
+  readonly onShowHistory?: () => void
+  readonly workspaceNavigation?: React.ReactNode
   readonly repository: Repository
   readonly repositoryState: IRepositoryState
   readonly dispatcher: Dispatcher
@@ -69,6 +71,8 @@ export function BranchSidebar({
   repositoryState,
   dispatcher,
   width,
+  workspaceNavigation,
+  onShowHistory,
 }: IBranchSidebarProps) {
   const onResize = React.useCallback(
     (value: number) => dispatcher.setBranchSidebarWidth(value),
@@ -102,6 +106,7 @@ export function BranchSidebar({
       onResize={onResize}
       onReset={onReset}
     >
+      {workspaceNavigation}
       <Flex
         align="center"
         gap={token.marginXS}
@@ -115,6 +120,7 @@ export function BranchSidebar({
         <Typography.Text strong={true}>分支</Typography.Text>
       </Flex>
       <SidebarList
+        onShowHistory={onShowHistory}
         key={repository.path}
         repository={repository}
         dispatcher={dispatcher}
@@ -122,7 +128,6 @@ export function BranchSidebar({
         checkoutBranches={allBranches}
         scope={scope}
         current={tip.kind === TipState.Valid ? tip.branch : undefined}
-        hasPullRequest={branchesState.currentPullRequest != null}
         unborn={tip.kind === TipState.Unborn ? tip.ref : undefined}
         locked={locked}
       />
@@ -132,11 +137,11 @@ export function BranchSidebar({
 
 interface ISidebarListProps
   extends Pick<IBranchSidebarProps, 'repository' | 'dispatcher'> {
+  readonly onShowHistory?: () => void
   readonly branches: ReadonlyArray<Branch>
   readonly checkoutBranches: ReadonlyArray<Branch>
   readonly scope?: HistoryScope
   readonly current?: Branch
-  readonly hasPullRequest: boolean
   readonly unborn?: string
   readonly locked: boolean
 }
@@ -150,8 +155,8 @@ const SidebarList = React.memo(function SidebarList({
   checkoutBranches,
   scope,
   current,
-  hasPullRequest,
   unborn,
+  onShowHistory,
   locked,
 }: ISidebarListProps) {
   const [filter, setFilter] = React.useState('')
@@ -167,12 +172,14 @@ const SidebarList = React.memo(function SidebarList({
   )
 
   const showHistory = React.useCallback(
-    ({ branch }: IBranchListItem) =>
-      dispatcher.showBranchHistory(
+    ({ branch }: IBranchListItem) => {
+      onShowHistory?.()
+      return dispatcher.showBranchHistory(
         repository,
         branch.ref === current?.ref ? 'current' : { ref: branch.ref }
-      ),
-    [current, dispatcher, repository]
+      )
+    },
+    [current, dispatcher, repository, onShowHistory]
   )
 
   const checkout = React.useCallback(
@@ -238,10 +245,6 @@ const SidebarList = React.memo(function SidebarList({
                     `${url}/tree/${encodeURIComponent(upstream)}`
                   )
               : undefined,
-          onViewPullRequestOnGitHub:
-            isCurrent && hasPullRequest
-              ? () => dispatcher.showPullRequest(repository)
-              : undefined,
           onRenameBranch:
             canMutate && branch.type === BranchType.Local
               ? () => {
@@ -273,7 +276,6 @@ const SidebarList = React.memo(function SidebarList({
       checkoutByRef,
       current,
       dispatcher,
-      hasPullRequest,
       locked,
       repository,
       showHistory,

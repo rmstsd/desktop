@@ -67,27 +67,8 @@ export class TutorialPanel extends React.Component<
     )
   }
 
-  private openPullRequest = () => {
-    // This will cause the tutorial pull request step to close first.
-    this.props.dispatcher.markPullRequestTutorialStepAsComplete(
-      this.props.repository
-    )
-
-    // wait for the tutorial step to close before opening the PR, so that the
-    // focusing of the "You're Done!" header is not interupted.
-    setTimeout(() => {
-      this.props.dispatcher.createPullRequest(this.props.repository)
-    }, 500)
-  }
-
   private skipEditorInstall = () => {
     this.props.dispatcher.skipPickEditorTutorialStep(this.props.repository)
-  }
-
-  private skipCreatePR = () => {
-    this.props.dispatcher.markPullRequestTutorialStepAsComplete(
-      this.props.repository
-    )
   }
 
   private isStepComplete = (step: ValidTutorialStep) => {
@@ -215,7 +196,14 @@ export class TutorialPanel extends React.Component<
             <p className="description">
               Open this repository in your preferred text editor. Edit the
               {` `}
-              <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>README.md</Chip>
+              <Chip
+                className="ref-component"
+                size="sm"
+                variant="soft"
+                render={props => <em {...props} />}
+              >
+                README.md
+              </Chip>
               {` `}
               file, save it, and come back.
             </p>
@@ -265,34 +253,6 @@ export class TutorialPanel extends React.Component<
             </p>
             <div className="action">
               <KeyboardShortcut darwinKeys={['⌘', 'P']} keys={['Ctrl', 'P']} />
-            </div>
-          </TutorialStepInstructions>
-          <TutorialStepInstructions
-            summaryText="Open a pull request"
-            isComplete={this.isStepComplete}
-            isNextStepTodo={this.isStepNextTodo}
-            sectionId={TutorialStep.OpenPullRequest}
-            currentlyOpenSectionId={this.state.currentlyOpenSectionId}
-            skipLinkButton={<SkipLinkButton onClick={this.skipCreatePR} />}
-            onSummaryClick={this.onStepSummaryClick}
-          >
-            <p className="description">
-              A pull request allows you to propose changes to the code. By
-              opening one, you’re requesting that someone review and merge them.
-              Since this is a demo repository, this pull request will be
-              private.
-            </p>
-            <div className="action">
-              <Button
-                variant="secondary"
-                className="button-component"
-                onClick={this.openPullRequest}
-                render={props => <button {...props} role="link" />}
-              >
-                {__DARWIN__ ? 'Open Pull Request' : 'Open pull request'}
-                <Octicon symbol={octicons.linkExternal} />
-              </Button>
-              <KeyboardShortcut darwinKeys={['⌘', 'R']} keys={['Ctrl', 'R']} />
             </div>
           </TutorialStepInstructions>
         </ol>

@@ -38,7 +38,6 @@ interface IBranchContextMenuConfig {
   readonly onCheckoutBranch?: () => void
   readonly onRenameBranch?: (branchName: string) => void
   readonly onViewBranchOnGitHub?: () => void
-  readonly onViewPullRequestOnGitHub?: () => void
   readonly onDeleteBranch?: (branchName: string) => void
   readonly onCheckoutInNewWorktree?: (branch: Branch) => void
 }
@@ -53,7 +52,6 @@ export function generateBranchContextMenuItems(
     onCheckoutBranch,
     onRenameBranch,
     onViewBranchOnGitHub,
-    onViewPullRequestOnGitHub,
     onDeleteBranch,
     onCheckoutInNewWorktree,
   } = config
@@ -124,13 +122,6 @@ export function generateBranchContextMenuItems(
     items.push({
       label: '在 GitHub 上查看分支',
       action: () => onViewBranchOnGitHub(),
-    })
-  }
-
-  if (onViewPullRequestOnGitHub !== undefined) {
-    items.push({
-      label: '在 GitHub 上查看拉取请求',
-      action: () => onViewPullRequestOnGitHub(),
     })
   }
 

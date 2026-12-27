@@ -1,4 +1,5 @@
-import { Button, Flex, Tooltip } from 'antd'
+import { Flex } from 'antd'
+import { ActionButton } from './action-button'
 import { desktopToken as token } from '../lib/antd-theme'
 import { Octicon } from '../octicons'
 import { shell } from '../../lib/app-shell'
@@ -55,17 +56,17 @@ export function RepositoryActions({
 
   const actions = [
     {
-      label: RevealInFileManagerLabel,
+      label: '资源管理器',
       icon: octicons.fileDirectory,
       onClick: showFiles,
     },
     {
-      label: getOpenInShellLabel(shellLabel),
+      label: '终端',
       icon: octicons.terminal,
       onClick: openTerminal,
     },
-    { label: '在 VS Code 中打开', icon: octicons.vscode, onClick: openVSCode },
-    { label: '打开远程仓库', icon: octicons.linkExternal, onClick: openRemote },
+    { label: '编辑器', icon: octicons.vscode, onClick: openVSCode },
+    { label: '远程仓库', icon: octicons.linkExternal, onClick: openRemote },
   ]
 
   return (
@@ -75,19 +76,13 @@ export function RepositoryActions({
       style={{ marginLeft: 'auto', flex: 'none' }}
     >
       {actions.map(({ label, icon, onClick }) => (
-        <Tooltip key={label} title={label} placement="bottom">
-          <Button
-            type="text"
-            icon={<Octicon symbol={icon} />}
-            onClick={onClick}
-            style={{
-              color: token.colorTextSecondary,
-              paddingInline: token.paddingXS,
-            }}
-          >
-            <span className="sr-only">{label}</span>
-          </Button>
-        </Tooltip>
+        <ActionButton
+          key={label}
+          label={label}
+          icon={<Octicon symbol={icon} height={token.fontSizeLG} />}
+          onClick={onClick}
+          style={{ color: token.colorTextSecondary }}
+        />
       ))}
     </Flex>
   )

@@ -24,14 +24,6 @@ import { Dispatcher } from '../dispatcher'
 import { SuggestedActionGroup } from '../suggested-actions'
 import { PreferencesTab } from '../../models/preferences'
 import { PopupType } from '../../models/popup'
-import {
-  DropdownSuggestedAction,
-  IDropdownSuggestedActionOption,
-} from '../suggested-actions/dropdown-suggested-action'
-import {
-  PullRequestSuggestedNextAction,
-  isIdPullRequestSuggestedNextAction,
-} from '../../models/pull-request'
 import { KeyboardShortcut } from '../keyboard-shortcut/keyboard-shortcut'
 import { formatNumber } from '../../lib/format-number'
 import { Octicon } from '../octicons'
@@ -83,9 +75,6 @@ interface INoChangesProps {
    * opening the repository in an external editor.
    */
   readonly isExternalEditorAvailable: boolean
-
-  /** The user's preference of pull request suggested next action to use **/
-  readonly pullRequestSuggestedNextAction?: PullRequestSuggestedNextAction
 }
 
 /**
@@ -327,7 +316,7 @@ export class NoChanges extends React.Component<
   private renderRemoteAction() {
     const { remote, aheadBehind, branchesState, tagsToPush } =
       this.props.repositoryState
-    const { tip, defaultBranch, currentPullRequest } = branchesState
+    const { tip } = branchesState
 
     if (tip.kind !== TipState.Valid) {
       return null
@@ -361,15 +350,6 @@ export class NoChanges extends React.Component<
       (tagsToPush !== null && tagsToPush.length > 0)
     ) {
       return this.renderPushBranchAction(tip, remote, aheadBehind, tagsToPush)
-    }
-
-    const isGitHub = this.props.repository.gitHubRepository !== null
-    const hasOpenPullRequest = currentPullRequest !== null
-    const isDefaultBranch =
-      defaultBranch !== null && tip.branch.name === defaultBranch.name
-
-    if (isGitHub && !hasOpenPullRequest && !isDefaultBranch) {
-      return this.renderCreatePullRequestAction(tip)
     }
 
     return null
@@ -481,8 +461,7 @@ export class NoChanges extends React.Component<
         <Typography.Text code={true}>{tip.branch.name}</Typography.Text>{' '}
         尚未发布到
         {isGitHub ? ' GitHub' : '远程仓库'}
-        。发布后，你可以与他人共享此分支并协作
-        {isGitHub && '，还可以创建拉取请求'}。
+        。发布后，你可以与他人共享此分支并协作 。
       </>
     )
 
@@ -619,80 +598,6 @@ export class NoChanges extends React.Component<
       />
     )
   }
-
-  private onPullRequestSuggestedActionChanged = (action: string) => {
-    if (isIdPullRequestSuggestedNextAction(action)) {
-      this.props.dispatcher.setPullRequestSuggestedNextAction(action)
-    }
-  }
-
-  private renderCreatePullRequestAction(tip: IValidBranch) {
-    const createMenuItem = this.getMenuItemInfo('create-pull-request')
-    if (createMenuItem === undefined) {
-      log.error(`Could not find matching menu item for 'create-pull-request'`)
-      return null
-    }
-
-    const description = (
-      <>
-        当前分支{' '}
-        <Typography.Text code={true}>{tip.branch.name}</Typography.Text>{' '}
-        已发布到 GitHub。创建拉取请求，邀请他人一起讨论和完善你的更改。
-      </>
-    )
-
-    const title = '从当前分支创建拉取请求'
-    const buttonText = '创建拉取请求'
-
-    const previewPullMenuItem = this.getMenuItemInfo('preview-pull-request')
-
-    if (previewPullMenuItem === undefined) {
-      log.error(`Could not find matching menu item for 'preview-pull-request'`)
-      return null
-    }
-
-    const createPullRequestAction: IDropdownSuggestedActionOption = {
-      title,
-      label: buttonText,
-      description,
-      id: PullRequestSuggestedNextAction.CreatePullRequest,
-      menuItemId: 'create-pull-request',
-      discoverabilityContent:
-        this.renderDiscoverabilityElements(createMenuItem),
-      disabled: !createMenuItem.enabled,
-      onClick: this.onCreatePullRequestClicked,
-    }
-
-    const previewPullRequestAction: IDropdownSuggestedActionOption = {
-      title: '预览当前分支的拉取请求',
-      label: '预览拉取请求',
-      description: (
-        <>
-          当前分支{' '}
-          <Typography.Text code={true}>{tip.branch.name}</Typography.Text>{' '}
-          已发布到 GitHub。创建拉取请求前，你可以先预览其中的更改。
-        </>
-      ),
-      id: PullRequestSuggestedNextAction.PreviewPullRequest,
-      menuItemId: 'preview-pull-request',
-      discoverabilityContent:
-        this.renderDiscoverabilityElements(previewPullMenuItem),
-      disabled: !previewPullMenuItem.enabled,
-    }
-
-    return (
-      <DropdownSuggestedAction
-        key="pull-request-action"
-        className="pull-request-action"
-        suggestedActions={[previewPullRequestAction, createPullRequestAction]}
-        selectedActionValue={this.props.pullRequestSuggestedNextAction}
-        onSuggestedActionChanged={this.onPullRequestSuggestedActionChanged}
-      />
-    )
-  }
-
-  private onCreatePullRequestClicked = () =>
-    this.props.dispatcher.incrementMetric('suggestedStepCreatePullRequest')
 
   private renderActions() {
     return (

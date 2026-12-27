@@ -2147,8 +2147,10 @@ export class Dispatcher {
     let repository: Repository | null
 
     if (pr !== null) {
-      repository = await this.openPullRequestFromUrl(url, pr)
-    } else if (branch !== null) {
+      return
+    }
+
+    if (branch !== null) {
       repository = await this.openBranchNameFromUrl(url, branch)
     } else {
       repository = await this.openOrCloneRepository(url)

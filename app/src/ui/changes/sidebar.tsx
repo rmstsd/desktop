@@ -48,6 +48,7 @@ import { CommitIdentityMode } from '../../lib/managed-commit-identity'
 const UndoCommitAnimationTimeout = 500
 
 interface IChangesSidebarProps {
+  readonly commitMessageContainer?: HTMLElement | null
   readonly commitIdentityMode?: CommitIdentityMode
   readonly repository: Repository
   readonly changes: IChangesState
@@ -449,6 +450,7 @@ export class ChangesSidebar extends React.Component<IChangesSidebarProps, {}> {
     return (
       <div className="panel" role="tabpanel" aria-labelledby="changes-tab">
         <FilterChangesList
+          commitMessageContainer={this.props.commitMessageContainer}
           commitIdentityMode={this.props.commitIdentityMode}
           ref={this.changesListRef}
           dispatcher={this.props.dispatcher}
@@ -510,7 +512,8 @@ export class ChangesSidebar extends React.Component<IChangesSidebarProps, {}> {
           allowEmptyCommit={this.props.allowEmptyCommit}
           onUpdateCommitOptions={this.props.onUpdateCommitOptions}
         />
-        {this.renderUndoCommit(rebaseConflictState)}
+        {!this.props.commitMessageContainer &&
+          this.renderUndoCommit(rebaseConflictState)}
       </div>
     )
   }

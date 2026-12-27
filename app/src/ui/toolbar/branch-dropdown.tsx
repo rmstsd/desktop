@@ -1,4 +1,3 @@
-import { Surface } from '../lib/antd-ui/surface'
 import {
   positionFoldout,
   dismissFoldout,
@@ -17,10 +16,7 @@ import {
   IRepositoryState,
   isRebaseConflictState,
 } from '../../lib/app-state'
-import { BranchesContainer, PullRequestBadge } from '../branches'
-import { BranchesTab } from '../../models/branches-tab'
-import { PullRequest } from '../../models/pull-request'
-import { CICheckRunPopover } from '../check-runs/ci-check-run-popover'
+import { BranchesContainer } from '../branches'
 import { Branch } from '../../models/branch'
 import { PopupType } from '../../models/popup'
 import {
@@ -41,11 +37,6 @@ interface IBranchDropdownProps {
   /** Whether or not the branch dropdown is currently open */
   readonly isOpen: boolean
 
-  /** The currently selected tab. */
-  readonly selectedTab: BranchesTab
-
-  readonly showCIStatusPopover: boolean
-
   /** Whether the dropdown will trap focus or not. Defaults to true.
    *
    * Example of usage: If a dropdown is open and then a dialog subsequently, the
@@ -54,16 +45,12 @@ interface IBranchDropdownProps {
    * using the dialog focus management.
    */
   readonly enableFocusTrap: boolean
-
-  readonly underlineLinks: boolean
 }
 
 /**
  * The branch picker opened by Ctrl+B or the switch-branch command.
  */
 export class BranchDropdown extends React.Component<IBranchDropdownProps> {
-  private badgeRef: HTMLElement | null = null
-
   private getBranchOperations(): IBranchOperations | undefined {
     const { dispatcher, repository, repositoryState } = this.props
     const { tip } = repositoryState.branchesState
@@ -94,15 +81,9 @@ export class BranchDropdown extends React.Component<IBranchDropdownProps> {
         defaultBranch={branchesState.defaultBranch}
         dispatcher={this.props.dispatcher}
         repository={this.props.repository}
-        selectedTab={this.props.selectedTab}
-        pullRequests={branchesState.openPullRequests}
-        currentPullRequest={branchesState.currentPullRequest}
-        isLoadingPullRequests={branchesState.isLoadingPullRequests}
         onDeleteBranch={this.onDeleteBranch}
         onRenameBranch={this.onRenameBranch}
         onCheckoutInNewWorktree={this.onCheckoutInNewWorktree}
-        onCheckoutPRInNewWorktree={this.onCheckoutPRInNewWorktree}
-        underlineLinks={this.props.underlineLinks}
       />
     )
   }
@@ -136,7 +117,7 @@ export class BranchDropdown extends React.Component<IBranchDropdownProps> {
                   tabIndex={-1}
                   onClick={() => this.closeBranchFoldout()}
                 />
-                <Surface
+                <div
                   className="foldout"
                   style={{
                     marginLeft: 0,
@@ -148,13 +129,11 @@ export class BranchDropdown extends React.Component<IBranchDropdownProps> {
                   }
                 >
                   {this.renderBranchFoldout()}
-                </Surface>
+                </div>
               </div>
             </FocusTrap>
           </div>
         )}
-        {this.renderPullRequestInfo()}
-        {this.props.showCIStatusPopover && this.renderPopover()}
       </>
     )
   }
@@ -196,108 +175,5 @@ export class BranchDropdown extends React.Component<IBranchDropdownProps> {
       initialBranchName: branch.name,
       initialWorktreeName: `${this.props.repository.name}-${branch.nameWithoutRemote}`,
     })
-  }
-
-  private onCheckoutPRInNewWorktree = (pullRequest: PullRequest) => {
-    this.props.dispatcher.closeFoldout(FoldoutType.Branch)
-    this.props.dispatcher.showPopup({
-      type: PopupType.AddWorktree,
-      repository: this.props.repository,
-      initialBranchName: pullRequest.head.ref,
-      initialWorktreeName: `${this.props.repository.name}-${pullRequest.pullRequestNumber}`,
-    })
-  }
-
-  private onBadgeClick = () => {
-    this.props.dispatcher.closeFoldout(FoldoutType.Branch)
-
-    if (this.props.showCIStatusPopover) {
-      this.closePopover()
-      return
-    }
-
-    this.openPopover()
-  }
-
-  private openPopover = () => {
-    this.props.dispatcher.setShowCIStatusPopover(true)
-  }
-
-  private closePopover = (event?: MouseEvent) => {
-    if (event === undefined) {
-      this.props.dispatcher.setShowCIStatusPopover(false)
-      return
-    }
-
-    const { target } = event
-    const prBadgeElem = document.getElementById('pr-badge')
-    const rerunDialog = document.getElementById('rerun-check-runs')
-    if (
-      target !== null &&
-      target instanceof Node &&
-      ((prBadgeElem !== null && prBadgeElem.contains(target)) ||
-        (rerunDialog !== null && rerunDialog.contains(target)))
-    ) {
-      return
-    }
-
-    this.props.dispatcher.setShowCIStatusPopover(false)
-  }
-
-  private renderPopover() {
-    const pr = this.props.repositoryState.branchesState.currentPullRequest
-    const { tip } = this.props.repositoryState.branchesState
-    // This is used for retrieving the PR's action check runs (if exist). For
-    // forked repo PRs, we must use the upstreamWithoutRemote as we make are own
-    // temporary branch in Desktop for these that doesn't exist remotely (and
-    // thus doesn't exist in action's world). The upstreamWIthoutRemote will
-    // match a non forked PR. It _should_ only be null for a local branch..
-    // which _should_ not happen in this context. But, worst case, the user
-    // simply won't be able to retreive action steps and will get check run list
-    // items that are given for non-action checks.
-    const currentBranchName =
-      tip.kind === TipState.Valid
-        ? (tip.branch.upstreamWithoutRemote ?? tip.branch.name)
-        : ''
-
-    if (pr === null) {
-      return null
-    }
-
-    return (
-      <CICheckRunPopover
-        prNumber={pr.pullRequestNumber}
-        dispatcher={this.props.dispatcher}
-        repository={pr.base.gitHubRepository}
-        localRepository={this.props.repository}
-        branchName={currentBranchName}
-        anchor={this.badgeRef}
-        closePopover={this.closePopover}
-      />
-    )
-  }
-
-  private onBadgeRef = (ref: HTMLButtonElement | null) => {
-    this.badgeRef = ref
-  }
-
-  private renderPullRequestInfo() {
-    const pr = this.props.repositoryState.branchesState.currentPullRequest
-
-    if (pr === null) {
-      return null
-    }
-
-    return (
-      <PullRequestBadge
-        number={pr.pullRequestNumber}
-        dispatcher={this.props.dispatcher}
-        repository={pr.base.gitHubRepository}
-        localRepository={this.props.repository}
-        onBadgeRef={this.onBadgeRef}
-        onBadgeClick={this.onBadgeClick}
-        showCIStatusPopover={this.props.showCIStatusPopover}
-      />
-    )
   }
 }

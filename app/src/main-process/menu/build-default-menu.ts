@@ -10,10 +10,6 @@ import * as ipcWebContents from '../ipc-webcontents'
 import { mkdir } from 'fs/promises'
 import { buildTestMenu } from './build-test-menu'
 
-const createPullRequestLabel = __DARWIN__ ? '创建拉取请求' : '创建拉取请求'
-const showPullRequestLabel = __DARWIN__
-  ? '在 GitHub 上查看拉取请求'
-  : '在 GitHub 上查看拉取请求'
 const defaultBranchNameValue = '默认分支'
 
 enum ZoomDirection {
@@ -33,7 +29,6 @@ export function buildDefaultMenu(params: MenuLabelsEvent): Electron.Menu {
 export function buildDefaultMenuTemplate({
   selectedExternalEditor,
   selectedShell,
-  hasCurrentPullRequest = false,
   contributionTargetDefaultBranch = defaultBranchNameValue,
   isForcePushForCurrentRepository = false,
   isStashedChangesVisible = false,
@@ -43,10 +38,6 @@ export function buildDefaultMenuTemplate({
     contributionTargetDefaultBranch,
     25
   )
-
-  const pullRequestLabel = hasCurrentPullRequest
-    ? showPullRequestLabel
-    : createPullRequestLabel
 
   const template = new Array<Electron.MenuItemConstructorOptions>()
 
@@ -326,8 +317,8 @@ export function buildDefaultMenuTemplate({
         label: __DARWIN__
           ? '在访达中显示'
           : __WIN32__
-          ? '在文件资源管理器中显示'
-          : '在文件管理器中显示',
+            ? '在文件资源管理器中显示'
+            : '在文件管理器中显示',
         id: 'open-working-directory',
         accelerator: 'CmdOrCtrl+Shift+F',
         click: emit('open-working-directory'),
@@ -449,20 +440,6 @@ export function buildDefaultMenuTemplate({
     },
   ]
 
-  branchSubmenu.push({
-    label: '预览拉取请求',
-    id: 'preview-pull-request',
-    accelerator: 'CmdOrCtrl+Alt+P',
-    click: emit('preview-pull-request'),
-  })
-
-  branchSubmenu.push({
-    label: pullRequestLabel,
-    id: 'create-pull-request',
-    accelerator: 'CmdOrCtrl+R',
-    click: emit('open-pull-request'),
-  })
-
   template.push({
     label: '分支',
     id: 'branch',
@@ -525,8 +502,8 @@ export function buildDefaultMenuTemplate({
   const showLogsLabel = __DARWIN__
     ? '在访达中显示日志'
     : __WIN32__
-    ? '在文件资源管理器中显示日志'
-    : '在文件管理器中显示日志'
+      ? '在文件资源管理器中显示日志'
+      : '在文件管理器中显示日志'
 
   const showLogsItem: Electron.MenuItemConstructorOptions = {
     label: showLogsLabel,
