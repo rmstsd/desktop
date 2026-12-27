@@ -1,17 +1,14 @@
-import { Chip } from '../lib/antd-ui/chip'
+import { Button, Flex, Form, Typography } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
+
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
-import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
 import {
   cancelOnSubmit,
   afterClick,
-  interceptFormClick,
   confirmAction,
 } from '../dialog/form-actions'
 import * as React from 'react'
@@ -61,65 +58,104 @@ export class UpstreamAlreadyExists extends React.Component<IUpstreamAlreadyExist
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
-                {__DARWIN__
-                  ? 'Upstream Already Exists'
-                  : 'Upstream already exists'}
-              </Modal.Heading>
+            <Flex
+              className="dialog-header"
+              align="center"
+              gap={token.marginXS}
+              style={{
+                padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                height: 'auto',
+              }}
+            >
+              <Typography.Title
+                id={headingId}
+                level={5}
+                style={{ margin: 0, flex: 1, minWidth: 0 }}
+              >
+                {'上游远程仓库已存在'}
+              </Typography.Title>
               <Button
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
+                onClick={dismiss}
+                title="关闭"
               >
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content">
+            </Flex>
+            <Form onFinish={() => submit()} onReset={dismiss} layout="vertical">
+              <Flex
+                vertical={true}
+                style={{ flex: '1 1 auto', minWidth: 0, minHeight: 0 }}
+              >
+                <Flex
+                  className="dialog-content"
+                  vertical={true}
+                  gap={token.marginSM}
+                  style={{
+                    padding: token.paddingLG,
+                    paddingTop: token.paddingXS,
+                    minWidth: 0,
+                    overflow: 'auto',
+                  }}
+                >
                   <p>
-                    The repository <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{name}</Chip> is a fork of{' '}
-                    <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{parentName}</Chip>, but its{' '}
-                    <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{UpstreamRemoteName}</Chip> remote points elsewhere.
+                    仓库 <Typography.Text code={true}>{name}</Typography.Text>{' '}
+                    派生自{' '}
+                    <Typography.Text code={true}>{parentName}</Typography.Text>
+                    ，但它的{' '}
+                    <Typography.Text code={true}>
+                      {UpstreamRemoteName}
+                    </Typography.Text>{' '}
+                    远程地址指向了其他位置。
                   </p>
                   <ul>
                     <li>
-                      Current: <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{existingURL}</Chip>
+                      当前地址：{' '}
+                      <Typography.Text code={true}>
+                        {existingURL}
+                      </Typography.Text>
                     </li>
                     <li>
-                      Expected: <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{replacementURL}</Chip>
+                      预期地址：{' '}
+                      <Typography.Text code={true}>
+                        {replacementURL}
+                      </Typography.Text>
                     </li>
                   </ul>
-                  <p>
-                    Would you like to update the remote to use the expected URL?
-                  </p>
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group destructive">
+                  <p>是否将远程地址更新为预期地址？</p>
+                </Flex>
+                <Flex
+                  className="dialog-footer"
+                  justify="end"
+                  gap={token.marginXS}
+                  wrap={true}
+                  style={{
+                    padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                    background: token.colorBgLayout,
+                    borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
+                  }}
+                >
+                  <Flex gap={token.marginXS} justify="end" wrap={true}>
                     <Button
-                      variant="secondary"
-                      className="button-component"
-                      type="submit"
-                      render={interceptFormClick(
-                        afterClick(this.onIgnore, cancelOnSubmit)
-                      )}
+                      type="default"
+                      htmlType="submit"
+                      onClickCapture={afterClick(this.onIgnore, cancelOnSubmit)}
                     >
-                      Ignore
+                      忽略
                     </Button>
                     <Button
-                      variant="primary"
-                      className="button-component"
-                      type="button"
+                      type="primary"
+                      htmlType="button"
                       onClick={confirmAction}
                     >
-                      Update
+                      更新
                     </Button>
-                  </ButtonGroup>
-                </Modal.Footer>
-              </Fieldset>
+                  </Flex>
+                </Flex>
+              </Flex>
             </Form>
           </>
         )}

@@ -1,13 +1,10 @@
+import { Button, Flex, Form, Spin, Typography } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
-import { Spinner } from '../lib/antd-ui/spinner'
 
-import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
 import * as React from 'react'
 
 import { Dispatcher } from '../dispatcher'
@@ -15,7 +12,7 @@ import { Dispatcher } from '../dispatcher'
 import { RetryAction } from '../../models/retry-actions'
 import { SignInResult } from '../../lib/stores'
 
-const okButtonText = __DARWIN__ ? 'Continue in Browser' : 'Continue in browser'
+const okButtonText = '在浏览器中继续'
 
 interface ISAMLReauthRequiredDialogProps {
   readonly dispatcher: Dispatcher
@@ -53,56 +50,78 @@ export class SAMLReauthRequiredDialog extends React.Component<
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
-                {__DARWIN__
-                  ? 'Re-authorization Required'
-                  : 'Re-authorization required'}
-              </Modal.Heading>
-              {this.state.loading && <Spinner className="icon" size="sm" />}
+            <Flex
+              className="dialog-header"
+              align="center"
+              gap={token.marginXS}
+              style={{
+                padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                height: 'auto',
+              }}
+            >
+              <Typography.Title
+                id={headingId}
+                level={5}
+                style={{ margin: 0, flex: 1, minWidth: 0 }}
+              >
+                {'需要重新授权'}
+              </Typography.Title>
+              {this.state.loading && <Spin className="icon" size="small" />}
               <Button
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
+                onClick={dismiss}
+                title="关闭"
               >
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content">
+            </Flex>
+            <Form onFinish={() => submit()} onReset={dismiss} layout="vertical">
+              <Flex
+                vertical={true}
+                style={{ flex: '1 1 auto', minWidth: 0, minHeight: 0 }}
+              >
+                <Flex
+                  className="dialog-content"
+                  vertical={true}
+                  gap={token.marginSM}
+                  style={{
+                    padding: token.paddingLG,
+                    paddingTop: token.paddingXS,
+                    minWidth: 0,
+                    overflow: 'auto',
+                  }}
+                >
                   <p>
-                    The "{this.props.organizationName}" organization has enabled
-                    or enforced SAML SSO. To access this repository, you must
-                    sign in again and grant GitHub Desktop permission to access
-                    the organization's repositories.
+                    组织“{this.props.organizationName}”已启用或强制使用 SAML
+                    单点登录。你需要重新登录，并授权 GitHub Desktop
+                    访问该组织的仓库。
                   </p>
-                  <p>
-                    Would you like to open a browser to grant GitHub Desktop
-                    permission to access the repository?
-                  </p>
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group">
-                    <Button
-                      variant="secondary"
-                      className="button-component"
-                      type="reset"
-                    >
+                  <p>是否在浏览器中授权 GitHub Desktop 访问此仓库？</p>
+                </Flex>
+                <Flex
+                  className="dialog-footer"
+                  justify="end"
+                  gap={token.marginXS}
+                  wrap={true}
+                  style={{
+                    padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                    background: token.colorBgLayout,
+                    borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
+                  }}
+                >
+                  <Flex gap={token.marginXS} justify="end" wrap={true}>
+                    <Button type="default" htmlType="reset">
                       取消
                     </Button>
-                    <Button
-                      variant="primary"
-                      className="button-component"
-                      type="submit"
-                    >
+                    <Button type="primary" htmlType="submit">
                       {okButtonText}
                     </Button>
-                  </ButtonGroup>
-                </Modal.Footer>
-              </Fieldset>
+                  </Flex>
+                </Flex>
+              </Flex>
             </Form>
           </>
         )}

@@ -1,17 +1,12 @@
+import { Button as HeroButton, Flex, Form, Typography } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button as HeroButton } from '../lib/antd-ui/button'
-import {
-  cancelOnSubmit,
-  interceptFormClick,
-  confirmAction,
-} from '../dialog/form-actions'
-import { Modal } from '../lib/antd-ui/modal'
+import { cancelOnSubmit, confirmAction } from '../dialog/form-actions'
+
 import * as React from 'react'
 import { ReleaseNote, ReleaseSummary } from '../../models/release-notes'
 import { updateStore } from '../lib/update-store'
@@ -56,38 +51,38 @@ export class ReleaseNotes extends React.Component<IReleaseNotesProps, {}> {
     }
 
     return (
-      <div className="section">
-        <p className="header">
-          <strong>{header}</strong>
-        </p>
-        <ul className="entries">{options}</ul>
-      </div>
+      <Flex vertical={true} gap={token.marginXS}>
+        <Typography.Text strong={true}>{header}</Typography.Text>
+        <ul style={{ margin: 0, paddingLeft: token.paddingLG }}>{options}</ul>
+      </Flex>
     )
   }
 
   private drawSingleColumnLayout(release: ReleaseSummary): React.JSX.Element {
     return (
-      <div className="container">
-        <div className="column">
-          {this.renderList(release.bugfixes, 'Bugfixes')}
-          {this.renderList(release.enhancements, 'Enhancements')}
-          {this.renderList(release.other, 'Other')}
-        </div>
-      </div>
+      <Flex vertical={true} gap={token.marginLG}>
+        {this.renderList(release.bugfixes, '问题修复')}
+        {this.renderList(release.enhancements, '功能改进')}
+        {this.renderList(release.other, '其他更新')}
+      </Flex>
     )
   }
 
   private drawTwoColumnLayout(release: ReleaseSummary): React.JSX.Element {
     return (
-      <div className="container">
-        <div className="column">
-          {this.renderList(release.enhancements, 'Enhancements')}
-          {this.renderList(release.other, 'Other')}
-        </div>
-        <div className="column">
-          {this.renderList(release.bugfixes, 'Bugfixes')}
-        </div>
-      </div>
+      <Flex gap={token.marginLG} wrap={true}>
+        <Flex
+          vertical={true}
+          gap={token.marginLG}
+          style={{ flex: '1 1 16em', minWidth: 0 }}
+        >
+          {this.renderList(release.enhancements, '功能改进')}
+          {this.renderList(release.other, '其他更新')}
+        </Flex>
+        <Flex vertical={true} style={{ flex: '1 1 16em', minWidth: 0 }}>
+          {this.renderList(release.bugfixes, '问题修复')}
+        </Flex>
+      </Flex>
     )
   }
 
@@ -110,7 +105,7 @@ export class ReleaseNotes extends React.Component<IReleaseNotesProps, {}> {
 
     return {
       latestVersion: `${oldestRelease.latestVersion} - ${latestRelease.latestVersion}`,
-      datePublished: `${oldestRelease.datePublished} to ${latestRelease.datePublished}`,
+      datePublished: `${oldestRelease.datePublished} 至 ${latestRelease.datePublished}`,
       enhancements: newReleases.flatMap(r => r.enhancements),
       bugfixes: newReleases.flatMap(r => r.bugfixes),
       pretext: newReleases.flatMap(r => r.pretext),
@@ -129,7 +124,7 @@ export class ReleaseNotes extends React.Component<IReleaseNotesProps, {}> {
         markdown={pretext[0].message}
         onMarkdownLinkClicked={this.onMarkdownLinkClicked}
         underlineLinks={this.props.underlineLinks}
-        title="Release notes generated from markdown"
+        title="Markdown 格式的发行说明"
       />
     )
   }
@@ -144,37 +139,28 @@ export class ReleaseNotes extends React.Component<IReleaseNotesProps, {}> {
     if (latestVersion === __APP_VERSION__) {
       return (
         <HeroButton
-          variant="primary"
-          className="button-component"
-          type="submit"
-          render={props => (
-            <button {...props} onClickCapture={this.onDismissed} />
-          )}
+          type="primary"
+          htmlType="submit"
+          onClickCapture={this.onDismissed}
         >
-          Close
+          关闭
         </HeroButton>
       )
     }
 
     return (
-      <ButtonGroup className="button-group destructive">
+      <Flex gap={token.marginXS} justify="end" wrap={true}>
         <HeroButton
-          variant="secondary"
-          className="button-component"
-          type="submit"
-          render={interceptFormClick(cancelOnSubmit)}
+          type="default"
+          htmlType="submit"
+          onClickCapture={cancelOnSubmit}
         >
-          Close
+          关闭
         </HeroButton>
-        <HeroButton
-          variant="primary"
-          className="button-component"
-          type="button"
-          onClick={confirmAction}
-        >
-          {__DARWIN__ ? 'Install and Restart' : 'Install and restart'}
+        <HeroButton type="primary" htmlType="button" onClick={confirmAction}>
+          {'安装并重启'}
         </HeroButton>
-      </ButtonGroup>
+      </Flex>
     )
   }
 
@@ -194,10 +180,15 @@ export class ReleaseNotes extends React.Component<IReleaseNotesProps, {}> {
         : this.drawSingleColumnLayout(release)
 
     const dialogHeader = (
-      <>
-        <span className="version">Version {latestVersion}</span>
-        <span className="date">{datePublished}</span>
-      </>
+      <Flex vertical={true} gap={token.marginXXS}>
+        <span>版本 {latestVersion}</span>
+        <Typography.Text
+          type="secondary"
+          style={{ fontSize: token.fontSizeSM, fontWeight: 'normal' }}
+        >
+          {datePublished}
+        </Typography.Text>
+      </Flex>
     )
 
     return (
@@ -208,37 +199,69 @@ export class ReleaseNotes extends React.Component<IReleaseNotesProps, {}> {
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex
+              className="dialog-header"
+              align="center"
+              gap={token.marginXS}
+              style={{
+                padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                height: 'auto',
+              }}
+            >
+              <Typography.Title
+                id={headingId}
+                level={5}
+                style={{ margin: 0, flex: 1, minWidth: 0 }}
+              >
                 {dialogHeader}
-              </Modal.Heading>
+              </Typography.Title>
               <HeroButton
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
+                onClick={dismiss}
+                title="关闭"
               >
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </HeroButton>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content">
+            </Flex>
+            <Form onFinish={() => submit()} onReset={dismiss} layout="vertical">
+              <Flex
+                vertical={true}
+                style={{ flex: '1 1 auto', minWidth: 0, minHeight: 0 }}
+              >
+                <Flex
+                  className="dialog-content"
+                  vertical={true}
+                  gap={token.marginSM}
+                  style={{
+                    padding: token.paddingLG,
+                    paddingTop: token.paddingXS,
+                    minWidth: 0,
+                    overflow: 'auto',
+                  }}
+                >
                   {this.renderPretext(pretext)}
                   {contents}
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer">
-                  <HeroButton
-                    variant="ghost"
-                    className="link-button-component"
-                    onClick={this.showAllReleaseNotes}
-                  >
-                    View all release notes
+                </Flex>
+                <Flex
+                  className="dialog-footer"
+                  justify="end"
+                  gap={token.marginXS}
+                  wrap={true}
+                  style={{
+                    padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                    background: token.colorBgLayout,
+                    borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
+                  }}
+                >
+                  <HeroButton type="link" onClick={this.showAllReleaseNotes}>
+                    查看全部发行说明
                   </HeroButton>
                   {this.renderButtons()}
-                </Modal.Footer>
-              </Fieldset>
+                </Flex>
+              </Flex>
             </Form>
           </>
         )}

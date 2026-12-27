@@ -1,4 +1,4 @@
-import { Link } from '../lib/antd-ui/link'
+import { Typography } from 'antd'
 import { openExternalLink } from '../lib/open-external-link'
 import * as React from 'react'
 import { Octicon } from '../octicons'
@@ -22,19 +22,19 @@ export class OSVersionNoLongerSupportedBanner extends React.Component<{
     return (
       <Banner
         id="os-not-supported-banner"
-        dismissable
+        dismissable={true}
         onDismissed={this.onDismissed}
       >
         <Octicon className="alert-icon" symbol={octicons.alert} />
-        This operating system is no longer supported. Software updates have been
-        disabled.
-        <Link
+        <Typography.Text>
+          当前操作系统已不再受支持，软件更新已停用。
+        </Typography.Text>
+        <Typography.Link
           href="https://docs.github.com/en/desktop/installing-and-configuring-github-desktop/overview/supported-operating-systems"
-          className="link-button-component"
           onClick={openExternalLink}
         >
-          Support details
-        </Link>
+          查看支持详情
+        </Typography.Link>
       </Banner>
     )
   }

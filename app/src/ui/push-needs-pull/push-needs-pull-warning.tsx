@@ -1,13 +1,11 @@
+import { Flex, Typography, Button, Form, Spin } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
+
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
-import { Spinner } from '../lib/antd-ui/spinner'
 
-import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
 import * as React from 'react'
 import { Dispatcher } from '../dispatcher'
 
@@ -46,54 +44,89 @@ export class PushNeedsPullWarning extends React.Component<
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex
+              className="dialog-header"
+              align="center"
+              gap={token.marginXS}
+              style={{
+                padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                height: 'auto',
+              }}
+            >
+              <Typography.Title
+                id={headingId}
+                level={5}
+                style={{ margin: 0, flex: 1, minWidth: 0 }}
+              >
                 远程分支有新提交
-              </Modal.Heading>
-              {this.state.isLoading && <Spinner className="icon" size="sm" />}
+              </Typography.Title>
+              {this.state.isLoading && <Spin className="icon" size="small" />}
               {!this.state.isLoading && (
                 <Button
-                  variant="ghost"
-                  size="sm"
+                  type="text"
+                  size="small"
                   className="close"
-                  onPress={dismiss}
+                  onClick={dismiss}
+                  title="关闭"
                 >
                   <span className="sr-only">关闭</span>
                   <Octicon symbol={closeIcon} />
                 </Button>
               )}
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset
-                render={props => (
-                  <fieldset {...props} disabled={this.state.isLoading} />
-                )}
+            </Flex>
+            <Form onFinish={() => submit()} onReset={dismiss} layout="vertical">
+              <fieldset
+                disabled={this.state.isLoading}
+                style={{
+                  border: 0,
+                  margin: 0,
+                  padding: 0,
+                  minWidth: 0,
+                  minHeight: 0,
+                  display: 'flex',
+                  flexDirection: 'column',
+                }}
               >
-                <Modal.Body className="dialog-content">
+                <Flex
+                  className="dialog-content"
+                  vertical={true}
+                  gap={token.marginSM}
+                  style={{
+                    padding: token.paddingLG,
+                    paddingTop: token.paddingXS,
+                    minWidth: 0,
+                    overflow: 'auto',
+                  }}
+                >
                   <p>
                     远程分支包含本地分支尚未同步的提交，暂时无法推送。请先获取这些提交并将其整合到本地分支，然后再推送。
                   </p>
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group">
-                    <Button
-                      variant="secondary"
-                      className="button-component"
-                      type="reset"
-                    >
+                </Flex>
+                <Flex
+                  className="dialog-footer"
+                  justify="end"
+                  gap={token.marginXS}
+                  wrap={true}
+                  style={{
+                    padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                    background: token.colorBgLayout,
+                    borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
+                  }}
+                >
+                  <Flex gap={token.marginXS} justify="end" wrap={true}>
+                    <Button type="default" htmlType="reset">
                       取消
                     </Button>
                     <Button
-                      variant="primary"
-                      className="button-component"
-                      type="submit"
-                      isDisabled={this.state.isLoading}
+                      type="primary"
+                      htmlType="submit"
+                      disabled={this.state.isLoading}
                     >
                       获取
                     </Button>
-                  </ButtonGroup>
-                </Modal.Footer>
-              </Fieldset>
+                  </Flex>
+                </Flex>
+              </fieldset>
             </Form>
           </>
         )}

@@ -1,18 +1,10 @@
-import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+import { Alert, Flex, Typography, Button as HeroButton, Form, Spin } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 
-import { Link } from '../lib/antd-ui/link'
+import { ModalHost } from '../window/modal-host'
+
 import { openExternalLink } from '../lib/open-external-link'
-import { Spinner } from '../lib/antd-ui/spinner'
-import { Alert } from '../lib/antd-ui/alert'
-import { stop as stopIcon } from '../octicons/octicons.generated'
-import { Octicon } from '../octicons'
-import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button as HeroButton } from '../lib/antd-ui/button'
-import { ProgressBar } from '../lib/antd-ui/progress-bar'
-import { Label } from '../lib/antd-ui/label'
+
 import * as React from 'react'
 
 import { IUpdateState, UpdateStatus } from '../lib/update-store'
@@ -79,12 +71,12 @@ interface IUpdateInfoProps {
 class UpdateInfo extends React.Component<IUpdateInfoProps> {
   public render() {
     return (
-      <div className="update-status">
+      <Flex align="center" justify="center" gap={token.marginXS} wrap={true}>
         <AriaLiveContainer message={this.props.message} />
 
-        {this.props.loading && <Spinner size="sm" color="current" />}
+        {this.props.loading && <Spin size="small" />}
         {this.props.richMessage ?? this.props.message}
-      </div>
+      </Flex>
     )
   }
 }
@@ -112,11 +104,7 @@ export class About extends React.Component<IAboutProps> {
       case UpdateStatus.UpdateReady:
         return (
           <div className="row-component">
-            <HeroButton
-              variant="secondary"
-              className="button-component"
-              onClick={this.props.onQuitAndInstall}
-            >
+            <HeroButton type="default" onClick={this.props.onQuitAndInstall}>
               退出并安装更新
             </HeroButton>
           </div>
@@ -134,9 +122,8 @@ export class About extends React.Component<IAboutProps> {
         return (
           <div className="row-component">
             <HeroButton
-              variant="secondary"
-              className="button-component"
-              isDisabled={disabled}
+              type="default"
+              disabled={disabled}
               onClick={this.props.onCheckForNonStaggeredUpdates}
             >
               检查更新
@@ -170,12 +157,10 @@ export class About extends React.Component<IAboutProps> {
           <UpdateInfo
             message="正在下载更新。"
             richMessage={
-              <ProgressBar className="update-download-progress" isIndeterminate>
-                <Label>正在下载更新</Label>
-                <ProgressBar.Track className="update-download-progress-track">
-                  <ProgressBar.Fill className="update-download-progress-bar" />
-                </ProgressBar.Track>
-              </ProgressBar>
+              <Flex align="center" gap={token.marginXS}>
+                <Spin size="small" />
+                <Typography.Text>正在下载更新</Typography.Text>
+              </Flex>
             }
           />
         )
@@ -219,22 +204,21 @@ export class About extends React.Component<IAboutProps> {
     if (isOSNoLongerSupportedByElectron()) {
       return (
         <Alert
-          status="danger"
-          className="dialog-banner dialog-error"
-          role="alert"
-        >
-          <Octicon symbol={stopIcon} />
-          <Alert.Content>
-            当前操作系统不再受支持，已停用软件更新。
-            <Link
-              href="https://docs.github.com/en/desktop/installing-and-configuring-github-desktop/overview/supported-operating-systems"
-              className="link-button-component"
-              onClick={openExternalLink}
-            >
-              查看支持的操作系统
-            </Link>
-          </Alert.Content>
-        </Alert>
+          type="error"
+          showIcon={true}
+          title={
+            <>
+              当前操作系统不再受支持，已停用软件更新。
+              <Typography.Link
+                href="https://docs.github.com/en/desktop/installing-and-configuring-github-desktop/overview/supported-operating-systems"
+                className="link-button-component"
+                onClick={openExternalLink}
+              >
+                查看支持的操作系统
+              </Typography.Link>
+            </>
+          }
+        />
       )
     }
 
@@ -248,16 +232,16 @@ export class About extends React.Component<IAboutProps> {
 
     return (
       <div>
-        <p className="no-padding">Looking for the latest features?</p>
+        <p>想体验最新功能？</p>
         <p className="no-padding">
-          Check out the{' '}
-          <Link
+          试试{' '}
+          <Typography.Link
             href="https://desktop.github.com/beta"
             className="link-button-component"
             onClick={openExternalLink}
           >
-            Beta Channel
-          </Link>
+            测试版
+          </Typography.Link>
         </p>
       </div>
     )
@@ -267,13 +251,13 @@ export class About extends React.Component<IAboutProps> {
     const name = this.props.applicationName
     const version = this.props.applicationVersion
     const releaseNotesLink = (
-      <Link
+      <Typography.Link
         href={ReleaseNotesUri}
         className="link-button-component"
         onClick={openExternalLink}
       >
         更新日志
-      </Link>
+      </Typography.Link>
     )
 
     const versionText = __DEV__ ? `开发版 ${version}` : `版本 ${version}`
@@ -288,61 +272,82 @@ export class About extends React.Component<IAboutProps> {
       >
         {({ dismiss, submit }) => (
           <>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
+            <Form onFinish={() => submit()} onReset={dismiss} layout="vertical">
+              <Flex
+                vertical={true}
+                style={{ flex: '1 1 auto', minWidth: 0, minHeight: 0 }}
+              >
                 {this.renderUpdateErrors()}
-                <Modal.Body className="dialog-content">
-                  <div className="row-component logo">
+                <Flex
+                  className="dialog-content"
+                  vertical={true}
+                  gap={token.marginSM}
+                  style={{
+                    padding: token.paddingLG,
+                    paddingTop: token.paddingXS,
+                    minWidth: 0,
+                    overflow: 'auto',
+                  }}
+                >
+                  <Flex justify="center">
                     <img
                       src={DesktopLogo}
                       alt="GitHub Desktop"
                       width="64"
                       height="64"
                     />
-                  </div>
-                  <h1 id={titleId}>关于 {name}</h1>
-                  <p className="no-padding">
+                  </Flex>
+                  <Typography.Title
+                    level={4}
+                    id={titleId}
+                    style={{ margin: 0, textAlign: 'center' }}
+                  >
+                    关于 {name}
+                  </Typography.Title>
+                  <Typography.Paragraph
+                    style={{ margin: 0, textAlign: 'center' }}
+                  >
                     <span className="selectable-text">
                       {versionText} ({this.props.applicationArchitecture})
                     </span>{' '}
                     ({releaseNotesLink})
-                  </p>
+                  </Typography.Paragraph>
                   {this.renderUpdateDetails()}
                   {this.renderUpdateButton()}
                   {this.renderBetaLink()}
-                  <div className="terms-and-license-container">
-                    <p className="no-padding terms-and-license">
-                      <HeroButton
-                        variant="ghost"
-                        className="link-button-component"
-                        onClick={this.props.onShowTermsAndConditions}
-                      >
-                        服务条款
-                      </HeroButton>
-                    </p>
-                    <p className="no-padding terms-and-license">
-                      <HeroButton
-                        variant="ghost"
-                        className="link-button-component"
-                        onClick={this.props.onShowAcknowledgements}
-                      >
-                        许可证和开源声明
-                      </HeroButton>
-                    </p>
-                  </div>
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group">
+                  <Flex justify="center" gap={token.marginXS} wrap={true}>
                     <HeroButton
-                      variant="primary"
-                      className="button-component"
-                      type="submit"
+                      type="link"
+                      onClick={this.props.onShowTermsAndConditions}
                     >
+                      服务条款
+                    </HeroButton>
+                    <HeroButton
+                      type="link"
+                      onClick={this.props.onShowAcknowledgements}
+                    >
+                      许可证和开源声明
+                    </HeroButton>
+                  </Flex>
+                </Flex>
+                <Flex
+                  className="dialog-footer"
+                  justify="end"
+                  gap={token.marginXS}
+                  wrap={true}
+                  style={{
+                    padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                    background: token.colorBgLayout,
+                    borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
+                  }}
+                >
+                  <Flex gap={token.marginXS} justify="end" wrap={true}>
+                    <HeroButton type="primary" htmlType="submit">
                       关闭
                     </HeroButton>
-                  </ButtonGroup>
-                </Modal.Footer>
-              </Fieldset>
+                  </Flex>
+                </Flex>
+              </Flex>
             </Form>
           </>
         )}

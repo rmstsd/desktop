@@ -1,19 +1,14 @@
+import { Flex, Typography, Button, Form } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
+
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
-import { Link } from '../lib/antd-ui/link'
 import { openExternalLink } from '../lib/open-external-link'
-import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
-import {
-  cancelOnSubmit,
-  interceptFormClick,
-  confirmAction,
-} from '../dialog/form-actions'
+
+import { cancelOnSubmit, confirmAction } from '../dialog/form-actions'
 import * as React from 'react'
 
 import { PathText } from '../lib/path-text'
@@ -49,23 +44,49 @@ export class OversizedFiles extends React.Component<IOversizedFilesProps> {
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
-                {__DARWIN__ ? 'Files Too Large' : 'Files too large'}
-              </Modal.Heading>
+            <Flex
+              className="dialog-header"
+              align="center"
+              gap={token.marginXS}
+              style={{
+                padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                height: 'auto',
+              }}
+            >
+              <Typography.Title
+                id={headingId}
+                level={5}
+                style={{ margin: 0, flex: 1, minWidth: 0 }}
+              >
+                文件过大
+              </Typography.Title>
               <Button
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
+                onClick={dismiss}
+                title="关闭"
               >
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content">
+            </Flex>
+            <Form onFinish={() => submit()} onReset={dismiss} layout="vertical">
+              <Flex
+                vertical={true}
+                style={{ flex: '1 1 auto', minWidth: 0, minHeight: 0 }}
+              >
+                <Flex
+                  className="dialog-content"
+                  vertical={true}
+                  gap={token.marginSM}
+                  style={{
+                    padding: token.paddingLG,
+                    paddingTop: token.paddingXS,
+                    minWidth: 0,
+                    overflow: 'auto',
+                  }}
+                >
                   <p>
                     以下文件超过 100 MB。{' '}
                     <strong>
@@ -75,38 +96,46 @@ export class OversizedFiles extends React.Component<IOversizedFilesProps> {
                   {this.renderFileList()}
                   <p className="recommendation">
                     建议不要提交这些文件，或使用{' '}
-                    <Link
+                    <Typography.Link
                       href={GitLFSWebsiteURL}
                       className="link-button-component"
                       onClick={openExternalLink}
                     >
                       Git LFS
-                    </Link>{' '}
+                    </Typography.Link>{' '}
                     在 GitHub 上存储大文件。
                   </p>
-                </Modal.Body>
+                </Flex>
 
-                <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group destructive">
+                <Flex
+                  className="dialog-footer"
+                  justify="end"
+                  gap={token.marginXS}
+                  wrap={true}
+                  style={{
+                    padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                    background: token.colorBgLayout,
+                    borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
+                  }}
+                >
+                  <Flex gap={token.marginXS} justify="end" wrap={true}>
                     <Button
-                      variant="secondary"
-                      className="button-component"
-                      type="submit"
-                      render={interceptFormClick(cancelOnSubmit)}
+                      type="default"
+                      htmlType="submit"
+                      onClickCapture={cancelOnSubmit}
                     >
                       取消
                     </Button>
                     <Button
-                      variant="primary"
-                      className="button-component"
-                      type="button"
+                      type="primary"
+                      htmlType="button"
                       onClick={confirmAction}
                     >
                       仍然提交
                     </Button>
-                  </ButtonGroup>
-                </Modal.Footer>
-              </Fieldset>
+                  </Flex>
+                </Flex>
+              </Flex>
             </Form>
           </>
         )}

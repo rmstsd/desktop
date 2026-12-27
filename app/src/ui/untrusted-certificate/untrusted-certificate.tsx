@@ -1,17 +1,11 @@
+import { Button, Flex, Form, Typography } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
-import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
-import {
-  cancelOnSubmit,
-  interceptFormClick,
-  confirmAction,
-} from '../dialog/form-actions'
+import { cancelOnSubmit, confirmAction } from '../dialog/form-actions'
 import * as React from 'react'
 import * as URL from 'url'
 
@@ -55,65 +49,90 @@ export class UntrustedCertificate extends React.Component<
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
-                {__DARWIN__ ? 'Untrusted Server' : 'Untrusted server'}
-              </Modal.Heading>
+            <Flex
+              className="dialog-header"
+              align="center"
+              gap={token.marginXS}
+              style={{
+                padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                height: 'auto',
+              }}
+            >
+              <Typography.Title
+                id={headingId}
+                level={5}
+                style={{ margin: 0, flex: 1, minWidth: 0 }}
+              >
+                {'不受信任的服务器'}
+              </Typography.Title>
               <Button
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
+                onClick={dismiss}
+                title="关闭"
               >
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content">
+            </Flex>
+            <Form onFinish={() => submit()} onReset={dismiss} layout="vertical">
+              <Flex
+                vertical={true}
+                style={{ flex: '1 1 auto', minWidth: 0, minHeight: 0 }}
+              >
+                <Flex
+                  className="dialog-content"
+                  vertical={true}
+                  gap={token.marginSM}
+                  style={{
+                    padding: token.paddingLG,
+                    paddingTop: token.paddingXS,
+                    minWidth: 0,
+                    overflow: 'auto',
+                  }}
+                >
                   <p>
-                    GitHub Desktop cannot verify the identity of {host}. The
-                    certificate ({this.props.certificate.subjectName}) is
-                    invalid or untrusted.{' '}
-                    <strong>
-                      This may indicate attackers are trying to steal your data.
-                    </strong>
+                    GitHub Desktop 无法验证服务器 {host}的身份。证书（
+                    {this.props.certificate.subjectName}）无效或不受信任。{' '}
+                    <strong>这可能意味着有人正在尝试窃取你的数据。</strong>
                   </p>
-                  <p>In some cases, this may be expected. For example:</p>
+                  <p>在以下情况下，也可能出现此提示：</p>
                   <ul>
-                    <li>If this is a GitHub Enterprise trial.</li>
-                    <li>
-                      If your GitHub Enterprise instance is run on an unusual
-                      top-level domain.
-                    </li>
+                    <li>正在使用 GitHub Enterprise 试用版。</li>
+                    <li>GitHub Enterprise 实例使用了不常见的顶级域名。</li>
                   </ul>
-                  <p>
-                    If you are unsure of what to do, cancel and contact your
-                    system administrator.
-                  </p>
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group destructive">
+                  <p>如果不确定该如何处理，请取消操作并联系系统管理员。</p>
+                </Flex>
+                <Flex
+                  className="dialog-footer"
+                  justify="end"
+                  gap={token.marginXS}
+                  wrap={true}
+                  style={{
+                    padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                    background: token.colorBgLayout,
+                    borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
+                  }}
+                >
+                  <Flex gap={token.marginXS} justify="end" wrap={true}>
                     <Button
-                      variant="secondary"
-                      className="button-component"
-                      type="submit"
-                      render={interceptFormClick(cancelOnSubmit)}
+                      type="default"
+                      htmlType="submit"
+                      onClickCapture={cancelOnSubmit}
                     >
                       取消
                     </Button>
                     <Button
-                      variant="primary"
-                      className="button-component"
-                      type="button"
+                      type="primary"
+                      htmlType="button"
                       onClick={confirmAction}
                     >
-                      {__DARWIN__ ? 'View Certificate' : 'Add certificate'}
+                      {__DARWIN__ ? '查看证书' : '添加证书'}
                     </Button>
-                  </ButtonGroup>
-                </Modal.Footer>
-              </Fieldset>
+                  </Flex>
+                </Flex>
+              </Flex>
             </Form>
           </>
         )}

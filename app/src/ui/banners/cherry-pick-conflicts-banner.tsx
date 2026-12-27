@@ -1,4 +1,5 @@
-import { Button } from '../lib/antd-ui/button'
+import { Button, Flex } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import * as React from 'react'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
@@ -36,19 +37,20 @@ export class CherryPickConflictsBanner extends React.Component<
         onDismissed={this.onDismissed}
       >
         <Octicon className="alert-icon" symbol={octicons.alert} />
-        <div className="banner-message">
+        <Flex
+          align="center"
+          gap={token.marginXS}
+          wrap={true}
+          style={{ minWidth: 0 }}
+        >
           <span>
             解决冲突后，才能继续将提交拣选到{' '}
             <strong>{this.props.targetBranchName}</strong>。
           </span>
-          <Button
-            variant="ghost"
-            className="link-button-component"
-            onClick={this.openDialog}
-          >
+          <Button type="link" size="small" onClick={this.openDialog}>
             查看冲突
           </Button>
-        </div>
+        </Flex>
       </Banner>
     )
   }

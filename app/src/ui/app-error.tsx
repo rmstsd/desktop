@@ -1,17 +1,14 @@
-import { Chip } from './lib/antd-ui/chip'
+import { Button, Flex, Form, Typography } from 'antd'
+import { desktopToken as token } from './lib/antd-theme'
+
 import { ModalHost } from './window/modal-host'
-import { Form } from './lib/antd-ui/form'
-import { Fieldset } from './lib/antd-ui/fieldset'
+
 import classNames from 'classnames'
 import { Octicon } from './octicons'
 import { x as closeIcon } from './octicons/octicons.generated'
 
-import { Link } from './lib/antd-ui/link'
 import { openExternalLink } from './lib/open-external-link'
-import { ButtonGroup } from './lib/antd-ui/button-group'
-import { Button } from './lib/antd-ui/button'
-import { interceptFormClick } from './dialog/form-actions'
-import { Modal } from './lib/antd-ui/modal'
+
 import * as React from 'react'
 
 import { dialogTransitionTimeout } from './app'
@@ -120,7 +117,7 @@ export class AppError extends React.Component<IAppErrorProps, IAppErrorState> {
           <p>{error.message}</p>
           {files.length > 0 && (
             <>
-              <p>Files that exceed the limit</p>
+              <p>超过大小限制的文件</p>
               <ul>
                 {files.map(file => (
                   <li key={file}>{file}</li>
@@ -129,15 +126,15 @@ export class AppError extends React.Component<IAppErrorProps, IAppErrorState> {
             </>
           )}
           <p>
-            See{' '}
-            <Link
+            请参阅{' '}
+            <Typography.Link
               href="https://gh.io/lfs"
               className="link-button-component"
               onClick={openExternalLink}
             >
               https://gh.io/lfs
-            </Link>{' '}
-            for more information on managing large files on GitHub
+            </Typography.Link>{' '}
+            ，了解如何在 GitHub 上管理大文件。
           </p>
         </>
       )
@@ -157,13 +154,13 @@ export class AppError extends React.Component<IAppErrorProps, IAppErrorState> {
             ) : null}
             {actionText !== undefined && actionURL !== undefined ? (
               <p>
-                <Link
+                <Typography.Link
                   href={actionURL}
                   className="link-button-component"
                   onClick={openExternalLink}
                 >
                   {actionText}
-                </Link>
+                </Typography.Link>
               </p>
             ) : null}
           </>
@@ -186,27 +183,27 @@ export class AppError extends React.Component<IAppErrorProps, IAppErrorState> {
 
     switch (getDugiteError(error)) {
       case DugiteError.PushWithFileSizeExceedingLimit:
-        return 'File size limit exceeded'
+        return '文件超过大小限制'
     }
 
     switch (getRetryActionType(error)) {
       case RetryActionType.Clone:
-        return 'Clone failed'
+        return '克隆失败'
       case RetryActionType.Push:
-        return 'Failed to push'
+        return '推送失败'
     }
 
     if (isErrorWithMetaData(error)) {
       const { gitContext } = error.metadata
       switch (gitContext?.kind) {
         case 'create-repository':
-          return `Failed creating repository`
+          return '创建仓库失败'
         case 'commit':
-          return `Commit failed`
+          return '提交失败'
       }
     }
 
-    return 'Error'
+    return '发生错误'
   }
 
   private renderContentAfterErrorMessage(error: Error) {
@@ -219,7 +216,8 @@ export class AppError extends React.Component<IAppErrorProps, IAppErrorState> {
     if (retryAction && retryAction.type === RetryActionType.Clone) {
       return (
         <p>
-          Would you like to retry cloning <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{retryAction.name}</Chip>?
+          是否重新克隆{' '}
+          <Typography.Text code={true}>{retryAction.name}</Typography.Text>?
         </p>
       )
     }
@@ -276,26 +274,34 @@ export class AppError extends React.Component<IAppErrorProps, IAppErrorState> {
 
     if (getRetryActionType(error) === RetryActionType.Push) {
       return (
-        <Modal.Footer className="dialog-footer">
-          <ButtonGroup className="button-group">
+        <Flex
+          className="dialog-footer"
+          justify="end"
+          gap={token.marginXS}
+          wrap={true}
+          style={{
+            padding: `${token.paddingSM}px ${token.paddingLG}px`,
+            background: token.colorBgLayout,
+            borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
+          }}
+        >
+          <Flex gap={token.marginXS} justify="end" wrap={true}>
             <Button
-              variant="secondary"
-              className="button-component"
-              type="reset"
-              render={interceptFormClick(this.onCloseButtonClick)}
+              type="default"
+              htmlType="reset"
+              onClickCapture={this.onCloseButtonClick}
             >
-              Close
+              关闭
             </Button>
             <Button
-              variant="primary"
-              className="button-component"
-              type="submit"
-              render={interceptFormClick(this.onRetryAction)}
+              type="primary"
+              htmlType="submit"
+              onClickCapture={this.onRetryAction}
             >
-              Retry push
+              重试推送
             </Button>
-          </ButtonGroup>
-        </Modal.Footer>
+          </Flex>
+        </Flex>
       )
     }
 
@@ -304,68 +310,93 @@ export class AppError extends React.Component<IAppErrorProps, IAppErrorState> {
 
   private renderRetryCloneFooter() {
     return (
-      <Modal.Footer className="dialog-footer">
-        <ButtonGroup className="button-group">
+      <Flex
+        className="dialog-footer"
+        justify="end"
+        gap={token.marginXS}
+        wrap={true}
+        style={{
+          padding: `${token.paddingSM}px ${token.paddingLG}px`,
+          background: token.colorBgLayout,
+          borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
+        }}
+      >
+        <Flex gap={token.marginXS} justify="end" wrap={true}>
           <Button
-            variant="secondary"
-            className="button-component"
-            type="reset"
-            render={interceptFormClick(this.onCloseButtonClick)}
+            type="default"
+            htmlType="reset"
+            onClickCapture={this.onCloseButtonClick}
           >
             取消
           </Button>
           <Button
-            variant="primary"
-            className="button-component"
-            type="submit"
-            render={interceptFormClick(this.onRetryAction)}
+            type="primary"
+            htmlType="submit"
+            onClickCapture={this.onRetryAction}
           >
-            {__DARWIN__ ? 'Retry Clone' : 'Retry clone'}
+            {'重试克隆'}
           </Button>
-        </ButtonGroup>
-      </Modal.Footer>
+        </Flex>
+      </Flex>
     )
   }
 
   private renderOpenPreferencesFooter() {
     return (
-      <Modal.Footer className="dialog-footer">
-        <ButtonGroup className="button-group">
+      <Flex
+        className="dialog-footer"
+        justify="end"
+        gap={token.marginXS}
+        wrap={true}
+        style={{
+          padding: `${token.paddingSM}px ${token.paddingLG}px`,
+          background: token.colorBgLayout,
+          borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
+        }}
+      >
+        <Flex gap={token.marginXS} justify="end" wrap={true}>
           <Button
-            variant="secondary"
-            className="button-component"
-            type="reset"
-            render={interceptFormClick(this.showPreferencesDialog)}
+            type="default"
+            htmlType="reset"
+            onClickCapture={this.showPreferencesDialog}
           >
-            {__DARWIN__ ? 'Open Preferences' : 'Open options'}
+            {'打开设置'}
           </Button>
           <Button
-            variant="primary"
-            className="button-component"
-            type="submit"
-            render={interceptFormClick(this.onCloseButtonClick)}
+            type="primary"
+            htmlType="submit"
+            onClickCapture={this.onCloseButtonClick}
           >
-            Close
+            关闭
           </Button>
-        </ButtonGroup>
-      </Modal.Footer>
+        </Flex>
+      </Flex>
     )
   }
 
   private renderDefaultFooter() {
     return (
-      <Modal.Footer className="dialog-footer">
-        <ButtonGroup className="button-group">
+      <Flex
+        className="dialog-footer"
+        justify="end"
+        gap={token.marginXS}
+        wrap={true}
+        style={{
+          padding: `${token.paddingSM}px ${token.paddingLG}px`,
+          background: token.colorBgLayout,
+          borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
+        }}
+      >
+        <Flex gap={token.marginXS} justify="end" wrap={true}>
           <Button
-            variant="primary"
-            className="button-component"
-            type="submit"
-            render={interceptFormClick(this.onCloseButtonClick)}
+            type="primary"
+            htmlType="submit"
+            onClickCapture={this.onCloseButtonClick}
           >
             关闭
           </Button>
-        </ButtonGroup>
-      </Modal.Footer>
+        </Flex>
+      </Flex>
     )
   }
 
@@ -392,29 +423,57 @@ export class AppError extends React.Component<IAppErrorProps, IAppErrorState> {
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex
+              className="dialog-header"
+              align="center"
+              gap={token.marginXS}
+              style={{
+                padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                height: 'auto',
+              }}
+            >
+              <Typography.Title
+                id={headingId}
+                level={5}
+                style={{ margin: 0, flex: 1, minWidth: 0 }}
+              >
                 {this.getTitle(error)}
-              </Modal.Heading>
+              </Typography.Title>
               <Button
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
+                onClick={dismiss}
+                title="关闭"
               >
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset
-                render={props => (
-                  <fieldset {...props} disabled={this.state.disabled} />
-                )}
+            </Flex>
+            <Form onFinish={() => submit()} onReset={dismiss} layout="vertical">
+              <fieldset
+                disabled={this.state.disabled}
+                style={{
+                  border: 0,
+                  margin: 0,
+                  padding: 0,
+                  minWidth: 0,
+                  minHeight: 0,
+                  display: 'flex',
+                  flexDirection: 'column',
+                }}
               >
-                <Modal.Body
+                <Flex
                   className="dialog-content"
                   ref={this.onDialogContentRef}
+                  vertical={true}
+                  gap={token.marginSM}
+                  style={{
+                    padding: token.paddingLG,
+                    paddingTop: token.paddingXS,
+                    minWidth: 0,
+                    overflow: 'auto',
+                  }}
                 >
                   <div id="app-error-description">
                     {this.renderErrorMessage(error)}
@@ -433,9 +492,9 @@ export class AppError extends React.Component<IAppErrorProps, IAppErrorState> {
                         ))}
                     {this.renderContentAfterErrorMessage(error)}
                   </div>
-                </Modal.Body>
+                </Flex>
                 {this.renderFooter(error)}
-              </Fieldset>
+              </fieldset>
             </Form>
           </>
         )}

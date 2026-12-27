@@ -1,5 +1,4 @@
-import { Button } from '../lib/antd-ui/button'
-import { Link } from '../lib/antd-ui/link'
+import { Button, Typography } from 'antd'
 import { openExternalLink } from '../lib/open-external-link'
 import * as React from 'react'
 import { Dispatcher } from '../dispatcher/index'
@@ -72,99 +71,63 @@ export class UpdateAvailable extends React.Component<IUpdateAvailableProps> {
   private renderMessage = () => {
     if (this.props.isX64ToARM64ImmediateAutoUpdate) {
       return (
-        <span onSubmit={this.updateNow}>
-          An optimized version of GitHub Desktop is available for your{' '}
-          {__DARWIN__ ? 'Apple silicon' : 'Arm64'} machine and will be installed
-          at the next launch or{' '}
-          <Button
-            variant="ghost"
-            className="link-button-component"
-            onClick={this.updateNow}
-          >
-            restart GitHub Desktop
-          </Button>{' '}
-          now.
+        <span>
+          适用于 {__DARWIN__ ? 'Apple 芯片' : 'ARM64'} 的优化版 GitHub Desktop
+          已就绪，将在下次启动时安装。
+          <Button type="link" size="small" onClick={this.updateNow}>
+            立即重启并安装
+          </Button>
         </span>
       )
     }
-
     if (this.props.isUpdateShowcaseVisible) {
-      const version =
-        this.props.newReleases !== null && this.props.newReleases.length > 0
-          ? ` with GitHub Desktop ${this.props.newReleases[0].latestVersion}`
-          : ''
-
+      const version = this.props.newReleases?.[0]?.latestVersion
       return (
         <span>
-          Exciting new features have been added{version}. See{' '}
+          GitHub Desktop{version ? ` ${version}` : ''} 已新增多项功能。
+          <Button type="link" size="small" onClick={this.showReleaseNotes}>
+            查看新增功能
+          </Button>
           <Button
-            variant="ghost"
-            className="link-button-component"
-            onClick={this.showReleaseNotes}
-          >
-            what's new
-          </Button>{' '}
-          or{' '}
-          <Button
-            variant="ghost"
-            className="link-button-component"
+            type="link"
+            size="small"
             onClick={this.dismissUpdateShowCaseVisibility}
           >
-            dismiss
+            关闭提示
           </Button>
-          .
         </span>
       )
     }
-
     if (this.props.prioritizeUpdate) {
       return (
-        <span onSubmit={this.updateNow}>
-          This version of GitHub Desktop is missing{' '}
+        <span>
+          当前版本缺少
           {this.props.prioritizeUpdateInfoUrl ? (
-            <Link
+            <Typography.Link
               href={this.props.prioritizeUpdateInfoUrl}
-              className="link-button-component"
               onClick={openExternalLink}
             >
-              important updates
-            </Link>
+              重要更新
+            </Typography.Link>
           ) : (
-            'important updates'
+            '重要更新'
           )}
-          . Please{' '}
-          <Button
-            variant="ghost"
-            className="link-button-component"
-            onClick={this.updateNow}
-          >
-            restart GitHub Desktop
-          </Button>{' '}
-          now to install pending updates.
+          ，请尽快安装。
+          <Button type="link" size="small" onClick={this.updateNow}>
+            立即重启并安装
+          </Button>
         </span>
       )
     }
-
     return (
-      <span onSubmit={this.updateNow}>
-        An updated version of GitHub Desktop is available and will be installed
-        at the next launch. See{' '}
-        <Button
-          variant="ghost"
-          className="link-button-component"
-          onClick={this.showReleaseNotes}
-        >
-          what's new
-        </Button>{' '}
-        or{' '}
-        <Button
-          variant="ghost"
-          className="link-button-component"
-          onClick={this.updateNow}
-        >
-          restart GitHub Desktop
+      <span>
+        GitHub Desktop 更新已就绪，将在下次启动时安装。
+        <Button type="link" size="small" onClick={this.showReleaseNotes}>
+          查看更新内容
         </Button>
-        .
+        <Button type="link" size="small" onClick={this.updateNow}>
+          立即重启并安装
+        </Button>
       </span>
     )
   }

@@ -1,10 +1,9 @@
+import { Button, Card, Flex, Form, Typography } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
-import { Button } from '../lib/antd-ui/button'
+
 import { x as closeIcon } from './octicons.generated'
 
-import { Modal } from '../lib/antd-ui/modal'
 import * as React from 'react'
 
 import * as octicons from './octicons.generated'
@@ -24,30 +23,56 @@ export class IconPreviewDialog extends React.Component<IIconPreviewDialogProps> 
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
-                Icon Preview
-              </Modal.Heading>
+            <Flex
+              className="dialog-header"
+              align="center"
+              gap={token.marginXS}
+              style={{
+                padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                height: 'auto',
+              }}
+            >
+              <Typography.Title
+                id={headingId}
+                level={5}
+                style={{ margin: 0, flex: 1, minWidth: 0 }}
+              >
+                图标预览
+              </Typography.Title>
               <Button
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
+                onClick={dismiss}
+                title="关闭"
               >
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content">
-                  <ul className="octicons-preview-list">
+            </Flex>
+            <Form onFinish={() => submit()} onReset={dismiss} layout="vertical">
+              <Flex
+                vertical={true}
+                style={{ flex: '1 1 auto', minWidth: 0, minHeight: 0 }}
+              >
+                <Flex
+                  className="dialog-content"
+                  vertical={true}
+                  gap={token.marginSM}
+                  style={{
+                    padding: token.paddingLG,
+                    paddingTop: token.paddingXS,
+                    minWidth: 0,
+                    overflow: 'auto',
+                  }}
+                >
+                  <Flex gap={token.marginSM} wrap={true}>
                     {Object.entries(octicons).map(([name, variants]) =>
                       this.renderIconVariants(name, variants)
                     )}
-                  </ul>
-                </Modal.Body>
-              </Fieldset>
+                  </Flex>
+                </Flex>
+              </Flex>
             </Form>
           </>
         )}
@@ -57,14 +82,18 @@ export class IconPreviewDialog extends React.Component<IIconPreviewDialogProps> 
 
   private renderIconVariants(name: string, icons: OcticonSymbolVariants) {
     return (
-      <li key={name}>
-        <h2>{name}</h2>
-        <ul>
+      <Card
+        key={name}
+        size="small"
+        title={name}
+        style={{ flex: '1 1 12em', minWidth: 0 }}
+      >
+        <Flex gap={token.marginSM} wrap={true}>
           {Object.entries(icons).map(([size, icon]) =>
             this.renderIcon(name, size, icon)
           )}
-        </ul>
-      </li>
+        </Flex>
+      </Card>
     )
   }
 
@@ -73,10 +102,15 @@ export class IconPreviewDialog extends React.Component<IIconPreviewDialogProps> 
     const title = `${name} - ${sizeText}`
 
     return (
-      <li key={`name-${sizeText}`}>
+      <Flex
+        key={`${name}-${sizeText}`}
+        vertical={true}
+        align="center"
+        gap={token.marginXXS}
+      >
         <Octicon height={parseInt(height)} symbol={icon} title={title} />
-        <small>{sizeText}</small>
-      </li>
+        <Typography.Text type="secondary">{sizeText}</Typography.Text>
+      </Flex>
     )
   }
 }

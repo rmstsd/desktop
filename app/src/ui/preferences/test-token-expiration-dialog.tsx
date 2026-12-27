@@ -1,18 +1,8 @@
+import { Alert, Button, Flex, Form, Input, Select, Typography } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
-import { x as closeIcon } from '../octicons/octicons.generated'
-
-import { ListBox } from '../lib/antd-ui/list-box'
-import { Select } from '../lib/antd-ui/select'
-import { Alert } from '../lib/antd-ui/alert'
-import { stop as stopIcon } from '../octicons/octicons.generated'
 import { Octicon } from '../octicons'
-import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button as HeroButton } from '../lib/antd-ui/button'
-import { Label } from '../lib/antd-ui/label'
-import { Input } from '../lib/antd-ui/input'
+import { x as closeIcon } from '../octicons/octicons.generated'
 import * as React from 'react'
 import { Account, getAccountKey } from '../../models/account'
 import { IAccountTokenExpiration } from '../../lib/credential-sessions'
@@ -54,9 +44,7 @@ function localDateTime(expiresAt: number | undefined): string {
 }
 
 function describeExpiration(expiresAt: number | undefined): string {
-  return expiresAt === undefined
-    ? 'Unknown'
-    : new Date(expiresAt).toLocaleString()
+  return expiresAt === undefined ? '未知' : new Date(expiresAt).toLocaleString()
 }
 
 /** Session-only controls for exercising access-token expiration and renewal. */
@@ -66,11 +54,11 @@ export class TestTokenExpirationDialog extends React.Component<
 > {
   private requestId = 0
   private readonly presets = [
-    { label: 'Expired', onClick: () => this.usePreset(-1) },
-    { label: 'In 10 min', onClick: () => this.usePreset(10) },
-    { label: 'In 1h', onClick: () => this.usePreset(60) },
-    { label: 'In 62 min', onClick: () => this.usePreset(62) },
-    { label: 'In 8h', onClick: () => this.usePreset(480) },
+    { label: '已过期', onClick: () => this.usePreset(-1) },
+    { label: '10 分钟后', onClick: () => this.usePreset(10) },
+    { label: '1 小时后', onClick: () => this.usePreset(60) },
+    { label: '62 分钟后', onClick: () => this.usePreset(62) },
+    { label: '8 小时后', onClick: () => this.usePreset(480) },
   ]
 
   public constructor(props: ITestTokenExpirationDialogProps) {
@@ -86,7 +74,7 @@ export class TestTokenExpirationDialog extends React.Component<
   }
 
   public componentDidMount() {
-    void this.loadExpiration()
+    this.loadExpiration()
   }
 
   public componentDidUpdate(prevProps: ITestTokenExpirationDialogProps) {
@@ -103,7 +91,7 @@ export class TestTokenExpirationDialog extends React.Component<
         this.loadExpiration
       )
     } else if (account !== previousAccount) {
-      void this.loadExpiration()
+      this.loadExpiration()
     }
   }
 
@@ -112,7 +100,8 @@ export class TestTokenExpirationDialog extends React.Component<
   }
 
   public render() {
-    const { expiration, busy, error, dateTime, message } = this.state
+    const { expiration, busy, error, dateTime, message, accountKey } =
+      this.state
     const disabled = busy || expiration?.isRefreshable !== true
     return (
       <ModalHost
@@ -120,190 +109,161 @@ export class TestTokenExpirationDialog extends React.Component<
         onDismissed={this.props.onDismissed}
         onSubmit={this.onApply}
       >
-        {({ headingId, dismiss, submit }) => (
+        {({ headingId, dismiss }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
-                Test Token Expiration
-              </Modal.Heading>
-              <HeroButton
-                variant="ghost"
-                size="sm"
-                className="close"
-                onPress={dismiss}
+            <Flex
+              className="dialog-header"
+              align="center"
+              gap={token.marginXS}
+              style={{
+                padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                height: 'auto',
+              }}
+            >
+              <Typography.Title
+                level={5}
+                id={headingId}
+                style={{ margin: 0, flex: 1 }}
               >
-                <span className="sr-only">关闭</span>
-                <Octicon symbol={closeIcon} />
-              </HeroButton>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
+                测试令牌过期
+              </Typography.Title>
+              <Button
+                type="text"
+                size="small"
+                className="close"
+                title="关闭"
+                icon={<Octicon symbol={closeIcon} />}
+                onClick={dismiss}
+              />
+            </Flex>
+            <Form layout="vertical" onFinish={this.onApply} onReset={dismiss}>
+              <Flex
+                className="dialog-content"
+                vertical={true}
+                gap={token.marginSM}
+                style={{
+                  padding: token.paddingLG,
+                  paddingTop: token.paddingXS,
+                  overflow: 'auto',
+                }}
+              >
+                <Typography.Paragraph style={{ margin: 0 }}>
+                  仅修改 Desktop 本地记录的访问令牌过期时间，不影响 GitHub
+                  上令牌的实际有效期。令牌续期或应用重启后，此设置会重置。此对话框不会显示或保存凭据。
+                </Typography.Paragraph>
                 {error !== null && (
-                  <Alert
-                    status="danger"
-                    className="dialog-banner dialog-error"
-                    role="alert"
-                  >
-                    <Octicon symbol={stopIcon} />
-                    <Alert.Content>{error}</Alert.Content>
-                  </Alert>
+                  <Alert type="error" showIcon={true} title={error} />
                 )}
-                <Modal.Body className="dialog-content">
-                  <p>
-                    Change Desktop&apos;s local access-token expiration, not
-                    GitHub&apos;s actual token lifetime. Overrides reset on
-                    token renewal or app restart. No credentials are displayed
-                    or saved by this dialog.
-                  </p>
-                  {this.props.accounts.length === 0 ? (
-                    <p>
-                      Sign in to an account with a refreshable token to test
-                      expiration.
-                    </p>
-                  ) : (
-                    <>
-                      <div className="row-component">
-                        <Select
-                          className="select-component"
-                          value={this.state.accountKey ?? null}
-                          isDisabled={busy}
-                          onChange={key => {
-                            if (key !== null) {
-                              this.onAccountChanged(String(key))
-                            }
-                          }}
-                        >
-                          <Label>Account</Label>
-                          <Select.Trigger>
-                            <Select.Value />
-                            <Select.Indicator />
-                          </Select.Trigger>
-                          <Select.Popover>
-                            <ListBox>
-                              {this.props.accounts.map(account => (
-                                <ListBox.Item
-                                  key={getAccountKey(account)}
-                                  id={String(getAccountKey(account))}
-                                  textValue={[
-                                    account.login,
-                                    '(',
-                                    account.friendlyEndpoint,
-                                    ')',
-                                  ]
-                                    .filter(Boolean)
-                                    .join('')}
-                                >
-                                  {account.login} ({account.friendlyEndpoint})
-                                  <ListBox.ItemIndicator />
-                                </ListBox.Item>
-                              ))}
-                            </ListBox>
-                          </Select.Popover>
-                        </Select>
-                      </div>
-                      {expiration !== null && (
-                        <>
-                          <p>
-                            Current local expiry:{' '}
-                            {describeExpiration(expiration.expiresAt)}
-                            {expiration.isOverridden && ' (overridden)'}
-                          </p>
-                          {expiration.isOverridden && (
-                            <p>
-                              Original expiry:{' '}
-                              {describeExpiration(expiration.originalExpiresAt)}
-                            </p>
-                          )}
-                          {!expiration.isRefreshable && (
-                            <p>
-                              This account does not have a refreshable token.
-                              Sign in again with short-lived tokens enabled to
-                              test expiration.
-                            </p>
-                          )}
-                        </>
-                      )}
-                      <div className="row-component">
-                        <div className="text-box-component">
-                          <Label htmlFor="test-token-expiration-date-time">
-                            Expiration (local time)
-                          </Label>
-                          <Input
-                            id="test-token-expiration-date-time"
-                            type="datetime-local"
-                            step={1}
-                            value={dateTime}
-                            disabled={disabled}
-                            required
-                            onChange={this.onDateTimeChanged}
+                {this.props.accounts.length === 0 ? (
+                  <Alert
+                    type="info"
+                    showIcon={true}
+                    title="请先登录具有可刷新令牌的账户，再测试过期行为。"
+                  />
+                ) : (
+                  <>
+                    <Form.Item label="账户" style={{ marginBottom: 0 }}>
+                      <Select
+                        value={accountKey}
+                        disabled={busy}
+                        onChange={this.onAccountChanged}
+                        options={this.props.accounts.map(account => ({
+                          value: getAccountKey(account),
+                          label: `${account.login} (${account.friendlyEndpoint})`,
+                        }))}
+                      />
+                    </Form.Item>
+                    {expiration !== null && (
+                      <Flex vertical={true} gap={token.marginXXS}>
+                        <Typography.Text>
+                          当前本地过期时间：
+                          {describeExpiration(expiration.expiresAt)}
+                          {expiration.isOverridden && '（已覆盖）'}
+                        </Typography.Text>
+                        {expiration.isOverridden && (
+                          <Typography.Text type="secondary">
+                            原始过期时间：
+                            {describeExpiration(expiration.originalExpiresAt)}
+                          </Typography.Text>
+                        )}
+                        {!expiration.isRefreshable && (
+                          <Alert
+                            type="info"
+                            showIcon={true}
+                            title="此账户没有可刷新的令牌。请启用短期令牌并重新登录，再测试过期行为。"
                           />
-                        </div>
-                      </div>
-                      <div className="row-component token-expiration-presets">
-                        {this.presets.map(preset => (
-                          <HeroButton
-                            key={preset.label}
-                            variant="secondary"
-                            className="button-component"
-                            type="button"
-                            isDisabled={disabled}
-                            onClick={preset.onClick}
-                          >
-                            {preset.label}
-                          </HeroButton>
-                        ))}
-                      </div>
-                      <p>
-                        Ordinary requests refresh within 10 minutes of expiry.
-                        Renewal happens when authenticated work next requests a
-                        token.
-                      </p>
-                      <div className="row-component">
-                        <HeroButton
-                          variant="secondary"
-                          className="button-component"
-                          type="button"
-                          isDisabled={busy || expiration?.isOverridden !== true}
-                          onClick={this.onReset}
-                        >
-                          Reset override
-                        </HeroButton>
-                        <HeroButton
-                          variant="secondary"
-                          className="button-component"
-                          type="button"
-                          isDisabled={busy}
-                          onClick={this.loadExpiration}
-                        >
-                          Reload details
-                        </HeroButton>
-                      </div>
-                    </>
-                  )}
-                  {message !== null && <p role="status">{message}</p>}
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group">
-                    <HeroButton
-                      variant="secondary"
-                      className="button-component"
-                      type="reset"
+                        )}
+                      </Flex>
+                    )}
+                    <Form.Item
+                      label="过期时间（本地时间）"
+                      htmlFor="test-token-expiration-date-time"
+                      style={{ marginBottom: 0 }}
                     >
-                      Close
-                    </HeroButton>
-                    <HeroButton
-                      variant="primary"
-                      className="button-component"
-                      type="submit"
-                      isDisabled={
-                        disabled || this.getChosenExpiration() === undefined
-                      }
-                    >
-                      Apply expiry
-                    </HeroButton>
-                  </ButtonGroup>
-                </Modal.Footer>
-              </Fieldset>
+                      <Input
+                        id="test-token-expiration-date-time"
+                        type="datetime-local"
+                        step={1}
+                        value={dateTime}
+                        disabled={disabled}
+                        required={true}
+                        onChange={this.onDateTimeChanged}
+                      />
+                    </Form.Item>
+                    <Flex gap={token.marginXS} wrap={true}>
+                      {this.presets.map(preset => (
+                        <Button
+                          key={preset.label}
+                          disabled={disabled}
+                          onClick={preset.onClick}
+                        >
+                          {preset.label}
+                        </Button>
+                      ))}
+                    </Flex>
+                    <Typography.Text type="secondary">
+                      普通请求会在令牌过期前 10
+                      分钟内触发刷新。下次需要身份验证的操作请求令牌时，将执行续期。
+                    </Typography.Text>
+                    <Flex gap={token.marginXS} wrap={true}>
+                      <Button
+                        disabled={busy || expiration?.isOverridden !== true}
+                        onClick={this.onReset}
+                      >
+                        恢复原始时间
+                      </Button>
+                      <Button disabled={busy} onClick={this.loadExpiration}>
+                        重新加载详情
+                      </Button>
+                    </Flex>
+                  </>
+                )}
+                {message !== null && (
+                  <Alert type="success" showIcon={true} title={message} />
+                )}
+              </Flex>
+              <Flex
+                className="dialog-footer"
+                justify="end"
+                gap={token.marginXS}
+                wrap={true}
+                style={{
+                  padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                  background: token.colorBgLayout,
+                  borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
+                }}
+              >
+                <Button htmlType="reset">关闭</Button>
+                <Button
+                  type="primary"
+                  htmlType="submit"
+                  disabled={
+                    disabled || this.getChosenExpiration() === undefined
+                  }
+                >
+                  应用过期时间
+                </Button>
+              </Flex>
             </Form>
           </>
         )}
@@ -351,7 +311,7 @@ export class TestTokenExpirationDialog extends React.Component<
           error:
             error instanceof Error
               ? error.message
-              : 'Unable to read token expiration. See the log for details.',
+              : '无法读取令牌过期时间，请查看日志了解详情。',
           busy: false,
         })
       }
@@ -376,7 +336,7 @@ export class TestTokenExpirationDialog extends React.Component<
   private onApply = async () => {
     const expiresAt = this.getChosenExpiration()
     if (expiresAt === undefined) {
-      this.setState({ error: 'Choose a valid token expiration date and time.' })
+      this.setState({ error: '请选择有效的令牌过期日期和时间。' })
       return
     }
     await this.updateExpiration(expiresAt)
@@ -387,7 +347,7 @@ export class TestTokenExpirationDialog extends React.Component<
   private async updateExpiration(expiresAt: number | undefined) {
     const account = this.getSelectedAccount()
     if (account === undefined) {
-      this.setState({ error: 'Select a signed-in account.' })
+      this.setState({ error: '请选择已登录的账户。' })
       return
     }
     const id = ++this.requestId
@@ -405,8 +365,8 @@ export class TestTokenExpirationDialog extends React.Component<
           busy: false,
           message:
             expiresAt === undefined
-              ? 'Original expiration restored.'
-              : 'Expiration override applied.',
+              ? '已恢复原始过期时间。'
+              : '已应用新的过期时间。',
         })
       }
     } catch (error) {
@@ -416,7 +376,7 @@ export class TestTokenExpirationDialog extends React.Component<
           error:
             error instanceof Error
               ? error.message
-              : 'Unable to change token expiration. See the log for details.',
+              : '无法修改令牌过期时间，请查看日志了解详情。',
           busy: false,
         })
       }

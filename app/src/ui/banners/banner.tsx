@@ -1,9 +1,8 @@
-import { Alert } from '../lib/antd-ui/alert'
-import { Button as HeroButton } from '../lib/antd-ui/button'
+import { Alert, Flex } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import * as React from 'react'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
-import classNames from 'classnames'
 
 interface IBannerProps {
   readonly children?: React.ReactNode
@@ -25,30 +24,44 @@ export class Banner extends React.Component<IBannerProps, {}> {
   private dismissalTimeoutId: number | null = null
 
   public render() {
-    const cn = classNames('banner', this.props.className)
     return (
-      <Alert id={this.props.id} className={cn} ref={this.banner}>
-        <Alert.Content className="contents">
-          {this.props.children}
-        </Alert.Content>
-        {this.renderCloseButton()}
-      </Alert>
-    )
-  }
-
-  private renderCloseButton() {
-    const { dismissable, onDismissed } = this.props
-
-    if (dismissable === false) {
-      return null
-    }
-
-    return (
-      <div className="close">
-        <HeroButton variant="ghost" size="sm" onClick={onDismissed}>
-          <Octicon symbol={octicons.x} />
-          <span className="sr-only">关闭此消息</span>
-        </HeroButton>
+      <div
+        id={this.props.id}
+        ref={this.banner}
+        style={{ flex: 'none', minWidth: 0 }}
+      >
+        <Alert
+          type={
+            this.props.className === 'priority'
+              ? 'warning'
+              : this.props.id === 'successful'
+                ? 'success'
+                : 'info'
+          }
+          title={
+            <Flex
+              align="center"
+              gap={token.marginXS}
+              wrap={true}
+              style={{ minWidth: 0 }}
+            >
+              {this.props.children}
+            </Flex>
+          }
+          closable={this.props.dismissable !== false}
+          closeIcon={
+            <span title="关闭此消息">
+              <Octicon symbol={octicons.x} />
+            </span>
+          }
+          onClose={this.props.onDismissed}
+          style={{
+            borderRadius: 0,
+            borderInline: 0,
+            borderTop: 0,
+            paddingBlock: token.paddingXS,
+          }}
+        />
       </div>
     )
   }

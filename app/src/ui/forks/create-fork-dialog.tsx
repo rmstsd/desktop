@@ -1,21 +1,14 @@
+import { Collapse, Flex, Typography, Button, Form, Spin } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
+
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
-import { Spinner } from '../lib/antd-ui/spinner'
 
-import { Link } from '../lib/antd-ui/link'
 import { openExternalLink } from '../lib/open-external-link'
-import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
-import {
-  cancelOnSubmit,
-  interceptFormClick,
-  confirmAction,
-} from '../dialog/form-actions'
-import { Disclosure } from '../lib/antd-ui/disclosure'
+
+import { cancelOnSubmit, confirmAction } from '../dialog/form-actions'
 import * as React from 'react'
 
 import { Dispatcher } from '../dispatcher'
@@ -100,8 +93,20 @@ export class CreateForkDialog extends React.Component<
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex
+              className="dialog-header"
+              align="center"
+              gap={token.marginXS}
+              style={{
+                padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                height: 'auto',
+              }}
+            >
+              <Typography.Title
+                id={headingId}
+                level={5}
+                style={{ margin: 0, flex: 1, minWidth: 0 }}
+              >
                 {this.state.error ? (
                   <>
                     <ForkLabel />
@@ -113,22 +118,26 @@ export class CreateForkDialog extends React.Component<
                     此仓库吗？
                   </>
                 )}
-              </Modal.Heading>
-              {this.state.loading && <Spinner className="icon" size="sm" />}
+              </Typography.Title>
+              {this.state.loading && <Spin className="icon" size="small" />}
               {!this.state.loading && (
                 <Button
-                  variant="ghost"
-                  size="sm"
+                  type="text"
+                  size="small"
                   className="close"
-                  onPress={dismiss}
+                  onClick={dismiss}
+                  title="关闭"
                 >
                   <span className="sr-only">关闭</span>
                   <Octicon symbol={closeIcon} />
                 </Button>
               )}
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
+            </Flex>
+            <Form onFinish={() => submit()} onReset={dismiss} layout="vertical">
+              <Flex
+                vertical={true}
+                style={{ flex: '1 1 auto', minWidth: 0, minHeight: 0 }}
+              >
                 {this.state.error !== undefined
                   ? renderCreateForkDialogError(
                       this.props.repository,
@@ -140,7 +149,7 @@ export class CreateForkDialog extends React.Component<
                       this.props.account,
                       this.state.loading
                     )}
-              </Fieldset>
+              </Flex>
             </Form>
           </>
         )}
@@ -157,7 +166,17 @@ function renderCreateForkDialogContent(
 ) {
   return (
     <>
-      <Modal.Body className="dialog-content">
+      <Flex
+        className="dialog-content"
+        vertical={true}
+        gap={token.marginSM}
+        style={{
+          padding: token.paddingLG,
+          paddingTop: token.paddingXS,
+          minWidth: 0,
+          overflow: 'auto',
+        }}
+      >
         <p>
           你似乎没有 <strong>{repository.gitHubRepository.fullName}</strong>{' '}
           的写入权限。如果你认为自己应有此权限，请联系仓库管理员确认。
@@ -169,29 +188,37 @@ function renderCreateForkDialogContent(
           </strong>
           。
         </p>
-      </Modal.Body>
-      <Modal.Footer className="dialog-footer">
-        <ButtonGroup className="button-group destructive">
+      </Flex>
+      <Flex
+        className="dialog-footer"
+        justify="end"
+        gap={token.marginXS}
+        wrap={true}
+        style={{
+          padding: `${token.paddingSM}px ${token.paddingLG}px`,
+          background: token.colorBgLayout,
+          borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
+        }}
+      >
+        <Flex gap={token.marginXS} justify="end" wrap={true}>
           <Button
-            variant="secondary"
-            className="button-component"
-            type="submit"
-            isDisabled={loading}
-            render={interceptFormClick(cancelOnSubmit)}
+            type="default"
+            htmlType="submit"
+            disabled={loading}
+            onClickCapture={cancelOnSubmit}
           >
             取消
           </Button>
           <Button
-            variant="primary"
-            className="button-component"
-            type="button"
-            isDisabled={loading}
+            type="primary"
+            htmlType="button"
+            disabled={loading}
             onClick={confirmAction}
           >
             <ForkLabel />
           </Button>
-        </ButtonGroup>
-      </Modal.Footer>
+        </Flex>
+      </Flex>
     </>
   )
 }
@@ -206,20 +233,30 @@ function renderCreateForkDialogError(
     repository.gitHubRepository.htmlURL !== null ? (
       <>
         你可以尝试
-        <Link
+        <Typography.Link
           href={repository.gitHubRepository.htmlURL}
           className="link-button-component"
           onClick={openExternalLink}
         >
           在 GitHub 上手动
           <ForkLabel />
-        </Link>
+        </Typography.Link>
         。
       </>
     ) : undefined
   return (
     <>
-      <Modal.Body className="dialog-content">
+      <Flex
+        className="dialog-content"
+        vertical={true}
+        gap={token.marginSM}
+        style={{
+          padding: token.paddingLG,
+          paddingTop: token.paddingXS,
+          minWidth: 0,
+          overflow: 'auto',
+        }}
+      >
         <div>
           无法在你的账户下创建仓库{' '}
           <strong>
@@ -227,25 +264,44 @@ function renderCreateForkDialogError(
           </strong>
           。{suggestion}
         </div>
-        <Disclosure>
-          <Disclosure.Heading>
-            <Disclosure.Trigger>
-              错误详情
-              <Disclosure.Indicator />
-            </Disclosure.Trigger>
-          </Disclosure.Heading>
-          <Disclosure.Content>
-            <pre className="error">{error.message}</pre>
-          </Disclosure.Content>
-        </Disclosure>
-      </Modal.Body>
-      <Modal.Footer className="dialog-footer">
-        <ButtonGroup className="button-group">
-          <Button variant="primary" className="button-component" type="submit">
+        <Collapse
+          size="small"
+          items={[
+            {
+              key: 'error',
+              label: '错误详情',
+              children: (
+                <pre
+                  style={{
+                    margin: 0,
+                    whiteSpace: 'pre-wrap',
+                    overflowWrap: 'anywhere',
+                  }}
+                >
+                  {error.message}
+                </pre>
+              ),
+            },
+          ]}
+        />
+      </Flex>
+      <Flex
+        className="dialog-footer"
+        justify="end"
+        gap={token.marginXS}
+        wrap={true}
+        style={{
+          padding: `${token.paddingSM}px ${token.paddingLG}px`,
+          background: token.colorBgLayout,
+          borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
+        }}
+      >
+        <Flex gap={token.marginXS} justify="end" wrap={true}>
+          <Button type="primary" htmlType="submit">
             关闭
           </Button>
-        </ButtonGroup>
-      </Modal.Footer>
+        </Flex>
+      </Flex>
     </>
   )
 }

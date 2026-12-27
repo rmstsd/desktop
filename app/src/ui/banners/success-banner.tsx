@@ -1,4 +1,5 @@
-import { Button } from '../lib/antd-ui/button'
+import { Button, Flex } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import * as React from 'react'
 
 import { Octicon } from '../octicons'
@@ -29,11 +30,7 @@ export class SuccessBanner extends React.Component<ISuccessBannerProps, {}> {
       return
     }
     return (
-      <Button
-        variant="ghost"
-        className="link-button-component"
-        onClick={this.undo}
-      >
+      <Button type="link" size="small" onClick={this.undo}>
         撤销
       </Button>
     )
@@ -46,13 +43,18 @@ export class SuccessBanner extends React.Component<ISuccessBannerProps, {}> {
         timeout={this.props.timeout}
         onDismissed={this.props.onDismissed}
       >
-        <div className="green-circle">
-          <Octicon className="check-icon" symbol={octicons.checkCircleFill} />
-        </div>
-        <div className="banner-message">
-          <span className="success-contents">{this.props.children}</span>
+        <span style={{ display: 'inline-flex', color: token.colorSuccess }}>
+          <Octicon symbol={octicons.checkCircleFill} />
+        </span>
+        <Flex
+          align="center"
+          gap={token.marginXS}
+          wrap={true}
+          style={{ minWidth: 0 }}
+        >
+          <span>{this.props.children}</span>
           {this.renderUndo()}
-        </div>
+        </Flex>
       </Banner>
     )
   }

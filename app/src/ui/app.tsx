@@ -3893,6 +3893,7 @@ export class App extends React.Component<IAppProps, IAppState> {
             align="center"
             style={{
               height: 'auto',
+              flex: 'none',
               padding: 0,
               position: 'relative',
               background: token.colorBgLayout,
@@ -4078,7 +4079,7 @@ export class App extends React.Component<IAppProps, IAppState> {
       <div
         id="desktop-app-chrome"
         className={className}
-        style={{ tabSize: currentTabSize }}
+        style={{ tabSize: currentTabSize, overflow: 'clip' }}
       >
         {this.renderTitlebar()}
         {this.state.showWelcomeFlow

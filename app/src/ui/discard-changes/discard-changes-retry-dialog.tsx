@@ -1,21 +1,12 @@
+import { Checkbox, Tooltip, Flex, Typography, Button, Form, Spin } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
+
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
-import { Spinner } from '../lib/antd-ui/spinner'
 
-import { Checkbox } from '../lib/antd-ui/checkbox'
-import { Label } from '../lib/antd-ui/label'
-import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
-import {
-  cancelOnSubmit,
-  interceptFormClick,
-  confirmAction,
-} from '../dialog/form-actions'
-import { Tooltip } from '../lib/antd-ui/tooltip'
+import { cancelOnSubmit, confirmAction } from '../dialog/form-actions'
 import * as React from 'react'
 
 import { Dispatcher } from '../dispatcher'
@@ -55,26 +46,58 @@ export class DiscardChangesRetryDialog extends React.Component<
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex
+              className="dialog-header"
+              align="center"
+              gap={token.marginXS}
+              style={{
+                padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                height: 'auto',
+              }}
+            >
+              <Typography.Title
+                id={headingId}
+                level={5}
+                style={{ margin: 0, flex: 1, minWidth: 0 }}
+              >
                 丢弃后将无法恢复这些更改
-              </Modal.Heading>
-              {retrying && <Spinner className="icon" size="sm" />}
+              </Typography.Title>
+              {retrying && <Spin className="icon" size="small" />}
               <Button
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
+                onClick={dismiss}
+                title="关闭"
               >
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset
-                render={props => <fieldset {...props} disabled={retrying} />}
+            </Flex>
+            <Form onFinish={() => submit()} onReset={dismiss} layout="vertical">
+              <fieldset
+                disabled={retrying}
+                style={{
+                  border: 0,
+                  margin: 0,
+                  padding: 0,
+                  minWidth: 0,
+                  minHeight: 0,
+                  display: 'flex',
+                  flexDirection: 'column',
+                }}
               >
-                <Modal.Body className="dialog-content">
+                <Flex
+                  className="dialog-content"
+                  vertical={true}
+                  gap={token.marginSM}
+                  style={{
+                    padding: token.paddingLG,
+                    paddingTop: token.paddingXS,
+                    minWidth: 0,
+                    overflow: 'auto',
+                  }}
+                >
                   <p>无法将更改过的文件移至{TrashNameLabel}。</p>
                   <div>
                     可能的原因如下
@@ -85,9 +108,9 @@ export class DiscardChangesRetryDialog extends React.Component<
                   </div>
                   <p>如果继续，你将无法从{TrashNameLabel}中恢复这些更改。</p>
                   {this.renderConfirmDiscardChanges()}
-                </Modal.Body>
+                </Flex>
                 {this.renderFooter()}
-              </Fieldset>
+              </fieldset>
             </Form>
           </>
         )}
@@ -97,47 +120,50 @@ export class DiscardChangesRetryDialog extends React.Component<
 
   private renderConfirmDiscardChanges() {
     return (
-      <Checkbox
-        className="checkbox-component"
-        isSelected={!this.state.confirmDiscardChanges}
-        onChange={this.onConfirmDiscardChangesChanged}
-        onDoubleClick={event => event.stopPropagation()}
-      >
-        <Checkbox.Content>
-          <Checkbox.Control>
-            <Checkbox.Indicator />
-          </Checkbox.Control>
-          <Label>不再显示此提示</Label>
-        </Checkbox.Content>
-      </Checkbox>
+      <Flex onDoubleClick={event => event.stopPropagation()}>
+        <Checkbox
+          checked={!this.state.confirmDiscardChanges}
+          onChange={event =>
+            this.onConfirmDiscardChangesChanged(event.target.checked)
+          }
+        >
+          不再显示此提示
+        </Checkbox>
+      </Flex>
     )
   }
 
   private renderFooter() {
     return (
-      <Modal.Footer className="dialog-footer">
-        <ButtonGroup className="button-group destructive">
+      <Flex
+        className="dialog-footer"
+        justify="end"
+        gap={token.marginXS}
+        wrap={true}
+        style={{
+          padding: `${token.paddingSM}px ${token.paddingLG}px`,
+          background: token.colorBgLayout,
+          borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
+        }}
+      >
+        <Flex gap={token.marginXS} justify="end" wrap={true}>
           <Button
-            variant="secondary"
-            className="button-component"
-            type="submit"
-            render={interceptFormClick(cancelOnSubmit)}
+            type="default"
+            htmlType="submit"
+            onClickCapture={cancelOnSubmit}
           >
             取消
           </Button>
-          <Tooltip delay={400}>
-            <Button
-              variant="primary"
-              className="button-component"
-              type="button"
-              onClick={confirmAction}
-            >
+          <Tooltip
+            mouseEnterDelay={0.4}
+            title="此操作将永久丢弃更改，无法恢复。"
+          >
+            <Button type="primary" htmlType="button" onClick={confirmAction}>
               永久丢弃更改
             </Button>
-            <Tooltip.Content>此操作将永久丢弃更改，无法恢复。</Tooltip.Content>
           </Tooltip>
-        </ButtonGroup>
-      </Modal.Footer>
+        </Flex>
+      </Flex>
     )
   }
 

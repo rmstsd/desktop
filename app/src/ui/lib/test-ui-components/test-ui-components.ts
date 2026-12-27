@@ -14,7 +14,6 @@ import { enableTestMenuItems } from '../../../lib/feature-flag'
 import { Banner, BannerType } from '../../../models/banner'
 import { PopupType } from '../../../models/popup'
 import { CloningRepository } from '../../../models/cloning-repository'
-import { generateDevReleaseSummary } from '../../../lib/release-notes'
 import { ReleaseNote } from '../../../models/release-notes'
 import { getVersion } from '../app-proxy'
 import { GitHubRepository } from '../../../models/github-repository'
@@ -115,11 +114,7 @@ export function showTestUI(
     case 'test-unable-to-open-shell':
       return dispatcher.postError(
         new ShellError(
-          `Could not find executable for '${
-            __DARWIN__ ? 'Terminal' : 'Command Prompt'
-          }' at path 'some/invalid/path'.  Please open ${
-            __DARWIN__ ? 'Settings' : 'Options'
-          } and select an available shell.`
+          `在路径 some/invalid/path 中找不到${__DARWIN__ ? '终端' : '命令提示符'}的可执行文件。请打开设置并选择可用的终端。`
         )
       )
     case 'test-undone-banner':
@@ -180,7 +175,8 @@ export function showTestUI(
   function testAppError() {
     return dispatcher.postError(
       new Error(
-        'Test Error - to use default error handler' + crypto.randomUUID()
+        '这是一条用于验证默认错误提示的测试消息。错误编号：' +
+          crypto.randomUUID()
       )
     )
   }
@@ -210,9 +206,7 @@ export function showTestUI(
   function showFakeConfirmCommittingConflictedFiles() {
     if (repository == null || repository instanceof CloningRepository) {
       return dispatcher.postError(
-        new Error(
-          'No repository to test with - check out a repository and try again'
-        )
+        new Error('没有可用于测试的仓库，请先选择一个仓库后重试。')
       )
     }
 
@@ -232,8 +226,8 @@ export function showTestUI(
       ],
       repository,
       context: {
-        summary: 'Test summary',
-        description: 'Test description',
+        summary: '测试提交摘要',
+        description: '测试提交说明',
       },
     })
   }
@@ -249,9 +243,7 @@ export function showTestUI(
   function showFakeDiscardedChangesWillBeUnrecoverable() {
     if (repository == null || repository instanceof CloningRepository) {
       return dispatcher.postError(
-        new Error(
-          'No repository to test with - check out a repository and try again'
-        )
+        new Error('没有可用于测试的仓库，请先选择一个仓库后重试。')
       )
     }
 
@@ -284,7 +276,7 @@ export function showTestUI(
     ) {
       return dispatcher.postError(
         new Error(
-          'No GitHub repository to test with - check out a GitHub repository and try again'
+          '没有可用于测试的 GitHub 仓库，请先选择一个 GitHub 仓库后重试。'
         )
       )
     }
@@ -304,7 +296,7 @@ export function showTestUI(
     ) {
       return dispatcher.postError(
         new Error(
-          'No GitHub repository to test with - check out a GitHub repository and try again'
+          '没有可用于测试的 GitHub 仓库，请先选择一个 GitHub 仓库后重试。'
         )
       )
     }
@@ -313,8 +305,8 @@ export function showTestUI(
       type: PopupType.OversizedFiles,
       oversizedFiles: ['test/app.tsx', 'test/popup.tsx'],
       context: {
-        summary: 'Test summary',
-        description: 'Test description',
+        summary: '测试提交摘要',
+        description: '测试提交说明',
       },
       repository,
     })
@@ -343,7 +335,7 @@ export function showTestUI(
   function showTestNoExternalEditor() {
     dispatcher.postError(
       new ExternalEditorError(
-        `No suitable editors installed for GitHub Desktop to launch. Install ${suggestedExternalEditor.name} for your platform and restart GitHub Desktop to try again.`,
+        `未找到可供 GitHub Desktop 启动的编辑器。请安装 ${suggestedExternalEditor.name}，然后重启 GitHub Desktop 再试。`,
         { suggestDefaultEditor: true }
       )
     )
@@ -377,7 +369,7 @@ export function showTestUI(
     ) {
       return dispatcher.postError(
         new Error(
-          'No GitHub repository to test with - check out a GitHub repository and try again'
+          '没有可用于测试的 GitHub 仓库，请先选择一个 GitHub 仓库后重试。'
         )
       )
     }
@@ -389,15 +381,30 @@ export function showTestUI(
     })
   }
 
-  async function showFakeReleaseNotesPopup() {
-    const newReleases = await generateDevReleaseSummary()
-    if (newReleases.length === 0) {
-      return
-    }
-
+  function showFakeReleaseNotesPopup() {
     dispatcher.showPopup({
       type: PopupType.ReleaseNotes,
-      newReleases,
+      newReleases: [
+        {
+          latestVersion: getVersion(),
+          datePublished: new Date().toLocaleDateString('zh-CN'),
+          pretext: [],
+          enhancements: [
+            {
+              kind: 'improved',
+              message: '优化工作空间布局，支持更紧凑的工具栏和仓库标签。',
+            },
+          ],
+          bugfixes: [
+            {
+              kind: 'fixed',
+              message: '修复高缩放下工具栏位置异常，以及弹窗内容被裁切的问题。',
+            },
+          ],
+          other: [{ kind: 'other', message: '完善简体中文界面与提示文案。' }],
+          thankYous: [],
+        },
+      ],
     })
   }
 
@@ -418,12 +425,11 @@ export function showTestUI(
     const userContributions: ReadonlyArray<ReleaseNote> = [
       {
         kind: 'fixed',
-        message: 'A totally awesome fix that fixes something - #123. Thanks!',
+        message: '修复了一个影响日常使用的问题 - #123。感谢你的贡献！',
       },
       {
         kind: 'added',
-        message:
-          'You can now do this new thing that was added here - #456. Thanks!',
+        message: '新增了一项实用功能 - #456。感谢你的贡献！',
       },
     ]
 
@@ -433,7 +439,7 @@ export function showTestUI(
         dispatcher.showPopup({
           type: PopupType.ThankYou,
           userContributions,
-          friendlyName: 'Test User',
+          friendlyName: '测试用户',
           latestVersion: getVersion(),
         }),
       onThrowCardAway: () => {
@@ -449,10 +455,10 @@ export function showTestUI(
       userContributions: [
         {
           kind: 'new',
-          message: '[New] Added fake thank you dialog',
+          message: '新增致谢弹窗示例',
         },
       ],
-      friendlyName: 'kind contributor',
+      friendlyName: '热心贡献者',
       latestVersion: '3.0.0',
     })
   }
@@ -472,7 +478,7 @@ export function showTestUI(
     ) {
       return dispatcher.postError(
         new Error(
-          'No GitHub repository to test with - check out a github repo and try again'
+          '没有可用于测试的 GitHub 仓库，请先选择一个 GitHub 仓库后重试。'
         )
       )
     }

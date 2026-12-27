@@ -41,7 +41,7 @@ const DisableClickDismissalDelay = 500
 interface IWindowActions {
   readonly headingId: string
   readonly dismiss: () => void
-  readonly submit: (event: React.FormEvent<HTMLFormElement>) => void
+  readonly submit: (event?: React.FormEvent<HTMLFormElement>) => void
 }
 
 interface IWindowProps {
@@ -507,8 +507,8 @@ export class ModalHost extends React.Component<WindowProps, IWindowState> {
     }
   }
 
-  private onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
+  private onSubmit = (e?: React.FormEvent<HTMLFormElement>) => {
+    e?.preventDefault()
 
     if (this.props.onSubmit) {
       this.props.onSubmit()
@@ -593,7 +593,10 @@ export class ModalHost extends React.Component<WindowProps, IWindowState> {
         footer={null}
         closable={false}
         keyboard
-        width={this.props.width ?? 'auto'}
+        width={
+          this.props.width ??
+          `min(${token.fontSize * 50}px, calc(100vw - ${token.marginLG * 2}px))`
+        }
         mask={{
           closable: this.isBackdropDismissable() && this.isDismissable(),
         }}
@@ -609,7 +612,8 @@ export class ModalHost extends React.Component<WindowProps, IWindowState> {
           },
           body: {
             padding: 0,
-            minWidth: this.props.width !== undefined ? 0 : 'min(36em, 90vw)',
+            minWidth: 0,
+            overflowWrap: 'anywhere',
           },
         }}
       >
@@ -619,7 +623,12 @@ export class ModalHost extends React.Component<WindowProps, IWindowState> {
           role={this.props.role ?? 'dialog'}
           tabIndex={-1}
           className="app-modal-dialog"
-          style={this.props.width !== undefined ? { width: '100%' } : undefined}
+          style={{
+            width: '100%',
+            minWidth: 0,
+            maxWidth: '100%',
+            maxHeight: `calc(100vh - ${token.marginLG * 2}px)`,
+          }}
           {...this.getAriaAttributes()}
         >
           {this.props.children({

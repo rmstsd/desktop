@@ -1,26 +1,11 @@
-import { Chip } from '../lib/antd-ui/chip'
+import { Button, Flex, Form, Input, Typography } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
-import { x as closeIcon } from '../octicons/octicons.generated'
-
-import { Label } from '../lib/antd-ui/label'
-import { showEditMenu } from '../lib/edit-menu'
-import { TextField } from '../lib/antd-ui/textfield'
-import { Input } from '../lib/antd-ui/input'
-import { controlAttributes } from '../lib/aria-types'
-import { Tooltip } from '../lib/antd-ui/tooltip'
-import { ToggleButton } from '../lib/antd-ui/toggle-button'
-import { eye, eyeClosed } from '../octicons/octicons.generated'
 import { Octicon } from '../octicons'
-import { Link } from '../lib/antd-ui/link'
+import { x as closeIcon, eye, eyeClosed } from '../octicons/octicons.generated'
+import { showEditMenu } from '../lib/edit-menu'
 import { openExternalLink } from '../lib/open-external-link'
-import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
 import * as React from 'react'
-
-
 
 interface IGenericGitAuthenticationProps {
   /** The remote url with which the user tried to authenticate. */
@@ -66,134 +51,135 @@ export class GenericGitAuthentication extends React.Component<
         role="alertdialog"
         ariaDescribedBy="generic-git-auth-error"
       >
-        {({ headingId, dismiss, submit }) => (
+        {({ headingId, dismiss }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
-                {__DARWIN__ ? `Authentication Failed` : `Authentication failed`}
-              </Modal.Heading>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="close"
-                onPress={dismiss}
+            <Flex
+              className="dialog-header"
+              align="center"
+              gap={token.marginXS}
+              style={{
+                padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                height: 'auto',
+              }}
+            >
+              <Typography.Title
+                id={headingId}
+                level={5}
+                style={{ margin: 0, flex: 1 }}
               >
-                <span className="sr-only">关闭</span>
-                <Octicon symbol={closeIcon} />
-              </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content">
-                  <p id="generic-git-auth-error">
-                    We were unable to authenticate with{' '}
-                    <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{this.props.remoteUrl}</Chip>. Please enter{' '}
-                    {this.props.username ? (
-                      <>
-                        the password for the user{' '}
-                        <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{this.props.username}</Chip>
-                      </>
-                    ) : (
-                      'your username and password'
-                    )}{' '}
-                    to try again.
-                  </p>
-
-                  {this.props.username === undefined && (
-                    <div className="row-component">
-                      <TextField
-                        className="text-box-component"
-                        onChange={this.onUsernameChange}
-                        autoFocus
-                        value={this.state.username}
-                      >
-                        <Label>Username</Label>
-                        <Input
-                          spellCheck={false}
-                          onContextMenu={showEditMenu}
-                        />
-                      </TextField>
-                    </div>
+                身份验证失败
+              </Typography.Title>
+              <Button
+                type="text"
+                size="small"
+                className="close"
+                title="关闭"
+                icon={<Octicon symbol={closeIcon} />}
+                onClick={dismiss}
+              />
+            </Flex>
+            <Form layout="vertical" onFinish={this.save} onReset={dismiss}>
+              <Flex
+                className="dialog-content"
+                vertical={true}
+                gap={token.marginSM}
+                style={{
+                  padding: token.paddingLG,
+                  paddingTop: token.paddingXS,
+                  overflow: 'auto',
+                }}
+              >
+                <Typography.Paragraph
+                  id="generic-git-auth-error"
+                  style={{ margin: 0 }}
+                >
+                  无法通过{' '}
+                  <Typography.Text code={true}>
+                    {this.props.remoteUrl}
+                  </Typography.Text>{' '}
+                  的身份验证。
+                  {this.props.username ? (
+                    <>
+                      请填写用户{' '}
+                      <Typography.Text code={true}>
+                        {this.props.username}
+                      </Typography.Text>{' '}
+                      的密码，然后重试。
+                    </>
+                  ) : (
+                    '请填写用户名和密码，然后重试。'
                   )}
-
-                  <div className="row-component">
-                    <div className="password-text-box">
-                      <TextField
-                        className="text-box-component"
-                        type={this.state.showPassword ? 'text' : 'password'}
-                        onChange={this.onPasswordChange}
-                        value={this.state.password}
-                        {...controlAttributes({
-                          describedby: 'generic-git-auth-password-description',
-                        })}
-                      >
-                        <Label>Password</Label>
-                        <Input
-                          spellCheck={false}
-                          onContextMenu={showEditMenu}
-                        />
-                      </TextField>
-                      <Tooltip delay={400}>
-                        <ToggleButton
-                          className="button-component"
-                          onChange={showPassword =>
-                            this.setState({ showPassword })
-                          }
-                          onPress={event =>
-                            event.target.parentElement
-                              ?.querySelector('input')
-                              ?.focus()
-                          }
-                        >
-                          {({ isSelected }) => (
-                            <>
-                              <span className="sr-only">显示或隐藏密码</span>
-                              <Octicon symbol={isSelected ? eye : eyeClosed} />
-                            </>
-                          )}
-                        </ToggleButton>
-                        <Tooltip.Content>显示或隐藏密码</Tooltip.Content>
-                      </Tooltip>
-                    </div>
-                  </div>
-
-                  <div className="row-component">
-                    <div id="generic-git-auth-password-description">
-                      Depending on your repository's hosting service, you might
-                      need to use a Personal Access Token (PAT) as your
-                      password. Learn more about creating a PAT in our{' '}
-                      <Link
-                        href="https://github.com/desktop/desktop/tree/development/docs/integrations"
-                        className="link-button-component"
-                        onClick={openExternalLink}
-                      >
-                        integration docs
-                      </Link>
-                      .
-                    </div>
-                  </div>
-                </Modal.Body>
-
-                <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group">
-                    <Button
-                      variant="secondary"
-                      className="button-component"
-                      type="reset"
-                    >
-                      取消
-                    </Button>
-                    <Button
-                      variant="primary"
-                      className="button-component"
-                      type="submit"
-                      isDisabled={disabled}
-                    >
-                      确定
-                    </Button>
-                  </ButtonGroup>
-                </Modal.Footer>
-              </Fieldset>
+                </Typography.Paragraph>
+                {this.props.username === undefined && (
+                  <Form.Item
+                    label="用户名"
+                    htmlFor="generic-git-auth-username"
+                    style={{ marginBottom: 0 }}
+                  >
+                    <Input
+                      id="generic-git-auth-username"
+                      autoFocus={true}
+                      value={this.state.username}
+                      onChange={event =>
+                        this.onUsernameChange(event.currentTarget.value)
+                      }
+                      spellCheck={false}
+                      onContextMenu={showEditMenu}
+                      autoComplete="username"
+                    />
+                  </Form.Item>
+                )}
+                <Form.Item
+                  label="密码或个人访问令牌"
+                  htmlFor="generic-git-auth-password"
+                  style={{ marginBottom: 0 }}
+                >
+                  <Input.Password
+                    id="generic-git-auth-password"
+                    value={this.state.password}
+                    onChange={event =>
+                      this.onPasswordChange(event.currentTarget.value)
+                    }
+                    onContextMenu={showEditMenu}
+                    autoComplete="current-password"
+                    visibilityToggle={{
+                      visible: this.state.showPassword === true,
+                      onVisibleChange: showPassword =>
+                        this.setState({ showPassword }),
+                    }}
+                    iconRender={visible => (
+                      <span title={visible ? '隐藏密码' : '显示密码'}>
+                        <Octicon symbol={visible ? eye : eyeClosed} />
+                      </span>
+                    )}
+                  />
+                </Form.Item>
+                <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
+                  某些仓库托管服务要求使用个人访问令牌（PAT）作为密码。创建方式请参阅
+                  <Typography.Link
+                    href="https://github.com/desktop/desktop/tree/development/docs/integrations"
+                    onClick={openExternalLink}
+                  >
+                    集成文档
+                  </Typography.Link>
+                  。
+                </Typography.Paragraph>
+              </Flex>
+              <Flex
+                className="dialog-footer"
+                justify="end"
+                gap={token.marginXS}
+                style={{
+                  padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                  background: token.colorBgLayout,
+                  borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
+                }}
+              >
+                <Button htmlType="reset">取消</Button>
+                <Button type="primary" htmlType="submit" disabled={disabled}>
+                  确定
+                </Button>
+              </Flex>
             </Form>
           </>
         )}

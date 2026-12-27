@@ -3,7 +3,7 @@ import { desktopToken as token } from '../lib/antd-theme'
 import * as React from 'react'
 import { ILocalRepositoryState, Repository } from '../../models/repository'
 
-import { iconForRepository, Octicon } from '../octicons'
+import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 
 import { Repositoryish } from './group-repositories'
@@ -66,6 +66,7 @@ interface IRepositoryTabProps {
   readonly label: string
   readonly changes: number
   readonly selected: boolean
+  readonly scrollContainerRef: React.RefObject<HTMLDivElement | null>
   readonly onContextMenu: (repository: Repositoryish) => void
 }
 
@@ -74,14 +75,23 @@ const RepositoryTab = React.memo(function RepositoryTab({
   label,
   changes,
   selected,
+  scrollContainerRef,
   onContextMenu,
 }: IRepositoryTabProps) {
   const target = React.useRef<HTMLDivElement>(null)
   React.useLayoutEffect(() => {
-    if (selected) {
-      target.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+    const tab = target.current
+    const container = scrollContainerRef.current
+    if (selected && tab && container) {
+      const tabBounds = tab.getBoundingClientRect()
+      const containerBounds = container.getBoundingClientRect()
+      if (tabBounds.left < containerBounds.left) {
+        container.scrollLeft += tabBounds.left - containerBounds.left
+      } else if (tabBounds.right > containerBounds.right) {
+        container.scrollLeft += tabBounds.right - containerBounds.right
+      }
     }
-  }, [selected, label, target])
+  }, [selected, label, scrollContainerRef])
 
   const openMenu = React.useCallback(
     (event: React.MouseEvent) => {
@@ -137,6 +147,7 @@ const RepositoryTab = React.memo(function RepositoryTab({
 
 /** Show each repository once, in stable order even as recent repositories change. */
 export function RepositoryTabs(props: IRepositoryTabsProps) {
+  const scrollContainerRef = React.useRef<HTMLDivElement>(null)
   const {
     repositories,
     selectedRepository,
@@ -158,8 +169,15 @@ export function RepositoryTabs(props: IRepositoryTabsProps) {
   return (
     <>
       <div
+        ref={scrollContainerRef}
         onWheel={scrollTabs}
-        style={{ minWidth: 0, overflowX: 'auto', scrollbarWidth: 'none' }}
+        style={{
+          minWidth: 0,
+          overflowX: 'auto',
+          overflowY: 'hidden',
+          overscrollBehavior: 'contain',
+          scrollbarWidth: 'none',
+        }}
       >
         <Tabs
           style={{ width: 'max-content' }}
@@ -178,6 +196,7 @@ export function RepositoryTabs(props: IRepositoryTabsProps) {
               <RepositoryTab
                 repository={repository}
                 selected={index === selectedIndex}
+                scrollContainerRef={scrollContainerRef}
                 label={labels[index]}
                 changes={
                   localRepositoryStateLookup.get(repository.id)

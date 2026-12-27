@@ -1,5 +1,5 @@
-import { Button } from '../lib/antd-ui/button'
-import { Form as HeroForm } from '../lib/antd-ui/form'
+import { Button, Flex, Form, Typography } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import * as React from 'react'
 
 import { Banner } from './banner'
@@ -20,24 +20,20 @@ export class OpenThankYouCard extends React.Component<
   public render() {
     return (
       <Banner id="open-thank-you-card" onDismissed={this.props.onDismissed}>
-        <HeroForm onSubmit={this.props.onOpenCard}>
-          The Desktop team would like to thank you for your contributions.{' '}
-          <Button
-            variant="ghost"
-            className="link-button-component"
-            onClick={this.props.onOpenCard}
-          >
-            Open Your Card
-          </Button>{' '}
-          or{' '}
-          <Button
-            variant="ghost"
-            className="link-button-component"
-            onClick={this.onThrowCardAway}
-          >
-            Throw It Away
-          </Button>
-        </HeroForm>
+        <Form onFinish={this.props.onOpenCard}>
+          <Flex align="center" gap={token.marginXS} wrap={true}>
+            <Typography.Text>
+              Desktop 团队感谢你为项目作出的贡献。
+            </Typography.Text>
+            <Button type="link" size="small" onClick={this.props.onOpenCard}>
+              查看感谢卡
+            </Button>{' '}
+            或{' '}
+            <Button type="link" size="small" onClick={this.onThrowCardAway}>
+              忽略
+            </Button>
+          </Flex>
+        </Form>
       </Banner>
     )
   }

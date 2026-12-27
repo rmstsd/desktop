@@ -1,12 +1,12 @@
+import { Button, Flex, Form, Typography } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
-import { Button } from '../lib/antd-ui/button'
+
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
-import { Modal } from '../lib/antd-ui/modal'
 import * as React from 'react'
+import { createPortal } from 'react-dom'
 import { DesktopFakeRepository } from '../../lib/desktop-fake-repository'
 import { ReleaseNote } from '../../models/release-notes'
 
@@ -22,7 +22,6 @@ interface IThankYouProps {
 
 interface IThankYouState {
   readonly confettiHost?: HTMLElement
-  readonly confettiRect?: DOMRect
 }
 
 export class ThankYou extends React.Component<IThankYouProps, IThankYouState> {
@@ -52,43 +51,38 @@ export class ThankYou extends React.Component<IThankYouProps, IThankYouState> {
     }
 
     return (
-      <div className="section">
-        <ul className="entries">{options}</ul>
-      </div>
+      <ul style={{ margin: 0, paddingLeft: token.paddingLG }}>{options}</ul>
     )
   }
 
   private renderConfetti() {
     const { confettiHost } = this.state
-    if (confettiHost) {
-      const { left, top } = this.state.confettiRect ?? { left: 0, top: 0 }
-
-      return (
+    if (
+      confettiHost &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return createPortal(
         <Confetti
           recycle={false}
           numberOfPieces={750}
           width={window.innerWidth}
           height={window.innerHeight}
-          style={{ left, top }}
-        />
+          style={{
+            position: 'fixed',
+            inset: 0,
+            pointerEvents: 'none',
+            zIndex: token.zIndexPopupBase + 1,
+          }}
+        />,
+        document.body
       )
     }
 
     return undefined
   }
 
-  private updateConfettiRect = (e: Event) => {
-    if (e.currentTarget instanceof HTMLElement) {
-      const { offsetLeft: x, offsetTop: y } = e.currentTarget
-      const { innerWidth: w, innerHeight: h } = window
-      const confettiRect = new DOMRect(-Math.round(x), -Math.round(y), w, h)
-      this.setState({ confettiRect })
-    }
-  }
-
   private onDialogRef = (dialog: HTMLElement | null) => {
     this.setState({ confettiHost: dialog ?? undefined })
-    dialog?.addEventListener('dialog-show', this.updateConfettiRect)
   }
 
   public render() {
@@ -96,9 +90,8 @@ export class ThankYou extends React.Component<IThankYouProps, IThankYouState> {
       this.props.latestVersion !== null ? ` ${this.props.latestVersion}` : ''
     const thankYouNote = (
       <>
-        Thanks so much for all your hard work on GitHub Desktop{version}. We're
-        so grateful for your willingness to contribute and make the app better
-        for everyone!
+        感谢你为 GitHub Desktop{version}{' '}
+        付出的努力！你的贡献让每个人都能使用更好的应用。
       </>
     )
 
@@ -110,36 +103,55 @@ export class ThankYou extends React.Component<IThankYouProps, IThankYouState> {
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading
-                level={1}
+            <Flex
+              className="dialog-header"
+              align="center"
+              gap={token.marginXS}
+              style={{
+                padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                height: 'auto',
+              }}
+            >
+              <Typography.Title
                 id={headingId}
-              >{`Thank you ${this.props.friendlyName}! 🎉`}</Modal.Heading>
+                level={5}
+                style={{ margin: 0, flex: 1, minWidth: 0 }}
+              >{`感谢你，${this.props.friendlyName}！🎉`}</Typography.Title>
               <Button
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
+                onClick={dismiss}
+                title="关闭"
               >
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content">
-                  <div className="container">
-                    <div className="thank-you-note">{thankYouNote}</div>
-                    <div className="contributions-heading">
-                      You contributed:
-                    </div>
-                    <div className="contributions">
-                      {this.renderList(this.props.userContributions)}
-                    </div>
-                    {this.renderConfetti()}
-                  </div>
-                </Modal.Body>
-              </Fieldset>
+            </Flex>
+            <Form onFinish={() => submit()} onReset={dismiss} layout="vertical">
+              <Flex
+                vertical={true}
+                style={{ flex: '1 1 auto', minWidth: 0, minHeight: 0 }}
+              >
+                <Flex
+                  className="dialog-content"
+                  vertical={true}
+                  gap={token.marginSM}
+                  style={{
+                    padding: token.paddingLG,
+                    paddingTop: token.paddingXS,
+                    minWidth: 0,
+                    overflow: 'auto',
+                  }}
+                >
+                  <Typography.Paragraph style={{ margin: 0 }}>
+                    {thankYouNote}
+                  </Typography.Paragraph>
+                  <Typography.Text strong={true}>你的贡献：</Typography.Text>
+                  {this.renderList(this.props.userContributions)}
+                  {this.renderConfetti()}
+                </Flex>
+              </Flex>
             </Form>
           </>
         )}

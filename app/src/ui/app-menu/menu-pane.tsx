@@ -1,4 +1,3 @@
-import { Surface } from '../lib/antd-ui/surface'
 import * as React from 'react'
 import classNames from 'classnames'
 
@@ -260,7 +259,7 @@ export class MenuPane extends React.Component<IMenuPaneProps> {
     const className = classNames('menu-pane', this.props.className)
 
     return (
-      <Surface
+      <div
         ref={this.onMenuPaneRef}
         className={className}
         onMouseEnter={this.onMouseEnter}
@@ -268,6 +267,7 @@ export class MenuPane extends React.Component<IMenuPaneProps> {
         tabIndex={-1}
         role="menu"
         aria-labelledby={this.props.ariaLabelledby}
+        style={{ minHeight: 0, overflowY: 'auto' }}
       >
         {this.props.items
           .filter(x => x.visible)
@@ -284,7 +284,7 @@ export class MenuPane extends React.Component<IMenuPaneProps> {
               focusOnSelection={true}
             />
           ))}
-      </Surface>
+      </div>
     )
   }
 }
@@ -297,7 +297,7 @@ const supportedKeys = [
   'Enter',
   ' ',
 ] as const
-const isSupportedKey = (key: string): key is typeof supportedKeys[number] =>
+const isSupportedKey = (key: string): key is (typeof supportedKeys)[number] =>
   (supportedKeys as readonly string[]).includes(key)
 
 const isPrintableCharacterKey = (key: string) =>

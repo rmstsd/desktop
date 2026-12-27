@@ -1,4 +1,6 @@
 import * as React from 'react'
+import { Flex } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import { MenuPane } from './menu-pane'
 import { Dispatcher } from '../dispatcher'
 import { IMenu, MenuItem, ISubmenuItem } from '../../models/app-menu'
@@ -256,7 +258,17 @@ export class AppMenu extends React.Component<IAppMenuProps, {}> {
     const menus = this.props.state
     const panes = menus.map((m, depth) => this.renderMenuPane(depth, m))
 
-    return <div id="app-menu-foldout">{panes}</div>
+    return (
+      <Flex
+        id="app-menu-foldout"
+        style={{
+          minHeight: 0,
+          maxHeight: `calc(100vh - ${token.controlHeight + token.marginLG}px)`,
+        }}
+      >
+        {panes}
+      </Flex>
+    )
   }
 
   public componentDidMount() {
