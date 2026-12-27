@@ -1,17 +1,6 @@
-import { Chip } from '../lib/antd-ui/chip'
-import { Tabs } from '../lib/antd-ui/tabs'
-import { showEditMenu } from '../lib/edit-menu'
-import { TextField } from '../lib/antd-ui/textfield'
-import { Input } from '../lib/antd-ui/input'
-import { Button } from '../lib/antd-ui/button'
-import { x as clearIcon } from '../octicons/octicons.generated'
+import { Flex, Segmented, Select, Typography } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import { Octicon } from '../octicons'
-import { controlAttributes } from '../lib/aria-types'
-import classNames from 'classnames'
-import { ListBox } from '../lib/antd-ui/list-box'
-import { Header } from '../lib/antd-ui/header'
-import { Select } from '../lib/antd-ui/select'
-import { Label } from '../lib/antd-ui/label'
 import * as React from 'react'
 
 import { Commit, CommitOneLine, ICommitContext } from '../../models/commit'
@@ -27,15 +16,8 @@ import { Repository } from '../../models/repository'
 import { Branch, BranchType } from '../../models/branch'
 import { defaultErrorHandler, Dispatcher } from '../dispatcher'
 import { ThrottledScheduler } from '../lib/throttled-scheduler'
-import { BranchList } from '../branches'
-
-import { IBranchListItem } from '../branches/group-branches'
-
-import { CompareBranchListItem } from './compare-branch-list-item'
 
 import * as octicons from '../octicons/octicons.generated'
-import { SelectionSource } from '../lib/filter-list'
-import { IMatches } from '../../lib/fuzzy-find'
 
 import { MergeCallToActionWithConflicts } from './merge-call-to-action-with-conflicts'
 import { AheadBehindStore } from '../../lib/stores/ahead-behind-store'
@@ -78,13 +60,6 @@ interface ICompareSidebarProps {
   readonly accounts: ReadonlyArray<Account>
 }
 interface ICompareSidebarState {
-  /**
-   * This branch should only be used when tracking interactions that the user is performing.
-   *
-   * For all other cases, use the prop
-   */
-  readonly focusedBranch: Branch | null
-
   /** Data to be reordered via keyboard */
   readonly keyboardReorderData?: KeyboardInsertionData
 }
@@ -96,68 +71,23 @@ export class CompareSidebar extends React.Component<
   ICompareSidebarProps,
   ICompareSidebarState
 > {
-  private textbox: HTMLInputElement | null = null
   private readonly loadChangedFilesScheduler = new ThrottledScheduler(200)
-  private branchList: BranchList | null = null
   private commitListRef = React.createRef<CommitList>()
   private loadingMoreCommitsPromise: Promise<void> | null = null
-  private resultCount = 0
 
   public constructor(props: ICompareSidebarProps) {
     super(props)
 
-    this.state = { focusedBranch: null }
+    this.state = {}
   }
-
   public componentWillReceiveProps(nextProps: ICompareSidebarProps) {
-    const newFormState = nextProps.compareState.formState
-    const oldFormState = this.props.compareState.formState
-
-    if (historyValue(newFormState) !== historyValue(oldFormState)) {
+    if (
+      historyValue(nextProps.compareState.formState) !==
+      historyValue(this.props.compareState.formState)
+    ) {
       this.setState({ keyboardReorderData: undefined })
       this.loadingMoreCommitsPromise = null
       this.loadChangedFilesScheduler.clear()
-    }
-
-    if (
-      newFormState.kind !== oldFormState.kind &&
-      newFormState.kind === HistoryTabMode.History
-    ) {
-      this.setState({
-        focusedBranch: null,
-      })
-      return
-    }
-
-    if (
-      newFormState.kind !== HistoryTabMode.History &&
-      oldFormState.kind !== HistoryTabMode.History
-    ) {
-      const oldBranch = oldFormState.comparisonBranch
-      const newBranch = newFormState.comparisonBranch
-
-      if (oldBranch.ref !== newBranch.ref) {
-        // ensure the focused branch is in sync with the chosen branch
-        this.setState({
-          focusedBranch: newBranch,
-        })
-      }
-    }
-  }
-
-  public componentDidUpdate(prevProps: ICompareSidebarProps) {
-    const { showBranchList } = this.props.compareState
-
-    if (showBranchList === prevProps.compareState.showBranchList) {
-      return
-    }
-
-    if (this.textbox !== null) {
-      if (showBranchList) {
-        this.textbox.focus()
-      } else if (!showBranchList) {
-        this.textbox.blur()
-      }
     }
   }
 
@@ -170,7 +100,6 @@ export class CompareSidebar extends React.Component<
   }
 
   public componentWillUnmount() {
-    this.textbox = null
     this.loadChangedFilesScheduler.clear()
 
     // by hiding the branch list here when the component is torn down
@@ -181,69 +110,25 @@ export class CompareSidebar extends React.Component<
   }
 
   public render() {
-    const { branches, filterText, showBranchList, formState } =
-      this.props.compareState
+    const { formState } = this.props.compareState
     const value = historyValue(formState)
-    const placeholderText = getPlaceholderText(this.props.compareState)
 
     return (
       <div id="compare-view" role="tabpanel" aria-labelledby="history-tab">
-        <div className="compare-form">
+        <Flex
+          vertical={true}
+          gap={token.marginXS}
+          style={{ padding: token.paddingXS, paddingTop: token.paddingXXS }}
+        >
           <HistoryScopePicker
             value={value}
             branches={this.props.historyBranches}
             currentBranch={this.props.currentBranch}
             onChange={this.onHistoryScopeChanged}
           />
-          {(value === 'current' || value === 'compare') &&
-            (branches.length > 0 || showBranchList) && (
-              <div
-                className={classNames('fancy-text-box-component', {
-                  disabled: !branches.some(b => !b.isDesktopForkRemoteBranch),
-                })}
-              >
-                <Octicon
-                  symbol={octicons.gitBranch}
-                  className="fancy-octicon"
-                />
-                <TextField
-                  className="text-box-component display-clear-button"
-                  onChange={this.onBranchFilterTextChanged}
-                  isDisabled={!branches.some(b => !b.isDesktopForkRemoteBranch)}
-                  value={filterText}
-                  {...controlAttributes({ label: '选择要比较的分支' })}
-                >
-                  <Input
-                    ref={this.onTextBoxRef}
-                    placeholder={placeholderText}
-                    onFocus={this.onTextBoxFocused}
-                    spellCheck={false}
-                    onKeyDown={this.onBranchFilterKeyDown}
-                    onContextMenu={showEditMenu}
-                  />
-                  {filterText && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="clear-button"
-                      onPress={event => {
-                        const input =
-                          event.target.parentElement?.querySelector('input')
-                        this.onBranchFilterTextChanged('')
-                        this.handleEscape()
-                        input?.focus()
-                      }}
-                    >
-                      <span className="sr-only">清空</span>
-                      <Octicon symbol={clearIcon} />
-                    </Button>
-                  )}
-                </TextField>
-              </div>
-            )}
-        </div>
+        </Flex>
 
-        {showBranchList ? this.renderFilterList() : this.renderCommits()}
+        {this.renderCommits()}
       </div>
     )
   }
@@ -255,10 +140,6 @@ export class CompareSidebar extends React.Component<
     )
   }
 
-  private onBranchesListRef = (branchList: BranchList | null) => {
-    this.branchList = branchList
-  }
-
   private renderCommits() {
     const formState = this.props.compareState.formState
     return (
@@ -268,20 +149,6 @@ export class CompareSidebar extends React.Component<
           : this.renderTabBar(formState)}
       </div>
     )
-  }
-
-  private filterListResultsChanged = (resultCount: number) => {
-    this.resultCount = resultCount
-  }
-
-  private viewHistoryForBranch = () => {
-    this.props.dispatcher.executeCompare(this.props.repository, {
-      kind: HistoryTabMode.History,
-    })
-
-    this.props.dispatcher.updateCompareForm(this.props.repository, {
-      showBranchList: false,
-    })
   }
 
   private renderCommitList() {
@@ -298,11 +165,18 @@ export class CompareSidebar extends React.Component<
       emptyListMessage =
         formState.comparisonMode === ComparisonMode.Ahead ? (
           <p>
-            <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{currentlyComparedBranchName}</Chip> 已包含当前分支的所有提交
+            <Typography.Text code={true}>
+              {currentlyComparedBranchName}
+            </Typography.Text>{' '}
+            已包含当前分支的所有提交
           </p>
         ) : (
           <p>
-            当前分支已包含 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{currentlyComparedBranchName}</Chip> 的所有提交
+            当前分支已包含{' '}
+            <Typography.Text code={true}>
+              {currentlyComparedBranchName}
+            </Typography.Text>{' '}
+            的所有提交
           </p>
         )
     }
@@ -430,32 +304,6 @@ export class CompareSidebar extends React.Component<
     )
   }
 
-  private renderFilterList() {
-    const { defaultBranch, branches, recentBranches, filterText } =
-      this.props.compareState
-
-    return (
-      <BranchList
-        repository={this.props.repository}
-        ref={this.onBranchesListRef}
-        defaultBranch={defaultBranch}
-        currentBranch={this.props.currentBranch}
-        allBranches={branches}
-        recentBranches={recentBranches}
-        filterText={filterText}
-        textbox={this.textbox!}
-        selectedBranch={this.state.focusedBranch}
-        canCreateNewBranch={false}
-        onSelectionChanged={this.onSelectionChanged}
-        onItemClick={this.onBranchItemClicked}
-        onFilterTextChanged={this.onBranchFilterTextChanged}
-        renderBranch={this.renderCompareBranchListItem}
-        getBranchAriaLabel={this.getBranchAriaLabel}
-        onFilterListResultsChanged={this.filterListResultsChanged}
-      />
-    )
-  }
-
   private renderMergeCallToAction(formState: ICompareBranch) {
     if (this.props.currentBranch == null) {
       return null
@@ -498,92 +346,26 @@ export class CompareSidebar extends React.Component<
 
     return (
       <div className="compare-content">
-        <Tabs
-          className="desktop-tabs"
-          orientation="horizontal"
-          selectedKey={selectedTab}
-          onSelectionChange={key => this.onTabClicked(Number(key))}
-        >
-          <Tabs.List className="tab-bar tabs">
-            <Tabs.Tab id={0} className="tab-bar-item">
-              <span>{`落后 (${formatNumber(formState.aheadBehind.behind)})`}</span>
-            </Tabs.Tab>
-            <Tabs.Tab id={1} className="tab-bar-item">
-              <span>{`领先 (${formatNumber(formState.aheadBehind.ahead)})`}</span>
-            </Tabs.Tab>
-          </Tabs.List>
-        </Tabs>
+        <Segmented
+          block={true}
+          value={selectedTab}
+          onChange={this.onTabClicked}
+          options={[
+            {
+              value: 0,
+              title: '',
+              label: `落后 (${formatNumber(formState.aheadBehind.behind)})`,
+            },
+            {
+              value: 1,
+              title: '',
+              label: `领先 (${formatNumber(formState.aheadBehind.ahead)})`,
+            },
+          ]}
+        />
         {this.renderActiveTab(formState)}
       </div>
     )
-  }
-
-  private renderCompareBranchListItem = (
-    item: IBranchListItem,
-    matches: IMatches
-  ) => {
-    return (
-      <CompareBranchListItem
-        branch={item.branch}
-        currentBranch={this.props.currentBranch}
-        matches={matches}
-        repository={this.props.repository}
-        aheadBehindStore={this.props.aheadBehindStore}
-      />
-    )
-  }
-
-  private getBranchAriaLabel = (item: IBranchListItem): string => {
-    return item.branch.name
-  }
-
-  private onBranchFilterKeyDown = (
-    event: React.KeyboardEvent<HTMLInputElement>
-  ) => {
-    const key = event.key
-
-    if (key === 'Enter') {
-      if (this.resultCount === 0) {
-        event.preventDefault()
-        return
-      }
-      const branch = this.state.focusedBranch
-
-      if (branch === null) {
-        this.viewHistoryForBranch()
-      } else {
-        this.props.dispatcher.executeCompare(this.props.repository, {
-          kind: HistoryTabMode.Compare,
-          comparisonMode: ComparisonMode.Behind,
-          branch,
-        })
-
-        this.props.dispatcher.updateCompareForm(this.props.repository, {
-          filterText: branch.name,
-        })
-      }
-
-      if (this.textbox) {
-        this.textbox.blur()
-      }
-    } else if (key === 'Escape') {
-      this.handleEscape()
-    } else if (key === 'ArrowDown') {
-      if (this.branchList !== null) {
-        this.branchList.selectNextItem(true, 'down')
-      }
-    } else if (key === 'ArrowUp') {
-      if (this.branchList !== null) {
-        this.branchList.selectNextItem(true, 'up')
-      }
-    }
-  }
-
-  private handleEscape = () => {
-    this.clearFilterState()
-    if (this.textbox) {
-      this.textbox.blur()
-    }
   }
 
   private onCommitsSelected = (
@@ -636,64 +418,6 @@ export class CompareSidebar extends React.Component<
         }, 500)
       })
     }
-  }
-
-  private onBranchFilterTextChanged = (filterText: string) => {
-    if (filterText.length === 0) {
-      this.setState({ focusedBranch: null })
-    }
-
-    this.props.dispatcher.updateCompareForm(this.props.repository, {
-      filterText,
-    })
-  }
-
-  private clearFilterState = () => {
-    this.setState({
-      focusedBranch: null,
-    })
-
-    this.props.dispatcher.updateCompareForm(this.props.repository, {
-      filterText: '',
-    })
-
-    this.viewHistoryForBranch()
-  }
-
-  private onBranchItemClicked = (branch: Branch) => {
-    this.props.dispatcher.executeCompare(this.props.repository, {
-      kind: HistoryTabMode.Compare,
-      comparisonMode: ComparisonMode.Behind,
-      branch,
-    })
-
-    this.setState({
-      focusedBranch: null,
-    })
-
-    this.props.dispatcher.updateCompareForm(this.props.repository, {
-      filterText: branch.name,
-      showBranchList: false,
-    })
-  }
-
-  private onSelectionChanged = (
-    branch: Branch | null,
-    source: SelectionSource
-  ) => {
-    this.setState({
-      focusedBranch: branch,
-    })
-  }
-
-  private onTextBoxFocused = () => {
-    this.props.dispatcher.updateCompareForm(this.props.repository, {
-      showBranchList: true,
-    })
-  }
-
-  private onTextBoxRef = (textbox: HTMLInputElement) => {
-    this.textbox = textbox
   }
 
   private onCreateTag = (targetCommitSha: string) => {
@@ -817,18 +541,6 @@ export class CompareSidebar extends React.Component<
   }
 }
 
-function getPlaceholderText(state: ICompareState) {
-  const { branches, formState } = state
-
-  if (!branches.some(b => !b.isDesktopForkRemoteBranch)) {
-    return '没有可比较的分支'
-  } else if (formState.kind === HistoryTabMode.History) {
-    return '选择要比较的分支…'
-  } else {
-    return undefined
-  }
-}
-
 function historyValue(formState: IDisplayHistory | ICompareBranch) {
   if (formState.kind === HistoryTabMode.Compare) {
     return 'compare'
@@ -852,75 +564,33 @@ const HistoryScopePicker = React.memo(function HistoryScopePicker({
   branches,
   onChange,
 }: IHistoryScopePickerProps) {
-  const local = new Array<React.JSX.Element>()
-  const remote = new Array<React.JSX.Element>()
+  const local = new Array<{ value: string; label: string }>()
+  const remote = new Array<{ value: string; label: string }>()
   for (const branch of branches) {
     if (branch.ref === currentBranch?.ref && branch.ref !== value) {
       continue
     }
     const group = branch.type === BranchType.Local ? local : remote
-    group.push(
-      <ListBox.Item
-        key={branch.ref}
-        id={String(branch.ref)}
-        textValue={String(branch.name)}
-      >
-        {branch.name}
-        <ListBox.ItemIndicator />
-      </ListBox.Item>
-    )
+    group.push({ value: branch.ref, label: branch.name })
   }
 
   return (
     <Select
-      className="select-component history-scope"
-      value={value ?? null}
-      onChange={key => {
-        if (key !== null) {
-          onChange(String(key))
-        }
-      }}
-    >
-      <Label>范围</Label>
-      <Select.Trigger>
-        <Select.Value />
-        <Select.Indicator />
-      </Select.Trigger>
-      <Select.Popover>
-        <ListBox>
-          {value === 'compare' && (
-            <ListBox.Item id={String('compare')} textValue="分支比较">
-              分支比较
-              <ListBox.ItemIndicator />
-            </ListBox.Item>
-          )}
-          <ListBox.Item
-            id={String('current')}
-            textValue={String(
-              currentBranch ? `当前分支 · ${currentBranch.name}` : '当前分支'
-            )}
-          >
-            {currentBranch ? `当前分支 · ${currentBranch.name}` : '当前分支'}
-            <ListBox.ItemIndicator />
-          </ListBox.Item>
-          <ListBox.Item id={String('all')} textValue="所有分支">
-            所有分支
-            <ListBox.ItemIndicator />
-          </ListBox.Item>
-          {local.length > 0 && (
-            <ListBox.Section>
-              <Header>本地分支</Header>
-              {local}
-            </ListBox.Section>
-          )}
-          {remote.length > 0 && (
-            <ListBox.Section>
-              <Header>远程分支</Header>
-              {remote}
-            </ListBox.Section>
-          )}
-        </ListBox>
-      </Select.Popover>
-    </Select>
+      value={value}
+      onChange={onChange}
+      prefix={<Octicon symbol={octicons.gitBranch} height={token.fontSizeLG} />}
+      options={[
+        ...(value === 'compare' ? [{ value, label: '分支比较' }] : []),
+        {
+          value: 'current',
+          label: currentBranch
+            ? `当前分支 · ${currentBranch.name}`
+            : '当前分支',
+        },
+        { value: 'all', label: '所有分支' },
+        ...(local.length ? [{ label: '本地分支', options: local }] : []),
+        ...(remote.length ? [{ label: '远程分支', options: remote }] : []),
+      ]}
+    />
   )
 })

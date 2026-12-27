@@ -9,6 +9,9 @@ import { Start } from './start'
 import { SignInEnterprise } from './sign-in-enterprise'
 import { ConfigureGit } from './configure-git'
 import { UiView } from '../ui-view'
+import { desktopToken as token } from '../lib/antd-theme'
+import { Octicon } from '../octicons'
+import * as octicons from '../octicons/octicons.generated'
 import { getGlobalConfigValue } from '../../lib/git'
 
 /** The steps along the Welcome flow. */
@@ -213,74 +216,119 @@ export class Welcome extends React.Component<IWelcomeProps, IWelcomeState> {
     })
     return (
       <UiView id="welcome" className={className}>
-        <div className="welcome-left">
-          <div className="welcome-content">
+        <div
+          className="welcome-left"
+          style={{
+            flex: 1,
+            alignItems: 'safe center',
+            justifyContent: 'center',
+          }}
+        >
+          <div className="welcome-content" style={{ maxWidth: '34em' }}>
             {this.getComponentForCurrentStep()}
           </div>
         </div>
 
-        <div className="welcome-right">
-          <svg className="welcome-illustration" viewBox="0 0 620 620">
-            <defs>
-              <linearGradient id="welcome-canvas" x1="0" x2="1" y1="0" y2="1">
-                <stop offset="0" stopColor="#f5f9ff" />
-                <stop offset="1" stopColor="#e8f1ff" />
-              </linearGradient>
-              <linearGradient id="welcome-card" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0" stopColor="#ffffff" />
-                <stop offset="1" stopColor="#fbfdff" />
-              </linearGradient>
-              <linearGradient id="welcome-branch" x1="0" x2="1" y1="1" y2="0">
-                <stop offset="0" stopColor="#388bfd" />
-                <stop offset="1" stopColor="#8250df" />
-              </linearGradient>
-              <pattern id="welcome-dots" width="22" height="22" patternUnits="userSpaceOnUse">
-                <circle cx="2" cy="2" r="1.5" fill="#b7cdf2" />
-              </pattern>
-              <filter id="welcome-shadow" x="-20%" y="-20%" width="140%" height="150%">
-                <feDropShadow dx="0" dy="14" stdDeviation="17" floodColor="#486b9f" floodOpacity="0.13" />
-              </filter>
-            </defs>
-            <rect x="20" y="20" width="580" height="580" rx="40" fill="url(#welcome-canvas)" />
-            <rect x="42" y="42" width="536" height="536" rx="30" fill="url(#welcome-dots)" opacity="0.68" />
-            <circle cx="497" cy="121" r="72" fill="#dceaff" opacity="0.82" />
-            <circle cx="115" cy="486" r="80" fill="#e2f0ff" opacity="0.9" />
-            <path d="M108 329h408" fill="none" stroke="#9ab4dc" strokeWidth="5" strokeLinecap="round" />
-            <path d="M231 329c0-70 47-106 104-106h57c56 0 93 47 93 106" fill="none" stroke="url(#welcome-branch)" strokeWidth="5" strokeLinecap="round" />
-            <path d="M340 329c0 49 27 74 72 74h44" fill="none" stroke="#a9bedf" strokeWidth="5" strokeLinecap="round" />
-            <circle cx="124" cy="329" r="12" fill="#fff" stroke="#0969e8" strokeWidth="5" />
-            <circle cx="231" cy="329" r="10" fill="#fff" stroke="#8250df" strokeWidth="5" />
-            <circle cx="392" cy="223" r="12" fill="#fff" stroke="#8250df" strokeWidth="5" />
-            <circle cx="492" cy="329" r="12" fill="#0969e8" />
-            <circle cx="456" cy="403" r="10" fill="#fff" stroke="#7da6dc" strokeWidth="5" />
-            <g filter="url(#welcome-shadow)">
-              <rect x="124" y="104" width="370" height="100" rx="18" fill="url(#welcome-card)" stroke="#dce5f1" />
-              <rect x="147" y="127" width="48" height="48" rx="14" fill="#edf4ff" />
-              <path d="M161 151h21M171.5 140.5v21" stroke="#0969e8" strokeWidth="3" strokeLinecap="round" />
-              <circle cx="161" cy="151" r="3" fill="#0969e8" />
-              <circle cx="182" cy="151" r="3" fill="#0969e8" />
-              <text x="211" y="147" fill="#1f2937" fontSize="15" fontWeight="600">更清晰的项目脉络</text>
-              <text x="211" y="169" fill="#718096" fontSize="11">分支、提交与代码，一处掌握</text>
-              <rect x="424" y="137" width="48" height="25" rx="12.5" fill="#eaf4ff" />
-              <text x="448" y="154" textAnchor="middle" fill="#0969e8" fontSize="10" fontWeight="600">main</text>
-            </g>
-            <g filter="url(#welcome-shadow)">
-              <rect x="185" y="430" width="310" height="104" rx="18" fill="url(#welcome-card)" stroke="#dce5f1" />
-              <circle cx="216" cy="465" r="14" fill="#e9f8f0" />
-              <path d="m210 465 4 4 8-9" fill="none" stroke="#1a7f37" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-              <text x="244" y="461" fill="#1f2937" fontSize="13" fontWeight="600">提交已同步</text>
-              <text x="244" y="480" fill="#718096" fontSize="10">修复设置页面布局</text>
-              <rect x="211" y="502" width="76" height="5" rx="2.5" fill="#dbe7f6" />
-              <rect x="211" y="502" width="49" height="5" rx="2.5" fill="#0969e8" />
-              <text x="468" y="506" textAnchor="end" fill="#718096" fontSize="10">2 分钟前</text>
-            </g>
-          </svg>
-          <div className="welcome-illustration-caption">
-            <span>代码协作，从容开始</span>
-            <span>GitHub Desktop</span>
-          </div>
+        <div
+          className="welcome-right"
+          style={{ background: token.colorBgLayout, padding: 0 }}
+        >
+          <WelcomeGraphic />
         </div>
       </UiView>
     )
   }
+}
+
+/** A branching commit graph drawn with the same icons as the workspace. */
+function WelcomeGraphic() {
+  const icons = [
+    { x: 130, y: 154, symbol: octicons.repo, color: token.colorPrimary },
+    { x: 454, y: 96, symbol: octicons.gitPullRequest, color: token.purple6 },
+    { x: 490, y: 434, symbol: octicons.check, color: token.colorSuccess },
+    { x: 166, y: 500, symbol: octicons.code, color: token.colorPrimary },
+  ]
+  return (
+    <svg width="100%" viewBox="0 0 620 600" fill="none">
+      <defs>
+        <pattern
+          id="graph-grid"
+          width="24"
+          height="24"
+          patternUnits="userSpaceOnUse"
+        >
+          <circle
+            cx="10"
+            cy="12"
+            r="1.7"
+            fill={token.colorPrimaryBorder}
+            opacity="0.6"
+          />
+        </pattern>
+        <radialGradient id="graph-halo">
+          <stop stopColor={token.colorPrimaryBgHover} />
+          <stop offset="1" stopColor={token.colorBgLayout} stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <circle cx="310" cy="300" r="300" fill="url(#graph-halo)" />
+      <circle cx="310" cy="300" r="252" fill="url(#graph-grid)" />
+      <g strokeWidth="4" strokeLinecap="round">
+        <path d="M-8 300h636" stroke={token.colorPrimary} />
+        <path
+          d="M-8 154h164c82 0 45 146 154 146s68 134 148 134h170"
+          stroke={token.colorPrimaryBorder}
+        />
+        <path
+          d="M310 300c0-34 18-49 55-49 89 0 89-32 89-93V96"
+          stroke={token.purple5}
+        />
+        <path
+          d="M166 500V447c0-58 20-90 79-90 46 0 65-23 65-57"
+          stroke={token.colorPrimaryHover}
+        />
+        <g fill={token.colorBgContainer} stroke={token.colorPrimary}>
+          <circle cx="75" cy="300" r="11" />
+          <circle cx="200" cy="300" r="11" />
+          <circle cx="535" cy="300" r="11" />
+          <circle cx="454" cy="176" r="9" stroke={token.purple5} />
+          <circle cx="173" cy="403" r="9" stroke={token.colorPrimaryHover} />
+        </g>
+      </g>
+      {icons.map(({ x, y, symbol, color }) => (
+        <g key={x} transform={`translate(${x} ${y})`} color={color}>
+          <rect
+            x="-32"
+            y="-29"
+            width="64"
+            height="64"
+            rx="19"
+            fill={token.colorPrimaryBgHover}
+          />
+          <rect
+            x="-32"
+            y="-32"
+            width="64"
+            height="64"
+            rx="19"
+            fill={token.colorBgContainer}
+            stroke={token.colorBorderSecondary}
+          />
+          <g transform="translate(-15 -15)">
+            <Octicon symbol={symbol} height={30} />
+          </g>
+        </g>
+      ))}
+      <circle cx="310" cy="300" r="86" fill={token.colorPrimaryBg} />
+      <circle
+        cx="310"
+        cy="300"
+        r="74"
+        fill={token.colorBgContainer}
+        stroke={token.colorPrimaryBorder}
+      />
+      <g transform="translate(257 247)" color={token.colorText}>
+        <Octicon symbol={octicons.markGithub} height={106} />
+      </g>
+    </svg>
+  )
 }

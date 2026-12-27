@@ -1,8 +1,6 @@
 import { showEditMenu } from './edit-menu'
-import { TextField } from './antd-ui/textfield'
-import { Input } from './antd-ui/input'
-import { Button } from './antd-ui/button'
-import { x as clearIcon } from '../octicons/octicons.generated'
+import { Input, type InputRef } from 'antd'
+import { desktopToken as token } from './antd-theme'
 import { Octicon } from '../octicons'
 import * as React from 'react'
 import classnames from 'classnames'
@@ -285,42 +283,34 @@ export class SectionFilterList<
 
   public renderTextBox() {
     return (
-      <TextField
-        className="text-box-component filter-list-filter-field display-clear-button display-prefixed-icon"
-        onChange={this.onFilterValueChanged}
-        autoFocus={this.props.autoFocus ?? true}
-        isDisabled={this.props.disabled}
-        value={this.props.filterText}
-      >
-        <Octicon symbol={octicons.search} className="prefixed-icon" />
-        <Input
-          ref={this.onTextBoxRef}
-          placeholder={this.props.placeholderText || '筛选'}
-          spellCheck={false}
-          onKeyDown={event => {
-            if (event.key === 'Enter' && event.currentTarget.value) {
-              this.onEnterPressed(event.currentTarget.value)
-            }
-            this.onKeyDown(event)
-          }}
-          onContextMenu={showEditMenu}
-        />
-        {this.props.filterText && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="clear-button"
-            onPress={event => {
-              const input = event.target.parentElement?.querySelector('input')
-              this.onFilterValueChanged('')
-              input?.focus()
+      <Input
+        ref={this.onTextBoxRef}
+        allowClear={true}
+        prefix={
+          <span
+            style={{
+              display: 'flex',
+              color: token.colorTextTertiary,
+              marginRight: token.marginXXS,
             }}
           >
-            <span className="sr-only">清空</span>
-            <Octicon symbol={clearIcon} />
-          </Button>
-        )}
-      </TextField>
+            <Octicon symbol={octicons.search} height={token.fontSizeLG} />
+          </span>
+        }
+        onChange={event => this.onFilterValueChanged(event.target.value)}
+        autoFocus={this.props.autoFocus ?? true}
+        disabled={this.props.disabled}
+        value={this.props.filterText}
+        placeholder={this.props.placeholderText || '筛选'}
+        spellCheck={false}
+        onKeyDown={event => {
+          if (event.key === 'Enter' && event.currentTarget.value) {
+            this.onEnterPressed(event.currentTarget.value)
+          }
+          this.onKeyDown(event)
+        }}
+        onContextMenu={showEditMenu}
+      />
     )
   }
 
@@ -512,8 +502,8 @@ export class SectionFilterList<
     return this.props.renderRowFocusTooltip(row.item)
   }
 
-  private onTextBoxRef = (component: HTMLInputElement | null) => {
-    this.filterTextBox = component
+  private onTextBoxRef = (component: InputRef | null) => {
+    this.filterTextBox = component?.input ?? null
   }
 
   private onListRef = (instance: SectionList | null) => {

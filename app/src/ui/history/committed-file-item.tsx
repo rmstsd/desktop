@@ -1,11 +1,9 @@
-import { Tooltip } from '../lib/antd-ui/tooltip'
 import * as React from 'react'
 
 import { CommittedFileChange } from '../../models/status'
-import { mapStatus } from '../../lib/status'
 import { fileTreeIndent, FileTreeLabel } from '../lib/file-tree'
 import { PathLabel } from '../lib/path-label'
-import { Octicon, iconForStatus } from '../octicons'
+import { FileStatus } from '../lib/file-status'
 
 interface ICommittedFileItemProps {
   readonly availableWidth: number
@@ -18,7 +16,6 @@ export class CommittedFileItem extends React.Component<ICommittedFileItemProps> 
   public render() {
     const { file, focused, treeDepth } = this.props
     const { status } = file
-    const fileStatus = mapStatus(status)
 
     const listItemPadding = 10 * 2
     const statusWidth = 16
@@ -41,25 +38,7 @@ export class CommittedFileItem extends React.Component<ICommittedFileItemProps> 
             ariaHidden
           />
         )}
-        <Tooltip
-          delay={400}
-          isDisabled={!fileStatus}
-          isOpen={focused || undefined}
-        >
-          <Tooltip.Trigger
-            role="presentation"
-            tabIndex={-1}
-            render={props => <span {...props} />}
-          >
-            <Octicon
-              symbol={iconForStatus(status)}
-              className={'status status-' + fileStatus.toLowerCase()}
-            />
-          </Tooltip.Trigger>
-          <Tooltip.Content placement="top">
-            <div className="tooltip-content">{fileStatus}</div>
-          </Tooltip.Content>
-        </Tooltip>
+        <FileStatus status={status} focused={focused} />
       </div>
     )
   }

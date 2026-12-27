@@ -28,7 +28,11 @@ import {
 } from './filter-list'
 import * as octicons from '../octicons/octicons.generated'
 import xor from 'lodash/xor'
-import { IFileTreeDirectory, getFileTreeRows } from '../../lib/file-tree'
+import {
+  IFileTreeDirectory,
+  getFileTreeRows,
+  getFilesInDirectory,
+} from '../../lib/file-tree'
 import { FileTreeDirectory } from './file-tree'
 
 interface IFlattenedGroup {
@@ -81,6 +85,11 @@ interface IAugmentedSectionFilterListProps<T extends IFilterListItem> {
     readonly getPath: (item: T) => string
     readonly collapsed: ReadonlySet<string>
     readonly onToggle: (path: string) => void
+    readonly onContextMenu?: (
+      directory: IFileTreeDirectory,
+      items: ReadonlyArray<T>,
+      event: React.MouseEvent<HTMLDivElement>
+    ) => void
   }
 
   /** Called to render header for the group with the given identifier. */
@@ -676,17 +685,17 @@ export class AugmentedSectionFilterList<
     index: RowIndexPath,
     source: React.MouseEvent<HTMLDivElement>
   ) => {
-    if (!this.props.onItemContextMenu) {
-      return
-    }
-
     const row = this.state.rows[index.section][index.row]
-
-    if (row.kind !== 'item') {
-      return
+    const tree = this.props.fileTree
+    if (row.kind === 'directory' && tree?.onContextMenu) {
+      tree.onContextMenu(
+        row,
+        getFilesInDirectory(this.state.filteredItems, tree.getPath, row.path),
+        source
+      )
+    } else if (row.kind === 'item') {
+      this.props.onItemContextMenu?.(row.item, source)
     }
-
-    this.props.onItemContextMenu(row.item, source)
   }
 
   private onRowKeyboardFocus = (

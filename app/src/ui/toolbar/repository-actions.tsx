@@ -1,6 +1,6 @@
-import { Button } from '../lib/antd-ui/button'
+import { Button, Flex, Tooltip } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import { Octicon } from '../octicons'
-import { Tooltip } from '../lib/antd-ui/tooltip'
 import { shell } from '../../lib/app-shell'
 import { getRemoteWebURL } from '../../lib/remote-parsing'
 import { getOpenInShellLabel } from '../../lib/shells/labels'
@@ -69,18 +69,26 @@ export function RepositoryActions({
   ]
 
   return (
-    <div className="repository-actions">
+    <Flex
+      align="center"
+      gap={token.marginXXS}
+      style={{ marginLeft: 'auto', flex: 'none' }}
+    >
       {actions.map(({ label, icon, onClick }) => (
-        <div key={label} className="toolbar-button">
-          <Tooltip delay={400}>
-            <Button variant="ghost" onPress={onClick}>
-              <Octicon symbol={icon} className="icon" />
-              <span className="sr-only">{label}</span>
-            </Button>
-            <Tooltip.Content placement="bottom">{label}</Tooltip.Content>
-          </Tooltip>
-        </div>
+        <Tooltip key={label} title={label} placement="bottom">
+          <Button
+            type="text"
+            icon={<Octicon symbol={icon} />}
+            onClick={onClick}
+            style={{
+              color: token.colorTextSecondary,
+              paddingInline: token.paddingXS,
+            }}
+          >
+            <span className="sr-only">{label}</span>
+          </Button>
+        </Tooltip>
       ))}
-    </div>
+    </Flex>
   )
 }

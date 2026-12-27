@@ -425,6 +425,7 @@ const root = createRoot(document.getElementById('desktop-app-container')!, {
 root.render(
   <ConfigProvider
     theme={antdTheme}
+    button={{ autoInsertSpace: false }}
     locale={zhCN}
     getPopupContainer={getPopupContainer}
   >

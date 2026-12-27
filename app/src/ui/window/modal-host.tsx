@@ -1,6 +1,7 @@
 import * as React from 'react'
 import classNames from 'classnames'
 import { Modal as AntModal } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 
 import { createUniqueId, releaseUniqueId } from '../lib/id-pool'
 import { isTopMostDialog } from '../dialog/is-top-most'
@@ -153,10 +154,7 @@ export class ModalHost extends React.Component<WindowProps, IWindowState> {
     this.checkIsTopMostDialog(this.context.isTopMost)
   }
 
-  public componentDidUpdate(
-    _prevProps: WindowProps,
-    prevState: IWindowState
-  ) {
+  public componentDidUpdate(_prevProps: WindowProps, prevState: IWindowState) {
     this.checkIsTopMostDialog(this.context.isTopMost)
 
     if (!prevState.isOpen && this.state.isOpen) {
@@ -196,15 +194,6 @@ export class ModalHost extends React.Component<WindowProps, IWindowState> {
     }
 
     element.addEventListener('focusin', this.onDialogFocusIn)
-
-    // Provide an event that components can subscribe to in order to perform
-    // tasks such as re-layout after the dialog is visible
-    element.dispatchEvent(
-      new CustomEvent('dialog-show', {
-        bubbles: true,
-        cancelable: false,
-      })
-    )
 
     this.restoreFocus()
 
@@ -470,7 +459,9 @@ export class ModalHost extends React.Component<WindowProps, IWindowState> {
   }
 
   private onDialogCancel = (
-    event: React.MouseEvent<HTMLButtonElement> | React.KeyboardEvent<HTMLElement>
+    event:
+      | React.MouseEvent<HTMLButtonElement>
+      | React.KeyboardEvent<HTMLElement>
   ) => {
     event.preventDefault()
 
@@ -490,6 +481,11 @@ export class ModalHost extends React.Component<WindowProps, IWindowState> {
     }
 
     const element = this.contentElement
+
+    // 等浮层真正可见后再测量路径，避免隐藏期间的零宽度清空文件名。
+    element?.dispatchEvent(
+      new CustomEvent('dialog-show', { bubbles: true, cancelable: false })
+    )
 
     // 动画结束后若焦点还没落进对话框内容里，再补一次。
     if (element !== null && !element.contains(document.activeElement)) {
@@ -597,12 +593,21 @@ export class ModalHost extends React.Component<WindowProps, IWindowState> {
         closable={false}
         keyboard
         width="auto"
-        mask={{ closable: this.isBackdropDismissable() && this.isDismissable() }}
+        mask={{
+          closable: this.isBackdropDismissable() && this.isDismissable(),
+        }}
         onCancel={this.onDialogCancel}
         afterOpenChange={this.onAfterOpenChange}
         className={classNames('dialog', this.props.className)}
         rootClassName="app-modal-root"
-        styles={{ container: { padding: 0 }, body: { padding: 0 } }}
+        styles={{
+          container: {
+            padding: 0,
+            overflow: 'hidden',
+            borderRadius: token.borderRadiusLG,
+          },
+          body: { padding: 0, minWidth: 'min(36em, 90vw)' },
+        }}
       >
         <div
           ref={this.onContentRef}

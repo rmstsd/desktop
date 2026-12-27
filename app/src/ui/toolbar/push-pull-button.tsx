@@ -1,15 +1,12 @@
-import { Surface } from '../lib/antd-ui/surface'
+import { Badge, Button, Progress, Spin } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import {
   positionFoldout,
   dismissFoldout,
   foldoutFocusOptions,
 } from '../window/foldout'
 import { FocusTrap } from 'focus-trap-react'
-import { controlAttributes } from '../lib/aria-types'
-import { Button } from '../lib/antd-ui/button'
-import { ProgressBar } from '../lib/antd-ui/progress-bar'
-import { Octicon } from '../octicons'
-import { Spinner } from '../lib/antd-ui/spinner'
+import { Octicon, OcticonSymbol } from '../octicons'
 import classNames from 'classnames'
 import * as React from 'react'
 import { IRepositoryState } from '../../lib/app-state'
@@ -34,6 +31,7 @@ export interface IPushPullButtonsProps {
   readonly repositoryState: IRepositoryState
   readonly dispatcher: Dispatcher
   readonly disabled: boolean
+  readonly compact: boolean
   readonly shouldNudge: boolean
   readonly isDropdownOpen: boolean
   readonly askForConfirmationOnForcePush: boolean
@@ -46,7 +44,11 @@ type NetworkAction = keyof typeof actionLabels
 
 function renderCount(count: number) {
   return count > 0 ? (
-    <span className="ahead-behind">{formatCompactNumber(count)}</span>
+    <Badge
+      size="small"
+      color={token.colorPrimary}
+      count={formatCompactNumber(count)}
+    />
   ) : null
 }
 
@@ -54,6 +56,7 @@ export function PushPullButtons({
   repository,
   repositoryState,
   dispatcher,
+  compact,
   disabled,
   shouldNudge,
   isDropdownOpen,
@@ -111,16 +114,51 @@ export function PushPullButtons({
     }
   }, [isDropdownOpen, showForcePush, onDropdownStateChanged])
 
-  function progressProps(name: NetworkAction) {
-    if (progress === null || (active ?? 'fetch') !== name) {
-      return {}
-    }
-
-    return {
-      icon: syncClockwise,
-      iconClassName: 'spin',
-      progressValue: progress.value,
-    }
+  function networkButton(
+    name: NetworkAction,
+    icon: OcticonSymbol,
+    onClick: () => void,
+    disabled: boolean,
+    count = 0
+  ) {
+    const running = progress !== null && (active ?? 'fetch') === name
+    return (
+      <Button
+        type="text"
+        size="small"
+        style={{ paddingInline: token.paddingXXS }}
+        disabled={disabled}
+        title={compact ? actionLabels[name] : undefined}
+        onClick={onClick}
+        icon={
+          running ? (
+            <Spin size="small" />
+          ) : (
+            <Octicon symbol={icon} height={token.fontSizeLG} />
+          )
+        }
+        className={classNames({
+          'nudge-arrow nudge-arrow-up':
+            name === 'push' && shouldNudge && !upstream,
+        })}
+      >
+        {!compact && actionLabels[name]}
+        {renderCount(count)}
+        {running && progress.value !== undefined && (
+          <Progress
+            style={{
+              position: 'absolute',
+              insetInline: 0,
+              bottom: 0,
+              lineHeight: 0,
+            }}
+            percent={progress.value * 100}
+            showInfo={false}
+            size={{ height: token.lineWidthBold }}
+          />
+        )}
+      </Button>
+    )
   }
 
   const fetch = React.useCallback(
@@ -137,18 +175,6 @@ export function PushPullButtons({
     }
     dispatcher.push(repository)
   }, [dispatcher, repository, isDropdownOpen, onDropdownStateChanged])
-  const fetchProgress = progressProps('fetch')
-  const pullProgress = progressProps('pull')
-  const pushProps = {
-    title: actionLabels.push,
-    icon: octicons.arrowUp,
-    disabled: !canPush,
-    onClick: push,
-    ...progressProps('push'),
-  }
-  const pushCount = renderCount(
-    (aheadBehind?.ahead ?? 0) + (tagsToPush?.length ?? 0)
-  )
   const forcePush = React.useCallback(() => {
     onDropdownStateChanged('closed')
     dispatcher.confirmOrForcePush(repository)
@@ -165,103 +191,23 @@ export function PushPullButtons({
     [target, askForConfirmationOnForcePush, forcePush]
   )
 
-  const pushButton = (
-    <div
-      className={classNames(
-        'toolbar-button',
-        shouldNudge && !upstream ? 'nudge-arrow nudge-arrow-up' : undefined,
-        { 'has-progress': pushProps.progressValue !== undefined }
-      )}
-    >
-      <Button variant="ghost" isDisabled={pushProps.disabled} onPress={push}>
-        {pushProps.progressValue !== undefined && (
-          <ProgressBar
-            className="progress"
-            maxValue={1}
-            value={pushProps.progressValue}
-          >
-            <ProgressBar.Track>
-              <ProgressBar.Fill />
-            </ProgressBar.Track>
-          </ProgressBar>
-        )}
-        {pushProps.iconClassName === 'spin' ? (
-          <Spinner size="sm" color="current" className="icon" />
-        ) : (
-          <Octicon symbol={pushProps.icon} className="icon" />
-        )}
-        <div className="text">
-          <div className="title">{pushProps.title}</div>
-        </div>
-        {pushCount}
-      </Button>
-    </div>
+  const pushButton = networkButton(
+    'push',
+    octicons.arrowUp,
+    push,
+    !canPush,
+    (aheadBehind?.ahead ?? 0) + (tagsToPush?.length ?? 0)
   )
   return (
     <>
-      <div
-        className={classNames('toolbar-button', {
-          'has-progress': fetchProgress.progressValue !== undefined,
-        })}
-      >
-        <Button
-          variant="ghost"
-          isDisabled={busy || remote === null}
-          onPress={fetch}
-        >
-          {fetchProgress.progressValue !== undefined && (
-            <ProgressBar
-              className="progress"
-              maxValue={1}
-              value={fetchProgress.progressValue}
-            >
-              <ProgressBar.Track>
-                <ProgressBar.Fill />
-              </ProgressBar.Track>
-            </ProgressBar>
-          )}
-          {fetchProgress.iconClassName === 'spin' ? (
-            <Spinner size="sm" color="current" className="icon" />
-          ) : (
-            <Octicon symbol={syncClockwise} className="icon" />
-          )}
-          <div className="text">
-            <div className="title">{actionLabels.fetch}</div>
-          </div>
-        </Button>
-      </div>
-      <div
-        className={classNames('toolbar-button', {
-          'has-progress': pullProgress.progressValue !== undefined,
-        })}
-      >
-        <Button
-          variant="ghost"
-          isDisabled={busy || !upstream || remote === null}
-          onPress={pull}
-        >
-          {pullProgress.progressValue !== undefined && (
-            <ProgressBar
-              className="progress"
-              maxValue={1}
-              value={pullProgress.progressValue}
-            >
-              <ProgressBar.Track>
-                <ProgressBar.Fill />
-              </ProgressBar.Track>
-            </ProgressBar>
-          )}
-          {pullProgress.iconClassName === 'spin' ? (
-            <Spinner size="sm" color="current" className="icon" />
-          ) : (
-            <Octicon symbol={octicons.arrowDown} className="icon" />
-          )}
-          <div className="text">
-            <div className="title">{actionLabels.pull}</div>
-          </div>
-          {renderCount(aheadBehind?.behind ?? 0)}
-        </Button>
-      </div>
+      {networkButton('fetch', syncClockwise, fetch, busy || remote === null)}
+      {networkButton(
+        'pull',
+        octicons.arrowDown,
+        pull,
+        busy || !upstream || remote === null,
+        aheadBehind?.behind
+      )}
       {showForcePush ? (
         <div
           className={classNames(
@@ -280,7 +226,7 @@ export function PushPullButtons({
                   tabIndex={-1}
                   onClick={() => onDropdownStateChanged('closed')}
                 />
-                <Surface
+                <div
                   className="foldout"
                   style={{
                     width: 'min(280px,55vw)',
@@ -295,31 +241,27 @@ export function PushPullButtons({
                   }
                 >
                   {renderForcePush()}
-                </Surface>
+                </div>
               </div>
             </FocusTrap>
           )}
           {pushButton}
-          <div className="toolbar-button toolbar-dropdown-arrow-button">
-            <Button
-              variant="ghost"
-              onPress={() =>
-                onDropdownStateChanged(isDropdownOpen ? 'closed' : 'open')
+          <Button
+            type="text"
+            size="small"
+            style={{ paddingInline: token.paddingXXS }}
+            onClick={() =>
+              onDropdownStateChanged(isDropdownOpen ? 'closed' : 'open')
+            }
+          >
+            <span className="sr-only">推送选项</span>
+            <Octicon
+              className="dropdownArrow"
+              symbol={
+                isDropdownOpen ? octicons.triangleUp : octicons.triangleDown
               }
-              {...controlAttributes({
-                expanded: isDropdownOpen,
-                haspopup: true,
-              })}
-            >
-              <span className="sr-only">推送选项</span>
-              <Octicon
-                className="dropdownArrow"
-                symbol={
-                  isDropdownOpen ? octicons.triangleUp : octicons.triangleDown
-                }
-              />
-            </Button>
-          </div>
+            />
+          </Button>
         </div>
       ) : (
         pushButton

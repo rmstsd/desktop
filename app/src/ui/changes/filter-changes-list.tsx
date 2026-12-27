@@ -1,12 +1,6 @@
 import { showEditMenu } from '../lib/edit-menu'
-import { TextField } from '../lib/antd-ui/textfield'
-import { Input } from '../lib/antd-ui/input'
-import { x as clearIcon } from '../octicons/octicons.generated'
-import { Checkbox } from '../lib/antd-ui/checkbox'
-import { Label } from '../lib/antd-ui/label'
-import { controlAttributes } from '../lib/aria-types'
-import { Surface } from '../lib/antd-ui/surface'
-import { Button as HeroButton } from '../lib/antd-ui/button'
+import { Button, Checkbox, Input, type InputRef, type CheckboxRef } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import * as React from 'react'
 import * as Path from 'path'
 
@@ -93,6 +87,7 @@ import { ChangesListFilterOptions } from './changes-list-filter-options'
 import { HookProgress } from '../../lib/git'
 import { formatNumber } from '../../lib/format-number'
 import { CommitIdentityMode } from '../../lib/managed-commit-identity'
+import { IFileTreeDirectory } from '../../lib/file-tree'
 
 export interface IChangesListItem extends IFilterListItem {
   readonly id: string
@@ -315,7 +310,7 @@ export class FilterChangesList extends React.Component<
   private filterTextBox: HTMLInputElement | undefined = undefined
   private headerRef = createObservableRef<HTMLDivElement>()
   private filterOptionsButtonRef: HTMLButtonElement | null = null
-  private includeAllCheckBoxRef = React.createRef<HTMLInputElement>()
+  private includeAllCheckBoxRef = React.createRef<CheckboxRef>()
   private filterListRef =
     React.createRef<AugmentedSectionFilterList<IChangesListItem>>()
 
@@ -323,6 +318,7 @@ export class FilterChangesList extends React.Component<
     collapsed,
     getPath: (item: IChangesListItem) => item.change.path,
     onToggle: this.onToggleDirectory,
+    onContextMenu: this.onDirectoryContextMenu,
   }))
 
   private getFilterMethod = memoizeOne(
@@ -860,6 +856,89 @@ export class FilterChangesList extends React.Component<
     return items
   }
 
+  private onDirectoryContextMenu = (
+    directory: IFileTreeDirectory,
+    entries: ReadonlyArray<IChangesListItem>,
+    event: React.MouseEvent<HTMLDivElement>
+  ) => {
+    event.preventDefault()
+    event.stopPropagation()
+    if (this.isSelectionDisabled) {
+      return
+    }
+
+    const { path } = directory
+    const files = entries.map(entry => entry.change)
+    const fullPath = Path.join(this.props.repository.path, path)
+    const items: IMenuItem[] = []
+    const isRebasing = this.props.rebaseConflictState !== null
+    const discardable = isRebasing
+      ? files.filter(file => file.status.kind === AppFileStatusKind.Untracked)
+      : files
+
+    if (discardable.length > 0) {
+      items.push({
+        label: `丢弃此文件夹内的 ${discardable.length} 项更改`,
+        action: () => this.onDiscardChanges(discardable.map(file => file.path)),
+      })
+    }
+
+    if (!isRebasing) {
+      const selectable = files.filter(file => {
+        const { submoduleStatus } = file.status
+        return !(
+          submoduleStatus !== undefined &&
+          file.status.kind === AppFileStatusKind.Modified &&
+          !submoduleStatus.commitChanged
+        )
+      })
+      items.push(
+        { type: 'separator' },
+        {
+          label: '勾选此文件夹内的文件',
+          enabled: selectable.some(file => !file.isIncludedInCommit()),
+          action: () => this.props.onIncludeChanged(selectable, true),
+        },
+        {
+          label: '取消勾选此文件夹内的文件',
+          enabled: selectable.some(file => !file.isExcludedFromCommit()),
+          action: () => this.props.onIncludeChanged(selectable, false),
+        },
+        { type: 'separator' },
+        {
+          label: '忽略此文件夹（添加到 .gitignore）',
+          action: () => this.props.onIgnoreFile(`/${path}/`),
+        }
+      )
+    }
+
+    const exists = files.some(
+      file => file.status.kind !== AppFileStatusKind.Deleted
+    )
+    items.push(
+      { type: 'separator' },
+      { label: '复制文件夹路径', action: () => writeClipboardText(fullPath) },
+      {
+        label: '复制文件夹相对路径',
+        action: () => writeClipboardText(Path.normalize(path)),
+      },
+      { type: 'separator' },
+      {
+        label: RevealInFileManagerLabel,
+        enabled: exists,
+        action: () => revealInFileManager(this.props.repository, path),
+      },
+      {
+        label: this.props.externalEditorLabel
+          ? `在 ${this.props.externalEditorLabel} 中打开`
+          : DefaultEditorLabel,
+        enabled: exists,
+        action: () => this.props.onOpenItemInExternalEditor(path),
+      }
+    )
+    showContextualMenu(items)
+  }
+
   private onItemContextMenu = (
     item: IChangesListItem,
     event: React.MouseEvent<HTMLDivElement>
@@ -1112,9 +1191,9 @@ export class FilterChangesList extends React.Component<
     )
 
     return (
-      <HeroButton
-        variant="ghost"
-        size="sm"
+      <Button
+        type="text"
+        size="small"
         className={className}
         onClick={this.onStashEntryClicked}
         aria-expanded={this.props.isShowingStashEntry}
@@ -1125,7 +1204,7 @@ export class FilterChangesList extends React.Component<
         <Octicon className="stack-icon" symbol={StashIcon} />
         <div className="text">已贮藏的更改</div>
         <Octicon symbol={octicons.chevronRight} />
-      </HeroButton>
+      </Button>
     )
   }
 
@@ -1222,8 +1301,8 @@ export class FilterChangesList extends React.Component<
     )
   }
 
-  private onTextBoxRef = (component: HTMLInputElement | null) => {
-    this.filterTextBox = component ?? undefined
+  private onTextBoxRef = (component: InputRef | null) => {
+    this.filterTextBox = component?.input ?? undefined
   }
 
   private onFilterKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -1262,29 +1341,27 @@ export class FilterChangesList extends React.Component<
       this.isSelectionDisabled ||
       rebaseConflictState !== null
 
-    const checkAllLabel = `${
-      visibleFiles !== files.length ? `${formatNumber(visibleFiles)} / ` : ''
-    }
-    共 ${formatNumber(files.length)} 个已更改文件`
+    const total = formatNumber(files.length)
+    const count =
+      visibleFiles !== files.length
+        ? `${formatNumber(visibleFiles)} / ${total}`
+        : total
 
     return (
-      <div className="checkbox-container">
+      <div
+        className="checkbox-container"
+        onDoubleClick={event => event.stopPropagation()}
+      >
         <Checkbox
-          className="checkbox-component changes-list-check-all"
-          inputRef={this.includeAllCheckBoxRef}
-          isSelected={includeAllValue !== false}
-          isIndeterminate={includeAllValue === 'mixed'}
-          isDisabled={disableAllCheckbox}
-          onChange={this.onIncludeAllChanged}
-          onDoubleClick={event => event.stopPropagation()}
-          {...controlAttributes({ labelledby: 'changes-list-check-all-label' })}
+          className="changes-list-check-all"
+          ref={this.includeAllCheckBoxRef}
+          checked={files.length > 0 && includeAllValue === true}
+          indeterminate={includeAllValue === 'mixed'}
+          disabled={disableAllCheckbox}
+          onChange={event => this.onIncludeAllChanged(event.target.checked)}
+          style={{ color: token.colorTextSecondary }}
         >
-          <Checkbox.Content>
-            <Checkbox.Control>
-              <Checkbox.Indicator />
-            </Checkbox.Control>
-            <Label>{checkAllLabel}</Label>
-          </Checkbox.Content>
+          {count} 个文件
         </Checkbox>
         <FileTreeToggle
           treeView={this.state.treeView}
@@ -1300,7 +1377,10 @@ export class FilterChangesList extends React.Component<
     }
 
     return (
-      <div className="filter-box-container">
+      <div
+        className="filter-box-container"
+        style={{ gap: token.marginXS, marginBottom: token.marginXS }}
+      >
         <span>
           <ChangesListFilterOptions
             fileListFilter={this.props.fileListFilter}
@@ -1314,34 +1394,27 @@ export class FilterChangesList extends React.Component<
             workingDirectory={this.props.workingDirectory}
           />
         </span>
-        <TextField
-          className="text-box-component filter-list-filter-field display-clear-button"
-          onChange={this.onFilterTextChanged}
-          value={this.props.fileListFilter.filterText}
-        >
-          <Input
-            ref={this.onTextBoxRef}
-            placeholder="筛选文件"
-            spellCheck={false}
-            onKeyDown={this.onFilterKeyDown}
-            onContextMenu={showEditMenu}
-          />
-          {this.props.fileListFilter.filterText && (
-            <HeroButton
-              variant="ghost"
-              size="sm"
-              className="clear-button"
-              onPress={event => {
-                const input = event.target.parentElement?.querySelector('input')
-                this.onFilterTextChanged('')
-                input?.focus()
+        <Input
+          ref={this.onTextBoxRef}
+          allowClear={true}
+          prefix={
+            <span
+              style={{
+                display: 'flex',
+                color: token.colorTextTertiary,
+                marginRight: token.marginXXS,
               }}
             >
-              <span className="sr-only">清空</span>
-              <Octicon symbol={clearIcon} />
-            </HeroButton>
-          )}
-        </TextField>
+              <Octicon symbol={octicons.search} height={token.fontSizeLG} />
+            </span>
+          }
+          value={this.props.fileListFilter.filterText}
+          onChange={event => this.onFilterTextChanged(event.target.value)}
+          placeholder="筛选文件"
+          spellCheck={false}
+          onKeyDown={this.onFilterKeyDown}
+          onContextMenu={showEditMenu}
+        />
       </div>
     )
   }
@@ -1382,7 +1455,7 @@ export class FilterChangesList extends React.Component<
 
     return (
       <>
-        <Surface className="changes-list-container file-list filtered-changes-list">
+        <div className="changes-list-container file-list filtered-changes-list">
           <AugmentedSectionFilterList<IChangesListItem>
             ref={this.filterListRef}
             id="changes-list"
@@ -1436,7 +1509,7 @@ export class FilterChangesList extends React.Component<
               this.props.fileListFilter
             )}
           />
-        </Surface>
+        </div>
         {this.renderStashedChanges()}
         {this.renderHiddenChangesWarning()}
         {this.renderCommitMessageForm()}
@@ -1466,13 +1539,13 @@ export class FilterChangesList extends React.Component<
         <Octicon symbol={octicons.alert} />
         <span className="sr-only">警告：</span>
         <span>被隐藏的更改将会提交。 </span>
-        <HeroButton
-          variant="ghost"
+        <Button
+          type="text"
           className="link-button-component"
           onClick={this.showFilesToBeCommitted}
         >
           调整筛选条件以查看全部 {formatNumber(filesSelected.length)} 项更改
-        </HeroButton>
+        </Button>
       </div>
     )
   }
@@ -1501,13 +1574,12 @@ export class FilterChangesList extends React.Component<
         </div>
 
         {filtersActive && (
-          <HeroButton
-            variant="secondary"
+          <Button
             className="button-component clear-filters-button"
             onClick={this.onClearAllFilters}
           >
             清除筛选条件
-          </HeroButton>
+          </Button>
         )}
       </div>
     )

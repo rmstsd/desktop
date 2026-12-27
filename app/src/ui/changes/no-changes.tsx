@@ -1,6 +1,6 @@
-import { Chip } from '../lib/antd-ui/chip'
-import { Button } from '../lib/antd-ui/button'
-import { Surface } from '../lib/antd-ui/surface'
+import { Button, Flex, Tooltip, Typography } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
+import { executeMenuItemById } from '../main-process-proxy'
 import * as React from 'react'
 
 import { Repository } from '../../models/repository'
@@ -210,15 +210,6 @@ export class NoChanges extends React.Component<
     return this.getMenuInfoMap(this.props.appMenu).get(menuItemId)
   }
 
-  private getPlatformFileManagerName() {
-    if (__DARWIN__) {
-      return '访达'
-    } else if (__WIN32__) {
-      return '文件资源管理器'
-    }
-    return '文件管理器'
-  }
-
   private renderDiscoverabilityElements(menuItem: IMenuItemInfo) {
     const parentMenusText = formatParentMenuLabel(menuItem)
 
@@ -239,39 +230,54 @@ export class NoChanges extends React.Component<
     )
   }
 
-  private renderMenuBackedAction(
+  private renderShortcut(
     itemId: MenuIDs,
-    title: string,
-    description?: string | React.JSX.Element,
-    onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void
+    icon: React.JSX.Element,
+    onClick: () => void
   ) {
-    const menuItem = this.getMenuItemInfo(itemId)
-
-    if (menuItem === undefined) {
-      log.error(`Could not find matching menu item for ${itemId}`)
+    const item = this.getMenuItemInfo(itemId)
+    if (!item) {
       return null
     }
 
     return (
-      <MenuBackedSuggestedAction
-        title={title}
-        description={description}
-        discoverabilityContent={this.renderDiscoverabilityElements(menuItem)}
-        menuItemId={itemId}
-        buttonText={formatMenuItemLabel(menuItem.label)}
-        disabled={!menuItem.enabled}
-        onClick={onClick}
-      />
+      <Tooltip
+        title={formatParentMenuLabel(item)}
+        placement="left"
+        mouseEnterDelay={0.5}
+      >
+        <Button
+          type="text"
+          block={true}
+          disabled={!item.enabled}
+          icon={icon}
+          onClick={() => {
+            onClick()
+            executeMenuItemById(itemId)
+          }}
+          style={{
+            height: 'auto',
+            minHeight: token.controlHeightLG,
+            justifyContent: 'flex-start',
+            padding: token.paddingXS,
+            gap: token.marginSM,
+            flexWrap: 'wrap',
+            whiteSpace: 'normal',
+          }}
+        >
+          {formatMenuItemLabel(item.label)}
+          <span style={{ marginLeft: 'auto', color: token.colorTextSecondary }}>
+            {this.renderDiscoverabilityKeyboardShortcut(item)}
+          </span>
+        </Button>
+      </Tooltip>
     )
   }
 
   private renderShowInFileManager() {
-    const fileManager = this.getPlatformFileManagerName()
-
-    return this.renderMenuBackedAction(
+    return this.renderShortcut(
       'open-working-directory',
-      `在${fileManager}中查看仓库文件`,
-      undefined,
+      <Octicon symbol={octicons.fileDirectory} />,
       this.onShowInFileManagerClicked
     )
   }
@@ -286,10 +292,9 @@ export class NoChanges extends React.Component<
       return null
     }
 
-    return this.renderMenuBackedAction(
+    return this.renderShortcut(
       'view-repository-on-github',
-      '在浏览器中打开此仓库的 GitHub 页面',
-      undefined,
+      <Octicon symbol={octicons.markGithub} />,
       this.onViewOnGitHubClicked
     )
   }
@@ -309,41 +314,9 @@ export class NoChanges extends React.Component<
       return null
     }
 
-    const itemId: MenuIDs = 'open-external-editor'
-    const menuItem = this.getMenuItemInfo(itemId)
-
-    if (menuItem === undefined) {
-      log.error(`Could not find matching menu item for ${itemId}`)
-      return null
-    }
-
-    const preferencesMenuItem = this.getMenuItemInfo('preferences')
-
-    if (preferencesMenuItem === undefined) {
-      log.error(`Could not find matching menu item for ${itemId}`)
-      return null
-    }
-
-    const title = '在外部编辑器中打开仓库'
-
-    const description = (
-      <>
-        在
-        <Button
-          variant="ghost"
-          className="link-button-component"
-          onClick={this.openIntegrationPreferences}
-        >
-          {__DARWIN__ ? '设置' : '选项'}
-        </Button>
-        中选择编辑器。
-      </>
-    )
-
-    return this.renderMenuBackedAction(
-      itemId,
-      title,
-      description,
+    return this.renderShortcut(
+      'open-external-editor',
+      <Octicon symbol={octicons.code} />,
       this.onOpenInExternalEditorClicked
     )
   }
@@ -473,7 +446,7 @@ export class NoChanges extends React.Component<
       <MenuBackedSuggestedAction
         key="publish-repository-action"
         title="将仓库发布到 GitHub"
-        description="此仓库目前只保存在本机。发布到 GitHub 后，你就可以与他人共享仓库并协作。"
+        description="仓库目前只保存在本机。发布后，即可邀请他人协作。"
         discoverabilityContent={discoverabilityContent}
         buttonText="发布仓库"
         menuItemId={itemId}
@@ -504,7 +477,9 @@ export class NoChanges extends React.Component<
 
     const description = (
       <>
-        当前分支 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{tip.branch.name}</Chip> 尚未发布到
+        当前分支{' '}
+        <Typography.Text code={true}>{tip.branch.name}</Typography.Text>{' '}
+        尚未发布到
         {isGitHub ? ' GitHub' : '远程仓库'}
         。发布后，你可以与他人共享此分支并协作
         {isGitHub && '，还可以创建拉取请求'}。
@@ -554,7 +529,7 @@ export class NoChanges extends React.Component<
     const description = (
       <>
         你还没有将{isGitHub ? ' GitHub ' : '远程仓库'}上的最新提交拉取到当前分支{' '}
-        <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{tip.branch.name}</Chip>。
+        <Typography.Text code={true}>{tip.branch.name}</Typography.Text>。
       </>
     )
 
@@ -660,8 +635,9 @@ export class NoChanges extends React.Component<
 
     const description = (
       <>
-        当前分支 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{tip.branch.name}</Chip> 已发布到
-        GitHub。创建拉取请求，邀请他人一起讨论和完善你的更改。
+        当前分支{' '}
+        <Typography.Text code={true}>{tip.branch.name}</Typography.Text>{' '}
+        已发布到 GitHub。创建拉取请求，邀请他人一起讨论和完善你的更改。
       </>
     )
 
@@ -692,8 +668,9 @@ export class NoChanges extends React.Component<
       label: '预览拉取请求',
       description: (
         <>
-          当前分支 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{tip.branch.name}</Chip> 已发布到
-          GitHub。创建拉取请求前，你可以先预览其中的更改。
+          当前分支{' '}
+          <Typography.Text code={true}>{tip.branch.name}</Typography.Text>{' '}
+          已发布到 GitHub。创建拉取请求前，你可以先预览其中的更改。
         </>
       ),
       id: PullRequestSuggestedNextAction.PreviewPullRequest,
@@ -727,11 +704,34 @@ export class NoChanges extends React.Component<
         >
           {this.renderViewStashAction() || this.renderRemoteAction()}
         </SuggestedActionGroup>
-        <SuggestedActionGroup>
+        <Flex
+          vertical={true}
+          gap={token.marginXXS}
+          style={{ marginTop: token.margin }}
+        >
+          <Flex
+            align="center"
+            justify="space-between"
+            style={{ paddingInline: token.paddingXS }}
+          >
+            <Typography.Text type="secondary" strong={true}>
+              常用操作
+            </Typography.Text>
+            {this.props.isExternalEditorAvailable &&
+              this.getMenuItemInfo('preferences') && (
+                <Button
+                  type="link"
+                  size="small"
+                  onClick={this.openIntegrationPreferences}
+                >
+                  选择编辑器
+                </Button>
+              )}
+          </Flex>
           {this.renderOpenInExternalEditor()}
           {this.renderShowInFileManager()}
           {this.renderViewOnGitHub()}
-        </SuggestedActionGroup>
+        </Flex>
       </>
     )
   }
@@ -751,20 +751,72 @@ export class NoChanges extends React.Component<
 
   public render() {
     return (
-      <Surface className="changes-interstitial">
-        <div className="content">
-          <div className="interstitial-header">
-            <div className="status-mark">
-              <Octicon symbol={octicons.checkCircleFill} />
-            </div>
-            <div className="text">
-              <h1>没有本地更改</h1>
-              <p>当前工作区干净。你可以在下方继续常用操作。</p>
-            </div>
-          </div>
+      <Flex
+        vertical={true}
+        align="center"
+        flex={1}
+        style={{ minWidth: 0, overflow: 'auto', padding: token.paddingLG }}
+      >
+        <div style={{ width: '100%', maxWidth: '44em', marginBlock: 'auto' }}>
+          <Flex
+            vertical={true}
+            align="center"
+            gap={token.marginXS}
+            style={{ textAlign: 'center', marginBottom: token.marginLG }}
+          >
+            <CleanWorktreeGraphic />
+            <Typography.Title level={3} style={{ margin: 0 }}>
+              没有本地更改
+            </Typography.Title>
+            <Typography.Text type="secondary">
+              编辑仓库中的文件后，你可以在这里查看和提交更改。
+            </Typography.Text>
+          </Flex>
           {this.renderActions()}
         </div>
-      </Surface>
+      </Flex>
     )
   }
+}
+
+function CleanWorktreeGraphic() {
+  return (
+    <svg
+      viewBox="0 0 240 96"
+      width="100%"
+      style={{ maxWidth: '18em' }}
+      fill="none"
+    >
+      <g
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        stroke={token.colorPrimaryBorder}
+      >
+        <path d="M12 52h216" />
+        <path d="M46 52c21 0 21-29 42-29h32" />
+        <path d="M120 80h30c22 0 20-28 44-28" />
+        <g fill={token.colorBgContainer}>
+          <circle cx="46" cy="52" r="5" />
+          <circle cx="86" cy="23" r="5" />
+          <circle cx="151" cy="80" r="5" />
+          <circle cx="194" cy="52" r="5" />
+        </g>
+      </g>
+      <circle cx="120" cy="52" r="41" fill={token.colorSuccessBg} />
+      <circle
+        cx="120"
+        cy="52"
+        r="30"
+        fill={token.colorBgContainer}
+        stroke={token.colorSuccessBorder}
+      />
+      <path
+        d="m107 52 9 9 17-19"
+        stroke={token.colorSuccess}
+        strokeWidth="5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
 }

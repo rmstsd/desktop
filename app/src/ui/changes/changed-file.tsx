@@ -1,10 +1,9 @@
-import { Tooltip } from '../lib/antd-ui/tooltip'
-import { Checkbox } from '../lib/antd-ui/checkbox'
+import { Checkbox, Tooltip } from 'antd'
 import * as React from 'react'
 
 import { PathLabel } from '../lib/path-label'
 import { fileTreeIndent, FileTreeLabel } from '../lib/file-tree'
-import { Octicon, iconForStatus } from '../octicons'
+import { FileStatus } from '../lib/file-status'
 
 import { mapStatus } from '../../lib/status'
 import { WorkingDirectoryFileChange } from '../../models/status'
@@ -37,16 +36,6 @@ export class ChangedFile extends React.Component<IChangedFileProps, {}> {
     this.props.onIncludeChanged(this.props.file, include)
   }
 
-  private get checkboxValue(): boolean | 'mixed' {
-    if (this.props.include === true) {
-      return true
-    } else if (this.props.include === false) {
-      return false
-    } else {
-      return 'mixed'
-    }
-  }
-
   public render() {
     const {
       file,
@@ -58,7 +47,6 @@ export class ChangedFile extends React.Component<IChangedFileProps, {}> {
       treeDepth,
     } = this.props
     const { status, path } = file
-    const fileStatus = mapStatus(status)
 
     const listItemPadding = 10 * 2
     const checkboxWidth = 20
@@ -75,7 +63,7 @@ export class ChangedFile extends React.Component<IChangedFileProps, {}> {
     const includedText =
       this.props.include === true
         ? 'included'
-        : this.props.include === undefined
+        : this.props.include === null
           ? 'partially included'
           : 'not included'
 
@@ -85,27 +73,26 @@ export class ChangedFile extends React.Component<IChangedFileProps, {}> {
 
     return (
       <div className="file" style={fileTreeIndent(treeDepth)}>
-        <Tooltip delay={400} isDisabled={!checkboxTooltip}>
-          <Tooltip.Trigger role="presentation" tabIndex={-1}>
+        <Tooltip
+          title={checkboxTooltip}
+          mouseEnterDelay={0.4}
+          placement="right"
+        >
+          <span
+            style={{ display: 'flex' }}
+            onDoubleClick={event => event.stopPropagation()}
+          >
             <Checkbox
               className="checkbox-component"
-              isSelected={this.checkboxValue !== false}
-              isIndeterminate={this.checkboxValue === 'mixed'}
-              isDisabled={disableSelection}
-              onChange={this.handleCheckboxChange}
-              onDoubleClick={event => event.stopPropagation()}
-              excludeFromTabOrder
-            >
-              <Checkbox.Content>
-                <Checkbox.Control>
-                  <Checkbox.Indicator />
-                </Checkbox.Control>
-              </Checkbox.Content>
-            </Checkbox>
-          </Tooltip.Trigger>
-          <Tooltip.Content placement="right">
-            <div className="tooltip-content">{checkboxTooltip}</div>
-          </Tooltip.Content>
+              checked={this.props.include === true}
+              indeterminate={this.props.include === null}
+              disabled={disableSelection}
+              onChange={event =>
+                this.handleCheckboxChange(event.target.checked)
+              }
+              tabIndex={-1}
+            />
+          </span>
         </Tooltip>
 
         {treeDepth !== undefined ? (
@@ -121,25 +108,7 @@ export class ChangedFile extends React.Component<IChangedFileProps, {}> {
         )}
 
         <AriaLiveContainer message={pathScreenReaderMessage} />
-        <Tooltip
-          delay={400}
-          isDisabled={!fileStatus}
-          isOpen={focused || undefined}
-        >
-          <Tooltip.Trigger
-            role="presentation"
-            tabIndex={-1}
-            render={props => <span {...props} />}
-          >
-            <Octicon
-              symbol={iconForStatus(status)}
-              className={'status status-' + fileStatus.toLowerCase()}
-            />
-          </Tooltip.Trigger>
-          <Tooltip.Content placement="right">
-            <div className="tooltip-content">{fileStatus}</div>
-          </Tooltip.Content>
-        </Tooltip>
+        <FileStatus status={status} focused={focused} />
       </div>
     )
   }

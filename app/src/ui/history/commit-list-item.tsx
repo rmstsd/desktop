@@ -1,4 +1,5 @@
-import { Tooltip } from '../lib/antd-ui/tooltip'
+import { Flex, Tag, Tooltip, Typography } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import * as React from 'react'
 import { Commit } from '../../models/commit'
 import { GitHubRepository } from '../../models/github-repository'
@@ -139,6 +140,13 @@ export class CommitListItem extends React.PureComponent<
       >
         <div
           className="commit"
+          style={{
+            background: this.props.selectedCommits.some(
+              selected => selected.sha === commit.sha
+            )
+              ? token.colorPrimaryBg
+              : undefined,
+          }}
           onMouseEnter={this.onMouseEnter}
           onMouseLeave={this.onMouseLeave}
           onMouseUp={this.onMouseUp}
@@ -152,25 +160,24 @@ export class CommitListItem extends React.PureComponent<
                 renderUrlsAsLinks={false}
               />
               {branchNames && (
-                <Tooltip delay={400} isDisabled={!branchNames.join('、')}>
-                  <Tooltip.Trigger
-                    role="presentation"
-                    tabIndex={-1}
-                    className="branch-tip"
-                    render={props => <span {...props} />}
+                <span className="branch-tip">
+                  <Octicon symbol={octicons.gitBranch} />
+                  <Typography.Text
+                    className="branch-tip-name"
+                    ellipsis={{
+                      tooltip: {
+                        title: branchNames.join('、'),
+                        mouseEnterDelay: 0.4,
+                      },
+                    }}
+                    style={{ minWidth: 0, color: 'inherit' }}
                   >
-                    <Octicon symbol={octicons.gitBranch} />
-                    <span className="branch-tip-name">{branchNames[0]}</span>
-                    {branchNames.length > 1 && (
-                      <span>+{branchNames.length - 1}</span>
-                    )}
-                  </Tooltip.Trigger>
-                  <Tooltip.Content>
-                    <div className="tooltip-content">
-                      {branchNames.join('、')}
-                    </div>
-                  </Tooltip.Content>
-                </Tooltip>
+                    {branchNames[0]}
+                  </Typography.Text>
+                  {branchNames.length > 1 && (
+                    <span>+{branchNames.length - 1}</span>
+                  )}
+                </span>
               )}
               {this.renderCommitIndicators()}
             </div>
@@ -197,10 +204,22 @@ export class CommitListItem extends React.PureComponent<
 
     if (tagIndicator || unpushedIndicator) {
       return (
-        <div className="commit-indicators">
+        <Flex
+          className="commit-indicators"
+          align="center"
+          gap={token.marginXXS}
+          style={{
+            marginLeft: 'auto',
+            paddingLeft: token.paddingXXS,
+            flex: '0 1 auto',
+            minWidth: 0,
+            maxWidth: '45%',
+            height: token.fontSizeLG + token.marginXXS,
+          }}
+        >
           {tagIndicator}
           {unpushedIndicator}
-        </div>
+        </Flex>
       )
     }
 
@@ -214,23 +233,26 @@ export class CommitListItem extends React.PureComponent<
 
     return (
       <Tooltip
-        delay={400}
-        isDisabled={
-          enableAccessibleListToolTips() || !this.props.unpushedIndicatorTitle
+        mouseEnterDelay={0.4}
+        title={
+          enableAccessibleListToolTips()
+            ? null
+            : this.props.unpushedIndicatorTitle
         }
       >
-        <Tooltip.Trigger
-          role="presentation"
-          tabIndex={-1}
+        <span
           className="unpushed-indicator"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            flex: 'none',
+            padding: 0,
+            margin: 0,
+            color: token.colorPrimary,
+          }}
         >
-          <Octicon symbol={octicons.arrowUp} />
-        </Tooltip.Trigger>
-        <Tooltip.Content>
-          <div className="tooltip-content">
-            {this.props.unpushedIndicatorTitle}
-          </div>
-        </Tooltip.Content>
+          <Octicon symbol={octicons.arrowUp} height={token.fontSizeLG} />
+        </span>
       </Tooltip>
     )
   }
@@ -266,13 +288,31 @@ function renderCommitListItemTags(tags: ReadonlyArray<string>) {
   }
   const [firstTag] = tags
   return (
-    <span className="tag-indicator">
-      <span className="tag-name" key={firstTag}>
+    <Tag
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: token.marginXXS,
+        flex: '0 1 auto',
+        minWidth: 0,
+        margin: 0,
+        paddingInline: token.paddingXXS,
+        borderRadius: token.borderRadiusSM,
+        lineHeight: `${token.fontSizeLG}px`,
+        color: token.colorTextSecondary,
+        background: token.colorBgContainer,
+      }}
+    >
+      <Octicon symbol={octicons.tag} height={token.fontSize} />
+      <Typography.Text
+        ellipsis={{ tooltip: { title: tags.join('、'), mouseEnterDelay: 0.4 } }}
+        style={{ minWidth: 0, color: 'inherit', fontSize: token.fontSizeSM }}
+      >
         {firstTag}
-      </span>
+      </Typography.Text>
       {tags.length > 1 && (
-        <span key={tags.length} className="tag-indicator-more" />
+        <span style={{ flex: 'none' }}>+{tags.length - 1}</span>
       )}
-    </span>
+    </Tag>
   )
 }

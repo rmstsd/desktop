@@ -1,4 +1,5 @@
-import { Tooltip as HeroTooltip } from '../lib/antd-ui/tooltip'
+import { Flex, Tooltip, Typography } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import * as React from 'react'
 
 import { Repository } from '../../models/repository'
@@ -14,6 +15,7 @@ import { enableAccessibleListToolTips } from '../../lib/feature-flag'
 
 interface IRepositoryListItemProps {
   readonly repository: Repositoryish
+  readonly selected: boolean
 
   /** Does the repository need to be disambiguated in the list? */
   readonly needsDisambiguation: boolean
@@ -52,35 +54,48 @@ export class RepositoryListItem extends React.Component<
     })
 
     return (
-      <HeroTooltip delay={400} isDisabled={enableAccessibleListToolTips()}>
-        <HeroTooltip.Trigger
-          role="presentation"
-          tabIndex={-1}
-          className="repository-list-item"
+      <Flex
+        className="repository-list-item"
+        align="center"
+        gap={token.marginXXS}
+        style={{
+          minWidth: 0,
+          height: '100%',
+          background: this.props.selected ? token.colorPrimaryBg : undefined,
+          color: this.props.selected ? token.colorPrimary : undefined,
+        }}
+      >
+        <Octicon
+          className="icon-for-repository"
+          symbol={iconForRepository(repository)}
+        />
+
+        <Typography.Text
+          className={classNameList}
+          ellipsis={{
+            tooltip: enableAccessibleListToolTips()
+              ? false
+              : {
+                  title: this.renderTooltip(),
+                  placement: 'right',
+                  mouseEnterDelay: 0.4,
+                },
+          }}
+          style={{ minWidth: 0, color: 'inherit' }}
         >
-          <Octicon
-            className="icon-for-repository"
-            symbol={iconForRepository(repository)}
+          {prefix ? <span className="prefix">{prefix}</span> : null}
+          <HighlightText
+            text={alias ?? repository.name}
+            highlight={this.props.matches.title}
           />
+        </Typography.Text>
 
-          <div className={classNames(classNameList)}>
-            {prefix ? <span className="prefix">{prefix}</span> : null}
-            <HighlightText
-              text={alias ?? repository.name}
-              highlight={this.props.matches.title}
-            />
-          </div>
-
-          {repository instanceof Repository &&
-            renderRepoIndicators({
-              aheadBehind: this.props.aheadBehind,
-              hasChanges: hasChanges,
-            })}
-        </HeroTooltip.Trigger>
-        <HeroTooltip.Content>
-          <div className="tooltip-content">{this.renderTooltip()}</div>
-        </HeroTooltip.Content>
-      </HeroTooltip>
+        {repository instanceof Repository &&
+          renderRepoIndicators({
+            aheadBehind: this.props.aheadBehind,
+            hasChanges: hasChanges,
+          })}
+      </Flex>
     )
   }
 
@@ -107,7 +122,10 @@ export class RepositoryListItem extends React.Component<
       this.props.repository instanceof Repository
     ) {
       return (
-        nextProps.repository.id !== this.props.repository.id ||
+        nextProps.repository !== this.props.repository ||
+        nextProps.selected !== this.props.selected ||
+        nextProps.changedFilesCount !== this.props.changedFilesCount ||
+        nextProps.aheadBehind !== this.props.aheadBehind ||
         nextProps.matches !== this.props.matches
       )
     } else {
@@ -156,39 +174,28 @@ const renderAheadBehindIndicator = (aheadBehind: IAheadBehind) => {
 
   const { ahead, behind } = aheadBehind
   return (
-    <HeroTooltip
-      delay={400}
-      isDisabled={enableAccessibleListToolTips() || !aheadBehindTooltip}
+    <Tooltip
+      mouseEnterDelay={0.4}
+      title={enableAccessibleListToolTips() ? null : aheadBehindTooltip}
     >
-      <HeroTooltip.Trigger
-        role="presentation"
-        tabIndex={-1}
-        className="ahead-behind"
-      >
+      <span className="ahead-behind">
         {ahead > 0 && <Octicon symbol={octicons.arrowUp} />}
         {behind > 0 && <Octicon symbol={octicons.arrowDown} />}
-      </HeroTooltip.Trigger>
-      <HeroTooltip.Content>
-        <div className="tooltip-content">{aheadBehindTooltip}</div>
-      </HeroTooltip.Content>
-    </HeroTooltip>
+      </span>
+    </Tooltip>
   )
 }
 
-const renderChangesIndicator = () => {
-  return (
-    <HeroTooltip delay={400} isDisabled={enableAccessibleListToolTips()}>
-      <HeroTooltip.Trigger
-        role="presentation"
-        tabIndex={-1}
-        className="change-indicator-wrapper"
-        render={props => <span {...props} />}
-      >
-        <Octicon symbol={octicons.dotFill} />
-      </HeroTooltip.Trigger>
-      <HeroTooltip.Content>
-        <div className="tooltip-content">此仓库有未提交的更改。</div>
-      </HeroTooltip.Content>
-    </HeroTooltip>
-  )
-}
+const renderChangesIndicator = () => (
+  <Tooltip
+    mouseEnterDelay={0.4}
+    title={enableAccessibleListToolTips() ? null : '此仓库有未提交的更改。'}
+  >
+    <span
+      className="change-indicator-wrapper"
+      style={{ color: token.colorPrimary }}
+    >
+      <Octicon symbol={octicons.dotFill} />
+    </span>
+  </Tooltip>
+)

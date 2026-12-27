@@ -1,5 +1,5 @@
-import { Button } from '../lib/antd-ui/button'
-import { Tooltip } from '../lib/antd-ui/tooltip'
+import { Button, Tooltip } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import * as React from 'react'
 
 import { Commit } from '../../models/commit'
@@ -34,11 +34,15 @@ export class UndoCommit extends React.Component<IUndoCommitProps, {}> {
       <div
         ref={this.props.nodeRef}
         id="undo-commit"
+        style={{
+          borderTop: `1px solid ${token.colorBorderSecondary}`,
+          background: token.colorBgLayout,
+        }}
         role="group"
         aria-label="撤销提交"
       >
         <div className="commit-info">
-          <div className="ago">
+          <div className="ago" style={{ color: token.colorTextSecondary }}>
             <RelativeTime date={authorDate} />
             提交
           </div>
@@ -49,17 +53,14 @@ export class UndoCommit extends React.Component<IUndoCommitProps, {}> {
           />
         </div>
         <div className="actions">
-          <Tooltip delay={400} isDisabled={!title}>
+          <Tooltip title={title}>
             <Button
-              variant="secondary"
-              className="button-component small-button"
-              size="sm"
-              isDisabled={disabled}
+              size="small"
+              disabled={disabled}
               onClick={this.props.onUndo}
             >
               撤销
             </Button>
-            <Tooltip.Content>{title}</Tooltip.Content>
           </Tooltip>
         </div>
       </div>

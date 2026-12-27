@@ -1,5 +1,5 @@
-import { Tooltip } from '../lib/antd-ui/tooltip'
-import { Surface } from '../lib/antd-ui/surface'
+import { Tooltip } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import * as React from 'react'
 import { writeClipboardText } from '../main-process-proxy'
 import * as Path from 'path'
@@ -133,14 +133,17 @@ export class SelectedCommits extends React.Component<
         this.props.changesetData.files.length === 0 ? '' : '未选择文件'
 
       return (
-        <Surface className="panel blankslate" id="diff">
+        <div className="panel blankslate" id="diff">
           {message}
-        </Surface>
+        </div>
       )
     }
 
     return (
-      <Surface className="diff-container">
+      <div
+        className="diff-container"
+        style={{ borderLeft: `1px solid ${token.colorBorderSecondary}` }}
+      >
         {this.renderDiffHeader()}
         <SeamlessDiffSwitcher
           repository={this.props.repository}
@@ -155,7 +158,7 @@ export class SelectedCommits extends React.Component<
           onHideWhitespaceInDiffChanged={this.onHideWhitespaceInDiffChanged}
           onOpenSubmodule={this.props.onOpenSubmodule}
         />
-      </Surface>
+      </div>
     )
   }
 
@@ -267,22 +270,17 @@ export class SelectedCommits extends React.Component<
     const label = `共 ${fileCount} 个已更改文件`
     const compact = availableWidth < 215
     return (
-      <div className="file-list-header">
+      <div
+        className="file-list-header"
+        style={{
+          height: token.controlHeight + token.padding,
+          borderBottom: `1px solid ${token.colorBorderSecondary}`,
+          color: token.colorTextSecondary,
+        }}
+      >
         {availableWidth >= 130 && (
-          <Tooltip delay={400} isDisabled={!(compact ? label : undefined)}>
-            <Tooltip.Trigger
-              role="presentation"
-              tabIndex={-1}
-              className="file-count"
-              render={props => <span {...props} />}
-            >
-              {compact ? fileCount : label}
-            </Tooltip.Trigger>
-            <Tooltip.Content>
-              <div className="tooltip-content">
-                {compact ? label : undefined}
-              </div>
-            </Tooltip.Content>
+          <Tooltip title={compact ? label : null}>
+            <span className="file-count">{compact ? fileCount : label}</span>
           </Tooltip>
         )}
         <FileTreeToggle
@@ -352,8 +350,8 @@ export class SelectedCommits extends React.Component<
     )
 
     return (
-      <Surface id="multiple-commits-selected" className="blankslate">
-        <Surface className="panel blankslate">
+      <div id="multiple-commits-selected" className="blankslate">
+        <div className="panel blankslate">
           <img src={BlankSlateImage} className="blankslate-image" alt="" />
           <div>
             <p>所选的提交不连续，无法显示差异。</p>
@@ -365,9 +363,9 @@ export class SelectedCommits extends React.Component<
               <li>右键单击所选提交以查看更多选项。</li>
             </ul>
           </div>
-        </Surface>
+        </div>
         {this.renderDragOverlay()}
-      </Surface>
+      </div>
     )
   }
 
@@ -464,9 +462,9 @@ function NoCommitSelected() {
   )
 
   return (
-    <Surface className="panel blankslate">
+    <div className="panel blankslate">
       <img src={BlankSlateImage} className="blankslate-image" alt="" />
       未选择提交
-    </Surface>
+    </div>
   )
 }

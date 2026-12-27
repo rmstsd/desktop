@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { getFileTreeRows, toggleDirectory } from '../../src/lib/file-tree'
+import {
+  getFileTreeRows,
+  getFilesInDirectory,
+  toggleDirectory,
+} from '../../src/lib/file-tree'
 
 function tree(
   files: ReadonlyArray<string>,
@@ -10,6 +14,37 @@ function tree(
 }
 
 describe('File tree', () => {
+  it('limits directory actions to descendants and preserves original file objects', () => {
+    const files = [
+      'src',
+      'src/a.ts',
+      'src/nested/b.ts',
+      'src-old/c.ts',
+      'Src/d.ts',
+      'other.ts',
+    ].map(path => ({ path }))
+    assert.deepEqual(
+      getFilesInDirectory(files, file => file.path, 'src'),
+      [files[1], files[2]]
+    )
+    assert.deepEqual(
+      getFilesInDirectory(files, file => file.path, 'src/nested'),
+      [files[2]]
+    )
+    assert.deepEqual(
+      getFilesInDirectory(files.slice(2), file => file.path, 'src'),
+      [files[2]]
+    )
+  })
+
+  it('uses platform path separators for directory context actions', () => {
+    const files = ['src/a.ts', 'src\\nested\\b.ts', 'src-other/c.ts']
+    assert.deepEqual(
+      getFilesInDirectory(files, path => path, 'src'),
+      __WIN32__ ? files.slice(0, 2) : files.slice(0, 1)
+    )
+  })
+
   it('orders directories before files naturally and preserves original file identities', () => {
     const files = ['a', 'sub10/b', 'sub2/a10', 'sub2/a2'].map(path => ({
       path,

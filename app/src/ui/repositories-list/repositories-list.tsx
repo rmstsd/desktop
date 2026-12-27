@@ -1,8 +1,5 @@
-import { Tooltip } from '../lib/antd-ui/tooltip'
-import { whenClipped } from '../lib/when-clipped'
-import { Button } from '../lib/antd-ui/button'
-import { controlAttributes } from '../lib/aria-types'
-import { Surface } from '../lib/antd-ui/surface'
+import { Button, Tooltip } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import * as React from 'react'
 
 import {
@@ -98,7 +95,7 @@ interface IRepositoriesListState {
   readonly selectedItem: IRepositoryListItem | null
 }
 
-const RowHeight = 29
+const RowHeight = token.controlHeightLG
 
 /**
  * Iterate over all groups until a list item is found that matches
@@ -176,6 +173,11 @@ export class RepositoriesList extends React.Component<
       <RepositoryListItem
         key={repository.id}
         repository={repository}
+        selected={
+          this.state.selectedItem
+            ? this.state.selectedItem.id === item.id
+            : this.props.selectedRepository?.id === repository.id
+        }
         needsDisambiguation={item.needsDisambiguation}
         matches={matches}
         aheadBehind={item.aheadBehind}
@@ -264,25 +266,8 @@ export class RepositoriesList extends React.Component<
     const label = this.getGroupLabel(group)
 
     return (
-      <Tooltip delay={400} key={getGroupKey(group)}>
-        <Tooltip.Trigger
-          role="presentation"
-          tabIndex={-1}
-          className="filter-list-group-header"
-          render={props => (
-            <div
-              {...props}
-              onMouseEnter={whenClipped(props.onMouseEnter)}
-              onPointerEnter={whenClipped(props.onPointerEnter)}
-              onFocus={whenClipped(props.onFocus)}
-            />
-          )}
-        >
-          {label}
-        </Tooltip.Trigger>
-        <Tooltip.Content>
-          <div className="tooltip-content">{label}</div>
-        </Tooltip.Content>
+      <Tooltip title={label} key={getGroupKey(group)} mouseEnterDelay={0.5}>
+        <div className="filter-list-group-header">{label}</div>
       </Tooltip>
     )
   }
@@ -352,7 +337,10 @@ export class RepositoriesList extends React.Component<
       this.getSelectedListItem(groups, this.props.selectedRepository)
 
     return (
-      <div className="repository-list">
+      <div
+        className="repository-list"
+        style={{ background: token.colorBgContainer, border: 0 }}
+      >
         <SectionFilterList<IRepositoryListItem, RepositoryListGroup>
           rowHeight={RowHeight}
           placeholderText="筛选仓库"
@@ -367,6 +355,7 @@ export class RepositoriesList extends React.Component<
           renderNoItems={this.renderNoItems}
           groups={groups}
           invalidationProps={{
+            selectedItem,
             repositories: this.props.repositories,
             filterText: this.props.filterText,
             accounts: this.props.accounts,
@@ -387,15 +376,9 @@ export class RepositoriesList extends React.Component<
   private renderPostFilter = () => {
     return (
       <Button
-        variant="secondary"
-        className="button-component new-repository-button"
+        type={this.state.newRepositoryMenuExpanded ? 'primary' : 'default'}
         onClick={this.onNewRepositoryButtonClick}
-        render={props => (
-          <button {...props} onKeyDown={this.onNewRepositoryButtonKeyDown} />
-        )}
-        {...controlAttributes({
-          expanded: this.state.newRepositoryMenuExpanded,
-        })}
+        onKeyDown={this.onNewRepositoryButtonKeyDown}
       >
         添加
         <Octicon symbol={octicons.triangleDown} />
@@ -413,7 +396,7 @@ export class RepositoriesList extends React.Component<
 
   private renderNoItems = () => {
     return (
-      <Surface className="no-items no-results-found">
+      <div className="no-items no-results-found">
         <img src={BlankSlateImage} className="blankslate-image" alt="" />
         <div className="title">未找到匹配的仓库</div>
 
@@ -431,7 +414,7 @@ export class RepositoriesList extends React.Component<
           </div>{' '}
           即可克隆仓库。
         </div>
-      </Surface>
+      </div>
     )
   }
 

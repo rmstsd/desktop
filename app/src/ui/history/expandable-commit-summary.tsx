@@ -1,11 +1,11 @@
-import { Tooltip } from '../lib/antd-ui/tooltip'
+import { Button, Tooltip } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import {
   copy as copyIcon,
   check as copiedIcon,
 } from '../octicons/octicons.generated'
 import { copyText } from '../lib/copy-text'
 import { controlAttributes } from '../lib/aria-types'
-import { Button } from '../lib/antd-ui/button'
 import * as React from 'react'
 import classNames from 'classnames'
 
@@ -130,7 +130,7 @@ export class ExpandableCommitSummary extends React.Component<IExpandableCommitSu
           onMouseOut={this.onRemoveHighlightOfShas}
           onFocus={this.onHighlightShasNotInDiff}
           onBlur={this.onRemoveHighlightOfShas}
-          variant="ghost"
+          type="text"
           className="link-button-component"
           onClick={this.showUnreachableCommits}
         >
@@ -167,7 +167,14 @@ export class ExpandableCommitSummary extends React.Component<IExpandableCommitSu
     )
 
     return (
-      <div className="ecs-meta-item authors">
+      <div
+        className="ecs-meta-item authors"
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          columnGap: token.marginXS,
+        }}
+      >
         {authors.map((user, i) => (
           <div className="author selectable" key={i}>
             <Avatar accounts={accounts} user={user} title={null} />
@@ -184,23 +191,38 @@ export class ExpandableCommitSummary extends React.Component<IExpandableCommitSu
     return (
       <div className="ecs-meta-item commit-ref">
         <Octicon symbol={octicons.gitCommit} />
-        <div className="ref selectable">{sha}</div>
-        <Tooltip key={sha} delay={400}>
+        <div
+          className="ref selectable"
+          style={{ fontFamily: token.fontFamilyCode }}
+        >
+          {sha.slice(0, 7)}
+        </div>
+        <Tooltip key={sha} title="复制完整 SHA">
           <Button
-            variant="ghost"
+            type="text"
+            size="small"
             className="button-component copy-button"
-            onPress={event => copyText(event.target, sha)}
+            style={{
+              minHeight: 0,
+              height: token.fontSizeLG,
+              marginLeft: 0,
+              padding: 0,
+            }}
+            onClick={event => copyText(event.currentTarget, sha)}
             {...controlAttributes({ label: '复制完整 SHA' })}
           >
-            <Octicon symbol={copyIcon} className="copy-icon" height={24} />
+            <Octicon
+              symbol={copyIcon}
+              className="copy-icon"
+              height={token.fontSizeLG}
+            />
             <Octicon
               symbol={copiedIcon}
               className="copied-icon"
-              height={24}
+              height={token.fontSizeLG}
             />
             <span role="status" className="sr-only" />
           </Button>
-          <Tooltip.Content>{'复制完整 SHA'}</Tooltip.Content>
         </Tooltip>
       </div>
     )
@@ -238,7 +260,7 @@ export class ExpandableCommitSummary extends React.Component<IExpandableCommitSu
             onMouseOut={this.onRemoveHighlightOfShas}
             onFocus={this.onHighlightShasInDiff}
             onBlur={this.onRemoveHighlightOfShas}
-            variant="ghost"
+            type="text"
             className="link-button-component commits-in-diff"
             onClick={this.showReachableCommits}
           >
@@ -262,29 +284,45 @@ export class ExpandableCommitSummary extends React.Component<IExpandableCommitSu
     })
 
     return (
-      <div className={summaryClassNames}>
+      <div
+        className={summaryClassNames}
+        style={{
+          padding: 0,
+          gap: token.marginXS,
+          fontSize: token.fontSize,
+          fontWeight: token.fontWeightStrong,
+          alignItems: 'center',
+        }}
+      >
         {this.renderSummaryText()}
         {message && (
-          <Tooltip key={selectedCommits[0].sha} delay={400}>
+          <Tooltip key={selectedCommits[0].sha} title="复制提交信息">
             <Button
-              variant="ghost"
+              type="text"
+              size="small"
               className="button-component copy-button"
-              onPress={event => copyText(event.target, message)}
+              style={{
+                minHeight: 0,
+                height: token.fontSizeLG,
+                marginLeft: 0,
+                padding: 0,
+                alignSelf: 'center',
+              }}
+              onClick={event => copyText(event.currentTarget, message)}
               {...controlAttributes({ label: '复制提交信息' })}
             >
               <Octicon
                 symbol={copyIcon}
                 className="copy-icon"
-                height={24}
+                height={token.fontSizeLG}
               />
               <Octicon
                 symbol={copiedIcon}
                 className="copied-icon"
-                height={24}
+                height={token.fontSizeLG}
               />
               <span role="status" className="sr-only" />
             </Button>
-            <Tooltip.Content>{'复制提交信息'}</Tooltip.Content>
           </Tooltip>
         )}
       </div>
@@ -297,9 +335,22 @@ export class ExpandableCommitSummary extends React.Component<IExpandableCommitSu
     }
 
     return (
-      <div className="ecs-meta">
+      <div
+        className="ecs-meta"
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          columnGap: token.marginXS,
+          rowGap: token.marginXXS,
+          color: token.colorTextSecondary,
+        }}
+      >
         {this.renderAuthors()}
-        <div className="commit-stats">
+        <div
+          className="commit-stats"
+          style={{ gap: token.marginXS, flexWrap: 'wrap' }}
+        >
           {this.renderCommitRef()}
           {this.renderLinesChanged()}
         </div>
@@ -312,10 +363,18 @@ export class ExpandableCommitSummary extends React.Component<IExpandableCommitSu
     return (
       <div
         id="expandable-commit-summary"
+        style={{
+          padding: `${token.paddingXS}px ${token.paddingSM}px`,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: token.marginXXS,
+          background: token.colorBgLayout,
+          borderBottom: `1px solid ${token.colorBorderSecondary}`,
+        }}
         key={this.props.selectedCommits[0].sha}
       >
         {this.renderSummary()}
-        <div className="beneath-summary">
+        <div className="beneath-summary" style={{ padding: 0 }}>
           {this.renderDescription()}
           {this.renderMetaItems()}
         </div>
@@ -333,8 +392,8 @@ export class ExpandableCommitSummary extends React.Component<IExpandableCommitSu
     return (
       <div className="ecs-meta-item lines-added-deleted">
         <Octicon symbol={octicons.diff} />
-        <div className="lines-added">新增 {linesAdded} 行</div>
-        <div className="lines-deleted">删除 {linesDeleted} 行</div>
+        <div style={{ color: token.colorSuccess }}>新增 {linesAdded} 行</div>
+        <div style={{ color: token.colorError }}>删除 {linesDeleted} 行</div>
       </div>
     )
   }

@@ -1,6 +1,6 @@
-import { Button } from '../lib/antd-ui/button'
+import { Button, Tooltip } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import { controlAttributes } from '../lib/aria-types'
-import { Tooltip } from '../lib/antd-ui/tooltip'
 import { Input } from '../lib/antd-ui/input'
 import { Label } from '../lib/antd-ui/label'
 import * as React from 'react'
@@ -476,7 +476,7 @@ export class SideBySideDiffRow extends React.Component<
       case DiffHunkExpansionType.Up:
         return {
           icon: octicons.foldUp,
-          title: 'Expand Up',
+          title: '向上展开',
           handler: this.onExpandHunk(hunkIndex, expansionType),
         }
       // This can only be the last dummy hunk. In this case, we expand the
@@ -484,13 +484,13 @@ export class SideBySideDiffRow extends React.Component<
       case DiffHunkExpansionType.Down:
         return {
           icon: octicons.foldDown,
-          title: 'Expand Down',
+          title: '向下展开',
           handler: this.onExpandHunk(hunkIndex - 1, expansionType),
         }
       case DiffHunkExpansionType.Short:
         return {
           icon: octicons.fold,
-          title: 'Expand All',
+          title: '展开全部',
           handler: this.onExpandHunk(hunkIndex, expansionType),
         }
     }
@@ -537,22 +537,32 @@ export class SideBySideDiffRow extends React.Component<
     return (
       <div
         className="hunk-expansion-handle selectable hoverable"
-        style={{ width }}
+        style={{ width, alignItems: 'center', justifyContent: 'center' }}
       >
-        <Tooltip delay={400} isDisabled={!elementInfo.title}>
+        <Tooltip
+          mouseEnterDelay={0.4}
+          title={elementInfo.title}
+          placement="bottom"
+        >
           <Button
-            variant="secondary"
-            className="button-component"
+            type="text"
+            size="small"
+            style={{
+              width: token.controlHeightSM,
+              maxWidth: '100%',
+              height: token.controlHeightSM - token.paddingXXS,
+              minHeight: 0,
+              padding: 0,
+              margin: 0,
+              borderRadius: token.borderRadiusSM,
+            }}
             ref={this.getOnHunkExpansionRef(hunkIndex, expansionType)}
             onClick={elementInfo.handler}
             onContextMenu={this.props.onContextMenuExpandHunk}
             {...controlAttributes({ label: elementInfo.title })}
           >
-            <Octicon symbol={elementInfo.icon} />
+            <Octicon symbol={elementInfo.icon} height={token.fontSizeSM} />
           </Button>
-          <Tooltip.Content placement="bottom">
-            {elementInfo.title}
-          </Tooltip.Content>
         </Tooltip>
       </div>
     )

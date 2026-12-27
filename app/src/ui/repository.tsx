@@ -1,7 +1,9 @@
-import { Surface } from './lib/antd-ui/surface'
+import { Flex, Segmented } from 'antd'
+import { desktopToken as token, getPanelPaddingBlock } from './lib/antd-theme'
+import { Octicon } from './octicons'
+import * as octicons from './octicons/octicons.generated'
 import { preserveChildFocus, trackFocusWithin } from './lib/focus-within'
 
-import { Tabs } from './lib/antd-ui/tabs'
 import * as React from 'react'
 import { Repository } from '../models/repository'
 import { Commit, CommitOneLine } from '../models/commit'
@@ -226,26 +228,53 @@ export class RepositoryView extends React.Component<
         : Tab.History
 
     return (
-      <Tabs
-        className="desktop-tabs"
-        orientation="horizontal"
-        selectedKey={selectedTab}
-        onSelectionChange={key => this.onTabClicked(Number(key))}
+      <div
+        style={{
+          paddingInline: token.paddingXS,
+          paddingBlock: getPanelPaddingBlock(),
+          flex: 'none',
+        }}
       >
-        <Tabs.List className="tab-bar tabs">
-          <Tabs.Tab id={0} className="tab-bar-item">
-            <span className="with-indicator" id="changes-tab">
-              <span>更改</span>
-              {this.renderChangesBadge()}
-            </span>
-          </Tabs.Tab>
-          <Tabs.Tab id={1} className="tab-bar-item">
-            <div className="with-indicator" id="history-tab">
-              <span>历史记录</span>
-            </div>
-          </Tabs.Tab>
-        </Tabs.List>
-      </Tabs>
+        <Segmented
+          block={true}
+          value={selectedTab}
+          onChange={this.onTabClicked}
+          options={[
+            {
+              value: Tab.Changes,
+              label: (
+                <Flex
+                  id="changes-tab"
+                  align="center"
+                  justify="center"
+                  gap={token.marginXXS}
+                >
+                  <Octicon symbol={octicons.diff} height={token.fontSizeLG} />
+                  更改
+                  {this.renderChangesBadge()}
+                </Flex>
+              ),
+            },
+            {
+              value: Tab.History,
+              label: (
+                <Flex
+                  id="history-tab"
+                  align="center"
+                  justify="center"
+                  gap={token.marginXXS}
+                >
+                  <Octicon
+                    symbol={octicons.history}
+                    height={token.fontSizeLG}
+                  />
+                  历史记录
+                </Flex>
+              ),
+            },
+          ]}
+        />
+      </div>
     )
   }
 
@@ -429,8 +458,12 @@ export class RepositoryView extends React.Component<
 
   private renderSidebar(): React.JSX.Element {
     return (
-      <Surface
+      <div
         className="focus-container"
+        style={{
+          background: token.colorBgContainer,
+          borderColor: token.colorBorderSecondary,
+        }}
         onMouseDown={preserveChildFocus}
         ref={trackFocusWithin(this.onSidebarFocusWithinChanged)}
       >
@@ -446,7 +479,7 @@ export class RepositoryView extends React.Component<
           {this.renderTabs()}
           {this.renderSidebarContents()}
         </Resizable>
-      </Surface>
+      </div>
     )
   }
 

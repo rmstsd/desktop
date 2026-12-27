@@ -1,7 +1,6 @@
-import { Button } from '../lib/antd-ui/button'
-import { Link } from '../lib/antd-ui/link'
+import { Button, Flex, Typography } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import { openExternalLink } from '../lib/open-external-link'
-import { Spinner } from '../lib/antd-ui/spinner'
 import * as React from 'react'
 import { WelcomeStep } from './welcome'
 
@@ -28,136 +27,102 @@ interface IStartProps {
 /** The first step of the Welcome flow. */
 export class Start extends React.Component<IStartProps, {}> {
   public render() {
+    const { loadingBrowserAuth } = this.props
     return (
-      <section
-        id="start"
-        aria-label="欢迎使用 GitHub Desktop"
-        aria-describedby="start-description"
+      <Flex
+        vertical={true}
+        gap={token.marginLG}
+        style={{ maxWidth: '34em', marginInline: 'auto' }}
       >
-        <div className="start-content">
-          <div className="welcome-eyebrow">
-            <span className="welcome-brand-mark">
-              <svg viewBox="0 0 18 18">
-                <path
-                  d="M5 3.5v11M5 6.5c0-1.7 1-2.5 2.6-2.5h4M5 11.5c0-1.7 1-2.5 2.6-2.5h3.8"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                />
-                <circle cx="5" cy="3.5" r="1.5" fill="currentColor" />
-                <circle cx="12" cy="4" r="1.5" fill="currentColor" />
-                <circle cx="11.5" cy="9" r="1.5" fill="currentColor" />
-                <circle cx="5" cy="14.5" r="1.5" fill="currentColor" />
-              </svg>
-            </span>
-            <span>桌面端 Git 工作流</span>
-          </div>
-          <h1 className="welcome-title">
-            欢迎使用 <span>GitHub Desktop</span>
-          </h1>
-          {!this.props.loadingBrowserAuth ? (
-            <>
-              <p id="start-description" className="welcome-text">
-                管理仓库、跟踪更改并与团队协作。登录 GitHub 或 GitHub
-                Enterprise，连接你的项目。
-              </p>
-            </>
+        <Flex vertical={true} gap={token.marginSM}>
+          <Typography.Title level={1} style={{ margin: 0 }}>
+            欢迎使用 GitHub Desktop
+          </Typography.Title>
+          <Typography.Text
+            type="secondary"
+            style={{ fontSize: token.fontSizeLG }}
+          >
+            {loadingBrowserAuth
+              ? BrowserRedirectMessage
+              : '登录以访问 GitHub 上的仓库，也可以先在本机管理项目。'}
+          </Typography.Text>
+        </Flex>
+
+        <Flex vertical={true} gap={token.marginSM}>
+          <Button
+            type="primary"
+            size="large"
+            autoFocus={true}
+            loading={loadingBrowserAuth}
+            icon={<Octicon symbol={octicons.markGithub} />}
+            onClick={this.signInWithBrowser}
+            style={{ margin: 0 }}
+          >
+            登录 GitHub.com
+          </Button>
+          {loadingBrowserAuth ? (
+            <Button
+              size="large"
+              onClick={this.cancelBrowserAuth}
+              style={{ margin: 0 }}
+            >
+              取消
+            </Button>
           ) : (
-            <p>{BrowserRedirectMessage}</p>
+            <Button
+              size="large"
+              icon={<Octicon symbol={octicons.organization} />}
+              onClick={this.signInToEnterprise}
+              style={{ margin: 0 }}
+            >
+              登录 GitHub Enterprise
+            </Button>
           )}
+          <Button type="text" onClick={this.skip} style={{ margin: 0 }}>
+            跳过此步骤
+            <Octicon symbol={octicons.arrowRight} />
+          </Button>
+        </Flex>
+        <Typography.Text type="secondary">
+          还没有 GitHub 账户？{' '}
+          <Typography.Link href={CreateAccountURL} onClick={openExternalLink}>
+            免费创建账户
+          </Typography.Link>
+        </Typography.Text>
 
-          <div className="welcome-main-buttons">
-            <Button
-              variant="primary"
-              className="button-component button-with-icon"
-              type="submit"
-              autoFocus
-              isDisabled={this.props.loadingBrowserAuth}
-              render={props => (
-                <button
-                  {...props}
-                  role="link"
-                  onClickCapture={this.signInWithBrowser}
-                />
-              )}
-            >
-              {this.props.loadingBrowserAuth && (
-                <Spinner size="sm" color="current" />
-              )}
-              登录 GitHub.com
-              <Octicon symbol={octicons.linkExternal} />
-            </Button>
-            {this.props.loadingBrowserAuth ? (
-              <Button
-                variant="secondary"
-                className="button-component"
-                onClick={this.cancelBrowserAuth}
-              >
-                取消
-              </Button>
-            ) : (
-              <Button
-                variant="secondary"
-                className="button-component"
-                onClick={this.signInToEnterprise}
-              >
-                登录 GitHub Enterprise
-              </Button>
-            )}
-          </div>
-          <div className="skip-action-container">
-            <p className="welcome-text">
-              还没有 GitHub 账户？{' '}
-              <Link
-                href={CreateAccountURL}
-                className="link-button-component create-account-link"
-                onClick={openExternalLink}
-              >
-                免费创建账户。
-              </Link>
-            </p>
-            <Button
-              variant="ghost"
-              className="link-button-component skip-button"
-              onClick={this.skip}
-            >
-              跳过此步骤
-            </Button>
-          </div>
-        </div>
-
-        <div className="start-footer">
-          <p>
+        <Flex
+          vertical={true}
+          gap={token.marginXS}
+          style={{
+            borderTop: `1px solid ${token.colorBorderSecondary}`,
+            paddingTop: token.padding,
+          }}
+        >
+          <Typography.Text type="secondary">
             创建账户即表示你同意{' '}
-            <Link
+            <Typography.Link
               href="https://github.com/site/terms"
-              className="link-button-component"
               onClick={openExternalLink}
             >
               服务条款
-            </Link>
-            。如需了解 GitHub 如何保护隐私，请参阅{' '}
-            <Link
+            </Typography.Link>
+            。请参阅{' '}
+            <Typography.Link
               href="https://github.com/site/privacy"
-              className="link-button-component"
               onClick={openExternalLink}
             >
-              GitHub 隐私声明。
-            </Link>
-          </p>
-          <p>
-            GitHub Desktop 会发送使用情况统计，以改进产品并为功能决策提供参考。{' '}
-            <Link
-              href={SamplesURL}
-              className="link-button-component"
-              onClick={openExternalLink}
-            >
-              详细了解用户统计信息。
-            </Link>
-          </p>
-        </div>
-      </section>
+              GitHub 隐私声明
+            </Typography.Link>
+            。
+          </Typography.Text>
+          <Typography.Text type="secondary">
+            GitHub Desktop 会发送使用情况统计，以改进产品。{' '}
+            <Typography.Link href={SamplesURL} onClick={openExternalLink}>
+              了解统计内容
+            </Typography.Link>
+          </Typography.Text>
+        </Flex>
+      </Flex>
     )
   }
 

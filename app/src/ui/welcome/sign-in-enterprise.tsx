@@ -1,4 +1,4 @@
-import { Button } from '../lib/antd-ui/button'
+import { Button, Typography } from 'antd'
 import * as React from 'react'
 import { WelcomeStep } from './welcome'
 
@@ -26,16 +26,10 @@ export class SignInEnterprise extends React.Component<
 
     return (
       <section id="sign-in-enterprise" aria-label="登录 GitHub Enterprise">
-        <h1 className="welcome-title">登录 GitHub Enterprise</h1>
+        <Typography.Title level={2}>登录 GitHub Enterprise</Typography.Title>
 
         <SignIn signInState={state} dispatcher={this.props.dispatcher}>
-          <Button
-            variant="secondary"
-            className="button-component"
-            onClick={this.cancel}
-          >
-            取消
-          </Button>
+          <Button onClick={this.cancel}>取消</Button>
         </SignIn>
       </section>
     )

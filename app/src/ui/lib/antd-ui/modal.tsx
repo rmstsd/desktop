@@ -1,20 +1,22 @@
 import * as React from 'react'
 import { Typography } from 'antd'
+import { desktopToken as token } from '../antd-theme'
 import type { ReactNode } from 'react'
 
 const headerStyle: React.CSSProperties = {
   display: 'flex',
   alignItems: 'center',
-  gap: 8,
-  padding: '12px 16px',
-  borderBottom: '1px solid #d8dee4',
+  gap: token.marginXS,
+  padding: `${token.paddingSM}px ${token.paddingLG}px`,
+  background: token.colorBgElevated,
 }
 
 const bodyStyle: React.CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
-  gap: 12,
-  padding: 16,
+  gap: token.marginSM,
+  padding: token.paddingLG,
+  paddingTop: token.paddingXS,
   overflow: 'auto',
 }
 
@@ -22,12 +24,19 @@ const footerStyle: React.CSSProperties = {
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'flex-end',
-  gap: 8,
-  padding: '12px 16px',
-  borderTop: '1px solid #d8dee4',
+  gap: token.marginXS,
+  padding: `${token.paddingSM}px ${token.paddingLG}px`,
+  background: token.colorBgLayout,
+  borderTop: `1px solid ${token.colorBorderSecondary}`,
 }
 
-function ModalHeader({ children, ...rest }: { children?: ReactNode; [key: string]: any }) {
+function ModalHeader({
+  children,
+  ...rest
+}: {
+  children?: ReactNode
+  [key: string]: any
+}) {
   return (
     <div {...rest} style={{ ...headerStyle, ...rest.style }}>
       {children}
@@ -48,14 +57,25 @@ function ModalHeading({
     <Typography.Title
       id={id}
       level={4}
-      style={{ margin: 0, flex: '1 1 auto', fontSize: 14, fontWeight: 600 }}
+      style={{
+        margin: 0,
+        flex: '1 1 auto',
+        fontSize: token.fontSizeHeading5,
+        fontWeight: token.fontWeightStrong,
+      }}
     >
       {children}
     </Typography.Title>
   )
 }
 
-function ModalBody({ children, ...rest }: { children?: ReactNode; [key: string]: any }) {
+function ModalBody({
+  children,
+  ...rest
+}: {
+  children?: ReactNode
+  [key: string]: any
+}) {
   return (
     <div {...rest} style={{ ...bodyStyle, ...rest.style }}>
       {children}
@@ -63,7 +83,13 @@ function ModalBody({ children, ...rest }: { children?: ReactNode; [key: string]:
   )
 }
 
-function ModalFooter({ children, ...rest }: { children?: ReactNode; [key: string]: any }) {
+function ModalFooter({
+  children,
+  ...rest
+}: {
+  children?: ReactNode
+  [key: string]: any
+}) {
   return (
     <div {...rest} style={{ ...footerStyle, ...rest.style }}>
       {children}

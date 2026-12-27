@@ -1,4 +1,4 @@
-import { Card } from '../lib/antd-ui/card'
+import { Flex } from 'antd'
 import * as React from 'react'
 
 import { CSSTransition, TransitionGroup } from 'react-transition-group'
@@ -66,7 +66,6 @@ export const SuggestedActionGroup: React.FunctionComponent<
     const enableTransitions = props.enableTransitions ?? true
     return (
       <TransitionGroup
-        component={Card}
         enter={enableTransitions}
         exit={enableTransitions}
         className={cn + ' replace'}
@@ -77,5 +76,9 @@ export const SuggestedActionGroup: React.FunctionComponent<
       </TransitionGroup>
     )
   }
-  return <Card className={cn}>{props.children}</Card>
+  return (
+    <Flex vertical={true} className={cn}>
+      {props.children}
+    </Flex>
+  )
 }

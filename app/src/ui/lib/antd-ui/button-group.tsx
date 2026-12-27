@@ -1,7 +1,16 @@
-import * as React from 'react'
-import { Space } from 'antd'
+import { Flex } from 'antd'
+import { desktopToken as token } from '../antd-theme'
 import type { ReactNode } from 'react'
 
-export function ButtonGroup({ children }: { children?: ReactNode; [key: string]: any }) {
-  return <Space.Compact block>{children}</Space.Compact>
+export function ButtonGroup({
+  children,
+}: {
+  children?: ReactNode
+  [key: string]: any
+}) {
+  return (
+    <Flex wrap={true} gap={token.marginXS} justify="end">
+      {children}
+    </Flex>
+  )
 }

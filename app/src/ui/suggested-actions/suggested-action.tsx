@@ -1,7 +1,6 @@
-import { Button } from '../lib/antd-ui/button'
+import { Button, Flex, Typography } from 'antd'
 import * as React from 'react'
-import { Card } from '../lib/antd-ui/card'
-import classNames from 'classnames'
+import { desktopToken as token } from '../lib/antd-theme'
 
 interface ISuggestedActionProps {
   /**
@@ -65,37 +64,59 @@ interface ISuggestedActionProps {
 export class SuggestedAction extends React.Component<ISuggestedActionProps> {
   public render() {
     const primary = this.props.type === 'primary'
-    const cn = classNames('suggested-action', { primary })
-    const description =
-      this.props.description === undefined ? undefined : (
-        <p className="description">{this.props.description}</p>
-      )
+    const {
+      image,
+      title,
+      description,
+      discoverabilityContent,
+      buttonText,
+      onClick,
+      disabled,
+    } = this.props
     return (
-      <Card className={cn}>
-        {this.props.image && (
-          <div className="image-wrapper">{this.props.image}</div>
-        )}
-        <div className="text-wrapper">
-          <h2>{this.props.title}</h2>
-          {description}
-          {this.props.discoverabilityContent && (
-            <p className="discoverability">
-              {this.props.discoverabilityContent}
-            </p>
-          )}
-        </div>
-        <Button
-          variant="secondary"
-          className="button-component"
-          type={primary ? 'submit' : undefined}
-          isDisabled={this.props.disabled}
-          render={props => (
-            <button {...props} onClickCapture={this.props.onClick} />
-          )}
+      <Flex
+        align="center"
+        wrap={true}
+        gap={token.marginSM}
+        style={{
+          padding: token.padding,
+          background: primary ? token.colorPrimaryBg : token.colorBgLayout,
+          borderRadius: token.borderRadiusLG,
+          overflowWrap: 'anywhere',
+        }}
+      >
+        {image}
+        <Flex
+          vertical={true}
+          gap={token.marginXXS}
+          style={{ flex: '1 1 22em', minWidth: 0 }}
         >
-          {this.props.buttonText}
+          <Typography.Text strong={true} style={{ fontSize: token.fontSizeLG }}>
+            {title}
+          </Typography.Text>
+          {description && (
+            <Typography.Text type="secondary">{description}</Typography.Text>
+          )}
+          {discoverabilityContent && (
+            <Typography.Text type="secondary">
+              {discoverabilityContent}
+            </Typography.Text>
+          )}
+        </Flex>
+        <Button
+          type={primary ? 'primary' : 'default'}
+          disabled={disabled}
+          onClick={onClick}
+          style={{
+            maxWidth: '100%',
+            whiteSpace: 'normal',
+            height: 'auto',
+            minHeight: token.controlHeight,
+          }}
+        >
+          {buttonText}
         </Button>
-      </Card>
+      </Flex>
     )
   }
 }

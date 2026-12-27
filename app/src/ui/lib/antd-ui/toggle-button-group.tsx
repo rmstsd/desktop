@@ -15,6 +15,7 @@ export function ToggleButtonGroup(props: Record<string, any>) {
     const { value: itemValue, children: itemChildren } = element.props as any
     return {
       value: itemValue ?? String(index),
+      title: '',
       label:
         typeof itemChildren === 'function'
           ? itemChildren({ isSelected: false })
@@ -33,9 +34,7 @@ export function ToggleButtonGroup(props: Record<string, any>) {
       size="small"
       options={options}
       value={activeValue}
-      onChange={next =>
-        onSelectionChange?.(new Set([String(next)]))
-      }
+      onChange={next => onSelectionChange?.(new Set([String(next)]))}
     />
   )
 }

@@ -1,9 +1,5 @@
-import { Popover } from '../lib/antd-ui/popover'
-import { controlAttributes } from '../lib/aria-types'
-import { Tooltip } from '../lib/antd-ui/tooltip'
-import { Checkbox } from '../lib/antd-ui/checkbox'
-import { Label } from '../lib/antd-ui/label'
-import { Button as HeroButton } from '../lib/antd-ui/button'
+import { Badge, Button, Checkbox, Flex, Popover } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import * as React from 'react'
 
 import {
@@ -16,7 +12,6 @@ import { IFileListFilterState } from '../../lib/app-state'
 
 import memoizeOne from 'memoize-one'
 
-import classNames from 'classnames'
 import { IChangesListItem } from './filter-changes-list'
 import { WorkingDirectoryStatus } from '../../models/status'
 
@@ -84,8 +79,6 @@ export class ChangesListFilterOptions extends React.Component<
     }
   )
 
-  private filterOptionsButtonRef: HTMLButtonElement | null = null
-
   public constructor(props: IChangesListFilterOptionsProps) {
     super(props)
 
@@ -128,13 +121,6 @@ export class ChangesListFilterOptions extends React.Component<
     this.closeFilterOptions()
   }
 
-  // Opens the filter options popover, or closes it if it's already open.
-  private toggleFilterOptionsOpen = () => {
-    this.setState(prevState => ({
-      isFilterOptionsOpen: !prevState.isFilterOptionsOpen,
-    }))
-  }
-
   private renderFilterOptions() {
     // Check if any filters are active
     const filtersActive = hasActiveFilters(this.props.fileListFilter)
@@ -150,164 +136,75 @@ export class ChangesListFilterOptions extends React.Component<
       this.props.filteredItems
     )
 
+    const filters = this.props.fileListFilter
     return (
-      <Popover.Content
-        isOpen
-        triggerRef={{ current: this.filterOptionsButtonRef }}
-        placement="bottom end"
-        containerPadding={10}
-        onOpenChange={open => {
-          if (!open) this.closeFilterOptions()
-        }}
-        className="popover popover-component filter-popover"
-      >
-        <Popover.Arrow />
-        <Popover.Dialog
-          className="popover-content"
-          {...controlAttributes({ labelledby: 'filter-options-header' })}
+      <Flex vertical={true} gap={token.marginXS}>
+        <Checkbox
+          checked={filters.isIncludedInCommit}
+          onChange={this.onFilterToIncludedInCommit}
         >
-          <div className="filter-popover-header">
-            <h3 id="filter-options-header">筛选选项</h3>
-            <HeroButton
-              variant="ghost"
-              size="sm"
-              className="close"
-              onClick={this.closeFilterOptions}
-              aria-label="关闭"
-            >
-              <Octicon symbol={octicons.x} />
-            </HeroButton>
-          </div>
-          <div className="filter-options">
-            <Checkbox
-              className="checkbox-component"
-              isSelected={this.props.fileListFilter.isIncludedInCommit}
-              onChange={this.onFilterToIncludedInCommit}
-              onDoubleClick={event => event.stopPropagation()}
-            >
-              <Checkbox.Content>
-                <Checkbox.Control>
-                  <Checkbox.Indicator />
-                </Checkbox.Control>
-                <Label>{`将提交的文件（${includedFilesCount}）`}</Label>
-              </Checkbox.Content>
-            </Checkbox>
-            <Checkbox
-              className="checkbox-component"
-              isSelected={this.props.fileListFilter.isExcludedFromCommit}
-              onChange={this.onFilterExcludedFiles}
-              onDoubleClick={event => event.stopPropagation()}
-            >
-              <Checkbox.Content>
-                <Checkbox.Control>
-                  <Checkbox.Indicator />
-                </Checkbox.Control>
-                <Label>{`排除提交的文件（${excludedFilesCount}）`}</Label>
-              </Checkbox.Content>
-            </Checkbox>
-            <Checkbox
-              className="checkbox-component"
-              isSelected={this.props.fileListFilter.isNewFile}
-              onChange={this.onFilterNewFiles}
-              onDoubleClick={event => event.stopPropagation()}
-            >
-              <Checkbox.Content>
-                <Checkbox.Control>
-                  <Checkbox.Indicator />
-                </Checkbox.Control>
-                <Label>{`新增文件（${newFilesCount}）`}</Label>
-              </Checkbox.Content>
-            </Checkbox>
-            <Checkbox
-              className="checkbox-component"
-              isSelected={this.props.fileListFilter.isModifiedFile}
-              onChange={this.onFilterModifiedFiles}
-              onDoubleClick={event => event.stopPropagation()}
-            >
-              <Checkbox.Content>
-                <Checkbox.Control>
-                  <Checkbox.Indicator />
-                </Checkbox.Control>
-                <Label>{`已修改文件（${modifiedFilesCount}）`}</Label>
-              </Checkbox.Content>
-            </Checkbox>
-            <Checkbox
-              className="checkbox-component"
-              isSelected={this.props.fileListFilter.isDeletedFile}
-              onChange={this.onFilterDeletedFiles}
-              onDoubleClick={event => event.stopPropagation()}
-            >
-              <Checkbox.Content>
-                <Checkbox.Control>
-                  <Checkbox.Indicator />
-                </Checkbox.Control>
-                <Label>{`已删除文件（${deletedFilesCount}）`}</Label>
-              </Checkbox.Content>
-            </Checkbox>
-          </div>
-          {filtersActive && (
-            <div className="filter-options-footer">
-              <HeroButton
-                variant="secondary"
-                className="button-component"
-                onClick={this.onClearAllFilters}
-              >
-                清除筛选条件
-              </HeroButton>
-            </div>
-          )}
-        </Popover.Dialog>
-      </Popover.Content>
+          将提交的文件（{includedFilesCount}）
+        </Checkbox>
+        <Checkbox
+          checked={filters.isExcludedFromCommit}
+          onChange={this.onFilterExcludedFiles}
+        >
+          排除提交的文件（{excludedFilesCount}）
+        </Checkbox>
+        <Checkbox checked={filters.isNewFile} onChange={this.onFilterNewFiles}>
+          新增文件（{newFilesCount}）
+        </Checkbox>
+        <Checkbox
+          checked={filters.isModifiedFile}
+          onChange={this.onFilterModifiedFiles}
+        >
+          已修改文件（{modifiedFilesCount}）
+        </Checkbox>
+        <Checkbox
+          checked={filters.isDeletedFile}
+          onChange={this.onFilterDeletedFiles}
+        >
+          已删除文件（{deletedFilesCount}）
+        </Checkbox>
+        {filtersActive && (
+          <Button onClick={this.onClearAllFilters}>清除筛选条件</Button>
+        )}
+      </Flex>
     )
-  }
-
-  private onFilterOptionsButtonRef = (buttonRef: HTMLButtonElement | null) => {
-    this.filterOptionsButtonRef = buttonRef
   }
 
   public render() {
-    const activeFiltersCount = countActiveFilterOptions(
-      this.props.fileListFilter
-    )
-    const hasActiveFilters = activeFiltersCount > 0
-    const buttonTextLabel = `筛选选项 ${
-      hasActiveFilters ? `（已应用 ${activeFiltersCount} 项）` : ''
-    }`
-
+    const count = countActiveFilterOptions(this.props.fileListFilter)
     return (
-      <>
-        <Tooltip delay={400} isDisabled={!buttonTextLabel}>
-          <HeroButton
-            variant="secondary"
-            className={classNames(
-              'button-component',
-              classNames('filter-button', {
-                active: hasActiveFilters,
-              })
-            )}
-            ref={this.onFilterOptionsButtonRef}
-            onClick={this.toggleFilterOptionsOpen}
-            {...controlAttributes({
-              expanded: this.state.isFilterOptionsOpen,
-              label: buttonTextLabel,
-            })}
-          >
-            <span>
+      <Popover
+        title={
+          <Flex align="center" justify="space-between">
+            筛选选项
+            <Button
+              type="text"
+              size="small"
+              title="关闭"
+              icon={<Octicon symbol={octicons.x} />}
+              onClick={this.closeFilterOptions}
+            />
+          </Flex>
+        }
+        content={() => this.renderFilterOptions()}
+        placement="bottomLeft"
+        trigger="click"
+        open={this.state.isFilterOptionsOpen}
+        onOpenChange={open => this.setState({ isFilterOptionsOpen: open })}
+      >
+        <Button
+          title={count ? `筛选选项（已应用 ${count} 项）` : '筛选选项'}
+          type={count ? 'primary' : 'default'}
+          icon={
+            <Badge dot={count > 0}>
               <Octicon symbol={octicons.filter} />
-            </span>
-            {hasActiveFilters ? (
-              <span className="active-badge">
-                <div className="badge-bg">
-                  <div className="badge"></div>
-                </div>
-              </span>
-            ) : null}
-            <Octicon symbol={octicons.triangleDown} />
-          </HeroButton>
-          <Tooltip.Content>{buttonTextLabel}</Tooltip.Content>
-        </Tooltip>
-        {this.state.isFilterOptionsOpen && this.renderFilterOptions()}
-      </>
+            </Badge>
+          }
+        />
+      </Popover>
     )
   }
 }

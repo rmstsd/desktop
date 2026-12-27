@@ -26,6 +26,20 @@ interface IDirectory {
 
 const collator = new Intl.Collator(undefined, { numeric: true })
 
+/** Find matching descendants, including files inside collapsed folders. */
+export function getFilesInDirectory<T>(
+  items: ReadonlyArray<T>,
+  getPath: (item: T) => string,
+  directory: string
+): ReadonlyArray<T> {
+  const prefix = `${directory}/`
+  return items.filter(item => {
+    const path = getPath(item)
+    const normalized = __WIN32__ ? path.replaceAll('\\', '/') : path
+    return normalized.startsWith(prefix)
+  })
+}
+
 function createDirectory(): IDirectory {
   return { children: new Map(), files: [], count: 0 }
 }

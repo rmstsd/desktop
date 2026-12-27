@@ -1,5 +1,4 @@
-import { Tooltip } from './antd-ui/tooltip'
-import { Button as HeroButton } from './antd-ui/button'
+import { Button, Segmented, Typography } from 'antd'
 import * as React from 'react'
 import { basename } from 'path'
 import { IFileTreeDirectory } from '../../lib/file-tree'
@@ -8,8 +7,6 @@ import { IMatches } from '../../lib/fuzzy-find'
 import { AppFileStatus, AppFileStatusKind } from '../../models/status'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
-import { ToggleButton } from './antd-ui/toggle-button'
-import { ToggleButtonGroup } from './antd-ui/toggle-button-group'
 import { HighlightText } from './highlight-text'
 
 export {
@@ -35,24 +32,15 @@ interface IFileTreeToggleProps {
 
 export function FileTreeToggle({ treeView, onToggle }: IFileTreeToggleProps) {
   return (
-    <ToggleButtonGroup
-      className="file-tree-toggle"
-      selectionMode="single"
-      disallowEmptySelection
-      selectedKeys={[treeView ? 'tree' : 'list']}
-      onSelectionChange={keys => {
-        if (keys.has('tree') !== treeView) {
-          onToggle()
-        }
-      }}
-    >
-      <ToggleButton id="list" size="sm">
-        <span title="按完整路径列出文件">列表</span>
-      </ToggleButton>
-      <ToggleButton id="tree" size="sm">
-        <span title="按目录层级显示文件">树形</span>
-      </ToggleButton>
-    </ToggleButtonGroup>
+    <Segmented
+      size="small"
+      value={treeView ? 'tree' : 'list'}
+      onChange={onToggle}
+      options={[
+        { value: 'list', label: '列表', title: '' },
+        { value: 'tree', label: '树形', title: '' },
+      ]}
+    />
   )
 }
 
@@ -86,10 +74,9 @@ export function FileTreeDirectory({ row, onToggle }: IFileTreeDirectoryProps) {
   )
 
   return (
-    <HeroButton
-      variant="ghost"
-      size="sm"
-      type="button"
+    <Button
+      size="small"
+      type="text"
       className="file-tree-directory"
       style={{ paddingLeft: `min(${6 + depth * 14}px, 40%)` }}
       onClick={toggle}
@@ -106,21 +93,15 @@ export function FileTreeDirectory({ row, onToggle }: IFileTreeDirectoryProps) {
             : octicons.fileDirectoryOpenFill
         }
       />
-      <Tooltip delay={400} isDisabled={!path}>
-        <Tooltip.Trigger
-          role="presentation"
-          tabIndex={-1}
-          className="folder-name"
-          render={props => <span {...props} />}
-        >
-          {name}
-        </Tooltip.Trigger>
-        <Tooltip.Content>
-          <div className="tooltip-content">{path}</div>
-        </Tooltip.Content>
-      </Tooltip>
+      <Typography.Text
+        className="folder-name"
+        ellipsis={{ tooltip: { title: path, mouseEnterDelay: 0.4 } }}
+        style={{ minWidth: 0, color: 'inherit' }}
+      >
+        {name}
+      </Typography.Text>
       <span className="folder-count">{count}</span>
-    </HeroButton>
+    </Button>
   )
 }
 
@@ -141,17 +122,17 @@ export function FileTreeLabel({ path, status, matches }: IFileTreeLabelProps) {
       : undefined
   const oldName = oldPath && basename(oldPath)
   return (
-    <Tooltip
-      delay={400}
-      isDisabled={!(oldPath ? `${oldPath} → ${path}` : path)}
-    >
-      <Tooltip.Trigger
-        role="presentation"
-        tabIndex={-1}
-        className="file-tree-label"
-        render={props => <span {...props} />}
+    <span className="file-tree-label">
+      <Octicon className="file-tree-icon" symbol={octicons.file} />
+      <Typography.Text
+        ellipsis={{
+          tooltip: {
+            title: oldPath ? `${oldPath} → ${path}` : path,
+            mouseEnterDelay: 0.4,
+          },
+        }}
+        style={{ minWidth: 0, color: 'inherit' }}
       >
-        <Octicon className="file-tree-icon" symbol={octicons.file} />
         {oldName && oldName !== name && (
           <>
             <span className="old-name">{oldName}</span>
@@ -163,12 +144,7 @@ export function FileTreeLabel({ path, status, matches }: IFileTreeLabelProps) {
         ) : (
           <span>{name}</span>
         )}
-      </Tooltip.Trigger>
-      <Tooltip.Content>
-        <div className="tooltip-content">
-          {oldPath ? `${oldPath} → ${path}` : path}
-        </div>
-      </Tooltip.Content>
-    </Tooltip>
+      </Typography.Text>
+    </span>
   )
 }

@@ -1,6 +1,6 @@
 import * as React from 'react'
-import { Button as ActionButton } from '../lib/antd-ui/button'
-import { Card } from '../lib/antd-ui/card'
+import { Button, Flex, Typography } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import { UiView } from '../ui-view'
 
 import { Octicon, OcticonSymbol } from '../octicons'
@@ -92,11 +92,29 @@ export class NoRepositoriesView extends React.Component<
   public render() {
     return (
       <UiView id="no-repositories">
-        <section>
-          <header>
-            <h1>开始使用</h1>
-            <p>添加已有仓库，或从一个新项目开始。</p>
-          </header>
+        <section
+          style={{
+            marginBlock: 'auto',
+            flex: this.isUserSignedIn() ? undefined : 'none',
+          }}
+        >
+          <Flex
+            vertical={true}
+            align="center"
+            gap={token.marginXS}
+            style={{ marginBottom: token.marginLG }}
+          >
+            <Octicon
+              symbol={octicons.markGithub}
+              height={token.controlHeightLG}
+            />
+            <Typography.Title level={2} style={{ margin: 0 }}>
+              开始使用 GitHub Desktop
+            </Typography.Title>
+            <Typography.Text type="secondary">
+              添加已有仓库，或从一个新项目开始。
+            </Typography.Text>
+          </Flex>
 
           <div className="content">
             {this.renderRepositoryList()}
@@ -158,10 +176,17 @@ export class NoRepositoriesView extends React.Component<
     const accountState = this.props.apiRepositories.get(account)
 
     return (
-      <Card className="content-pane repository-list">
+      <div
+        className="content-pane repository-list"
+        style={{
+          background: token.colorBgLayout,
+          borderRadius: token.borderRadiusLG,
+          border: 'none',
+        }}
+      >
         {this.renderAccountPicker()}
         {this.renderAccountRepositoryList(account, accountState)}
-      </Card>
+      </div>
     )
   }
 
@@ -229,19 +254,16 @@ export class NoRepositoriesView extends React.Component<
     }
 
     return (
-      <ActionButton
-        variant="primary"
-        className="button-component clone-selected-repository"
-        type="submit"
-        render={props => (
-          <button {...props} onClickCapture={this.onCloneSelectedRepository} />
-        )}
+      <Button
+        type="primary"
+        className="clone-selected-repository"
+        onClick={this.onCloneSelectedRepository}
       >
         克隆{' '}
         <strong>
           {selectedItem.owner.login}/{selectedItem.name}
         </strong>
-      </ActionButton>
+      </Button>
     )
   }
 
@@ -275,19 +297,39 @@ export class NoRepositoriesView extends React.Component<
     autoFocus?: boolean
   ) {
     return (
-      <ActionButton
-        className="repository-action"
-        onPress={onClick}
-        variant="ghost"
-        type={type ?? 'button'}
+      <Button
+        onClick={onClick}
+        htmlType={type ?? 'button'}
         autoFocus={autoFocus}
+        block={true}
+        style={{
+          justifyContent: 'flex-start',
+          textAlign: 'left',
+          height: 'auto',
+          padding: token.padding,
+          gap: token.marginSM,
+          borderRadius: token.borderRadiusLG,
+          borderColor: token.colorBorderSecondary,
+          whiteSpace: 'normal',
+        }}
       >
-        <span className="action-icon">
-          <Octicon symbol={symbol} />
-        </span>
-        {title}
-        <Octicon symbol={octicons.chevronRight} className="action-arrow" />
-      </ActionButton>
+        <Flex
+          align="center"
+          justify="center"
+          style={{
+            flex: 'none',
+            height: token.controlHeightLG,
+            aspectRatio: '1',
+            borderRadius: token.borderRadius,
+            background: token.colorPrimaryBg,
+            color: token.colorPrimary,
+          }}
+        >
+          <Octicon symbol={symbol} height={token.sizeMD} />
+        </Flex>
+        <strong style={{ flex: 1, fontSize: token.fontSizeLG }}>{title}</strong>
+        <Octicon symbol={octicons.chevronRight} />
+      </Button>
     )
   }
 
@@ -317,7 +359,7 @@ export class NoRepositoriesView extends React.Component<
   private renderCloneButton() {
     return this.renderButtonGroupButton(
       octicons.repoClone,
-      '克隆仓库…',
+      '克隆远程仓库',
       this.onShowClone,
       undefined,
       !this.isUserSignedIn()
@@ -327,7 +369,7 @@ export class NoRepositoriesView extends React.Component<
   private renderCreateRepositoryButton() {
     return this.renderButtonGroupButton(
       octicons.plus,
-      '新建仓库…',
+      '创建新仓库',
       this.props.onCreate
     )
   }
@@ -335,7 +377,7 @@ export class NoRepositoriesView extends React.Component<
   private renderAddExistingRepositoryButton() {
     return this.renderButtonGroupButton(
       octicons.fileDirectory,
-      '添加本地仓库…',
+      '添加本地仓库',
       this.props.onAdd
     )
   }
@@ -343,14 +385,23 @@ export class NoRepositoriesView extends React.Component<
   private renderGetStartedActions() {
     return (
       <div className="content-pane">
-        <Card className="repository-actions">
+        <Flex vertical={true} gap={token.marginSM}>
           {this.renderTutorialRepositoryButton()}
           {this.renderCloneButton()}
           {this.renderCreateRepositoryButton()}
           {this.renderAddExistingRepositoryButton()}
-        </Card>
+        </Flex>
 
-        <div className="drag-drop-info">
+        <div
+          className="drag-drop-info"
+          style={{
+            justifyContent: 'center',
+            border: `1px dashed ${token.colorBorder}`,
+            borderRadius: token.borderRadiusLG,
+            color: token.colorTextSecondary,
+            background: token.colorBgLayout,
+          }}
+        >
           <Octicon symbol={octicons.upload} />
           将仓库文件夹拖到此处即可添加
         </div>

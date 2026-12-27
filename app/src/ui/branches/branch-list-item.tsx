@@ -1,5 +1,4 @@
-import { Tooltip } from '../lib/antd-ui/tooltip'
-import { whenClipped } from '../lib/when-clipped'
+import { Typography } from 'antd'
 import * as React from 'react'
 
 import { IMatches } from '../../lib/fuzzy-find'
@@ -110,29 +109,17 @@ export class BranchListItem extends React.Component<
         onMouseUp={this.onMouseUp}
       >
         <Octicon className="icon" symbol={icon} />
-        <Tooltip
-          delay={400}
-          isDisabled={enableAccessibleListToolTips() || !name}
+        <Typography.Text
+          className="name"
+          ellipsis={{
+            tooltip: enableAccessibleListToolTips()
+              ? false
+              : { title: name, mouseEnterDelay: 0.4 },
+          }}
+          style={{ minWidth: 0, color: 'inherit' }}
         >
-          <Tooltip.Trigger
-            role="presentation"
-            tabIndex={-1}
-            className="name"
-            render={props => (
-              <div
-                {...props}
-                onMouseEnter={whenClipped(props.onMouseEnter)}
-                onPointerEnter={whenClipped(props.onPointerEnter)}
-                onFocus={whenClipped(props.onFocus)}
-              />
-            )}
-          >
-            <HighlightText text={name} highlight={this.props.matches.title} />
-          </Tooltip.Trigger>
-          <Tooltip.Content>
-            <div className="tooltip-content">{name}</div>
-          </Tooltip.Content>
-        </Tooltip>
+          <HighlightText text={name} highlight={this.props.matches.title} />
+        </Typography.Text>
         {authorDate &&
           (getPreferAbsoluteDates() ? (
             <span className="description">{formatDate(authorDate)}</span>

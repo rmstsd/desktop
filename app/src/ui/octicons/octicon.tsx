@@ -2,7 +2,7 @@ import * as React from 'react'
 import { OcticonSymbol, OcticonSymbolVariant } from '.'
 import classNames from 'classnames'
 import { createObservableRef } from '../lib/observable-ref'
-import { Tooltip } from '../lib/antd-ui/tooltip'
+import { Tooltip } from 'antd'
 
 interface IOcticonProps {
   /**
@@ -48,12 +48,7 @@ function getIconVariant(
     (closest, size) => (size <= height ? size : closest),
     sizes[0]
   )
-  const variant = symbol[naturalHeight]
-  if (variant === undefined || height === naturalHeight) {
-    return variant
-  }
-
-  return { p: variant.p, h: height, w: height * (variant.w / naturalHeight) }
+  return symbol[naturalHeight]
 }
 
 /**
@@ -77,6 +72,7 @@ export class Octicon extends React.Component<IOcticonProps, {}> {
     const { p: paths, h: height, w: width } = icon
     const { title, tooltipDirection } = this.props
     const viewBox = `0 0 ${width} ${height}`
+    const displayHeight = this.props.height ?? height
     const className = classNames('octicon', this.props.className)
 
     // Hide the octicon from screen readers when it's only being used
@@ -97,8 +93,9 @@ export class Octicon extends React.Component<IOcticonProps, {}> {
         viewBox={viewBox}
         ref={this.svgRef}
         tabIndex={-1}
-        height={height}
-        width={width}
+        height={displayHeight}
+        width={(width * displayHeight) / height}
+        fill="currentColor"
       >
         {paths.map((d, i) => (
           <path key={i} d={d} />
@@ -108,15 +105,8 @@ export class Octicon extends React.Component<IOcticonProps, {}> {
     return title === undefined ? (
       svg
     ) : (
-      <Tooltip delay={400}>
-        <Tooltip.Trigger
-          role="presentation"
-          tabIndex={-1}
-          className="icon-tooltip"
-        >
-          {svg}
-        </Tooltip.Trigger>
-        <Tooltip.Content placement={direction}>{title}</Tooltip.Content>
+      <Tooltip mouseEnterDelay={0.4} placement={direction} title={title}>
+        <span className="icon-tooltip">{svg}</span>
       </Tooltip>
     )
   }

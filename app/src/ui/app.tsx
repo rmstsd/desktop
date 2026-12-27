@@ -1,4 +1,5 @@
-import { Button } from './lib/antd-ui/button'
+import { Button, Divider, Flex } from 'antd'
+import { desktopToken as token } from './lib/antd-theme'
 import {
   positionFoldout,
   dismissFoldout,
@@ -6,10 +7,6 @@ import {
 } from './window/foldout'
 import { FocusTrap } from 'focus-trap-react'
 import { Octicon } from './octicons'
-import { Tooltip } from './lib/antd-ui/tooltip'
-import { controlAttributes } from './lib/aria-types'
-import { Toolbar } from './lib/antd-ui/toolbar'
-import { Surface } from './lib/antd-ui/surface'
 import * as React from 'react'
 import * as Path from 'path'
 
@@ -3527,8 +3524,20 @@ export class App extends React.Component<IAppProps, IAppState> {
     const { selectedState, currentFoldout, repositories } = this.state
     const repositoriesOpen = currentFoldout?.type === FoldoutType.Repository
     return (
-      <div className="repository-tab-strip">
+      <Flex
+        align="center"
+        gap={token.marginXS}
+        style={{
+          flex: 'none',
+          minWidth: 0,
+          paddingInline: token.paddingXS,
+          paddingBlock: token.paddingXXS,
+          background: token.colorBgLayout,
+          borderBottom: `1px solid ${token.colorBorderSecondary}`,
+        }}
+      >
         <div
+          style={{ flex: 'none' }}
           className={classNames(
             'toolbar-dropdown foldout-style',
             repositoriesOpen ? 'open' : 'closed'
@@ -3547,7 +3556,7 @@ export class App extends React.Component<IAppProps, IAppState> {
                     this.onRepositoryDropdownStateChanged('closed')
                   }
                 />
-                <Surface
+                <div
                   className="foldout"
                   style={{ width: clamp(this.state.sidebarWidth) }}
                   tabIndex={-1}
@@ -3558,38 +3567,33 @@ export class App extends React.Component<IAppProps, IAppState> {
                   }
                 >
                   {this.renderRepositoryList()}
-                </Surface>
+                </div>
               </div>
             </FocusTrap>
           )}
-          <div className="toolbar-button">
-            <Tooltip delay={400} isDisabled={repositoriesOpen}>
-              <Button
-                variant="ghost"
-                onPress={() =>
-                  this.onRepositoryDropdownStateChanged(
-                    repositoriesOpen ? 'closed' : 'open'
-                  )
-                }
-                {...controlAttributes({ expanded: repositoriesOpen })}
-              >
-                <Octicon symbol={octicons.listUnordered} className="icon" />
-                <div className="text">
-                  <div className="title">{'仓库'}</div>
-                </div>
-                <Octicon
-                  className="dropdownArrow"
-                  symbol={
-                    repositoriesOpen
-                      ? octicons.triangleUp
-                      : octicons.triangleDown
-                  }
-                />
-              </Button>
-              <Tooltip.Content placement="bottom">{'仓库列表'}</Tooltip.Content>
-            </Tooltip>
-          </div>
+          <Button
+            type="text"
+            icon={<Octicon symbol={octicons.repo} />}
+            onClick={() =>
+              this.onRepositoryDropdownStateChanged(
+                repositoriesOpen ? 'closed' : 'open'
+              )
+            }
+            style={{
+              fontWeight: token.fontWeightStrong,
+              background: repositoriesOpen ? token.colorPrimaryBg : undefined,
+            }}
+          >
+            仓库
+            <Octicon
+              height={token.fontSize}
+              symbol={
+                repositoriesOpen ? octicons.chevronUp : octicons.chevronDown
+              }
+            />
+          </Button>
         </div>
+        <Divider orientation="vertical" style={{ margin: 0 }} />
         <RepositoryTabs
           repositories={repositories}
           selectedRepository={selectedState?.repository ?? null}
@@ -3598,7 +3602,7 @@ export class App extends React.Component<IAppProps, IAppState> {
           onContextMenu={this.onRepositoryTabContextMenu}
           onAdd={this.onAddRepositoryTab}
         />
-      </div>
+      </Flex>
     )
   }
 
@@ -3899,8 +3903,14 @@ export class App extends React.Component<IAppProps, IAppState> {
       <>
         {this.renderRepositoryTabs()}
         {selectedState?.type === SelectionType.Repository && (
-          <Toolbar
-            render={props => <div {...props} id="desktop-app-toolbar" />}
+          <Flex
+            id="desktop-app-toolbar"
+            align="center"
+            style={{
+              height: 'auto',
+              padding: 0,
+              borderColor: token.colorBorderSecondary,
+            }}
           >
             {this.renderRepositoryToolbarActions()}
             {this.renderWorktreeToolbarButton()}
@@ -3922,7 +3932,7 @@ export class App extends React.Component<IAppProps, IAppState> {
                 this.state.useCustomShell ? undefined : this.state.selectedShell
               }
             />
-          </Toolbar>
+          </Flex>
         )}
       </>
     )
@@ -4264,5 +4274,9 @@ export class App extends React.Component<IAppProps, IAppState> {
 }
 
 function NoRepositorySelected() {
-  return <Surface className="panel blankslate">未选择仓库</Surface>
+  return (
+    <Flex align="center" justify="center" flex={1}>
+      未选择仓库
+    </Flex>
+  )
 }

@@ -1,4 +1,5 @@
-import { Chip } from '../lib/antd-ui/chip'
+import { Badge } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import { formatCompactNumber } from '../../lib/format-number'
 
 interface IFilesChangedBadgeProps {
@@ -6,10 +7,15 @@ interface IFilesChangedBadgeProps {
 }
 
 /** Displays number of files that have changed */
-export function FilesChangedBadge({ filesChangedCount }: IFilesChangedBadgeProps) {
+export function FilesChangedBadge({
+  filesChangedCount,
+}: IFilesChangedBadgeProps) {
   return (
-    <Chip className="counter" color="accent" size="sm" variant="soft">
-      {formatCompactNumber(filesChangedCount)}
-    </Chip>
+    <Badge
+      count={formatCompactNumber(filesChangedCount)}
+      color={token.colorPrimary}
+      size="small"
+      styles={{ indicator: { boxShadow: 'none' } }}
+    />
   )
 }

@@ -2,8 +2,11 @@ import * as React from 'react'
 import { PathLabel } from '../lib/path-label'
 import { AppFileStatus } from '../../models/status'
 import { IDiff, DiffType } from '../../models/diff'
-import { Octicon, iconForStatus } from '../octicons'
-import { mapStatus } from '../../lib/status'
+import { Flex } from 'antd'
+import { FileStatus } from '../lib/file-status'
+import { desktopToken as token } from '../lib/antd-theme'
+import { Octicon } from '../octicons'
+import { fileCode } from '../octicons/octicons.generated'
 import { DiffOptions } from './diff-options'
 
 interface IDiffHeaderProps {
@@ -30,21 +33,32 @@ interface IDiffHeaderProps {
 /** Displays information about a file */
 export class DiffHeader extends React.Component<IDiffHeaderProps, {}> {
   public render() {
-    const status = this.props.status
-    const fileStatus = mapStatus(status)
-
     return (
-      <div className="header">
-        <PathLabel path={this.props.path} status={this.props.status} />
-
+      <Flex
+        align="center"
+        gap={token.marginXS}
+        style={{
+          flex: 'none',
+          minWidth: 0,
+          paddingInline: token.paddingSM,
+          height: token.controlHeight + token.padding,
+          borderBottom: `1px solid ${token.colorBorderSecondary}`,
+        }}
+      >
+        <Octicon symbol={fileCode} />
+        <div
+          style={{
+            flex: 1,
+            minWidth: 0,
+            fontWeight: token.fontWeightStrong,
+            userSelect: 'text',
+          }}
+        >
+          <PathLabel path={this.props.path} status={this.props.status} />
+        </div>
+        <FileStatus status={this.props.status} showLabel={true} />
         {this.renderDiffOptions()}
-
-        <Octicon
-          symbol={iconForStatus(status)}
-          className={'status status-' + fileStatus.toLowerCase()}
-          title={fileStatus}
-        />
-      </div>
+      </Flex>
     )
   }
 

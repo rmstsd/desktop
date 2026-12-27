@@ -1,11 +1,7 @@
-import { mergeRefs } from '../lib/merge-utils'
-import { Tabs } from '../lib/antd-ui/tabs'
-import { Button } from '../lib/antd-ui/button'
-import { Tooltip as HeroTooltip } from '../lib/antd-ui/tooltip'
+import { Button, Flex, Tabs, Tooltip, Typography } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import * as React from 'react'
 import { ILocalRepositoryState, Repository } from '../../models/repository'
-
-import { createObservableRef } from '../lib/observable-ref'
 
 import { iconForRepository, Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
@@ -80,7 +76,7 @@ const RepositoryTab = React.memo(function RepositoryTab({
   selected,
   onContextMenu,
 }: IRepositoryTabProps) {
-  const target = React.useMemo(() => createObservableRef<HTMLDivElement>(), [])
+  const target = React.useRef<HTMLDivElement>(null)
   React.useLayoutEffect(() => {
     if (selected) {
       target.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
@@ -96,25 +92,47 @@ const RepositoryTab = React.memo(function RepositoryTab({
   )
 
   return (
-    <HeroTooltip delay={400}>
-      <HeroTooltip.Trigger
-        role="presentation"
-        tabIndex={-1}
-        className="repository-tab"
-        onContextMenu={openMenu}
-        render={props => <div {...props} ref={mergeRefs(props.ref, target)} />}
+    <Flex
+      ref={target}
+      align="center"
+      gap={token.marginXS}
+      onContextMenu={openMenu}
+      style={{
+        height: token.controlHeight,
+        maxWidth: 'min(22em, 50vw)',
+        paddingInline: token.paddingSM,
+        borderRadius: token.borderRadius,
+        background: selected ? token.colorBgContainer : undefined,
+        boxShadow: selected ? token.boxShadowTertiary : undefined,
+        fontWeight: selected ? token.fontWeightStrong : undefined,
+        cursor: 'pointer',
+      }}
+    >
+      <Octicon symbol={iconForRepository(repository)} />
+      <Typography.Text
+        ellipsis={{
+          tooltip: {
+            title: repository.path,
+            placement: 'bottom',
+            mouseEnterDelay: 0.4,
+          },
+        }}
+        style={{ minWidth: 0, color: 'inherit', cursor: 'inherit' }}
       >
-        <Octicon symbol={iconForRepository(repository)} />
-        <span className="repository-tab-name">{label}</span>
-        {changes > 0 && <span className="repository-tab-modified" />}
-      </HeroTooltip.Trigger>
-      <HeroTooltip.Content>
-        <div className="tooltip-content">
-          <div>{repository.path}</div>
-          {changes > 0 && <div>{changes} 个文件有未提交的更改</div>}
-        </div>
-      </HeroTooltip.Content>
-    </HeroTooltip>
+        {label}
+      </Typography.Text>
+      {changes > 0 && (
+        <span
+          style={{
+            flex: 'none',
+            width: token.sizeXXS + token.lineWidthBold,
+            aspectRatio: '1',
+            background: token.colorPrimary,
+            borderRadius: '50%',
+          }}
+        />
+      )}
+    </Flex>
   )
 })
 
@@ -129,56 +147,58 @@ export function RepositoryTabs(props: IRepositoryTabsProps) {
   const selectedIndex = repositories.findIndex(
     r => r.id === selectedRepository?.id
   )
-  const onTabClicked = React.useCallback(
-    (index: number) => {
-      if (index !== selectedIndex) {
-        onSelect(repositories[index])
-      }
-    },
-    [selectedIndex, repositories, onSelect]
-  )
+  const onTabClicked = (key: string) => {
+    const repository = repositories.find(r => String(r.id) === key)
+    if (repository && repository.id !== selectedRepository?.id) {
+      onSelect(repository)
+    }
+  }
 
   const labels = React.useMemo(() => getTabLabels(repositories), [repositories])
 
   return (
     <>
-      <div className="repository-tabs" onWheel={scrollTabs}>
+      <div
+        onWheel={scrollTabs}
+        style={{ minWidth: 0, overflowX: 'auto', scrollbarWidth: 'none' }}
+      >
         <Tabs
-          className="desktop-tabs"
-          orientation="horizontal"
-          selectedKey={selectedIndex}
-          onSelectionChange={key => onTabClicked(Number(key))}
-        >
-          <Tabs.List className="tab-bar tabs">
-            {repositories.map((repository, index) => (
-              <Tabs.Tab key={repository.id} id={index} className="tab-bar-item">
-                <RepositoryTab
-                  repository={repository}
-                  selected={index === selectedIndex}
-                  label={labels[index]}
-                  changes={
-                    localRepositoryStateLookup.get(repository.id)
-                      ?.changedFilesCount ?? 0
-                  }
-                  onContextMenu={props.onContextMenu}
-                />
-              </Tabs.Tab>
-            ))}
-          </Tabs.List>
-        </Tabs>
+          style={{ width: 'max-content' }}
+          styles={{
+            header: { margin: 0 },
+            body: { display: 'none' },
+            item: { padding: 0 },
+            indicator: { display: 'none' },
+          }}
+          tabBarGutter={token.marginXXS}
+          activeKey={String(selectedRepository?.id)}
+          onChange={onTabClicked}
+          items={repositories.map((repository, index) => ({
+            key: String(repository.id),
+            label: (
+              <RepositoryTab
+                repository={repository}
+                selected={index === selectedIndex}
+                label={labels[index]}
+                changes={
+                  localRepositoryStateLookup.get(repository.id)
+                    ?.changedFilesCount ?? 0
+                }
+                onContextMenu={props.onContextMenu}
+              />
+            ),
+          }))}
+        />
       </div>
-      <HeroTooltip delay={400}>
+      <Tooltip title="添加仓库" placement="bottom">
         <Button
-          variant="secondary"
-          className="button-component add-repository-tab"
-          type="button"
+          type="text"
+          icon={<Octicon symbol={octicons.plus} />}
           onClick={props.onAdd}
         >
-          <Octicon symbol={octicons.plus} />
           <span className="sr-only">添加仓库</span>
         </Button>
-        <HeroTooltip.Content>添加仓库</HeroTooltip.Content>
-      </HeroTooltip>
+      </Tooltip>
     </>
   )
 }

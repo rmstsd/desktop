@@ -1,5 +1,5 @@
-import { Surface } from '../lib/antd-ui/surface'
-import { Button as HeroButton } from '../lib/antd-ui/button'
+import { Button, Flex, Typography } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import * as React from 'react'
 import classNames from 'classnames'
 import {
@@ -88,7 +88,7 @@ export function BranchSidebar({
   const scope =
     repositoryState.selectedSection === RepositorySectionTab.History &&
     formState.kind === HistoryTabMode.History
-      ? formState.scope ?? 'current'
+      ? (formState.scope ?? 'current')
       : undefined
   const locked = areBranchActionsLocked(repository, repositoryState)
 
@@ -102,6 +102,18 @@ export function BranchSidebar({
       onResize={onResize}
       onReset={onReset}
     >
+      <Flex
+        align="center"
+        gap={token.marginXS}
+        style={{
+          flex: 'none',
+          height: token.controlHeight + token.paddingSM,
+          paddingInline: token.paddingSM,
+        }}
+      >
+        <Octicon symbol={octicons.gitBranch} />
+        <Typography.Text strong={true}>分支</Typography.Text>
+      </Flex>
       <SidebarList
         key={repository.path}
         repository={repository}
@@ -284,30 +296,43 @@ const SidebarList = React.memo(function SidebarList({
       return (
         <div
           className={classNames('branch-entry', { current: active, viewing })}
+          style={{
+            marginInline: token.marginXS,
+            paddingInline: token.paddingXS,
+            gap: token.marginXS,
+            color: active || viewing ? token.colorPrimary : token.colorText,
+            fontWeight: active ? token.fontWeightStrong : undefined,
+            background: active || viewing ? token.colorPrimaryBg : undefined,
+            borderRadius: token.borderRadius,
+          }}
         >
-          <Octicon symbol={active ? octicons.check : octicons.gitBranch} />
-          <span className="branch-name">
+          <Octicon symbol={octicons.gitBranch} height={token.fontSizeLG} />
+          <Typography.Text
+            className="branch-name"
+            ellipsis={{ tooltip: { title: branch.name, mouseEnterDelay: 0.4 } }}
+            style={{ minWidth: 0, color: 'inherit', fontWeight: 'inherit' }}
+          >
             <HighlightText text={branch.name} highlight={matches.title} />
-          </span>
+          </Typography.Text>
+          {active && (
+            <span style={{ marginLeft: 'auto', display: 'flex' }}>
+              <Octicon symbol={octicons.check} />
+            </span>
+          )}
           {!locked && !active && checkoutByRef.has(branch.ref) && (
-            <HeroButton
-              variant="ghost"
-              size="sm"
-              type="button"
-              className="checkout-branch"
+            <Button
+              type="text"
+              size="small"
+              value={branch.ref}
+              title="切换到此分支"
               onMouseDown={stopRowSelection}
-              render={props => (
-                <button
-                  {...props}
-                  value={branch.ref}
-                  onKeyDown={onCheckoutKeyDown}
-                />
-              )}
+              onKeyDown={onCheckoutKeyDown}
+              style={{ marginLeft: 'auto', paddingInline: token.paddingXXS }}
               onClick={onCheckoutClick}
             >
               <Octicon symbol={octicons.arrowSwitch} />
               <span className="sr-only">切换到此分支</span>
-            </HeroButton>
+            </Button>
           )}
         </div>
       )
@@ -317,13 +342,13 @@ const SidebarList = React.memo(function SidebarList({
 
   const renderEmpty = React.useCallback(
     () => (
-      <Surface className="branch-empty">
+      <Typography.Text className="branch-empty" type="secondary">
         {filter
           ? '未找到匹配的分支'
           : unborn
             ? `${unborn} 尚无提交`
             : '暂无分支'}
-      </Surface>
+      </Typography.Text>
     ),
     [filter, unborn]
   )

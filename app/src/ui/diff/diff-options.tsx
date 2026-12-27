@@ -1,23 +1,14 @@
-import { Popover } from '../lib/antd-ui/popover'
-import { controlAttributes } from '../lib/aria-types'
-import { Radio } from '../lib/antd-ui/radio'
-import { Checkbox } from '../lib/antd-ui/checkbox'
-import { Label } from '../lib/antd-ui/label'
-import { RadioGroup } from '../lib/antd-ui/radio-group'
-import { Button as HeroButton } from '../lib/antd-ui/button'
-import { Fieldset } from '../lib/antd-ui/fieldset'
-import * as React from 'react'
-
+import { Button, Checkbox, Flex, Popover, Segmented, Typography } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
-
-import { Tooltip } from '../lib/antd-ui/tooltip'
-import { createObservableRef } from '../lib/observable-ref'
 
 interface IDiffOptionsProps {
   readonly isInteractiveDiff: boolean
   readonly hideWhitespaceChanges: boolean
-  readonly onHideWhitespaceChangesChanged: (hideWhitespaceChanges: boolean) => void
+  readonly onHideWhitespaceChangesChanged: (
+    hideWhitespaceChanges: boolean
+  ) => void
 
   readonly showSideBySideDiff: boolean
   readonly onShowSideBySideDiffChanged: (showSideBySideDiff: boolean) => void
@@ -26,150 +17,53 @@ interface IDiffOptionsProps {
   readonly onDiffOptionsOpened: () => void
 }
 
-interface IDiffOptionsState {
-  readonly isPopoverOpen: boolean
-}
-
-export class DiffOptions extends React.Component<IDiffOptionsProps, IDiffOptionsState> {
-  private innerButtonRef = createObservableRef<HTMLButtonElement>()
-  private diffOptionsRef = React.createRef<HTMLDivElement>()
-  private gearIconRef = React.createRef<HTMLSpanElement>()
-
-  public constructor(props: IDiffOptionsProps) {
-    super(props)
-    this.state = {
-      isPopoverOpen: false
-    }
-  }
-
-  private onButtonClick = (event: React.MouseEvent) => {
-    event.preventDefault()
-    if (this.state.isPopoverOpen) {
-      this.closePopover()
-    } else {
-      this.openPopover()
-    }
-  }
-
-  private openPopover = () => {
-    this.setState(prevState => {
-      if (!prevState.isPopoverOpen) {
-        this.props.onDiffOptionsOpened()
-        return { isPopoverOpen: true }
-      }
-      return null
-    })
-  }
-
-  private closePopover = () => {
-    this.setState(prevState => {
-      if (prevState.isPopoverOpen) {
-        return { isPopoverOpen: false }
-      }
-
-      return null
-    })
-  }
-
-  private onHideWhitespaceChangesChanged = (checked: boolean) => {
-    return this.props.onHideWhitespaceChangesChanged(checked)
-  }
-
-  public render() {
-    const buttonLabel = '差异显示选项'
-    return (
-      <div className="diff-options-component" ref={this.diffOptionsRef}>
-        <Tooltip delay={400}>
-          <HeroButton
-            variant="ghost"
-            size="sm"
-            aria-label={buttonLabel}
-            onClick={this.onButtonClick}
-            aria-expanded={this.state.isPopoverOpen}
-            ref={this.innerButtonRef}
+/** Controls the reading layout and whitespace handling for the current diff. */
+export function DiffOptions(props: IDiffOptionsProps) {
+  const label = '差异显示选项'
+  return (
+    <Popover
+      title={label}
+      placement="bottomRight"
+      trigger="click"
+      onOpenChange={open => {
+        if (open) {
+          props.onDiffOptionsOpened()
+        }
+      }}
+      content={
+        <Flex vertical={true} gap={token.marginSM} style={{ maxWidth: '20em' }}>
+          <Segmented
+            block={true}
+            value={props.showSideBySideDiff ? 'split' : 'unified'}
+            options={[
+              { label: '统一视图', value: 'unified', title: '' },
+              { label: '并排视图', value: 'split', title: '' },
+            ]}
+            onChange={value =>
+              props.onShowSideBySideDiffChanged(value === 'split')
+            }
+          />
+          <Checkbox
+            checked={props.hideWhitespaceChanges}
+            onChange={event =>
+              props.onHideWhitespaceChangesChanged(event.target.checked)
+            }
           >
-            <span ref={this.gearIconRef}>
-              <Octicon symbol={octicons.gear} />
-            </span>
-            <Octicon symbol={octicons.triangleDown} />
-          </HeroButton>
-          <Tooltip.Content>
-            <div className="tooltip-content">{buttonLabel}</div>
-          </Tooltip.Content>
-        </Tooltip>
-        {this.state.isPopoverOpen && this.renderPopover(buttonLabel)}
-      </div>
-    )
-  }
-
-  private renderPopover(header: string) {
-    return (
-      <Popover.Content
-        isOpen
-        triggerRef={{ current: this.gearIconRef.current }}
-        placement="bottom end"
-        containerPadding={10}
-        onOpenChange={open => {
-          if (!open) this.closePopover()
-        }}
-        className="popover popover-component diff-options-overlay"
-      >
-        <Popover.Arrow />
-        <Popover.Dialog className="popover-content" {...controlAttributes({ labelledby: 'diff-options-popover-header' })}>
-          <h3 id="diff-options-popover-header">{header}</h3>
-          {this.renderHideWhitespaceChanges()}
-          {this.renderShowSideBySide()}
-        </Popover.Dialog>
-      </Popover.Content>
-    )
-  }
-
-  private renderShowSideBySide() {
-    return (
-      <RadioGroup
-        value={this.props.showSideBySideDiff ? 'Split' : 'Unified'}
-        onChange={value => this.props.onShowSideBySideDiffChanged(value === 'Split')}
-      >
-        <Label>差异显示方式</Label>
-        <Radio className="radio-button-component" value={String('Unified')}>
-          <Radio.Content>
-            <Radio.Control>
-              <Radio.Indicator />
-            </Radio.Control>
-            <Label>统一视图</Label>
-          </Radio.Content>
-        </Radio>
-        <Radio className="radio-button-component" value={String('Split')}>
-          <Radio.Content>
-            <Radio.Control>
-              <Radio.Indicator />
-            </Radio.Control>
-            <Label>并排视图</Label>
-          </Radio.Content>
-        </Radio>
-      </RadioGroup>
-    )
-  }
-
-  private renderHideWhitespaceChanges() {
-    return (
-      <Fieldset>
-        <Fieldset.Legend>空白字符</Fieldset.Legend>
-        <Checkbox
-          className="checkbox-component"
-          isSelected={this.props.hideWhitespaceChanges}
-          onChange={this.onHideWhitespaceChangesChanged}
-          onDoubleClick={event => event.stopPropagation()}
-        >
-          <Checkbox.Content>
-            <Checkbox.Control>
-              <Checkbox.Indicator />
-            </Checkbox.Control>
-            <Label>隐藏空白字符更改</Label>
-          </Checkbox.Content>
-        </Checkbox>
-        {this.props.isInteractiveDiff && <p className="secondary-text">隐藏空白字符时，将无法单独选择行或代码块。</p>}
-      </Fieldset>
-    )
-  }
+            隐藏空白字符更改
+          </Checkbox>
+          {props.isInteractiveDiff && (
+            <Typography.Text type="secondary">
+              隐藏空白字符时，将无法单独选择行或代码块。
+            </Typography.Text>
+          )}
+        </Flex>
+      }
+    >
+      <Button
+        type="text"
+        title={label}
+        icon={<Octicon symbol={octicons.gear} />}
+      />
+    </Popover>
+  )
 }
