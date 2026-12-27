@@ -1,5 +1,5 @@
-import { Chip } from "@heroui/react/chip"
-import { Button } from '@heroui/react/button'
+import { Chip } from './antd-ui/chip'
+import { Button } from './antd-ui/button'
 import * as React from 'react'
 
 

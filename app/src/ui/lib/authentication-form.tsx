@@ -1,5 +1,5 @@
-import { Button } from '@heroui/react/button'
-import { Form } from '@heroui/react/form'
+import { Button } from './antd-ui/button'
+import { Form } from './antd-ui/form'
 import * as React from 'react'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'

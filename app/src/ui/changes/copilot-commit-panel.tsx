@@ -1,5 +1,5 @@
-import { Alert } from '@heroui/react/alert'
-import { Button as HeroButton } from '@heroui/react/button'
+import { Alert } from '../lib/antd-ui/alert'
+import { Button as HeroButton } from '../lib/antd-ui/button'
 import * as React from 'react'
 import classNames from 'classnames'
 import {

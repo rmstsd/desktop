@@ -1,6 +1,6 @@
 import * as React from 'react'
-import { Button as ActionButton } from '@heroui/react/button'
-import { Card } from '@heroui/react/card'
+import { Button as ActionButton } from '../lib/antd-ui/button'
+import { Card } from '../lib/antd-ui/card'
 import { UiView } from '../ui-view'
 
 import { Octicon, OcticonSymbol } from '../octicons'

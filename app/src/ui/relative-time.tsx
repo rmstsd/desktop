@@ -1,4 +1,4 @@
-import { Tooltip } from '@heroui/react/tooltip'
+import { Tooltip } from './lib/antd-ui/tooltip'
 import * as React from 'react'
 
 import { formatDate } from '../lib/format-date'

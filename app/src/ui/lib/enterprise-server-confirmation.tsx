@@ -1,4 +1,4 @@
-import { Chip } from "@heroui/react/chip"
+import { Chip } from './antd-ui/chip'
 import * as React from 'react'
 import { getHTMLURL } from '../../lib/api'
 

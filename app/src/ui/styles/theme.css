@@ -1,0 +1,652 @@
+/*
+ * 视觉层：参考桌面客户端「浅色分栏」风格。
+ * 控件外观来自 antd，这里只补齐面板底色、选中态、状态色与 diff 配色。
+ */
+
+:root {
+  --app-bg: #ffffff;
+  --app-panel-bg: #f6f7f9;
+  --app-border: #e3e5e8;
+  --app-border-strong: #d0d7de;
+  --app-text: #1f2328;
+  --app-text-muted: #59636e;
+  --app-accent: #0969da;
+  --app-hover: #eef1f5;
+  --app-selected: #e7f0ff;
+  --app-radius: 8px;
+
+  --app-added: #1a7f37;
+  --app-modified: #9a6700;
+  --app-deleted: #cf222e;
+  --app-untracked: #1a7f37;
+
+  --diff-add-bg: #e6ffec;
+  --diff-add-gutter: #ccffd8;
+  --diff-delete-bg: #ffebe9;
+  --diff-delete-gutter: #ffd7d5;
+  --diff-hunk-bg: #f6f8fa;
+  --diff-font: SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+}
+
+/* ───────────── 外壳 ───────────── */
+
+#desktop-app-chrome {
+  background-color: var(--app-bg);
+  color: var(--app-text);
+}
+
+#desktop-app-title-bar {
+  align-items: center;
+  background: linear-gradient(180deg, #fbfcfd 0%, var(--app-panel-bg) 100%);
+  border-bottom: 1px solid var(--app-border);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset;
+  color: var(--app-text-muted);
+}
+
+#desktop-app-title-bar .app-icon {
+  color: var(--app-text-muted);
+  opacity: 0.85;
+  transition: color 150ms ease, opacity 150ms ease;
+}
+
+#desktop-app-title-bar:hover .app-icon {
+  color: var(--app-text);
+  opacity: 1;
+}
+
+/* 窗口边缘缩放热区使用单方向缩放光标 */
+#desktop-app-title-bar .resize-handle.top {
+  cursor: n-resize;
+}
+
+#desktop-app-title-bar .resize-handle.left {
+  cursor: w-resize;
+}
+
+.resizable-component .resize-handle {
+  cursor: ew-resize;
+}
+
+/* 窗口控制按钮 */
+#desktop-app-title-bar .window-controls button {
+  align-items: center;
+  justify-items: center;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--app-text-muted);
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+#desktop-app-title-bar .window-controls button svg {
+  fill: currentColor;
+}
+
+#desktop-app-title-bar .window-controls button:hover {
+  background-color: var(--app-hover);
+  color: var(--app-text);
+}
+
+#desktop-app-title-bar .window-controls button:active {
+  background-color: #e3e6ea;
+}
+
+#desktop-app-title-bar .window-controls button.close:hover {
+  background-color: #e81123;
+  color: #ffffff;
+}
+
+#desktop-app-title-bar .window-controls button.close:active {
+  background-color: #c50f1f;
+  color: #ffffff;
+}
+
+#desktop-app-title-bar .window-controls button:focus-visible {
+  outline-offset: -2px;
+}
+
+/* 覆盖在内容之上的标题栏保持通透 */
+#desktop-app-title-bar.overlay-title-bar {
+  background: transparent;
+  border-bottom-color: transparent;
+  box-shadow: none;
+}
+
+#desktop-app-toolbar {
+  background-color: var(--app-bg);
+  border-bottom: 1px solid var(--app-border);
+  gap: 2px;
+}
+
+/* 工具栏按钮（同时覆盖 antd Button 与 render 接管后的裸 button） */
+#desktop-app-toolbar .toolbar-button {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+#desktop-app-toolbar .toolbar-button > button {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: calc(100% - 10px);
+  margin: 5px 2px;
+  min-width: 0;
+  padding: 0 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--app-text);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+#desktop-app-toolbar .toolbar-button > button:hover {
+  background-color: var(--app-hover);
+}
+
+#desktop-app-toolbar .toolbar-button > button:active,
+#desktop-app-toolbar .toolbar-button.open > button {
+  background-color: var(--app-selected);
+}
+
+#desktop-app-toolbar .toolbar-button > button .text .title,
+#desktop-app-toolbar .toolbar-button > button .title {
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+/* 下拉容器：让触发器与工具栏高度对齐，不挤占相邻按钮 */
+.toolbar-dropdown {
+  align-items: stretch;
+  min-width: 0;
+}
+
+.toolbar-dropdown > .toolbar-button {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
+
+.toolbar-dropdown.open > .toolbar-button > button {
+  background-color: var(--app-selected);
+}
+
+.toolbar-dropdown .toolbar-dropdown-arrow-button > button {
+  min-width: 28px;
+  padding: 0 6px;
+}
+
+/* 下拉与悬浮弹出的面板：Surface 已无内置背景，这里补齐底色与边框 */
+#foldout-container .foldout {
+  background-color: var(--app-bg);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius);
+  box-shadow: 0 10px 30px rgba(31, 35, 40, 0.14),
+    0 2px 8px rgba(31, 35, 40, 0.08);
+}
+
+#app-menu-foldout,
+#app-menu-foldout .menu-pane {
+  background-color: var(--app-bg);
+}
+
+#app-menu-foldout .ant-divider,
+#app-menu-foldout .separator {
+  margin: 0;
+}
+
+#app-menu-foldout .menu-pane .menu-item:hover:not(.selected),
+.menu-pane .menu-item:hover:not(.selected) {
+  background-color: var(--app-hover);
+}
+
+#app-menu-foldout .menu-pane .menu-item.selected,
+.menu-pane .menu-item.selected {
+  background-color: var(--app-selected);
+  color: var(--app-text);
+}
+
+/* 菜单栏与顶部页签 */
+#app-menu-bar {
+  align-items: stretch;
+  align-self: stretch;
+  height: 100%;
+  min-width: 0;
+  gap: 2px;
+}
+
+#app-menu-bar > .toolbar-dropdown {
+  align-items: stretch;
+  height: 100%;
+}
+
+#app-menu-bar .toolbar-button {
+  align-items: center;
+  height: 100%;
+}
+
+/* 标题栏菜单按钮（真实 DOM 为裸 button，因 render 接管了 antd Button） */
+#app-menu-bar .toolbar-button > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 3px 1px;
+  height: calc(100% - 6px);
+  min-width: 0;
+  padding: 0 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--app-text);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+#app-menu-bar .toolbar-button > button:hover {
+  background: var(--app-hover);
+}
+
+#app-menu-bar .toolbar-button > button:active,
+#app-menu-bar .toolbar-dropdown.open .toolbar-button > button {
+  background: var(--app-selected);
+}
+
+#app-menu-bar .toolbar-button > button:focus-visible {
+  outline-offset: -2px;
+}
+
+/* 菜单项在按钮里的排版：去掉下拉面板保留的左右缩进 */
+#app-menu-bar .toolbar-button > button .menu-item {
+  display: flex;
+  align-items: center;
+  height: auto;
+  margin: 0;
+  background: transparent;
+  color: inherit;
+}
+
+#app-menu-bar .toolbar-button > button .menu-item .label {
+  flex: none;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: inherit;
+}
+
+.ant-tabs-tab {
+  font-size: 12px;
+}
+
+.repository-tabs {
+  background-color: var(--app-bg);
+  border-bottom: 1px solid var(--app-border);
+}
+
+/* 过滤行：输入框占满左侧，操作按钮靠右对齐 */
+.row-component.filter-field-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+
+.row-component.filter-field-row > *:not(:last-child) {
+  margin-right: 0;
+}
+
+.row-component.filter-field-row > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.row-component.filter-field-row .button-component {
+  align-self: center;
+  flex: none;
+}
+
+/* ───────────── 侧栏 ───────────── */
+
+#repository {
+  background-color: var(--app-bg);
+}
+
+.branch-sidebar,
+#repository > .focus-container {
+  background-color: var(--app-panel-bg);
+  border-right: 1px solid var(--app-border);
+}
+
+.branch-sidebar-list,
+.filter-list-group-header {
+  color: var(--app-text);
+}
+
+.filter-list-group-header {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--app-text-muted);
+  padding: 8px 10px 4px;
+}
+
+.branch-entry,
+.branches-list-item {
+  transition: background-color 150ms ease;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  color: var(--app-text);
+}
+
+.branch-entry:hover,
+.branches-list-item:hover {
+  background-color: var(--app-hover);
+}
+
+.branch-entry.current,
+.branches-list-item.selected {
+  background-color: var(--app-selected);
+}
+
+.branch-entry .branch-name,
+.branches-list-item .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.branches-list-item .description {
+  font-size: 12px;
+  color: var(--app-text-muted);
+}
+
+/* 仓库列表项 */
+.repository-list {
+  background-color: var(--app-panel-bg);
+  border-right: 1px solid var(--app-border);
+}
+
+.repository-list .list-item:hover {
+  background-color: var(--app-hover);
+}
+
+/* ───────────── 面板与页签 ───────────── */
+
+.panel,
+.changes,
+.changes-list-container,
+.cc,
+#history {
+  background-color: var(--app-bg);
+}
+
+.desktop-tabs .ant-tabs-nav {
+  border-bottom: 1px solid var(--app-border);
+}
+
+.desktop-tabs .ant-tabs-tab {
+  font-size: 12px;
+  padding: 6px 10px;
+}
+
+/* ───────────── 文件列表 ───────────── */
+
+.file-list,
+.changes-list-container .file-list {
+  background-color: var(--app-bg);
+}
+
+.file {
+  font-size: 12px;
+  color: var(--app-text);
+  transition: background-color 150ms ease;
+}
+
+.file:hover {
+  background-color: var(--app-hover);
+}
+
+.file.selected,
+.list-item.selected .file {
+  background-color: var(--app-selected);
+}
+
+.file .status-added {
+  color: var(--app-added);
+}
+
+.file .status-modified,
+.file .status-renamed {
+  color: var(--app-modified);
+}
+
+.file .status-deleted,
+.file .status-conflicted {
+  color: var(--app-deleted);
+}
+
+.file .status-untracked {
+  color: var(--app-untracked);
+}
+
+/* 文件树目录行 */
+.file-list .file-tree-directory {
+  transition: background-color 150ms ease;
+  border-radius: 0;
+  font-size: 12px;
+  color: var(--app-text);
+}
+
+.file-list .file-tree-directory:hover {
+  background-color: var(--app-hover);
+}
+
+.file-tree-directory .folder-name,
+.file-tree-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folder-count {
+  font-size: 12px;
+  color: var(--app-text-muted);
+}
+
+/* ───────────── 提交列表 ───────────── */
+
+.commit-list .list-item,
+.commit-list-item {
+  background-color: var(--app-bg);
+}
+
+.commit-list .list-item:hover .commit,
+.commit:hover {
+  background-color: var(--app-hover);
+}
+
+.commit .summary {
+  font-size: 12px;
+  color: var(--app-text);
+}
+
+.commit .description,
+.commit .commit-date,
+.commit .byline {
+  font-size: 12px;
+  color: var(--app-text-muted);
+}
+
+.commit .branch-tip {
+  border-radius: 10px;
+  border: 1px solid var(--app-border-strong);
+  background-color: var(--app-bg);
+  color: var(--app-accent);
+}
+
+.commit .tag-indicator {
+  border-radius: 10px;
+  border: 1px solid var(--app-border-strong);
+  color: var(--app-text-muted);
+}
+
+/* ───────────── 差异视图 ───────────── */
+
+.side-by-side-diff,
+.side-by-side-diff-container {
+  font-family: var(--diff-font);
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--app-text);
+  background-color: var(--app-bg);
+}
+
+.side-by-side-diff-container .row .line-number {
+  color: var(--app-text-muted);
+  background-color: var(--app-panel-bg);
+  border-color: var(--app-border);
+}
+
+.side-by-side-diff-container .row.hunk-info {
+  background-color: var(--diff-hunk-bg);
+  color: var(--app-text-muted);
+}
+
+.side-by-side-diff-container .row.added .after {
+  background-color: var(--diff-add-bg);
+}
+
+.side-by-side-diff-container .row.added .after .line-number {
+  background-color: var(--diff-add-gutter);
+}
+
+.side-by-side-diff-container .row.deleted .before {
+  background-color: var(--diff-delete-bg);
+}
+
+.side-by-side-diff-container .row.deleted .before .line-number {
+  background-color: var(--diff-delete-gutter);
+}
+
+.side-by-side-diff-container .row.modified .before {
+  background-color: var(--diff-delete-bg);
+}
+
+.side-by-side-diff-container .row.modified .after {
+  background-color: var(--diff-add-bg);
+}
+
+.side-by-side-diff-container .content {
+  white-space: pre;
+  tab-size: 4;
+}
+
+.side-by-side-diff-container .row.added .after.is-first {
+  border-top-right-radius: 6px;
+}
+
+.side-by-side-diff-container .row.added .after.is-last {
+  border-bottom-right-radius: 6px;
+}
+
+.side-by-side-diff-container .row.deleted .before.is-first {
+  border-top-right-radius: 6px;
+}
+
+.side-by-side-diff-container .row.deleted .before.is-last {
+  border-bottom-right-radius: 6px;
+}
+
+/*
+ * diff 行号区的复选框在视觉上隐藏，但保持可聚焦，键盘用户仍能用 Tab + 空格
+ * 选择行；聚焦时给行号加焦点环（WCAG 2.4.7）。
+ */
+.side-by-side-diff-container .line-number input[type='checkbox'] {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: 0 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.side-by-side-diff-container .line-number:has(input:focus-visible) {
+  outline: 2px solid var(--app-accent);
+  outline-offset: -2px;
+}
+
+/* 文件树切换按钮的点击目标不小于 24px */
+.file-tree-toggle .toggle-button {
+  min-width: 24px;
+  height: 24px;
+}
+
+/* 列表行与分支项的键盘焦点 */
+.branch-entry:focus-visible,
+.branches-list-item:focus-visible,
+.file-list .list-item:focus-visible,
+.commit:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: -2px;
+}
+
+/* ───────────── 提交关系图（VS Code 实现） ───────────── */
+
+.commit-graph {
+  overflow: visible;
+}
+
+.commit-graph path {
+  fill: none;
+}
+
+.commit-graph circle {
+  stroke: var(--app-bg);
+}
+
+#commit-list .list-item:hover .commit-graph circle {
+  stroke: var(--app-hover);
+}
+
+#commit-list .list-item.selected .commit-graph circle {
+  stroke: var(--app-selected);
+}
+
+/* ───────────── 空状态 ───────────── */
+
+.blankslate {
+  flex-direction: column;
+  gap: 12px;
+  text-align: center;
+  color: var(--app-text-muted);
+}
+
+.blankslate p {
+  margin: 0;
+}
+
+/* ───────────── 通用小件 ───────────── */
+
+.secondary-text,
+.description {
+  color: var(--app-text-muted);
+}
+
+.dialog-footer,
+.dialog-header {
+  background-color: var(--app-panel-bg);
+}
+
+.banner {
+  border-bottom: 1px solid var(--app-border);
+  background-color: var(--app-panel-bg);
+}

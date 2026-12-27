@@ -1,7 +1,7 @@
-import { Surface } from '@heroui/react/surface'
+import { Surface } from '../antd-ui/surface'
 import { preserveChildFocus, trackFocusWithin } from '../focus-within'
 
-import { Label } from '@heroui/react/label'
+import { Label } from '../antd-ui/label'
 import * as React from 'react'
 import classNames from 'classnames'
 import {

@@ -1,5 +1,5 @@
-import { Slider } from '@heroui/react/slider'
-import { Label } from '@heroui/react/label'
+import { Slider } from '../../lib/antd-ui/slider'
+import { Label } from '../../lib/antd-ui/label'
 import * as React from 'react'
 import { ICommonImageDiffProperties } from './modified-image-diff'
 import { ImageContainer } from './image-container'

@@ -1,5 +1,5 @@
-import { Button } from '@heroui/react/button'
-import { Link } from '@heroui/react/link'
+import { Button } from '../lib/antd-ui/button'
+import { Link } from '../lib/antd-ui/link'
 import { openExternalLink } from '../lib/open-external-link'
 import * as React from 'react'
 import { Dispatcher } from '../dispatcher/index'

@@ -1,10 +1,10 @@
-import { Surface } from '@heroui/react/surface'
+import { Surface } from '../antd-ui/surface'
 import * as React from 'react'
 import classNames from 'classnames'
-import { mergeProps } from 'react-aria/mergeProps'
-import { mergeRefs } from 'react-aria/mergeRefs'
+import { mergeProps } from '../merge-utils'
+import { mergeRefs } from '../merge-utils'
 import { RowIndexPath } from './list-row-index-path'
-import { Tooltip } from '@heroui/react/tooltip'
+import { Tooltip } from '../antd-ui/tooltip'
 import { enableAccessibleListToolTips } from '../../../lib/feature-flag'
 
 interface IListRowProps {

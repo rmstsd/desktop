@@ -1,4 +1,4 @@
-import { Chip } from "@heroui/react/chip"
+import { Chip } from './antd-ui/chip'
 import { Branch, BranchType } from '../../models/branch'
 
 import { Octicon } from '../octicons'

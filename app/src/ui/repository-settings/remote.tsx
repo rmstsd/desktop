@@ -1,7 +1,7 @@
-import { Label } from '@heroui/react/label'
+import { Label } from '../lib/antd-ui/label'
 import { showEditMenu } from '../lib/edit-menu'
-import { TextField } from '@heroui/react/textfield'
-import { Input } from '@heroui/react/input'
+import { TextField } from '../lib/antd-ui/textfield'
+import { Input } from '../lib/antd-ui/input'
 import * as React from 'react'
 import { IRemote } from '../../models/remote'
 

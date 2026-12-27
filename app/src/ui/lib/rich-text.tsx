@@ -1,7 +1,7 @@
-import { mergeRefs } from 'react-aria/mergeRefs'
-import { Link } from '@heroui/react/link'
+import { mergeRefs } from './merge-utils'
+import { Link } from './antd-ui/link'
 import { openExternalLink } from './open-external-link'
-import { Tooltip as HeroTooltip } from '@heroui/react/tooltip'
+import { Tooltip as HeroTooltip } from './antd-ui/tooltip'
 import * as React from 'react'
 
 import { Repository } from '../../models/repository'

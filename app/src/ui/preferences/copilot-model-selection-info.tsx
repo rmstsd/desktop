@@ -1,7 +1,7 @@
-import { Popover } from '@heroui/react/popover'
-import { Button } from '@heroui/react/button'
+import { Popover } from '../lib/antd-ui/popover'
+import { Button } from '../lib/antd-ui/button'
 import { controlAttributes } from '../lib/aria-types'
-import { Tooltip } from '@heroui/react/tooltip'
+import { Tooltip } from '../lib/antd-ui/tooltip'
 import * as React from 'react'
 
 import { type CopilotFeature } from '../../lib/stores/copilot-store'

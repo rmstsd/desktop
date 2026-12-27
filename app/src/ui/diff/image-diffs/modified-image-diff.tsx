@@ -1,5 +1,5 @@
-import { Tabs } from '@heroui/react/tabs'
-import { Surface } from '@heroui/react/surface'
+import { Tabs } from '../../lib/antd-ui/tabs'
+import { Surface } from '../../lib/antd-ui/surface'
 import * as React from 'react'
 
 import { Image, ImageDiffType } from '../../../models/diff'

@@ -9,7 +9,7 @@ import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 import { HighlightText } from '../lib/highlight-text'
 import classNames from 'classnames'
-import { Tooltip } from '@heroui/react/tooltip'
+import { Tooltip } from '../lib/antd-ui/tooltip'
 import { enableAccessibleListToolTips } from '../../lib/feature-flag'
 
 interface IWorktreeListItemProps {

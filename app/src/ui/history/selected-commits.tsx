@@ -1,5 +1,5 @@
-import { Tooltip } from '@heroui/react/tooltip'
-import { Surface } from '@heroui/react/surface'
+import { Tooltip } from '../lib/antd-ui/tooltip'
+import { Surface } from '../lib/antd-ui/surface'
 import * as React from 'react'
 import { writeClipboardText } from '../main-process-proxy'
 import * as Path from 'path'

@@ -1,4 +1,4 @@
-import { Spinner } from '@heroui/react/spinner'
+import { Spinner } from '../lib/antd-ui/spinner'
 import * as React from 'react'
 import classNames from 'classnames'
 

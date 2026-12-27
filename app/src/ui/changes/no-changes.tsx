@@ -1,6 +1,6 @@
-import { Chip } from "@heroui/react/chip"
-import { Button } from '@heroui/react/button'
-import { Surface } from '@heroui/react/surface'
+import { Chip } from '../lib/antd-ui/chip'
+import { Button } from '../lib/antd-ui/button'
+import { Surface } from '../lib/antd-ui/surface'
 import * as React from 'react'
 
 import { Repository } from '../../models/repository'

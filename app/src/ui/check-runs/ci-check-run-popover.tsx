@@ -1,6 +1,6 @@
-import { Popover } from '@heroui/react/popover'
+import { Popover } from '../lib/antd-ui/popover'
 import { controlAttributes } from '../lib/aria-types'
-import { Surface } from '@heroui/react/surface'
+import { Surface } from '../lib/antd-ui/surface'
 import * as React from 'react'
 import { GitHubRepository } from '../../models/github-repository'
 import { Repository } from '../../models/repository'

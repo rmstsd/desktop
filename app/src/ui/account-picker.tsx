@@ -1,8 +1,8 @@
-import { Popover } from '@heroui/react/popover'
-import { Button } from '@heroui/react/button'
+import { Popover } from './lib/antd-ui/popover'
+import { Button } from './lib/antd-ui/button'
 import { Octicon } from './octicons'
 import { x as closeIcon, triangleDown } from './octicons/octicons.generated'
-import { Label } from '@heroui/react/label'
+import { Label } from './lib/antd-ui/label'
 import classNames from 'classnames'
 import * as React from 'react'
 

@@ -1,25 +1,23 @@
-import { Popover } from '@heroui/react/popover'
+import { Popover } from '../lib/antd-ui/popover'
 import { controlAttributes } from '../lib/aria-types'
-import { Radio } from '@heroui/react/radio'
-import { Checkbox } from '@heroui/react/checkbox'
-import { Label } from '@heroui/react/label'
-import { RadioGroup } from '@heroui/react/radio-group'
-import { Button as HeroButton } from '@heroui/react/button'
-import { Fieldset } from '@heroui/react/fieldset'
+import { Radio } from '../lib/antd-ui/radio'
+import { Checkbox } from '../lib/antd-ui/checkbox'
+import { Label } from '../lib/antd-ui/label'
+import { RadioGroup } from '../lib/antd-ui/radio-group'
+import { Button as HeroButton } from '../lib/antd-ui/button'
+import { Fieldset } from '../lib/antd-ui/fieldset'
 import * as React from 'react'
 
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 
-import { Tooltip } from '@heroui/react/tooltip'
+import { Tooltip } from '../lib/antd-ui/tooltip'
 import { createObservableRef } from '../lib/observable-ref'
 
 interface IDiffOptionsProps {
   readonly isInteractiveDiff: boolean
   readonly hideWhitespaceChanges: boolean
-  readonly onHideWhitespaceChangesChanged: (
-    hideWhitespaceChanges: boolean
-  ) => void
+  readonly onHideWhitespaceChangesChanged: (hideWhitespaceChanges: boolean) => void
 
   readonly showSideBySideDiff: boolean
   readonly onShowSideBySideDiffChanged: (showSideBySideDiff: boolean) => void
@@ -32,10 +30,7 @@ interface IDiffOptionsState {
   readonly isPopoverOpen: boolean
 }
 
-export class DiffOptions extends React.Component<
-  IDiffOptionsProps,
-  IDiffOptionsState
-> {
+export class DiffOptions extends React.Component<IDiffOptionsProps, IDiffOptionsState> {
   private innerButtonRef = createObservableRef<HTMLButtonElement>()
   private diffOptionsRef = React.createRef<HTMLDivElement>()
   private gearIconRef = React.createRef<HTMLSpanElement>()
@@ -43,7 +38,7 @@ export class DiffOptions extends React.Component<
   public constructor(props: IDiffOptionsProps) {
     super(props)
     this.state = {
-      isPopoverOpen: false,
+      isPopoverOpen: false
     }
   }
 
@@ -120,10 +115,7 @@ export class DiffOptions extends React.Component<
         className="popover popover-component diff-options-overlay"
       >
         <Popover.Arrow />
-        <Popover.Dialog
-          className="popover-content"
-          {...controlAttributes({ labelledby: 'diff-options-popover-header' })}
-        >
+        <Popover.Dialog className="popover-content" {...controlAttributes({ labelledby: 'diff-options-popover-header' })}>
           <h3 id="diff-options-popover-header">{header}</h3>
           {this.renderHideWhitespaceChanges()}
           {this.renderShowSideBySide()}
@@ -136,9 +128,7 @@ export class DiffOptions extends React.Component<
     return (
       <RadioGroup
         value={this.props.showSideBySideDiff ? 'Split' : 'Unified'}
-        onChange={value =>
-          this.props.onShowSideBySideDiffChanged(value === 'Split')
-        }
+        onChange={value => this.props.onShowSideBySideDiffChanged(value === 'Split')}
       >
         <Label>差异显示方式</Label>
         <Radio className="radio-button-component" value={String('Unified')}>
@@ -178,11 +168,7 @@ export class DiffOptions extends React.Component<
             <Label>隐藏空白字符更改</Label>
           </Checkbox.Content>
         </Checkbox>
-        {this.props.isInteractiveDiff && (
-          <p className="secondary-text">
-            隐藏空白字符时，将无法单独选择行或代码块。
-          </p>
-        )}
+        {this.props.isInteractiveDiff && <p className="secondary-text">隐藏空白字符时，将无法单独选择行或代码块。</p>}
       </Fieldset>
     )
   }

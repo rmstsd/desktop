@@ -1,5 +1,5 @@
-import { Surface } from '@heroui/react/surface'
-import { Button } from '@heroui/react/button'
+import { Surface } from '../lib/antd-ui/surface'
+import { Button } from '../lib/antd-ui/button'
 import {
   positionFoldout,
   dismissFoldout,
@@ -8,7 +8,6 @@ import {
 import { FocusTrap } from 'focus-trap-react'
 import classNames from 'classnames'
 import { Octicon } from '../octicons'
-import { Tooltip } from '@heroui/react/tooltip'
 import { controlAttributes } from '../lib/aria-types'
 import * as React from 'react'
 import * as Path from 'path'
@@ -218,32 +217,25 @@ export class WorktreeDropdown extends React.Component<
           </FocusTrap>
         )}
         <div className="toolbar-button">
-          <Tooltip delay={400} isDisabled={isOpen}>
-            <Button
-              variant="ghost"
-              isDisabled={this.props.disabled}
-              onContextMenu={this.onContextMenu}
-              onPress={() =>
-                this.props.onDropDownStateChanged(isOpen ? 'closed' : 'open')
-              }
-              {...controlAttributes({ expanded: isOpen })}
-            >
-              <Octicon symbol={octicons.fileDirectory} className="icon" />
-              <div className="text">
-                {description && (
-                  <div className="description">{description}</div>
-                )}
-                <div className="title">{title}</div>
-              </div>
-              <Octicon
-                className="dropdownArrow"
-                symbol={isOpen ? octicons.triangleUp : octicons.triangleDown}
-              />
-            </Button>
-            <Tooltip.Content placement="bottom">
-              {isOpen ? undefined : `当前工作树为 ${title}`}
-            </Tooltip.Content>
-          </Tooltip>
+          <Button
+            variant="ghost"
+            isDisabled={this.props.disabled}
+            onContextMenu={this.onContextMenu}
+            onPress={() =>
+              this.props.onDropDownStateChanged(isOpen ? 'closed' : 'open')
+            }
+            {...controlAttributes({ expanded: isOpen })}
+          >
+            <Octicon symbol={octicons.fileDirectory} className="icon" />
+            <div className="text">
+              {description && <div className="description">{description}</div>}
+              <div className="title">{title}</div>
+            </div>
+            <Octicon
+              className="dropdownArrow"
+              symbol={isOpen ? octicons.triangleUp : octicons.triangleDown}
+            />
+          </Button>
         </div>
       </div>
     )

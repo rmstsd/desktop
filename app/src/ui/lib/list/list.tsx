@@ -1,6 +1,6 @@
 import { preserveChildFocus, trackFocusWithin } from '../focus-within'
 
-import { Surface } from '@heroui/react/surface'
+import { Surface } from '../antd-ui/surface'
 import * as React from 'react'
 import { Grid, AutoSizer } from 'react-virtualized'
 import { shallowEquals, arrayEquals } from '../../../lib/equality'

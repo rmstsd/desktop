@@ -1,8 +1,8 @@
-import { ListBox } from '@heroui/react/list-box'
-import { Select } from '@heroui/react/select'
-import { Label } from '@heroui/react/label'
-import { Checkbox } from '@heroui/react/checkbox'
-import { Modal } from '@heroui/react/modal'
+import { ListBox } from '../lib/antd-ui/list-box'
+import { Select } from '../lib/antd-ui/select'
+import { Label } from '../lib/antd-ui/label'
+import { Checkbox } from '../lib/antd-ui/checkbox'
+import { Modal } from '../lib/antd-ui/modal'
 import * as React from 'react'
 
 import { tabSizeDefault } from '../../lib/stores/app-store'

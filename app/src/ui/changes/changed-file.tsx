@@ -1,5 +1,5 @@
-import { Tooltip } from '@heroui/react/tooltip'
-import { Checkbox } from '@heroui/react/checkbox'
+import { Tooltip } from '../lib/antd-ui/tooltip'
+import { Checkbox } from '../lib/antd-ui/checkbox'
 import * as React from 'react'
 
 import { PathLabel } from '../lib/path-label'

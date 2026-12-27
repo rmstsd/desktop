@@ -1,9 +1,13 @@
 {
   "servers": {
-    "heroui-react": {
+    "antd": {
       "type": "stdio",
-      "command": "node",
-      "args": ["${workspaceFolder}/node_modules/@heroui/react-mcp/dist/stdio.js"]
+      "command": "npx",
+      "args": [
+        "-y",
+        "@ant-design/cli",
+        "mcp"
+      ]
     }
   }
 }

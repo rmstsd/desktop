@@ -1,5 +1,5 @@
-import { Surface } from '@heroui/react/surface'
-import { Button as HeroButton } from '@heroui/react/button'
+import { Surface } from '../lib/antd-ui/surface'
+import { Button as HeroButton } from '../lib/antd-ui/button'
 import * as React from 'react'
 import classNames from 'classnames'
 import {

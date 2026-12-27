@@ -1,6 +1,6 @@
-import { Button } from '@heroui/react/button'
+import { Button } from '../lib/antd-ui/button'
 import { Octicon } from '../octicons'
-import { Tooltip } from '@heroui/react/tooltip'
+import { Tooltip } from '../lib/antd-ui/tooltip'
 import { shell } from '../../lib/app-shell'
 import { getRemoteWebURL } from '../../lib/remote-parsing'
 import { getOpenInShellLabel } from '../../lib/shells/labels'

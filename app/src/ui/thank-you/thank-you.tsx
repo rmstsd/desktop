@@ -1,11 +1,11 @@
 import { ModalHost } from '../window/modal-host'
-import { Form } from '@heroui/react/form'
-import { Fieldset } from '@heroui/react/fieldset'
-import { Button } from '@heroui/react/button'
+import { Form } from '../lib/antd-ui/form'
+import { Fieldset } from '../lib/antd-ui/fieldset'
+import { Button } from '../lib/antd-ui/button'
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
-import { Modal } from '@heroui/react/modal'
+import { Modal } from '../lib/antd-ui/modal'
 import * as React from 'react'
 import { DesktopFakeRepository } from '../../lib/desktop-fake-repository'
 import { ReleaseNote } from '../../models/release-notes'
@@ -21,7 +21,7 @@ interface IThankYouProps {
 }
 
 interface IThankYouState {
-  readonly confettiHost?: HTMLDialogElement
+  readonly confettiHost?: HTMLElement
   readonly confettiRect?: DOMRect
 }
 
@@ -86,7 +86,7 @@ export class ThankYou extends React.Component<IThankYouProps, IThankYouState> {
     }
   }
 
-  private onDialogRef = (dialog: HTMLDialogElement | null) => {
+  private onDialogRef = (dialog: HTMLElement | null) => {
     this.setState({ confettiHost: dialog ?? undefined })
     dialog?.addEventListener('dialog-show', this.updateConfettiRect)
   }

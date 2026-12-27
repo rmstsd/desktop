@@ -1,7 +1,7 @@
-import { Link } from '@heroui/react/link'
+import { Link } from '../lib/antd-ui/link'
 import { openExternalLink } from '../lib/open-external-link'
-import { Checkbox } from '@heroui/react/checkbox'
-import { Label } from '@heroui/react/label'
+import { Checkbox } from '../lib/antd-ui/checkbox'
+import { Label } from '../lib/antd-ui/label'
 import * as React from 'react'
 import {
   encodeModelKey,

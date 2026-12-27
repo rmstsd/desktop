@@ -1,12 +1,12 @@
-import { Alert } from '@heroui/react/alert'
+import { Alert } from './antd-ui/alert'
 
-import { Label } from '@heroui/react/label'
+import { Label } from './antd-ui/label'
 import { showEditMenu } from './edit-menu'
-import { TextField } from '@heroui/react/textfield'
-import { Input } from '@heroui/react/input'
-import { Button } from '@heroui/react/button'
-import { Spinner } from '@heroui/react/spinner'
-import { Form } from '@heroui/react/form'
+import { TextField } from './antd-ui/textfield'
+import { Input } from './antd-ui/input'
+import { Button } from './antd-ui/button'
+import { Spinner } from './antd-ui/spinner'
+import { Form } from './antd-ui/form'
 import * as React from 'react'
 
 interface IEnterpriseServerEntryProps {

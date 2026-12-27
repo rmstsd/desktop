@@ -1,5 +1,5 @@
-import { mergeRefs } from 'react-aria/mergeRefs'
-import { Tooltip } from '@heroui/react/tooltip'
+import { mergeRefs } from '../lib/merge-utils'
+import { Tooltip } from '../lib/antd-ui/tooltip'
 import { whenClipped } from '../lib/when-clipped'
 import * as React from 'react'
 import { IAutocompletionProvider } from './index'

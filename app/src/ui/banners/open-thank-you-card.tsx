@@ -1,5 +1,5 @@
-import { Button } from '@heroui/react/button'
-import { Form as HeroForm } from '@heroui/react/form'
+import { Button } from '../lib/antd-ui/button'
+import { Form as HeroForm } from '../lib/antd-ui/form'
 import * as React from 'react'
 
 import { Banner } from './banner'

@@ -1,4 +1,4 @@
-import { Label } from '@heroui/react/label'
+import { Label } from '../lib/antd-ui/label'
 import * as React from 'react'
 import { GitHubRepository } from '../../models/github-repository'
 import {

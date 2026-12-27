@@ -1,21 +1,21 @@
 import { ModalHost } from '../window/modal-host'
-import { Form } from '@heroui/react/form'
-import { Fieldset } from '@heroui/react/fieldset'
+import { Form } from '../lib/antd-ui/form'
+import { Fieldset } from '../lib/antd-ui/fieldset'
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
-import { Spinner } from '@heroui/react/spinner'
+import { Spinner } from '../lib/antd-ui/spinner'
 
-import { Link } from '@heroui/react/link'
+import { Link } from '../lib/antd-ui/link'
 import { openExternalLink } from '../lib/open-external-link'
-import { Modal } from '@heroui/react/modal'
-import { ButtonGroup } from '@heroui/react/button-group'
-import { Button } from '@heroui/react/button'
+import { Modal } from '../lib/antd-ui/modal'
+import { ButtonGroup } from '../lib/antd-ui/button-group'
+import { Button } from '../lib/antd-ui/button'
 import {
   cancelOnSubmit,
   interceptFormClick,
   confirmAction,
 } from '../dialog/form-actions'
-import { Disclosure } from '@heroui/react/disclosure'
+import { Disclosure } from '../lib/antd-ui/disclosure'
 import * as React from 'react'
 
 import { Dispatcher } from '../dispatcher'

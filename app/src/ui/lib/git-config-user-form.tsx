@@ -1,10 +1,10 @@
 import { showEditMenu } from './edit-menu'
-import { TextField } from '@heroui/react/textfield'
-import { Input } from '@heroui/react/input'
+import { TextField } from './antd-ui/textfield'
+import { Input } from './antd-ui/input'
 import { controlAttributes } from './aria-types'
-import { ListBox } from '@heroui/react/list-box'
-import { Select } from '@heroui/react/select'
-import { Label } from '@heroui/react/label'
+import { ListBox } from './antd-ui/list-box'
+import { Select } from './antd-ui/select'
+import { Label } from './antd-ui/label'
 import * as React from 'react'
 
 import {

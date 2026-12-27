@@ -1,7 +1,5 @@
 import { rspack, type EnvironmentConfig, type RsbuildConfig } from '@rsbuild/core'
 import { pluginReact } from '@rsbuild/plugin-react'
-import { pluginSass } from '@rsbuild/plugin-sass'
-import tailwindcss from '@tailwindcss/postcss'
 import { join } from 'node:path'
 import appInfo from './app-info.js'
 import distInfo from '../script/dist-info.js'
@@ -100,11 +98,6 @@ function renderer(port: number, development: boolean): EnvironmentConfig {
       client: { host: 'localhost', port, protocol: 'ws' },
     },
     tools: {
-      postcss: {
-        postcssOptions: ({ resourcePath }) => ({
-          plugins: resourcePath.endsWith('heroui.css') ? [tailwindcss()] : [],
-        }),
-      },
       rspack: async config => {
         config.target = 'electron-renderer'
         config.node = { __dirname: false, __filename: false }
@@ -172,14 +165,6 @@ export function desktopConfig(action: 'build' | 'serve'): RsbuildConfig {
     mode: development ? 'development' : 'production',
     plugins: [
       pluginReact(),
-      pluginSass({
-        rewriteUrls: false,
-        sassLoaderOptions: {
-          sassOptions: {
-            silenceDeprecations: ['import', 'global-builtin', 'color-functions'],
-          },
-        },
-      }),
     ],
     source: { define: appInfo.getReplacements() },
     output: {

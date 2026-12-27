@@ -1,6 +1,6 @@
-import { Chip } from "@heroui/react/chip"
-import { Modal } from '@heroui/react/modal'
-import { Button } from '@heroui/react/button'
+import { Chip } from '../lib/antd-ui/chip'
+import { Modal } from '../lib/antd-ui/modal'
+import { Button } from '../lib/antd-ui/button'
 import { x as xIcon } from '../octicons/octicons.generated'
 import { Octicon } from '../octicons'
 import * as React from 'react'

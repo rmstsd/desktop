@@ -20,13 +20,10 @@
     "koffi": false
   },
   "dependencies": {
-    "@floating-ui/react-dom": "^2.1.2",
     "@github/alive-client": "^1.2.0",
     "@github/copilot-sdk": "1.0.34",
-    "@heroui/react": "3.2.9",
-    "@heroui/styles": "3.2.9",
-    "@internationalized/date": "3.12.4",
     "@xterm/xterm": "^5.5.0",
+    "antd": "6.7.5",
     "app-path": "^3.3.0",
     "byline": "^5.0.0",
     "chalk": "^2.3.0",
@@ -62,8 +59,6 @@
     "quick-lru": "^3.0.0",
     "re2js": "^2.0.1",
     "react": "19.3.1",
-    "react-aria": "3.54.0",
-    "react-aria-components": "1.23.0",
     "react-confetti": "6.4.0",
     "react-dom": "19.3.1",
     "react-transition-group": "^4.4.1",

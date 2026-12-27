@@ -1,4 +1,4 @@
-import { Card } from '@heroui/react/card'
+import { Card } from '../lib/antd-ui/card'
 import * as React from 'react'
 
 import { CSSTransition, TransitionGroup } from 'react-transition-group'

@@ -2,7 +2,7 @@ import * as React from 'react'
 import { OcticonSymbol, OcticonSymbolVariant } from '.'
 import classNames from 'classnames'
 import { createObservableRef } from '../lib/observable-ref'
-import { Tooltip } from '@heroui/react/tooltip'
+import { Tooltip } from '../lib/antd-ui/tooltip'
 
 interface IOcticonProps {
   /**

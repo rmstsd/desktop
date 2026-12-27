@@ -1,4 +1,4 @@
-import { Link } from '@heroui/react/link'
+import { Link } from './antd-ui/link'
 import { openExternalLink } from './open-external-link'
 import { controlAttributes } from './aria-types'
 import * as React from 'react'

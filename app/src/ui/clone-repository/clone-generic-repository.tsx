@@ -1,10 +1,10 @@
-import { Chip } from "@heroui/react/chip"
-import { Label } from '@heroui/react/label'
+import { Chip } from '../lib/antd-ui/chip'
+import { Label } from '../lib/antd-ui/label'
 import { showEditMenu } from '../lib/edit-menu'
-import { TextField } from '@heroui/react/textfield'
-import { Input } from '@heroui/react/input'
-import { Button } from '@heroui/react/button'
-import { Modal } from '@heroui/react/modal'
+import { TextField } from '../lib/antd-ui/textfield'
+import { Input } from '../lib/antd-ui/input'
+import { Button } from '../lib/antd-ui/button'
+import { Modal } from '../lib/antd-ui/modal'
 import * as React from 'react'
 
 

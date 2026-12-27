@@ -1,4 +1,4 @@
-import { Surface } from '@heroui/react/surface'
+import { Surface } from '../lib/antd-ui/surface'
 import {
   positionFoldout,
   dismissFoldout,
@@ -6,11 +6,10 @@ import {
 } from '../window/foldout'
 import { FocusTrap } from 'focus-trap-react'
 import { controlAttributes } from '../lib/aria-types'
-import { Button } from '@heroui/react/button'
-import { ProgressBar } from '@heroui/react/progress-bar'
+import { Button } from '../lib/antd-ui/button'
+import { ProgressBar } from '../lib/antd-ui/progress-bar'
 import { Octicon } from '../octicons'
-import { Spinner } from '@heroui/react/spinner'
-import { Tooltip } from '@heroui/react/tooltip'
+import { Spinner } from '../lib/antd-ui/spinner'
 import classNames from 'classnames'
 import * as React from 'react'
 import { IRepositoryState } from '../../lib/app-state'
@@ -66,12 +65,11 @@ export function PushPullButtons({
     aheadBehind,
     branchesState,
     isPushPullFetchInProgress,
-    lastFetched,
     pushPullFetchProgress: progress,
     remote,
     tagsToPush,
   } = repositoryState
-  const { tip, pullWithRebase } = branchesState
+  const { tip } = branchesState
   const branch = tip.kind === TipState.Valid ? tip.branch : null
   const upstream = branch?.upstream
   const remoteName = branch?.upstreamRemoteName ?? remote?.name
@@ -113,35 +111,17 @@ export function PushPullButtons({
     }
   }, [isDropdownOpen, showForcePush, onDropdownStateChanged])
 
-  function progressProps(name: NetworkAction, tooltip: string) {
+  function progressProps(name: NetworkAction) {
     if (progress === null || (active ?? 'fetch') !== name) {
-      return { tooltip }
+      return {}
     }
 
     return {
       icon: syncClockwise,
       iconClassName: 'spin',
       progressValue: progress.value,
-      tooltip: progress.description || progress.title || tooltip,
     }
   }
-
-  const fetchTooltip = remoteName
-    ? `从 ${remoteName} 获取，${
-        lastFetched
-          ? '上次获取于 ' + lastFetched.toLocaleString('zh-CN')
-          : '尚未获取'
-      }`
-    : '尚未配置远程仓库'
-  const pullTooltip = upstream
-    ? `从 ${target} 拉取${pullWithRebase ? '并变基' : ''}`
-    : '当前分支尚未关联上游分支'
-  const pushTooltip =
-    remote === null
-      ? '将此仓库发布到 GitHub'
-      : upstream
-        ? `推送到 ${target}`
-        : `将当前分支发布到 ${remote.name}`
 
   const fetch = React.useCallback(
     () => dispatcher.fetch(repository, FetchType.UserInitiatedTask),
@@ -157,14 +137,14 @@ export function PushPullButtons({
     }
     dispatcher.push(repository)
   }, [dispatcher, repository, isDropdownOpen, onDropdownStateChanged])
-  const fetchProgress = progressProps('fetch', fetchTooltip)
-  const pullProgress = progressProps('pull', pullTooltip)
+  const fetchProgress = progressProps('fetch')
+  const pullProgress = progressProps('pull')
   const pushProps = {
     title: actionLabels.push,
     icon: octicons.arrowUp,
     disabled: !canPush,
     onClick: push,
-    ...progressProps('push', pushTooltip),
+    ...progressProps('push'),
   }
   const pushCount = renderCount(
     (aheadBehind?.ahead ?? 0) + (tagsToPush?.length ?? 0)
@@ -193,33 +173,28 @@ export function PushPullButtons({
         { 'has-progress': pushProps.progressValue !== undefined }
       )}
     >
-      <Tooltip delay={400} isDisabled={!pushProps.tooltip}>
-        <Button variant="ghost" isDisabled={pushProps.disabled} onPress={push}>
-          {pushProps.progressValue !== undefined && (
-            <ProgressBar
-              className="progress"
-              maxValue={1}
-              value={pushProps.progressValue}
-            >
-              <ProgressBar.Track>
-                <ProgressBar.Fill />
-              </ProgressBar.Track>
-            </ProgressBar>
-          )}
-          {pushProps.iconClassName === 'spin' ? (
-            <Spinner size="sm" color="current" className="icon" />
-          ) : (
-            <Octicon symbol={pushProps.icon} className="icon" />
-          )}
-          <div className="text">
-            <div className="title">{pushProps.title}</div>
-          </div>
-          {pushCount}
-        </Button>
-        <Tooltip.Content placement="bottom">
-          {pushProps.tooltip}
-        </Tooltip.Content>
-      </Tooltip>
+      <Button variant="ghost" isDisabled={pushProps.disabled} onPress={push}>
+        {pushProps.progressValue !== undefined && (
+          <ProgressBar
+            className="progress"
+            maxValue={1}
+            value={pushProps.progressValue}
+          >
+            <ProgressBar.Track>
+              <ProgressBar.Fill />
+            </ProgressBar.Track>
+          </ProgressBar>
+        )}
+        {pushProps.iconClassName === 'spin' ? (
+          <Spinner size="sm" color="current" className="icon" />
+        ) : (
+          <Octicon symbol={pushProps.icon} className="icon" />
+        )}
+        <div className="text">
+          <div className="title">{pushProps.title}</div>
+        </div>
+        {pushCount}
+      </Button>
     </div>
   )
   return (
@@ -229,73 +204,63 @@ export function PushPullButtons({
           'has-progress': fetchProgress.progressValue !== undefined,
         })}
       >
-        <Tooltip delay={400} isDisabled={!fetchProgress.tooltip}>
-          <Button
-            variant="ghost"
-            isDisabled={busy || remote === null}
-            onPress={fetch}
-          >
-            {fetchProgress.progressValue !== undefined && (
-              <ProgressBar
-                className="progress"
-                maxValue={1}
-                value={fetchProgress.progressValue}
-              >
-                <ProgressBar.Track>
-                  <ProgressBar.Fill />
-                </ProgressBar.Track>
-              </ProgressBar>
-            )}
-            {fetchProgress.iconClassName === 'spin' ? (
-              <Spinner size="sm" color="current" className="icon" />
-            ) : (
-              <Octicon symbol={syncClockwise} className="icon" />
-            )}
-            <div className="text">
-              <div className="title">{actionLabels.fetch}</div>
-            </div>
-          </Button>
-          <Tooltip.Content placement="bottom">
-            {fetchProgress.tooltip}
-          </Tooltip.Content>
-        </Tooltip>
+        <Button
+          variant="ghost"
+          isDisabled={busy || remote === null}
+          onPress={fetch}
+        >
+          {fetchProgress.progressValue !== undefined && (
+            <ProgressBar
+              className="progress"
+              maxValue={1}
+              value={fetchProgress.progressValue}
+            >
+              <ProgressBar.Track>
+                <ProgressBar.Fill />
+              </ProgressBar.Track>
+            </ProgressBar>
+          )}
+          {fetchProgress.iconClassName === 'spin' ? (
+            <Spinner size="sm" color="current" className="icon" />
+          ) : (
+            <Octicon symbol={syncClockwise} className="icon" />
+          )}
+          <div className="text">
+            <div className="title">{actionLabels.fetch}</div>
+          </div>
+        </Button>
       </div>
       <div
         className={classNames('toolbar-button', {
           'has-progress': pullProgress.progressValue !== undefined,
         })}
       >
-        <Tooltip delay={400} isDisabled={!pullProgress.tooltip}>
-          <Button
-            variant="ghost"
-            isDisabled={busy || !upstream || remote === null}
-            onPress={pull}
-          >
-            {pullProgress.progressValue !== undefined && (
-              <ProgressBar
-                className="progress"
-                maxValue={1}
-                value={pullProgress.progressValue}
-              >
-                <ProgressBar.Track>
-                  <ProgressBar.Fill />
-                </ProgressBar.Track>
-              </ProgressBar>
-            )}
-            {pullProgress.iconClassName === 'spin' ? (
-              <Spinner size="sm" color="current" className="icon" />
-            ) : (
-              <Octicon symbol={octicons.arrowDown} className="icon" />
-            )}
-            <div className="text">
-              <div className="title">{actionLabels.pull}</div>
-            </div>
-            {renderCount(aheadBehind?.behind ?? 0)}
-          </Button>
-          <Tooltip.Content placement="bottom">
-            {pullProgress.tooltip}
-          </Tooltip.Content>
-        </Tooltip>
+        <Button
+          variant="ghost"
+          isDisabled={busy || !upstream || remote === null}
+          onPress={pull}
+        >
+          {pullProgress.progressValue !== undefined && (
+            <ProgressBar
+              className="progress"
+              maxValue={1}
+              value={pullProgress.progressValue}
+            >
+              <ProgressBar.Track>
+                <ProgressBar.Fill />
+              </ProgressBar.Track>
+            </ProgressBar>
+          )}
+          {pullProgress.iconClassName === 'spin' ? (
+            <Spinner size="sm" color="current" className="icon" />
+          ) : (
+            <Octicon symbol={octicons.arrowDown} className="icon" />
+          )}
+          <div className="text">
+            <div className="title">{actionLabels.pull}</div>
+          </div>
+          {renderCount(aheadBehind?.behind ?? 0)}
+        </Button>
       </div>
       {showForcePush ? (
         <div

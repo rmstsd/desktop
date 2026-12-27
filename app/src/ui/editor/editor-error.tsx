@@ -1,13 +1,13 @@
 import { ModalHost } from '../window/modal-host'
-import { Form } from '@heroui/react/form'
-import { Fieldset } from '@heroui/react/fieldset'
+import { Form } from '../lib/antd-ui/form'
+import { Fieldset } from '../lib/antd-ui/fieldset'
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
-import { ButtonGroup } from '@heroui/react/button-group'
-import { Button } from '@heroui/react/button'
+import { ButtonGroup } from '../lib/antd-ui/button-group'
+import { Button } from '../lib/antd-ui/button'
 import { interceptFormClick } from '../dialog/form-actions'
-import { Modal } from '@heroui/react/modal'
+import { Modal } from '../lib/antd-ui/modal'
 import * as React from 'react'
 
 import { shell } from '../../lib/app-shell'

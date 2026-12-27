@@ -1,7 +1,7 @@
-import { Surface } from '@heroui/react/surface'
+import { Surface } from './lib/antd-ui/surface'
 import { preserveChildFocus, trackFocusWithin } from './lib/focus-within'
 
-import { Tabs } from '@heroui/react/tabs'
+import { Tabs } from './lib/antd-ui/tabs'
 import * as React from 'react'
 import { Repository } from '../models/repository'
 import { Commit, CommitOneLine } from '../models/commit'

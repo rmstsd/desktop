@@ -1,5 +1,5 @@
-import { Tooltip } from '@heroui/react/tooltip'
-import { ProgressBar } from '@heroui/react/progress-bar'
+import { Tooltip } from './lib/antd-ui/tooltip'
+import { ProgressBar } from './lib/antd-ui/progress-bar'
 
 import * as React from 'react'
 

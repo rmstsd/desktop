@@ -1,4 +1,4 @@
-import { Disclosure } from '@heroui/react/disclosure'
+import { Disclosure } from '../lib/antd-ui/disclosure'
 import * as React from 'react'
 import {
   ValidTutorialStep,

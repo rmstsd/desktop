@@ -1,8 +1,8 @@
-import { Tabs } from '@heroui/react/tabs'
+import { Tabs } from '../lib/antd-ui/tabs'
 import { selectOnDragHover } from '../lib/tab-drag'
-import { Button } from '@heroui/react/button'
-import { Tooltip } from '@heroui/react/tooltip'
-import { Surface } from '@heroui/react/surface'
+import { Button } from '../lib/antd-ui/button'
+import { Tooltip } from '../lib/antd-ui/tooltip'
+import { Surface } from '../lib/antd-ui/surface'
 import * as React from 'react'
 
 import { PullRequest } from '../../models/pull-request'

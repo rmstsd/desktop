@@ -1,5 +1,5 @@
-import { Button } from '@heroui/react/button'
-import { Surface } from '@heroui/react/surface'
+import { Button } from '../lib/antd-ui/button'
+import { Surface } from '../lib/antd-ui/surface'
 import * as React from 'react'
 import {
   WorktreeEntry,

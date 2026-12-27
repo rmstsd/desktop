@@ -1,9 +1,9 @@
-import { Chip } from "@heroui/react/chip"
+import { Chip } from '../lib/antd-ui/chip'
 import { whenClipped } from '../lib/when-clipped'
-import { Button } from '@heroui/react/button'
+import { Button } from '../lib/antd-ui/button'
 import { controlAttributes } from '../lib/aria-types'
-import { Tooltip } from '@heroui/react/tooltip'
-import { Surface } from '@heroui/react/surface'
+import { Tooltip } from '../lib/antd-ui/tooltip'
+import { Surface } from '../lib/antd-ui/surface'
 import * as React from 'react'
 import { Account } from '../../models/account'
 import { IFilterListGroup } from '../lib/filter-list'

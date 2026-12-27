@@ -1,16 +1,53 @@
+/**
+ * 提交历史的提交关系图基于 VS Code 的开源实现。
+ *
+ * Copyright (c) Microsoft Corporation.
+ * 源码：https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/scm/browser/scmHistory.ts
+ * 许可：https://github.com/microsoft/vscode/blob/main/LICENSE.txt （MIT License）
+ *
+ * 布局（泳道计算）对应 `toISCMHistoryItemViewModelArray`，单行绘制对应
+ * `renderSCMHistoryItemGraph`，拆成按行渲染以适配桌面端的虚拟列表。
+ */
+import * as React from 'react'
 import { Commit } from '../../models/commit'
 
-interface ICommitGraphRow {
-  readonly lane: number
-  readonly incoming: ReadonlyArray<number>
-  readonly outgoing: ReadonlyArray<number>
-  readonly passing: ReadonlyArray<number>
+/** 泳道宽度（像素），与 VS Code 一致 */
+export const SWIMLANE_WIDTH = 11
+
+/** 相邻泳道之间的曲线半径 */
+const SWIMLANE_CURVE_RADIUS = 5
+/** 提交节点的半径 */
+const CIRCLE_RADIUS = 4
+const CIRCLE_STROKE_WIDTH = 2
+
+/**
+ * VS Code `scmGraph.foreground1..5` 配色，在浅色背景上略微加深，
+ * 保证泳道线条对背景的对比度不低于 3:1。
+ */
+const laneColors = ['#B26A00', '#DC267F', '#994F00', '#1F7A73', '#8B4DE0']
+
+export interface ICommitGraphNode {
+  readonly id: string
+  readonly color: string
+}
+
+export interface ICommitGraphRow {
+  readonly sha: string
+  readonly parentSHAs: ReadonlyArray<string>
+  readonly kind: 'HEAD' | 'node'
+  readonly inputSwimlanes: ReadonlyArray<ICommitGraphNode>
+  readonly outputSwimlanes: ReadonlyArray<ICommitGraphNode>
+}
+
+function nextColor(index: number) {
+  return laneColors[index % laneColors.length]
 }
 
 /**
- * Walk from children to parents. A lane stays open until we reach the
- * exact parent SHA, even if another branch also points to that parent.
- * This puts the junction at the common ancestor, not at either child.
+ * 计算每一行提交的输入/输出泳道。
+ *
+ * 与 VS Code 的差异只有两点：提交用 SHA 作为节点 id；对比（闭合区间）视图下
+ * 不在本次历史里的父提交不会新开泳道。
  */
 export function layoutCommitGraph(
   shas: ReadonlyArray<string>,
@@ -18,122 +55,266 @@ export function layoutCommitGraph(
   mainTip?: string,
   isComparison = false
 ) {
-  const lanes = new Array<string | undefined>()
-  // A comparison is a closed range. In paged history a missing parent
-  // can still be loaded on the next page.
+  let colorIndex = -1
+  const rows: ICommitGraphRow[] = []
   const range = isComparison ? new Set(shas) : undefined
-  let reserveMain = mainTip !== undefined && shas.includes(mainTip)
-  let laneCount = 0
 
-  function freeLane() {
-    let lane = reserveMain ? 1 : 0
-    while (lanes[lane] !== undefined) {
-      lane++
+  for (const sha of shas) {
+    const parentSHAs = (lookup.get(sha)?.parentSHAs ?? []).filter(
+      parent => range === undefined || range.has(parent)
+    )
+    const kind = sha === mainTip ? 'HEAD' : 'node'
+    const inputSwimlanes = (rows.at(-1)?.outputSwimlanes ?? []).map(node => ({
+      ...node,
+    }))
+    const outputSwimlanes: ICommitGraphNode[] = []
+    let firstParentAdded = false
+
+    // 第一个父提交继承当前提交所在的泳道
+    if (parentSHAs.length > 0) {
+      for (const node of inputSwimlanes) {
+        if (node.id === sha) {
+          if (!firstParentAdded) {
+            outputSwimlanes.push({ id: parentSHAs[0], color: node.color })
+            firstParentAdded = true
+          }
+          continue
+        }
+
+        outputSwimlanes.push({ ...node })
+      }
     }
-    return lane
+
+    // 其余的父提交（合并提交）新开泳道
+    for (let i = firstParentAdded ? 1 : 0; i < parentSHAs.length; i++) {
+      let color: string | undefined
+
+      if (i > 0) {
+        color = outputSwimlanes.find(node => node.id === parentSHAs[i])?.color
+      }
+
+      if (color === undefined) {
+        colorIndex = (colorIndex + 1) % laneColors.length
+        color = nextColor(colorIndex)
+      }
+
+      outputSwimlanes.push({ id: parentSHAs[i], color })
+    }
+
+    rows.push({ sha, parentSHAs, kind, inputSwimlanes, outputSwimlanes })
   }
 
-  const rows = shas.map(sha => {
-    const incoming = new Array<number>()
-    const passing = new Array<number>()
-    lanes.forEach((target, index) => {
-      if (target === sha) {
-        incoming.push(index)
-        lanes[index] = undefined
-      } else if (target !== undefined) {
-        passing.push(index)
-      }
-    })
-
-    const lane = sha === mainTip ? 0 : incoming[0] ?? freeLane()
-    if (sha === mainTip) {
-      reserveMain = false
-    }
-
-    const outgoing = new Array<number>()
-    const parents = lookup.get(sha)?.parentSHAs ?? []
-    for (const parent of parents) {
-      if (range !== undefined && !range.has(parent)) {
-        continue
-      }
-      // Continue the first parent in place and fan out additional parents.
-      const existing = lanes.indexOf(parent)
-      const next =
-        outgoing.length === 0 ? lane : existing >= 0 ? existing : freeLane()
-      lanes[next] = parent
-      outgoing.push(next)
-    }
-    laneCount = Math.max(laneCount, lane + 1, lanes.length)
-    return { lane, incoming, outgoing, passing }
-  })
-
-  return { rows, laneCount }
+  return { rows }
 }
 
-const sideColors = ['#f45b76', '#17a183', '#9761d8', '#db8821', '#289dbd']
+function findLastIndex(nodes: ReadonlyArray<ICommitGraphNode>, id: string) {
+  for (let i = nodes.length - 1; i >= 0; i--) {
+    if (nodes[i].id === id) {
+      return i
+    }
+  }
 
-function laneColor(lane: number) {
-  return lane === 0
-    ? 'var(--commit-graph-main)'
-    : sideColors[(lane - 1) % sideColors.length]
+  return -1
 }
 
 interface ICommitGraphProps {
   readonly row: ICommitGraphRow
-  readonly laneCount: number
   readonly height: number
 }
 
 /** Each virtualized row draws its own slice of the graph. */
-export function CommitGraph({ row, laneCount, height }: ICommitGraphProps) {
-  const x = (lane: number) => `${((lane + 0.5) / laneCount) * 100}%`
-  const center = x(row.lane)
-  const middle = height / 2
+export function CommitGraph({ row, height }: ICommitGraphProps) {
+  const W = SWIMLANE_WIDTH
+  const H = height
+  const half = H / 2
+  const { inputSwimlanes, outputSwimlanes, parentSHAs, sha, kind } = row
 
-  // Keep the last part vertical so adjacent rows meet without a seam.
-  function connector(lane: number, edge: number) {
-    const position = x(lane)
-    const bend = edge === 0 ? middle - 16 : middle + 16
-    return (
-      <g key={lane} stroke={laneColor(lane)}>
-        {lane !== row.lane && (
-          <line
-            x1={center}
-            y1={middle}
-            x2={position}
-            y2={bend}
-            strokeLinecap="round"
-          />
-        )}
-        <line
-          x1={position}
-          y1={lane === row.lane ? middle : bend}
-          x2={position}
-          y2={edge}
-        />
-      </g>
+  const elements: React.ReactElement[] = []
+  let key = 0
+
+  const path = (d: string, color: string) => (
+    <path
+      key={key++}
+      d={d}
+      fill="none"
+      stroke={color}
+      strokeWidth={1}
+      strokeLinecap="round"
+    />
+  )
+
+  const verticalLine = (x: number, y1: number, y2: number, color: string) =>
+    path(`M ${x} ${y1} V ${y2}`, color)
+
+  // Find the history item in the input swimlanes
+  const inputIndex = inputSwimlanes.findIndex(node => node.id === sha)
+
+  // Circle index - use the input swimlane index if present, otherwise add it to the end
+  const circleIndex = inputIndex !== -1 ? inputIndex : inputSwimlanes.length
+
+  // Circle color - use the output swimlane color if present, otherwise the input swimlane color
+  const circleColor =
+    circleIndex < outputSwimlanes.length
+      ? outputSwimlanes[circleIndex].color
+      : circleIndex < inputSwimlanes.length
+        ? inputSwimlanes[circleIndex].color
+        : laneColors[0]
+
+  let outputSwimlaneIndex = 0
+  for (let index = 0; index < inputSwimlanes.length; index++) {
+    const color = inputSwimlanes[index].color
+
+    if (inputSwimlanes[index].id === sha) {
+      // Base commit
+      if (index !== circleIndex) {
+        elements.push(
+          path(
+            `M ${W * (index + 1)} 0 A ${W} ${W} 0 0 1 ${W * index} ${W} H ${
+              W * (circleIndex + 1)
+            }`,
+            color
+          )
+        )
+      } else {
+        outputSwimlaneIndex++
+      }
+    } else if (
+      outputSwimlaneIndex < outputSwimlanes.length &&
+      inputSwimlanes[index].id === outputSwimlanes[outputSwimlaneIndex].id
+    ) {
+      if (index === outputSwimlaneIndex) {
+        // 直线贯穿整行
+        elements.push(verticalLine(W * (index + 1), 0, H, color))
+      } else {
+        // 从左侧泳道弯折到目标泳道
+        elements.push(
+          path(
+            `M ${W * (index + 1)} 0 V ${
+              half - SWIMLANE_CURVE_RADIUS
+            } A ${SWIMLANE_CURVE_RADIUS} ${SWIMLANE_CURVE_RADIUS} 0 0 1 ${
+              W * (index + 1) - SWIMLANE_CURVE_RADIUS
+            } ${half} H ${
+              W * (outputSwimlaneIndex + 1) + SWIMLANE_CURVE_RADIUS
+            } A ${SWIMLANE_CURVE_RADIUS} ${SWIMLANE_CURVE_RADIUS} 0 0 0 ${
+              W * (outputSwimlaneIndex + 1)
+            } ${half + SWIMLANE_CURVE_RADIUS} V ${H}`,
+            color
+          )
+        )
+      }
+
+      outputSwimlaneIndex++
+    }
+  }
+
+  // Add remaining parent(s)
+  for (let i = 1; i < parentSHAs.length; i++) {
+    const parentOutputIndex = findLastIndex(outputSwimlanes, parentSHAs[i])
+    if (parentOutputIndex === -1) {
+      continue
+    }
+
+    elements.push(
+      path(
+        `M ${W * parentOutputIndex} ${half} A ${W} ${W} 0 0 1 ${
+          W * (parentOutputIndex + 1)
+        } ${H} M ${W * parentOutputIndex} ${half} H ${W * (circleIndex + 1)}`,
+        outputSwimlanes[parentOutputIndex].color
+      )
     )
   }
+
+  // 进入节点的竖线
+  if (inputIndex !== -1) {
+    elements.push(
+      verticalLine(
+        W * (circleIndex + 1),
+        0,
+        half,
+        inputSwimlanes[inputIndex].color
+      )
+    )
+  }
+
+  // 离开节点的竖线
+  if (parentSHAs.length > 0) {
+    elements.push(verticalLine(W * (circleIndex + 1), half, H, circleColor))
+  }
+
+  // 提交节点
+  const cx = W * (circleIndex + 1)
+  if (kind === 'HEAD') {
+    // HEAD：外环 + 内圈镂空
+    elements.push(
+      <circle
+        key={key++}
+        cx={cx}
+        cy={half}
+        r={CIRCLE_RADIUS + 3}
+        fill={circleColor}
+        strokeWidth={CIRCLE_STROKE_WIDTH}
+      />
+    )
+    elements.push(
+      <circle
+        key={key++}
+        cx={cx}
+        cy={half}
+        r={CIRCLE_STROKE_WIDTH}
+        fill="var(--app-bg)"
+        strokeWidth={CIRCLE_RADIUS}
+      />
+    )
+  } else if (parentSHAs.length > 1) {
+    // 合并提交：双环
+    elements.push(
+      <circle
+        key={key++}
+        cx={cx}
+        cy={half}
+        r={CIRCLE_RADIUS + 2}
+        fill={circleColor}
+        strokeWidth={CIRCLE_STROKE_WIDTH}
+      />
+    )
+    elements.push(
+      <circle
+        key={key++}
+        cx={cx}
+        cy={half}
+        r={CIRCLE_RADIUS - 1}
+        fill={circleColor}
+        strokeWidth={CIRCLE_STROKE_WIDTH}
+      />
+    )
+  } else {
+    elements.push(
+      <circle
+        key={key++}
+        cx={cx}
+        cy={half}
+        r={CIRCLE_RADIUS + 1}
+        fill={circleColor}
+        strokeWidth={CIRCLE_STROKE_WIDTH}
+      />
+    )
+  }
+
+  // 与 VS Code 相同：每行按自身泳道数定宽，避免行尾留出多余空白
+  const laneCount = Math.max(
+    inputSwimlanes.length,
+    outputSwimlanes.length,
+    1
+  )
 
   return (
     <svg
       className="commit-graph"
       role="presentation"
-      width={laneCount * 20}
+      width={SWIMLANE_WIDTH * (laneCount + 1)}
       height={height}
     >
-      {row.passing.map(lane => (
-        <line
-          key={lane}
-          x1={x(lane)}
-          x2={x(lane)}
-          y2={height}
-          stroke={laneColor(lane)}
-        />
-      ))}
-      {row.incoming.map(lane => connector(lane, 0))}
-      {row.outgoing.map(lane => connector(lane, height))}
-      <circle cx={center} cy={middle} r={6.5} fill={laneColor(row.lane)} />
+      {elements}
     </svg>
   )
 }

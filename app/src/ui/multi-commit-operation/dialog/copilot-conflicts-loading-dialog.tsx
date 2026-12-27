@@ -1,9 +1,9 @@
 import { ModalHost } from '../../window/modal-host'
-import { Form } from '@heroui/react/form'
-import { Fieldset } from '@heroui/react/fieldset'
+import { Form } from '../../lib/antd-ui/form'
+import { Fieldset } from '../../lib/antd-ui/fieldset'
 
-import { Modal } from '@heroui/react/modal'
-import { Button as HeroButton } from '@heroui/react/button'
+import { Modal } from '../../lib/antd-ui/modal'
+import { Button as HeroButton } from '../../lib/antd-ui/button'
 import * as React from 'react'
 
 import { Dispatcher } from '../../dispatcher'

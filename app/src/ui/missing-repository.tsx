@@ -1,6 +1,6 @@
-import { Chip } from "@heroui/react/chip"
-import { Button } from '@heroui/react/button'
-import { Spinner } from '@heroui/react/spinner'
+import { Chip } from './lib/antd-ui/chip'
+import { Button } from './lib/antd-ui/button'
+import { Spinner } from './lib/antd-ui/spinner'
 import * as React from 'react'
 
 import { UiView } from './ui-view'

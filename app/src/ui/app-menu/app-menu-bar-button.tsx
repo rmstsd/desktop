@@ -1,5 +1,5 @@
-import { Surface } from '@heroui/react/surface'
-import { Button } from '@heroui/react/button'
+import { Surface } from '../lib/antd-ui/surface'
+import { Button } from '../lib/antd-ui/button'
 import { positionFoldout, dismissFoldout } from '../window/foldout'
 import classNames from 'classnames'
 import { controlAttributes } from '../lib/aria-types'

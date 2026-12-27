@@ -1,6 +1,5 @@
-import { Button } from '@heroui/react/button'
+import { Button } from '../lib/antd-ui/button'
 import { Octicon } from '../octicons'
-import { Tooltip } from '@heroui/react/tooltip'
 import * as React from 'react'
 import { hasConflictedFiles } from '../../lib/status'
 import { TipState } from '../../models/tip'
@@ -49,17 +48,12 @@ export function RepositoryToolbarActions({
         </Button>
       </div>
       <div className="toolbar-button">
-        <Tooltip delay={400}>
-          <Button variant="ghost" isDisabled={!canStash} onPress={stash}>
-            <Octicon symbol={octicons.archive} className="icon" />
-            <div className="text">
-              <div className="title">贮藏</div>
-            </div>
-          </Button>
-          <Tooltip.Content placement="bottom">
-            贮藏当前分支的所有更改
-          </Tooltip.Content>
-        </Tooltip>
+        <Button variant="ghost" isDisabled={!canStash} onPress={stash}>
+          <Octicon symbol={octicons.archive} className="icon" />
+          <div className="text">
+            <div className="title">贮藏</div>
+          </div>
+        </Button>
       </div>
     </div>
   )

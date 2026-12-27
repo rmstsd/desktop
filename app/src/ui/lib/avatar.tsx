@@ -1,5 +1,5 @@
-import { Tooltip } from '@heroui/react/tooltip'
-import { Avatar as HeroAvatar } from '@heroui/react/avatar'
+import { Tooltip } from './antd-ui/tooltip'
+import { Avatar as HeroAvatar } from './antd-ui/avatar'
 import * as React from 'react'
 import { IAvatarUser } from '../../models/avatar'
 import { Octicon, OcticonSymbolVariant } from '../octicons'

@@ -1,4 +1,4 @@
-import { Button } from '@heroui/react/button'
+import { Button } from './lib/antd-ui/button'
 import {
   positionFoldout,
   dismissFoldout,
@@ -6,10 +6,10 @@ import {
 } from './window/foldout'
 import { FocusTrap } from 'focus-trap-react'
 import { Octicon } from './octicons'
-import { Tooltip } from '@heroui/react/tooltip'
+import { Tooltip } from './lib/antd-ui/tooltip'
 import { controlAttributes } from './lib/aria-types'
-import { Toolbar } from '@heroui/react/toolbar'
-import { Surface } from '@heroui/react/surface'
+import { Toolbar } from './lib/antd-ui/toolbar'
+import { Surface } from './lib/antd-ui/surface'
 import * as React from 'react'
 import * as Path from 'path'
 
@@ -1501,9 +1501,9 @@ export class App extends React.Component<IAppProps, IAppState> {
 
         if (!repoState.isCommitting) {
           const dialog = document.getElementById('commit-progress-dialog')
-          if (dialog && dialog instanceof HTMLDialogElement) {
+          if (dialog) {
             dialog.addEventListener(
-              'close',
+              'dialog-close',
               () => {
                 const btn = document.querySelector(
                   '#repository-sidebar button.commit-button'

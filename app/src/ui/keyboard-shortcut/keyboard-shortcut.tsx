@@ -1,4 +1,4 @@
-import { Kbd } from '@heroui/react/kbd'
+import { Kbd } from '../lib/antd-ui/kbd'
 import * as React from 'react'
 
 interface IKeyboardShortCutProps {

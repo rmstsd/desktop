@@ -1,7 +1,7 @@
-import { mergeRefs } from 'react-aria/mergeRefs'
-import { Tabs } from '@heroui/react/tabs'
-import { Button } from '@heroui/react/button'
-import { Tooltip as HeroTooltip } from '@heroui/react/tooltip'
+import { mergeRefs } from '../lib/merge-utils'
+import { Tabs } from '../lib/antd-ui/tabs'
+import { Button } from '../lib/antd-ui/button'
+import { Tooltip as HeroTooltip } from '../lib/antd-ui/tooltip'
 import * as React from 'react'
 import { ILocalRepositoryState, Repository } from '../../models/repository'
 

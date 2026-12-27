@@ -1,7 +1,7 @@
-import { Popover } from '@heroui/react/popover'
-import { Input } from '@heroui/react/input'
-import { TextArea } from '@heroui/react/textarea'
-import { Label } from '@heroui/react/label'
+import { Popover } from '../lib/antd-ui/popover'
+import { Input } from '../lib/antd-ui/input'
+import { TextArea } from '../lib/antd-ui/textarea'
+import { Label } from '../lib/antd-ui/label'
 import * as React from 'react'
 import {
   List,

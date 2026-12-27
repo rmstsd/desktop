@@ -1,4 +1,4 @@
-import { AvatarGroup } from '@heroui/react/avatar-group'
+import { AvatarGroup } from './antd-ui/avatar-group'
 import * as React from 'react'
 import classNames from 'classnames'
 import { Avatar } from './avatar'

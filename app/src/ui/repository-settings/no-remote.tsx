@@ -1,6 +1,6 @@
-import { Link } from '@heroui/react/link'
+import { Link } from '../lib/antd-ui/link'
 import { openExternalLink } from '../lib/open-external-link'
-import { Button } from '@heroui/react/button'
+import { Button } from '../lib/antd-ui/button'
 import * as React from 'react'
 
 const HelpURL = 'https://help.github.com/articles/about-remote-repositories/'

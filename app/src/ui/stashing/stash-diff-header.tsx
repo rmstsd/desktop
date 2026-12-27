@@ -1,5 +1,5 @@
-import { ButtonGroup } from '@heroui/react/button-group'
-import { Button } from '@heroui/react/button'
+import { ButtonGroup } from '../lib/antd-ui/button-group'
+import { Button } from '../lib/antd-ui/button'
 import { interceptFormClick } from '../dialog/form-actions'
 import { controlAttributes } from '../lib/aria-types'
 import * as React from 'react'

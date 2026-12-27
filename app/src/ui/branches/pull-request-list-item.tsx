@@ -1,4 +1,4 @@
-import { Tooltip } from '@heroui/react/tooltip'
+import { Tooltip } from '../lib/antd-ui/tooltip'
 import { whenClipped } from '../lib/when-clipped'
 import * as React from 'react'
 import classNames from 'classnames'

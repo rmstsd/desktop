@@ -1,12 +1,12 @@
 import { ModalHost } from '../window/modal-host'
-import { Form } from '@heroui/react/form'
-import { Fieldset } from '@heroui/react/fieldset'
+import { Form } from '../lib/antd-ui/form'
+import { Fieldset } from '../lib/antd-ui/fieldset'
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
-import { Modal } from '@heroui/react/modal'
-import { ButtonGroup } from '@heroui/react/button-group'
-import { Button } from '@heroui/react/button'
+import { Modal } from '../lib/antd-ui/modal'
+import { ButtonGroup } from '../lib/antd-ui/button-group'
+import { Button } from '../lib/antd-ui/button'
 import * as React from 'react'
 
 interface IConfirmExitTutorialProps {

@@ -1,8 +1,12 @@
 {
   "mcpServers": {
-    "heroui-react": {
-      "command": "node",
-      "args": ["node_modules/@heroui/react-mcp/dist/stdio.js"]
+    "antd": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@ant-design/cli",
+        "mcp"
+      ]
     }
   }
 }

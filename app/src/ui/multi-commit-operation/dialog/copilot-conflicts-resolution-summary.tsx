@@ -1,13 +1,13 @@
-import { Chip } from "@heroui/react/chip"
-import { Button } from '@heroui/react/button'
-import { Tooltip } from '@heroui/react/tooltip'
+import { Chip } from '../../lib/antd-ui/chip'
+import { Button } from '../../lib/antd-ui/button'
+import { Tooltip } from '../../lib/antd-ui/tooltip'
 import {
   copy as copyIcon,
   check as copiedIcon,
 } from '../../octicons/octicons.generated'
 import { copyText } from '../../lib/copy-text'
 import { controlAttributes } from '../../lib/aria-types'
-import { Link } from '@heroui/react/link'
+import { Link } from '../../lib/antd-ui/link'
 import { openExternalLink } from '../../lib/open-external-link'
 import * as React from 'react'
 

@@ -1,4 +1,4 @@
-import { Description } from '@heroui/react/description'
+import { Description } from './antd-ui/description'
 import { Octicon } from '../octicons'
 import {
   alert as warningIcon,

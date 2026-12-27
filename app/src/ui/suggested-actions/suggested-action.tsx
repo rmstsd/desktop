@@ -1,6 +1,6 @@
-import { Button } from '@heroui/react/button'
+import { Button } from '../lib/antd-ui/button'
 import * as React from 'react'
-import { Card } from '@heroui/react/card'
+import { Card } from '../lib/antd-ui/card'
 import classNames from 'classnames'
 
 interface ISuggestedActionProps {

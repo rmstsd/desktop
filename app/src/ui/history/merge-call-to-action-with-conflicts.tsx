@@ -1,11 +1,11 @@
-import { Dropdown } from '@heroui/react/dropdown'
-import { ButtonGroup } from '@heroui/react/button-group'
-import { Button } from '@heroui/react/button'
-import { Label } from '@heroui/react/label'
+import { Dropdown } from '../lib/antd-ui/dropdown'
+import { ButtonGroup } from '../lib/antd-ui/button-group'
+import { Button } from '../lib/antd-ui/button'
+import { Label } from '../lib/antd-ui/label'
 import { Octicon } from '../octicons'
 import { triangleDown } from '../octicons/octicons.generated'
 import { controlAttributes } from '../lib/aria-types'
-import { Description } from '@heroui/react/description'
+import { Description } from '../lib/antd-ui/description'
 
 import * as React from 'react'
 

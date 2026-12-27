@@ -1,8 +1,8 @@
-import { Radio } from '@heroui/react/radio'
-import { Label } from '@heroui/react/label'
-import { RadioGroup } from '@heroui/react/radio-group'
+import { Radio } from '../lib/antd-ui/radio'
+import { Label } from '../lib/antd-ui/label'
+import { RadioGroup } from '../lib/antd-ui/radio-group'
 import { controlAttributes } from '../lib/aria-types'
-import { Modal } from '@heroui/react/modal'
+import { Modal } from '../lib/antd-ui/modal'
 import * as React from 'react'
 
 import { Account } from '../../models/account'

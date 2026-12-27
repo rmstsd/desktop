@@ -1,8 +1,8 @@
-import { Button } from '@heroui/react/button'
+import { Button } from '../lib/antd-ui/button'
 import { controlAttributes } from '../lib/aria-types'
-import { Tooltip } from '@heroui/react/tooltip'
-import { Input } from '@heroui/react/input'
-import { Label } from '@heroui/react/label'
+import { Tooltip } from '../lib/antd-ui/tooltip'
+import { Input } from '../lib/antd-ui/input'
+import { Label } from '../lib/antd-ui/label'
 import * as React from 'react'
 
 import {

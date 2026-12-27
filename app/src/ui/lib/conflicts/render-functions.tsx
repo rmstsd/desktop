@@ -1,4 +1,4 @@
-import { Button } from '@heroui/react/button'
+import { Button } from '../antd-ui/button'
 import { Octicon } from '../../octicons'
 import * as octicons from '../../octicons/octicons.generated'
 

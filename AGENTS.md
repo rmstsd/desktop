@@ -5,11 +5,13 @@ and [development instructions](.github/copilot-instructions.md).
 These instructions supplement those guides; they do not change contribution
 eligibility or merge requirements.
 
-## HeroUI React
+## Ant Design
 
-UI 开发遵循 [DESIGN.md](./DESIGN.md)。项目使用 React 19、HeroUI v3、Tailwind CSS 4 和 Rsbuild。使用组件前先读 [本地文档索引](./app/node_modules/@heroui/react/docs/llms.txt) 和对应的 `components/<name>.md`。以安装版本为准，不引入 v2 的 Provider。
+UI 开发遵循 [DESIGN.md](./DESIGN.md)。项目使用 React 19、Ant Design 6 和 Rsbuild，不再引入其他组件库，也不要再写全局样式体系。
 
-- 组件与组合方式参见 [heroui-react](./.agents/skills/heroui-react/SKILL.md)，主题定制参见 [heroui-theming](./.agents/skills/heroui-theming/SKILL.md)。
-- 从项目根目录运行 `node .agents/skills/heroui-react/scripts/get_component_docs.mjs Button` 或 `node .agents/skills/heroui-theming/scripts/list_tokens.mjs` 可离线查询。
-- 联网查询可使用项目的 `heroui-react` MCP，或查阅官方 [React 索引](https://heroui.com/react/llms.txt)、[组件文档](https://heroui.com/react/llms-components.txt)、[组合示例](https://heroui.com/react/llms-patterns.txt) 和 [完整文档](https://heroui.com/react/llms-full.txt)。
-- 优先复用 `app/src/ui/lib` 和 `app/src/ui/dialog` 中的桌面组件。修改共享控件后运行 `npm run typecheck`、`npm test -- app/test/unit/ui` 和 `npm run compile:prod`。
+- 主题 token 统一在 [antd-theme.ts](./app/src/ui/lib/antd-theme.ts) 里通过 `ConfigProvider` 配置，颜色、间距、圆角、字号都取 antd token，不要再新增 CSS 变量。
+- 全局只保留 [app.css](./app/src/ui/styles/app.css) 里 Electron 窗口与原生 `<dialog>` 必需的基础规则，其余外观全部交给 antd 组件。
+- 新代码直接从 `antd` 导入组件。老代码里的 `app/src/ui/lib/antd-ui` 是迁移期间保留的兼容层（内部同样是 antd 组件），改动到相关文件时顺手换成 antd 原生写法。
+- 布局用 antd 的 `Flex`、`Space`、`Typography` 与内联样式，不要再引用已经删除的 SCSS 类名。
+- 联网查询组件文档可使用项目的 `antd` MCP（`.mcp.json` 里配置为 `npx -y @ant-design/cli mcp`），或查阅 [Ant Design 文档](https://ant.design/docs/react/introduce-cn)。
+- 修改共享控件后运行 `npm run typecheck` 和 `npm run compile:prod`。

@@ -1,12 +1,12 @@
-import { mergeRefs } from 'react-aria/mergeRefs'
-import { Button as HeroButton } from '@heroui/react/button'
+import { mergeRefs } from '../merge-utils'
+import { Button as HeroButton } from '../antd-ui/button'
 import classNames from 'classnames'
 import React from 'react'
 import { Author, isKnownAuthor } from '../../../models/author'
 import { Octicon, syncClockwise } from '../../octicons'
 import * as octicons from '../../octicons/octicons.generated'
 import { getFullTextForAuthor, getDisplayTextForAuthor } from './author-text'
-import { Tooltip } from '@heroui/react/tooltip'
+import { Tooltip } from '../antd-ui/tooltip'
 import { createObservableRef } from '../observable-ref'
 
 interface IAuthorHandleProps {

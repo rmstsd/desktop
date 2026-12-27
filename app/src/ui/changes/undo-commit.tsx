@@ -1,5 +1,5 @@
-import { Button } from '@heroui/react/button'
-import { Tooltip } from '@heroui/react/tooltip'
+import { Button } from '../lib/antd-ui/button'
+import { Tooltip } from '../lib/antd-ui/tooltip'
 import * as React from 'react'
 
 import { Commit } from '../../models/commit'

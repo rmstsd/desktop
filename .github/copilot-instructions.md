@@ -6,13 +6,14 @@ This repository contains GitHub Desktop, an open-source Electron-based GitHub ap
 
 Also follow the root [AGENTS.md](../AGENTS.md).
 
-Follow [DESIGN.md](../DESIGN.md) for UI work. Use HeroUI v3 and the installed
-[React documentation index](../app/node_modules/@heroui/react/docs/llms.txt).
+Follow [DESIGN.md](../DESIGN.md) for UI work. Use Ant Design 6 and the
+[official documentation](https://ant.design/docs/react/introduce-cn) (or the
+project `antd` MCP server).
 
 ## Technology Stack
 
 - **Language**: TypeScript
-- **UI Framework**: React 19 with HeroUI v3
+- **UI Framework**: React 19 with Ant Design 6
 - **Runtime**: Electron > 38.x (see `app/.npmrc` for specific version)
 - **Build Tool**: Rsbuild 2 with Rspack, SWC and five build environments
 - **Package Manager**: npm (bundled with the Node.js version in `.nvmrc`)

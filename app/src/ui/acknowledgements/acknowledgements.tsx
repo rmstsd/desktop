@@ -1,15 +1,15 @@
 import { ModalHost } from '../window/modal-host'
-import { Form } from '@heroui/react/form'
-import { Fieldset } from '@heroui/react/fieldset'
+import { Form } from '../lib/antd-ui/form'
+import { Fieldset } from '../lib/antd-ui/fieldset'
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
-import { Link } from '@heroui/react/link'
+import { Link } from '../lib/antd-ui/link'
 import { openExternalLink } from '../lib/open-external-link'
-import { Spinner } from '@heroui/react/spinner'
-import { Modal } from '@heroui/react/modal'
-import { ButtonGroup } from '@heroui/react/button-group'
-import { Button } from '@heroui/react/button'
+import { Spinner } from '../lib/antd-ui/spinner'
+import { Modal } from '../lib/antd-ui/modal'
+import { ButtonGroup } from '../lib/antd-ui/button-group'
+import { Button } from '../lib/antd-ui/button'
 import * as Path from 'path'
 import * as Fs from 'fs'
 import * as React from 'react'
@@ -173,6 +173,26 @@ export class Acknowledgements extends React.Component<
                       GitHub
                     </Link>
                     .
+                  </p>
+
+                  <p>
+                    提交历史的提交关系图基于{' '}
+                    <Link
+                      href="https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/scm/browser/scmHistory.ts"
+                      className="link-button-component"
+                      onClick={openExternalLink}
+                    >
+                      VS Code
+                    </Link>{' '}
+                    的开源实现（
+                    <Link
+                      href="https://github.com/microsoft/vscode/blob/main/LICENSE.txt"
+                      className="link-button-component"
+                      onClick={openExternalLink}
+                    >
+                      MIT
+                    </Link>{' '}
+                    许可证）。
                   </p>
 
                   {desktopLicense}

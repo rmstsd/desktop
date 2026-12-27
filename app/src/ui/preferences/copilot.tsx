@@ -1,5 +1,5 @@
-import { Modal } from '@heroui/react/modal'
-import { Button } from '@heroui/react/button'
+import { Modal } from '../lib/antd-ui/modal'
+import { Button } from '../lib/antd-ui/button'
 import classNames from 'classnames'
 import * as React from 'react'
 import type { IBYOKProvider } from '../../lib/copilot/byok'

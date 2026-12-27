@@ -1,9 +1,9 @@
-import { Link } from '@heroui/react/link'
+import { Link } from '../lib/antd-ui/link'
 import { openExternalLink } from '../lib/open-external-link'
-import { Checkbox } from '@heroui/react/checkbox'
-import { Label } from '@heroui/react/label'
+import { Checkbox } from '../lib/antd-ui/checkbox'
+import { Label } from '../lib/antd-ui/label'
 import { controlAttributes } from '../lib/aria-types'
-import { Modal } from '@heroui/react/modal'
+import { Modal } from '../lib/antd-ui/modal'
 import * as React from 'react'
 
 import { SamplesURL } from '../../lib/stats'

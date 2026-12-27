@@ -6,7 +6,7 @@ import {
 } from '../../lib/markdown-filters/node-filter'
 import { GitHubRepository } from '../../models/github-repository'
 import { readFile } from 'fs/promises'
-import { Tooltip } from '@heroui/react/tooltip'
+import { Tooltip } from './antd-ui/tooltip'
 import debounce from 'lodash/debounce'
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'

@@ -1,11 +1,11 @@
-import { Tooltip } from '@heroui/react/tooltip'
+import { Tooltip } from '../lib/antd-ui/tooltip'
 import {
   copy as copyIcon,
   check as copiedIcon,
 } from '../octicons/octicons.generated'
 import { copyText } from '../lib/copy-text'
 import { controlAttributes } from '../lib/aria-types'
-import { Button } from '@heroui/react/button'
+import { Button } from '../lib/antd-ui/button'
 import * as React from 'react'
 import classNames from 'classnames'
 

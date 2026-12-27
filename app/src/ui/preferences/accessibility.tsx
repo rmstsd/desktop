@@ -1,7 +1,7 @@
-import { Checkbox } from '@heroui/react/checkbox'
-import { Label } from '@heroui/react/label'
+import { Checkbox } from '../lib/antd-ui/checkbox'
+import { Label } from '../lib/antd-ui/label'
 import { controlAttributes } from '../lib/aria-types'
-import { Modal } from '@heroui/react/modal'
+import { Modal } from '../lib/antd-ui/modal'
 import * as React from 'react'
 
 interface IAccessibilityPreferencesProps {

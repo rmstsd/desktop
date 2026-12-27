@@ -1,4 +1,4 @@
-import { Chip } from '@heroui/react/chip'
+import { Chip } from '../lib/antd-ui/chip'
 import { formatCompactNumber } from '../../lib/format-number'
 
 interface IFilesChangedBadgeProps {

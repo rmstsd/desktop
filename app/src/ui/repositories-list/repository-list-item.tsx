@@ -1,4 +1,4 @@
-import { Tooltip as HeroTooltip } from '@heroui/react/tooltip'
+import { Tooltip as HeroTooltip } from '../lib/antd-ui/tooltip'
 import * as React from 'react'
 
 import { Repository } from '../../models/repository'

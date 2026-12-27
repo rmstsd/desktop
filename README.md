@@ -33,18 +33,11 @@ npm start
 
 之后运行 `npm start` 即可。Rsbuild 在本机 3000 端口提供渲染进程的脚本和样式，支持热更新。主进程、崩溃页面、命令行入口或语法高亮 Worker 改动后，请关闭开发版并重新运行 `npm run build:dev`。
 
-## HeroUI 与 AI 开发工具
+## Ant Design 与 AI 开发工具
 
-项目使用 HeroUI v3 和 Tailwind CSS 4。颜色、字体和间距的使用约定见 [DESIGN.md](./DESIGN.md)，共享控件位于 [app/src/ui/lib](./app/src/ui/lib)，主题入口为 [app/styles/heroui.css](./app/styles/heroui.css)。
+项目使用 Ant Design 6。颜色、字体和间距的使用约定见 [DESIGN.md](./DESIGN.md)，主题配置位于 [antd-theme.ts](./app/src/ui/lib/antd-theme.ts)，全局基础样式为 [app.css](./app/src/ui/styles/app.css)。
 
-仓库内提供 HeroUI React 和主题两个 Agent Skills。安装依赖后，可从根目录查询与当前安装版本一致的组件文档和主题变量。
-
-```shell
-node .agents/skills/heroui-react/scripts/get_component_docs.mjs Select
-node .agents/skills/heroui-theming/scripts/list_tokens.mjs
-```
-
-Codex、VS Code 和支持 `.mcp.json` 的客户端可通过项目配置加载 `heroui-react` MCP 服务。首次配置后重新加载工作区即可。这些工具供开发时查阅文档，桌面应用运行时无需启动 MCP 服务。
+Codex、VS Code 和支持 `.mcp.json` 的客户端可通过项目配置加载官方 `antd` MCP 服务（`npx -y @ant-design/cli mcp`）。首次配置后重新加载工作区即可。该服务仅供开发时查阅组件文档，桌面应用运行时无需启动。
 
 ## 构建与检查
 

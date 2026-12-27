@@ -1,5 +1,5 @@
-import { Popover } from '@heroui/react/popover'
-import { Surface } from '@heroui/react/surface'
+import { Popover } from '../lib/antd-ui/popover'
+import { Surface } from '../lib/antd-ui/surface'
 import * as React from 'react'
 import memoize from 'memoize-one'
 import { GitHubRepository } from '../../models/github-repository'
@@ -222,6 +222,8 @@ export class CommitList extends React.Component<
   private containerRef = React.createRef<HTMLDivElement>()
   private listRef = React.createRef<List>()
 
+  /** Lane count of the currently visible rows, set during render. */
+
   // This function is debounced to avoid updating the aria live region too
   // frequently on every key press.
   private updateKeyboardReorderingMessage = debounce(
@@ -259,7 +261,9 @@ export class CommitList extends React.Component<
   public constructor(props: ICommitListProps) {
     super(props)
 
-    this.state = { reorderingMessage: '' }
+    this.state = {
+      reorderingMessage: '',
+    }
   }
 
   public componentDidUpdate(prevProps: ICommitListProps) {
@@ -312,11 +316,7 @@ export class CommitList extends React.Component<
         key={commit.sha}
         graph={
           graph && (
-            <CommitGraph
-              row={graph.rows[row]}
-              laneCount={graph.laneCount}
-              height={RowHeight}
-            />
+            <CommitGraph row={graph.rows[row]} height={RowHeight} />
           )
         }
         branchNames={this.branchTips(this.props.branches).get(commit.sha)}
@@ -603,6 +603,7 @@ export class CommitList extends React.Component<
     const selectedRows = selectedSHAs
       .map(sha => this.rowForSHA(sha))
       .filter(r => r !== -1)
+
 
     return (
       <div id="commit-list" className={classes} ref={this.containerRef}>

@@ -1,10 +1,8 @@
-import { UNSAFE_PortalProvider } from 'react-aria/PortalProvider'
-import { modalVariants } from '@heroui/styles'
 import * as React from 'react'
 import classNames from 'classnames'
+import { Modal as AntModal } from 'antd'
 
 import { createUniqueId, releaseUniqueId } from '../lib/id-pool'
-import { getTitleBarHeight } from './title-bar'
 import { isTopMostDialog } from '../dialog/is-top-most'
 import { isMacOSSonomaOrLater, isMacOSVentura } from '../../lib/get-os'
 import { sendDialogDidOpen } from '../main-process-proxy'
@@ -39,11 +37,6 @@ const dismissGracePeriodMs = 250
  */
 const DisableClickDismissalDelay = 500
 
-/**
- * Title bar height in pixels
- */
-const titleBarHeight = getTitleBarHeight()
-
 interface IWindowActions {
   readonly headingId: string
   readonly dismiss: () => void
@@ -60,7 +53,7 @@ interface IWindowProps {
   readonly onSubmit?: () => void
   readonly className?: string
   readonly focusCloseButtonOnOpen?: boolean
-  readonly onDialogRef?: (ref: HTMLDialogElement | null) => void
+  readonly onDialogRef?: (ref: HTMLElement | null) => void
 }
 
 type WindowProps = IWindowProps &
@@ -71,10 +64,11 @@ type WindowProps = IWindowProps &
 
 interface IWindowState {
   readonly isAppearing: boolean
+  readonly isOpen: boolean
 }
 
-/** Owns the Chromium top layer, Electron focus and native dismissal events.
- * HeroUI overlays must share the active dialog's portal container. */
+/** 用 Ant Design 的 Modal 承载应用内对话框，并保留焦点管理、快捷键与
+ * Electron 窗口相关的关闭规则。 */
 export class ModalHost extends React.Component<WindowProps, IWindowState> {
   public static contextType = DialogStackContext
   declare public context: React.ContextType<typeof DialogStackContext>
@@ -88,8 +82,9 @@ export class ModalHost extends React.Component<WindowProps, IWindowState> {
     }
   )
 
-  private dialogElement: HTMLDialogElement | null = null
+  private contentElement: HTMLElement | null = null
   private dismissGraceTimeoutId?: number
+  private isMounted = false
 
   /**
    * The element within this dialog that last had keyboard focus while the
@@ -102,56 +97,9 @@ export class ModalHost extends React.Component<WindowProps, IWindowState> {
   private disableClickDismissalTimeoutId: number | null = null
   private disableClickDismissal = false
 
-  /**
-   * Resize observer used for tracking width changes and
-   * refreshing the internal codemirror instance when
-   * they occur
-   */
-  private readonly resizeObserver: ResizeObserver
-  private resizeDebounceId: number | null = null
-
   public constructor(props: WindowProps) {
     super(props)
-    this.state = { isAppearing: true }
-
-    // Observe size changes and let codemirror know
-    // when it needs to refresh.
-    this.resizeObserver = new ResizeObserver(this.scheduleResizeEvent)
-  }
-
-  private scheduleResizeEvent = () => {
-    if (this.resizeDebounceId !== null) {
-      cancelAnimationFrame(this.resizeDebounceId)
-      this.resizeDebounceId = null
-    }
-    this.resizeDebounceId = requestAnimationFrame(this.onResized)
-  }
-
-  /**
-   * Attempt to ensure that the entire dialog is always visible. Chromium
-   * takes care of positioning the dialog when we initially show it but
-   * subsequent resizes of either the dialog (such as when switching tabs
-   * in the preferences dialog) or the Window doesn't affect positioning.
-   */
-  private onResized = () => {
-    if (!this.dialogElement) {
-      return
-    }
-
-    const { offsetTop, offsetHeight } = this.dialogElement
-
-    // Not much we can do if the dialog is bigger than the window
-    if (offsetHeight > window.innerHeight - titleBarHeight) {
-      return
-    }
-
-    const padding = 10
-    const overflow = offsetTop + offsetHeight + padding - window.innerHeight
-
-    if (overflow > 0) {
-      const top = Math.max(titleBarHeight, offsetTop - overflow)
-      this.dialogElement.style.top = `${top}px`
-    }
+    this.state = { isAppearing: true, isOpen: false }
   }
 
   private clearDismissGraceTimeout() {
@@ -171,9 +119,11 @@ export class ModalHost extends React.Component<WindowProps, IWindowState> {
   }
 
   private onDismissGraceTimer = () => {
-    this.setState({ isAppearing: false })
+    if (this.isMounted) {
+      this.setState({ isAppearing: false })
+    }
 
-    this.dialogElement?.dispatchEvent(
+    this.contentElement?.dispatchEvent(
       new CustomEvent('dialog-appeared', {
         bubbles: true,
         cancelable: false,
@@ -198,40 +148,104 @@ export class ModalHost extends React.Component<WindowProps, IWindowState> {
   }
 
   public componentDidMount() {
+    this.isMounted = true
     sendDialogDidOpen()
     this.checkIsTopMostDialog(this.context.isTopMost)
   }
 
+  public componentDidUpdate(
+    _prevProps: WindowProps,
+    prevState: IWindowState
+  ) {
+    this.checkIsTopMostDialog(this.context.isTopMost)
+
+    if (!prevState.isOpen && this.state.isOpen) {
+      this.onDialogOpened()
+    } else if (prevState.isOpen && !this.state.isOpen) {
+      this.onDialogClosed()
+    }
+  }
+
+  public componentWillUnmount() {
+    this.isMounted = false
+    releaseUniqueId(this.generatedTitleId)
+    this.checkIsTopMostDialog(false)
+    this.onDialogClosed()
+  }
+
   protected onDialogIsTopMost() {
-    if (this.dialogElement == null) {
+    if (!this.isMounted) {
       return
     }
 
-    if (!this.dialogElement.open) {
-      this.dialogElement.showModal()
+    this.setState({ isOpen: true, isAppearing: true })
+  }
+
+  protected onDialogIsNotTopMost() {
+    if (this.isMounted) {
+      this.setState({ isOpen: false })
+    }
+  }
+
+  /** 对话框显示后接管焦点并通知内部组件重新布局。 */
+  private onDialogOpened() {
+    const element = this.contentElement
+
+    if (element === null) {
+      return
     }
 
-    this.dialogElement.addEventListener('focusin', this.onDialogFocusIn)
+    element.addEventListener('focusin', this.onDialogFocusIn)
 
     // Provide an event that components can subscribe to in order to perform
     // tasks such as re-layout after the dialog is visible
-    this.dialogElement.dispatchEvent(
+    element.dispatchEvent(
       new CustomEvent('dialog-show', {
         bubbles: true,
         cancelable: false,
       })
     )
 
-    this.setState({ isAppearing: true })
-    this.scheduleDismissGraceTimeout()
+    this.restoreFocus()
 
-    // If we're regaining top-most status after a nested dialog was dismissed,
-    // restore focus to the element that previously had it (typically the
-    // control that opened the nested dialog) rather than moving focus back to
-    // the first suitable child.
+    window.addEventListener('focus', this.onWindowFocus)
+    document.addEventListener('keydown', this.onDocumentKeyDown)
+    this.scheduleDismissGraceTimeout()
+  }
+
+  /** 对话框隐藏或卸载时解除监听，并通知等待关闭的组件。 */
+  private onDialogClosed() {
+    const element = this.contentElement
+
+    element?.removeEventListener('focusin', this.onDialogFocusIn)
+
+    this.clearDismissGraceTimeout()
+
+    window.removeEventListener('focus', this.onWindowFocus)
+    document.removeEventListener('keydown', this.onDocumentKeyDown)
+
+    this.clearClickDismissalTimer()
+    this.disableClickDismissal = false
+
+    element?.dispatchEvent(
+      new CustomEvent('dialog-close', {
+        bubbles: true,
+        cancelable: false,
+      })
+    )
+  }
+
+  /** 恢复上一次的焦点，否则聚焦到第一个合适的子元素。 */
+  private restoreFocus() {
+    const element = this.contentElement
+
+    if (element === null) {
+      return
+    }
+
     if (
       this.lastFocusedElement !== null &&
-      this.dialogElement.contains(this.lastFocusedElement)
+      element.contains(this.lastFocusedElement)
     ) {
       this.lastFocusedElement.focus()
 
@@ -245,27 +259,6 @@ export class ModalHost extends React.Component<WindowProps, IWindowState> {
     } else {
       this.focusFirstSuitableChild()
     }
-
-    window.addEventListener('focus', this.onWindowFocus)
-
-    this.resizeObserver.observe(this.dialogElement)
-    window.addEventListener('resize', this.scheduleResizeEvent)
-  }
-
-  protected onDialogIsNotTopMost() {
-    this.dialogElement?.removeEventListener('focusin', this.onDialogFocusIn)
-
-    if (this.dialogElement !== null && this.dialogElement.open) {
-      this.dialogElement?.close()
-    }
-
-    this.clearDismissGraceTimeout()
-
-    window.removeEventListener('focus', this.onWindowFocus)
-    document.removeEventListener('mouseup', this.onDocumentMouseUp)
-
-    this.resizeObserver.disconnect()
-    window.removeEventListener('resize', this.scheduleResizeEvent)
   }
 
   /**
@@ -275,8 +268,8 @@ export class ModalHost extends React.Component<WindowProps, IWindowState> {
   private onDialogFocusIn = (e: FocusEvent) => {
     if (
       e.target instanceof HTMLElement &&
-      e.target !== this.dialogElement &&
-      this.dialogElement?.contains(e.target)
+      e.target !== this.contentElement &&
+      this.contentElement?.contains(e.target)
     ) {
       this.lastFocusedElement = e.target
     }
@@ -335,7 +328,7 @@ export class ModalHost extends React.Component<WindowProps, IWindowState> {
    *
    */
   public focusFirstSuitableChild() {
-    const dialog = this.dialogElement
+    const dialog = this.contentElement
 
     if (dialog === null) {
       return
@@ -464,154 +457,49 @@ export class ModalHost extends React.Component<WindowProps, IWindowState> {
     }
   }
 
-  public componentWillUnmount() {
-    releaseUniqueId(this.generatedTitleId)
-
-    this.checkIsTopMostDialog(false)
-  }
-
-  public componentDidUpdate() {
-    this.checkIsTopMostDialog(this.context.isTopMost)
-  }
-
-  private onDialogCancel = (e: Event | React.SyntheticEvent) => {
-    e.preventDefault()
-    this.onDismiss()
-  }
-
-  private onDialogMouseDown = (e: React.MouseEvent<HTMLElement>) => {
-    if (e.defaultPrevented) {
-      return
-    }
-
-    if (!this.isDismissable() || !this.isBackdropDismissable()) {
-      return
-    }
-
-    // This event handler catches the onClick event of buttons in the
-    // dialog. Ie, if someone hits enter inside the dialog form an onClick
-    // event will be raised on the the submit button which isn't what we
-    // want so we'll make sure that the original target for the event is
-    // our own dialog element.
-    if (e.target !== this.dialogElement) {
-      return
-    }
-
-    if (!this.mouseEventIsInsideDialog(e)) {
-      // Ignore the first backdrop click right after the window's been focused.
-      // It could be the click that focused the window, in which case we don't
-      // want to dismiss the dialog. Only ignore backdrop clicks, not clicks on
-      // interactive elements like buttons.
-      if (this.disableClickDismissal) {
-        this.disableClickDismissal = false
-        this.clearClickDismissalTimer()
-        return
-      }
-
-      // The user has pressed down on their pointer device outside of the
-      // dialog (i.e. on the backdrop). Now we subscribe to the global
-      // mouse up event where we can make sure that they release the pointer
-      // device on the backdrop as well.
-      document.addEventListener('mouseup', this.onDocumentMouseUp, {
-        once: true,
-      })
-    }
-  }
-
-  private mouseEventIsInsideDialog(
-    e: React.MouseEvent<HTMLElement> | MouseEvent
-  ) {
-    // it's possible that we've been unmounted
-    if (this.dialogElement === null) {
-      return false
-    }
-
-    const isInTitleBar = e.clientY <= titleBarHeight
-
-    if (isInTitleBar) {
-      return false
-    }
-
-    // Figure out if the user clicked on the backdrop or in the dialog itself.
-    const rect = this.dialogElement.getBoundingClientRect()
-
-    // http://stackoverflow.com/a/26984690/2114
-    const isInDialog =
-      rect.top <= e.clientY &&
-      e.clientY <= rect.top + rect.height &&
-      rect.left <= e.clientX &&
-      e.clientX <= rect.left + rect.width
-
-    return isInDialog
-  }
-
-  /**
-   * Subscribed to from the onDialogMouseDown when the user
-   * presses down on the backdrop, ensures that we only dismiss
-   * the dialog if they release their pointer device over the
-   * backdrop as well (as opposed to over the dialog itself).
-   */
-  private onDocumentMouseUp = (e: MouseEvent) => {
-    if (!e.defaultPrevented && !this.mouseEventIsInsideDialog(e)) {
-      e.preventDefault()
-      this.onDismiss()
-    }
-  }
-
-  private onDialogRef = (e: HTMLDialogElement | null) => {
-    // We need to explicitly subscribe to and unsubscribe from the dialog
-    // element as react doesn't yet understand the element and which events
-    // it has.
-    if (!e) {
-      if (this.dialogElement) {
-        this.dialogElement.removeEventListener('cancel', this.onDialogCancel)
-      }
-    } else {
-      e.addEventListener('cancel', this.onDialogCancel)
-    }
-
-    this.dialogElement = e
-    this.props.onDialogRef?.(e)
-  }
-
-  private onKeyDown = (event: React.KeyboardEvent) => {
+  private onDocumentKeyDown = (event: KeyboardEvent) => {
     if (event.defaultPrevented) {
       return
     }
 
     const shortcutKey = __DARWIN__ ? event.metaKey : event.ctrlKey
-    if ((shortcutKey && event.key === 'w') || event.key === 'Escape') {
-      this.onDialogCancel(event)
+    if (shortcutKey && event.key === 'w') {
+      event.preventDefault()
+      this.onDismiss()
+    }
+  }
+
+  private onDialogCancel = (
+    event: React.MouseEvent<HTMLButtonElement> | React.KeyboardEvent<HTMLElement>
+  ) => {
+    event.preventDefault()
+
+    // 忽略窗口刚获得焦点时落到遮罩上的那一次点击，避免误关闭对话框。
+    if (event.type !== 'keydown' && this.disableClickDismissal) {
+      this.disableClickDismissal = false
+      this.clearClickDismissalTimer()
+      return
     }
 
-    // N.B. - The following focus management is not needed to trap focus.
-    // Possibly a Chromium update will fix this. On Windows, chromium appears to
-    // briefly move the focus out of the dialog and then back in when the user
-    // presses Tab (or Shift Tab) to the cycle back to top or bottom of
-    // focusable elements in a dialog. For screen reader users, this results in
-    // the undesired behavior of redundantly announcing the dialog contents
-    // along with the first focusable element on alert dialogs because NVDA is
-    // receiving the signal of "opening the dialog" again.
-    if (event.key === 'Tab' && __WIN32__ && this.props.role === 'alertdialog') {
-      const focusableElements =
-        this.dialogElement?.querySelectorAll<HTMLElement>(
-          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-        )
-      if (focusableElements && focusableElements.length > 0) {
-        const isTabForward = !event.shiftKey
-        const compareElement = isTabForward
-          ? focusableElements[focusableElements.length - 1]
-          : focusableElements[0]
-        if (document.activeElement === compareElement) {
-          event.preventDefault()
-          // Move focus back to the first or focusable last element
-          const nextFocusElement = isTabForward
-            ? focusableElements[0]
-            : focusableElements[focusableElements.length - 1]
-          nextFocusElement.focus()
-        }
-      }
+    this.onDismiss()
+  }
+
+  private onAfterOpenChange = (open: boolean) => {
+    if (!open) {
+      return
     }
+
+    const element = this.contentElement
+
+    // 动画结束后若焦点还没落进对话框内容里，再补一次。
+    if (element !== null && !element.contains(document.activeElement)) {
+      this.restoreFocus()
+    }
+  }
+
+  private onContentRef = (element: HTMLDivElement | null) => {
+    this.contentElement = element
+    this.props.onDialogRef?.(element)
   }
 
   private onDismiss = () => {
@@ -697,25 +585,40 @@ export class ModalHost extends React.Component<WindowProps, IWindowState> {
   }
 
   public render() {
+    const isOpen = this.state.isOpen
+
     return (
-      <dialog
-        ref={this.onDialogRef}
-        id={this.props.id}
-        role={this.props.role}
-        onMouseDown={this.onDialogMouseDown}
-        onKeyDown={this.onKeyDown}
-        className={classNames(modalVariants().dialog(), this.props.className)}
-        {...this.getAriaAttributes()}
-        tabIndex={-1}
+      <AntModal
+        open={isOpen}
+        forceRender
+        centered
+        title={null}
+        footer={null}
+        closable={false}
+        keyboard
+        width="auto"
+        mask={{ closable: this.isBackdropDismissable() && this.isDismissable() }}
+        onCancel={this.onDialogCancel}
+        afterOpenChange={this.onAfterOpenChange}
+        className={classNames('dialog', this.props.className)}
+        rootClassName="app-modal-root"
+        styles={{ container: { padding: 0 }, body: { padding: 0 } }}
       >
-        <UNSAFE_PortalProvider getContainer={() => this.dialogElement}>
+        <div
+          ref={this.onContentRef}
+          id={this.props.id}
+          role={this.props.role ?? 'dialog'}
+          tabIndex={-1}
+          className="app-modal-dialog"
+          {...this.getAriaAttributes()}
+        >
           {this.props.children({
             headingId: this.titleId,
             dismiss: this.onDismiss,
             submit: this.onSubmit,
           })}
-        </UNSAFE_PortalProvider>
-      </dialog>
+        </div>
+      </AntModal>
     )
   }
 }

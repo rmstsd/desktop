@@ -72,14 +72,12 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@ant-design/cli": "^6.7.5",
     "@electron/packager": "^20.3.0",
-    "@heroui/react-mcp": "1.2.0",
     "@playwright/test": "^1.58.2",
     "@rsbuild/core": "^2.3.10",
     "@rsbuild/plugin-react": "^2.1.1",
-    "@rsbuild/plugin-sass": "^2.1.0",
     "@rsdoctor/core": "^2.0.5",
-    "@tailwindcss/postcss": "^4.3.5",
     "@types/byline": "^4.2.31",
     "@types/classnames": "^2.2.2",
     "@types/codemirror": "^5.60.15",
@@ -126,7 +124,6 @@
     "playwright": "^1.58.2",
     "postcss": "^8.5.35",
     "reserved-words": "^0.1.2",
-    "tailwindcss": "^4.3.5",
     "tsconfig-paths": "^3.9.0",
     "tsx": "^4.19.3"
   }

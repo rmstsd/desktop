@@ -1,15 +1,15 @@
-import { Chip } from "@heroui/react/chip"
+import { Chip } from '../lib/antd-ui/chip'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '@heroui/react/form'
-import { Fieldset } from '@heroui/react/fieldset'
+import { Form } from '../lib/antd-ui/form'
+import { Fieldset } from '../lib/antd-ui/fieldset'
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
-import { Checkbox } from '@heroui/react/checkbox'
-import { Label } from '@heroui/react/label'
-import { Modal } from '@heroui/react/modal'
-import { ButtonGroup } from '@heroui/react/button-group'
-import { Button } from '@heroui/react/button'
+import { Checkbox } from '../lib/antd-ui/checkbox'
+import { Label } from '../lib/antd-ui/label'
+import { Modal } from '../lib/antd-ui/modal'
+import { ButtonGroup } from '../lib/antd-ui/button-group'
+import { Button } from '../lib/antd-ui/button'
 import {
   cancelOnSubmit,
   interceptFormClick,

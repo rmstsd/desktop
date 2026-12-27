@@ -1,6 +1,6 @@
-import { Button } from '@heroui/react/button'
-import { Tooltip } from '@heroui/react/tooltip'
-import { Spinner } from '@heroui/react/spinner'
+import { Button } from '../lib/antd-ui/button'
+import { Tooltip } from '../lib/antd-ui/tooltip'
+import { Spinner } from '../lib/antd-ui/spinner'
 import * as React from 'react'
 
 import { RebaseConflictState } from '../../lib/app-state'

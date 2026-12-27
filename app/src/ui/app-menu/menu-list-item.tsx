@@ -1,5 +1,5 @@
-import { Surface } from '@heroui/react/surface'
-import { Separator } from '@heroui/react/separator'
+import { Surface } from '../lib/antd-ui/surface'
+import { Separator } from '../lib/antd-ui/separator'
 import * as React from 'react'
 import classNames from 'classnames'
 

@@ -268,8 +268,14 @@ export class AppMenuBar extends React.Component<
   }
 
   private onLostFocusWithin = () => {
-    this.hasFocus = false
     this.focusOutTimeout = null
+
+    // 窗口失去焦点时保持菜单打开，避免切换应用后菜单被关闭
+    if (!document.hasFocus()) {
+      return
+    }
+
+    this.hasFocus = false
 
     if (this.props.onLostFocus) {
       this.props.onLostFocus()

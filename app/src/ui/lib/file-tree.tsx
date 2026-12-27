@@ -1,5 +1,5 @@
-import { Tooltip } from '@heroui/react/tooltip'
-import { Button as HeroButton } from '@heroui/react/button'
+import { Tooltip } from './antd-ui/tooltip'
+import { Button as HeroButton } from './antd-ui/button'
 import * as React from 'react'
 import { basename } from 'path'
 import { IFileTreeDirectory } from '../../lib/file-tree'
@@ -8,8 +8,8 @@ import { IMatches } from '../../lib/fuzzy-find'
 import { AppFileStatus, AppFileStatusKind } from '../../models/status'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
-import { ToggleButton } from '@heroui/react/toggle-button'
-import { ToggleButtonGroup } from '@heroui/react/toggle-button-group'
+import { ToggleButton } from './antd-ui/toggle-button'
+import { ToggleButtonGroup } from './antd-ui/toggle-button-group'
 import { HighlightText } from './highlight-text'
 
 export {

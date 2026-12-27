@@ -1,0 +1,13 @@
+import * as React from 'react'
+import type { ReactNode } from 'react'
+
+export function AvatarGroup({ children, ...rest }: { children?: ReactNode; [key: string]: any }) {
+  return (
+    <span
+      className={rest.className}
+      style={{ display: 'inline-flex', alignItems: 'center' }}
+    >
+      {children}
+    </span>
+  )
+}

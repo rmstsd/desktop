@@ -1,9 +1,9 @@
 import { ModalHost } from '../../window/modal-host'
-import { Form } from '@heroui/react/form'
-import { Fieldset } from '@heroui/react/fieldset'
+import { Form } from '../../lib/antd-ui/form'
+import { Fieldset } from '../../lib/antd-ui/fieldset'
 
-import { ProgressBar } from '@heroui/react/progress-bar'
-import { Modal } from '@heroui/react/modal'
+import { ProgressBar } from '../../lib/antd-ui/progress-bar'
+import { Modal } from '../../lib/antd-ui/modal'
 
 import * as React from 'react'
 import { formatRebaseValue } from '../../../lib/rebase'

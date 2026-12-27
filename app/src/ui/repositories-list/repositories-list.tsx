@@ -1,8 +1,8 @@
-import { Tooltip } from '@heroui/react/tooltip'
+import { Tooltip } from '../lib/antd-ui/tooltip'
 import { whenClipped } from '../lib/when-clipped'
-import { Button } from '@heroui/react/button'
+import { Button } from '../lib/antd-ui/button'
 import { controlAttributes } from '../lib/aria-types'
-import { Surface } from '@heroui/react/surface'
+import { Surface } from '../lib/antd-ui/surface'
 import * as React from 'react'
 
 import {

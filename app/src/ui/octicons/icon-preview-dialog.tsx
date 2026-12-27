@@ -1,10 +1,10 @@
 import { ModalHost } from '../window/modal-host'
-import { Form } from '@heroui/react/form'
-import { Fieldset } from '@heroui/react/fieldset'
-import { Button } from '@heroui/react/button'
+import { Form } from '../lib/antd-ui/form'
+import { Fieldset } from '../lib/antd-ui/fieldset'
+import { Button } from '../lib/antd-ui/button'
 import { x as closeIcon } from './octicons.generated'
 
-import { Modal } from '@heroui/react/modal'
+import { Modal } from '../lib/antd-ui/modal'
 import * as React from 'react'
 
 import * as octicons from './octicons.generated'

@@ -1,7 +1,7 @@
-import { Button } from '@heroui/react/button'
+import { Button } from '../antd-ui/button'
 import { controlAttributes } from '../aria-types'
 import classNames from 'classnames'
-import { Tooltip } from '@heroui/react/tooltip'
+import { Tooltip } from '../antd-ui/tooltip'
 import * as React from 'react'
 import {
   isConflictWithMarkers,

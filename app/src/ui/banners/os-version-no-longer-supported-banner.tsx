@@ -1,4 +1,4 @@
-import { Link } from '@heroui/react/link'
+import { Link } from '../lib/antd-ui/link'
 import { openExternalLink } from '../lib/open-external-link'
 import * as React from 'react'
 import { Octicon } from '../octicons'

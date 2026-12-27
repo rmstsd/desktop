@@ -1,5 +1,5 @@
-import { Chip } from "@heroui/react/chip"
-import { Description } from '@heroui/react/description'
+import { Chip } from './antd-ui/chip'
+import { Description } from './antd-ui/description'
 import { Octicon } from '../octicons'
 import {
   stop as errorIcon,
@@ -7,10 +7,10 @@ import {
 } from '../octicons/octicons.generated'
 import { AriaLiveContainer } from '../accessibility/aria-live-container'
 
-import { Label } from '@heroui/react/label'
+import { Label } from './antd-ui/label'
 import { showEditMenu } from './edit-menu'
-import { TextField } from '@heroui/react/textfield'
-import { Input } from '@heroui/react/input'
+import { TextField } from './antd-ui/textfield'
+import { Input } from './antd-ui/input'
 import { controlAttributes } from './aria-types'
 import * as React from 'react'
 

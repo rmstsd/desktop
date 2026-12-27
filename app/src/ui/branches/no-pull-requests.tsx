@@ -1,5 +1,5 @@
-import { Chip } from "@heroui/react/chip"
-import { Button } from '@heroui/react/button'
+import { Chip } from '../lib/antd-ui/chip'
+import { Button } from '../lib/antd-ui/button'
 import * as React from 'react'
 import { encodePathAsUrl } from '../../lib/path'
 

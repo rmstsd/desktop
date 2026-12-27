@@ -1,9 +1,9 @@
-import { Popover } from '@heroui/react/popover'
+import { Popover } from '../lib/antd-ui/popover'
 import { controlAttributes } from '../lib/aria-types'
-import { Tooltip } from '@heroui/react/tooltip'
-import { Checkbox } from '@heroui/react/checkbox'
-import { Label } from '@heroui/react/label'
-import { Button as HeroButton } from '@heroui/react/button'
+import { Tooltip } from '../lib/antd-ui/tooltip'
+import { Checkbox } from '../lib/antd-ui/checkbox'
+import { Label } from '../lib/antd-ui/label'
+import { Button as HeroButton } from '../lib/antd-ui/button'
 import * as React from 'react'
 
 import {

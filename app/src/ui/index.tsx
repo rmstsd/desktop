@@ -1,8 +1,15 @@
 import '../lib/logging/renderer/install'
-import '../../styles/heroui.css'
+import './styles/app.css'
+import './styles/layout.css'
+import './styles/theme.css'
+import 'react-virtualized/styles.css'
+import '@xterm/xterm/css/xterm.css'
 
+import { ConfigProvider } from 'antd'
+import zhCN from 'antd/locale/zh_CN'
 import { createRoot } from 'react-dom/client'
 import * as Path from 'path'
+import { antdTheme, getPopupContainer } from './lib/antd-theme'
 import { setCommitIdentityProvider } from '../lib/managed-commit-identity'
 import { App } from './app'
 import { API } from '../lib/api'
@@ -106,7 +113,7 @@ const startTime = performance.now()
 
 if (!process.env.TEST_ENV) {
   // Load styles only when running the bundled app.
-  require('../../styles/desktop.scss')
+  require('antd/dist/reset.css')
 }
 
 // TODO (electron): Remove this once
@@ -416,14 +423,20 @@ const root = createRoot(document.getElementById('desktop-app-container')!, {
   onUncaughtError: onUncaughtException,
 })
 root.render(
-  <App
-    dispatcher={dispatcher}
-    appStore={appStore}
-    repositoryStateManager={repositoryStateManager}
-    issuesStore={issuesStore}
-    gitHubUserStore={gitHubUserStore}
-    aheadBehindStore={aheadBehindStore}
-    notificationsDebugStore={notificationsDebugStore}
-    startTime={startTime}
-  />
+  <ConfigProvider
+    theme={antdTheme}
+    locale={zhCN}
+    getPopupContainer={getPopupContainer}
+  >
+    <App
+      dispatcher={dispatcher}
+      appStore={appStore}
+      repositoryStateManager={repositoryStateManager}
+      issuesStore={issuesStore}
+      gitHubUserStore={gitHubUserStore}
+      aheadBehindStore={aheadBehindStore}
+      notificationsDebugStore={notificationsDebugStore}
+      startTime={startTime}
+    />
+  </ConfigProvider>
 )
