@@ -277,7 +277,7 @@ export class CommitListItem extends React.PureComponent<
             flex: '0 1 auto',
             minWidth: 0,
             maxWidth: '45%',
-            height: token.fontSizeLG + token.marginXXS,
+            height: token.controlHeightSM - token.paddingXXS,
           }}
         >
           {tagIndicator}
@@ -359,33 +359,35 @@ function renderCommitListItemTags(tags: ReadonlyArray<string>) {
   if (tags.length === 0) {
     return null
   }
-  const [firstTag] = tags
   return (
-    <Tag
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: token.marginXXS,
-        flex: '0 1 auto',
-        minWidth: 0,
-        margin: 0,
-        paddingInline: token.paddingXXS,
-        borderRadius: token.borderRadiusSM,
-        lineHeight: `${token.fontSizeLG}px`,
-        color: token.colorTextSecondary,
-        background: token.colorBgContainer,
-      }}
-    >
-      <Octicon symbol={octicons.tag} height={token.fontSize} />
-      <Typography.Text
-        ellipsis={{ tooltip: { title: tags.join('、'), mouseEnterDelay: 0.4 } }}
-        style={{ minWidth: 0, color: 'inherit', fontSize: token.fontSizeSM }}
+    <Tooltip title={tags.join('、')} mouseEnterDelay={0.4}>
+      <Tag
+        className="commit-tag"
+        variant="solid"
+        color={token.colorPrimary}
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: token.marginXXS,
+          minWidth: 0,
+          height: '100%',
+          paddingInline: token.paddingXXS,
+          overflow: 'hidden',
+          fontSize: token.fontSizeSM,
+          fontWeight: token.fontWeightStrong,
+          fontVariantNumeric: 'tabular-nums',
+        }}
       >
-        {firstTag}
-      </Typography.Text>
-      {tags.length > 1 && (
-        <span style={{ flex: 'none' }}>+{tags.length - 1}</span>
-      )}
-    </Tag>
+        <span style={{ display: 'inline-flex' }}>
+          <Octicon symbol={octicons.tag} height={token.fontSizeLG} />
+        </span>
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          {tags[0]}
+        </span>
+        {tags.length > 1 && (
+          <span style={{ flex: 'none' }}>+{tags.length - 1}</span>
+        )}
+      </Tag>
+    </Tooltip>
   )
 }
