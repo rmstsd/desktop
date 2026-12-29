@@ -102,7 +102,6 @@ export class WindowControls extends React.Component<{}, IWindowControlState> {
         type="text"
         className={className}
         tabIndex={-1}
-        style={{ maxWidth: '10vw' }}
         onClick={onClick}
         {...controlAttributes({ label: title, hidden: true })}
       >

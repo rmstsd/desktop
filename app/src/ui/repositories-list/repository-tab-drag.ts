@@ -55,12 +55,11 @@ export function startRepositoryTabDrag(
     }
 
     if (next === to) return
-    const offset = original.width + token.marginXXS
     for (let i = Math.min(to, next); i <= Math.max(to, next); i++) {
       if (i === from) continue
       const displaced = i >= Math.min(from, next) && i <= Math.max(from, next)
       tabs[i].element.style.transform = displaced
-        ? `translateX(${-direction * offset}px)`
+        ? `translateX(${-direction * original.width}px)`
         : ''
     }
     to = next

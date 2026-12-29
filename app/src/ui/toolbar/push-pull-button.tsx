@@ -43,8 +43,6 @@ export interface IPushPullButtonsProps {
 const actionLabels = { fetch: '获取', pull: '拉取', push: '推送' }
 type NetworkAction = keyof typeof actionLabels
 
-const pushOptionsWidth = token.size + token.lineWidthBold
-
 export function PushPullButtons({
   repository,
   repositoryState,
@@ -107,9 +105,6 @@ export function PushPullButtons({
     }
   }, [isDropdownOpen, showForcePush, onDropdownStateChanged])
 
-  const syncButtonWidth =
-    token.controlHeightLG + (compact ? token.paddingXS : token.paddingSM)
-
   function networkButton(
     name: NetworkAction,
     icon: OcticonSymbol,
@@ -126,22 +121,11 @@ export function PushPullButtons({
         disabled={disabled}
         title={count > 0 ? `${label} ${formatNumber(count)}` : undefined}
         onClick={onClick}
-        style={
-          name === 'fetch'
-            ? undefined
-            : { flex: 'none', width: syncButtonWidth, paddingInline: 0 }
-        }
         icon={
           <Flex
             className="toolbar-network-icon"
             align="center"
             justify="center"
-            gap={token.lineWidthBold}
-            style={{
-              height: token.fontSizeLG,
-              color: count > 0 && !disabled ? token.colorPrimary : undefined,
-              pointerEvents: 'none',
-            }}
           >
             {running ? (
               <Spin size="small" />
@@ -149,15 +133,7 @@ export function PushPullButtons({
               <Octicon symbol={icon} height={token.fontSizeLG} />
             )}
             {count > 0 && (
-              <span
-                className="toolbar-network-count"
-                style={{
-                  fontSize: token.fontSizeSM,
-                  fontWeight: token.fontWeightStrong,
-                  fontVariantNumeric: 'tabular-nums',
-                  lineHeight: 1,
-                }}
-              >
+              <span className="toolbar-network-count">
                 {formatCompactNumber(count)}
               </span>
             )}
@@ -170,12 +146,7 @@ export function PushPullButtons({
       >
         {running && progress.value !== undefined && (
           <Progress
-            style={{
-              position: 'absolute',
-              insetInline: 0,
-              bottom: 0,
-              lineHeight: 0,
-            }}
+            className="toolbar-network-progress"
             percent={progress.value * 100}
             showInfo={false}
             size={{ height: token.lineWidthBold }}
@@ -239,7 +210,6 @@ export function PushPullButtons({
           'toolbar-dropdown multi-option-style push-pull-toolbar-menu',
           isDropdownOpen ? 'open' : 'closed'
         )}
-        style={{ width: syncButtonWidth + pushOptionsWidth }}
       >
         {showForcePush && isDropdownOpen && (
           <FocusTrap
@@ -258,11 +228,6 @@ export function PushPullButtons({
               />
               <div
                 className="foldout push-pull-dropdown-panel"
-                style={{
-                  width: 'min(280px,55vw)',
-                  height: 'auto',
-                  maxHeight: '100%',
-                }}
                 tabIndex={-1}
                 onKeyDown={event =>
                   dismissFoldout(event, () => onDropdownStateChanged('closed'))
@@ -280,12 +245,6 @@ export function PushPullButtons({
             title="推送选项"
             type="text"
             size="small"
-            style={{
-              paddingInline: 0,
-              width: pushOptionsWidth,
-              height: 'auto',
-              alignSelf: 'stretch',
-            }}
             onClick={() =>
               onDropdownStateChanged(isDropdownOpen ? 'closed' : 'open')
             }

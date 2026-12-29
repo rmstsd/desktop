@@ -70,19 +70,13 @@ export function RepositoryActions({
   ]
 
   return (
-    <Flex
-      className="repository-tool-shortcuts"
-      align="center"
-      gap={token.marginXXS}
-      flex="none"
-    >
+    <Flex className="repository-tool-shortcuts" align="center">
       {actions.map(({ label, icon, onClick }) => (
         <ActionButton
           key={label}
           label={label}
           icon={<Octicon symbol={icon} height={token.fontSizeLG} />}
           onClick={onClick}
-          style={{ color: token.colorTextSecondary }}
         />
       ))}
     </Flex>

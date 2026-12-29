@@ -405,13 +405,19 @@ const SidebarList = React.memo(function SidebarList({
             marginInlineEnd: token.marginXS,
             paddingInlineStart: branchIndent(depth, true),
             paddingInlineEnd: token.paddingXXS,
-            color: active || viewing ? token.colorPrimary : token.colorText,
-            fontWeight: active ? token.fontWeightStrong : undefined,
-            background: active || viewing ? token.colorPrimaryBg : undefined,
-            borderRadius: token.borderRadius,
           }}
         >
           <BranchName name={branch.name} matches={matches} />
+          {active && (
+            <Flex
+              className="branch-current-marker"
+              align="center"
+              title="当前检出的分支"
+            >
+              <Octicon symbol={octicons.check} height={token.fontSize} />
+              当前
+            </Flex>
+          )}
         </div>
       )
     },

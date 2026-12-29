@@ -37,21 +37,14 @@ export function RepositoryToolbarActions({
     !hasConflictedFiles(workingDirectory)
 
   return (
-    <Flex
-      className="repository-toolbar-actions"
-      align="center"
-      gap={token.marginXXS}
-    >
+    <Flex className="repository-toolbar-actions" align="center">
       <PushPullButtons
         {...props}
         key={repository.id}
         compact={compact}
         disabled={locked}
       />
-      <Divider
-        orientation="vertical"
-        style={{ marginInline: 0, height: token.controlHeightSM }}
-      />
+      <Divider className="toolbar-divider" orientation="vertical" />
       <ActionButton
         label="新建分支"
         compact={compact}
@@ -59,7 +52,7 @@ export function RepositoryToolbarActions({
         disabled={locked || branchesState.tip.kind === TipState.Unborn}
         onClick={onCreateBranch}
         title={compact ? '新建分支' : undefined}
-      ></ActionButton>
+      />
       <ActionButton
         label="贮藏"
         compact={compact}
@@ -67,7 +60,7 @@ export function RepositoryToolbarActions({
         disabled={!canStash}
         onClick={stash}
         title={compact ? '贮藏' : undefined}
-      ></ActionButton>
+      />
     </Flex>
   )
 }

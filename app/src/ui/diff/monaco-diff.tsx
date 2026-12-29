@@ -16,8 +16,8 @@ import {
   unfold,
 } from '../octicons/octicons.generated'
 import { DiffContentsWarning } from './diff-contents-warning'
-import { createDocument, createDiffEditor } from './monaco-editor'
-import { createMonacoDiffModel } from './monaco-diff-model'
+import { createDocument, createDiffEditor, revealChange } from './monaco-editor'
+import { createMonacoDiffModel, type IMonacoDiffModel } from './monaco-diff-model'
 import { bindDiffGutter } from './monaco-diff-gutter'
 import type { IFileContents } from './syntax-highlighting'
 
@@ -26,6 +26,7 @@ interface IMonacoDiffProps {
   readonly fileContents: IFileContents | null
   readonly diff: ITextDiff
   readonly readOnly: boolean
+  readonly isLoadingDiff: boolean
   readonly showSideBySideDiff: boolean
   readonly hideWhitespaceInDiff: boolean
   readonly showDiffCheckMarks: boolean
@@ -34,6 +35,18 @@ interface IMonacoDiffProps {
     diff: ITextDiff,
     selection: DiffSelection
   ) => void
+}
+
+interface IPreparedDiff {
+  readonly model: IMonacoDiffModel
+  readonly viewModel: editor.IDiffEditorViewModel
+}
+
+function disposeDiff({ viewModel }: IPreparedDiff) {
+  const { original, modified } = viewModel.model
+  viewModel.dispose()
+  original.dispose()
+  modified.dispose()
 }
 
 function find(view: editor.IStandaloneDiffEditor) {
@@ -52,12 +65,17 @@ export function MonacoDiff(props: IMonacoDiffProps) {
     hideWhitespaceInDiff,
     showSideBySideDiff,
     readOnly,
+    isLoadingDiff,
     showDiffCheckMarks,
     onIncludeChanged,
     onDiscardChanges,
   } = props
   const container = React.useRef<HTMLDivElement>(null)
   const view = React.useRef<editor.IStandaloneDiffEditor>(null)
+  const attached = React.useRef<IPreparedDiff>(null)
+  const [prepared, setPrepared] = React.useState<IPreparedDiff | null>(null)
+  const [changes, setChanges] = React.useState<readonly editor.ILineChange[]>([])
+  const [index, setIndex] = React.useState(0)
   const [expanded, setExpanded] = React.useState(false)
   const model = React.useMemo(
     () => createMonacoDiffModel(diff, fileContents, hideWhitespaceInDiff),
@@ -69,7 +87,15 @@ export function MonacoDiff(props: IMonacoDiffProps) {
     file instanceof WorkingDirectoryFileChange
       ? file.selection
       : undefined
-  const canExpand = model.hasAdditionalContext
+  const canExpand = (prepared?.model ?? model).hasAdditionalContext
+  const ready = !isLoadingDiff && prepared?.model === model
+
+  function navigate(to: number) {
+    if (changes[to]) {
+      revealChange(view.current, changes[to])
+      setIndex(to)
+    }
+  }
 
   React.useLayoutEffect(() => {
     const host = container.current
@@ -107,23 +133,12 @@ export function MonacoDiff(props: IMonacoDiffProps) {
       host.removeEventListener('select-all', selectAll)
       view.current = null
       widget.dispose()
+      if (attached.current) {
+        disposeDiff(attached.current)
+        attached.current = null
+      }
     }
   }, [])
-
-  React.useLayoutEffect(() => {
-    const widget = view.current
-    const original = createDocument(file.path, model.original)
-    const modified = createDocument(file.path, model.modified)
-    setExpanded(false)
-    widget.setModel({ original, modified })
-    widget.revealFirstDiff()
-    return () => {
-      // Disconnect the pair before releasing the models on a file switch.
-      view.current?.setModel(null)
-      original.dispose()
-      modified.dispose()
-    }
-  }, [file.path, model])
 
   React.useLayoutEffect(() => {
     view.current.updateOptions({
@@ -137,18 +152,58 @@ export function MonacoDiff(props: IMonacoDiffProps) {
     })
   }, [showSideBySideDiff, hideWhitespaceInDiff, expanded, canExpand])
 
-  React.useLayoutEffect(
-    () =>
-      bindDiffGutter(view.current, {
-        diff,
-        model,
-        selection,
-        showDiffCheckMarks,
-        showSideBySideDiff,
-        onIncludeChanged,
-        onDiscardChanges,
-      }),
-    [
+  React.useLayoutEffect(() => {
+    if (isLoadingDiff || attached.current?.model === model) {
+      return
+    }
+    // Compute folds and line changes off screen. Keep the visible editor
+    // attached until a complete replacement is ready to paint.
+    const viewModel = view.current.createViewModel({
+      original: createDocument(file.path, model.original),
+      modified: createDocument(file.path, model.modified),
+    })
+    const next = { model, viewModel }
+    let cancelled = false
+    viewModel.waitForDiff().then(() => {
+      if (!cancelled) {
+        setPrepared(next)
+      }
+    })
+    return () => {
+      cancelled = true
+      if (attached.current !== next && !viewModel.model.original.isDisposed()) {
+        disposeDiff(next)
+      }
+    }
+  }, [file.path, model, isLoadingDiff])
+
+  React.useLayoutEffect(() => {
+    if (!ready || attached.current === prepared) {
+      return
+    }
+    const widget = view.current
+    const previous = attached.current
+    widget.setModel(prepared.viewModel)
+    attached.current = prepared
+    if (previous) {
+      disposeDiff(previous)
+    }
+    const lines = widget.getLineChanges() ?? []
+    setChanges(lines)
+    setIndex(0)
+    setExpanded(false)
+    if (lines.length) {
+      revealChange(widget, lines[0])
+    }
+  }, [prepared, ready])
+
+  React.useLayoutEffect(() => {
+    // Disconnect old patch actions without changing the visible line numbers.
+    if (!ready) {
+      return
+    }
+    const widget = view.current
+    const disconnect = bindDiffGutter(widget, {
       diff,
       model,
       selection,
@@ -156,9 +211,23 @@ export function MonacoDiff(props: IMonacoDiffProps) {
       showSideBySideDiff,
       onIncludeChanged,
       onDiscardChanges,
-      expanded,
-    ]
-  )
+    })
+    // setModel clears Monaco's line nodes and normally repaints next frame.
+    // Paint both sides with their final gutters before the browser can paint.
+    widget.getOriginalEditor().render()
+    widget.getModifiedEditor().render()
+    return disconnect
+  }, [
+    ready,
+    diff,
+    model,
+    selection,
+    showDiffCheckMarks,
+    showSideBySideDiff,
+    onIncludeChanged,
+    onDiscardChanges,
+    expanded,
+  ])
 
   return (
     <Flex
@@ -200,14 +269,16 @@ export function MonacoDiff(props: IMonacoDiffProps) {
           size="small"
           title="上一处更改"
           icon={<Octicon symbol={arrowUp} />}
-          onClick={() => view.current.goToDiff('previous')}
+          disabled={index === 0}
+          onClick={() => navigate(index - 1)}
         />
         <Button
           type="text"
           size="small"
           title="下一处更改"
           icon={<Octicon symbol={arrowDown} />}
-          onClick={() => view.current.goToDiff('next')}
+          disabled={index + 1 >= changes.length}
+          onClick={() => navigate(index + 1)}
         />
         <Button
           type="text"

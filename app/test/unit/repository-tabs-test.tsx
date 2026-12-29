@@ -38,10 +38,10 @@ function setup(initial: ReadonlyArray<Repositoryish> = repos) {
   const refresh = (next: ReadonlyArray<Repositoryish>) =>
     ui.rerender(view(next))
   const [a, b, c] = tabs()
-  scroller.getBoundingClientRect = () => new window.DOMRect(0, 0, 276, 30)
+  scroller.getBoundingClientRect = () => new window.DOMRect(0, 0, 268, 30)
   a.getBoundingClientRect = () => new window.DOMRect(0, 0, 72, 30)
-  b.getBoundingClientRect = () => new window.DOMRect(76, 0, 132, 30)
-  c.getBoundingClientRect = () => new window.DOMRect(212, 0, 64, 30)
+  b.getBoundingClientRect = () => new window.DOMRect(72, 0, 132, 30)
+  c.getBoundingClientRect = () => new window.DOMRect(204, 0, 64, 30)
   return {
     ui,
     strip,
@@ -75,16 +75,30 @@ const up = (clientX: number) =>
 describe('仓库标签排序', () => {
   afterEach(() => localStorage.removeItem(orderKey))
 
+  it('标签间无额外间距或分隔节点，排序后保留选中状态', () => {
+    const { a, b, c, strip } = setup()
+    const adjacent = () => [
+      ...strip.querySelectorAll('.repository-tab-label + .repository-tab-label'),
+    ]
+    assert.equal(strip.style.gap, '')
+    assert.deepEqual(adjacent(), [b, c])
+    assert.ok(b.classList.contains('selected'))
+    fireEvent.keyDown(b, { key: 'ArrowLeft', ctrlKey: true, shiftKey: true })
+    assert.deepEqual(adjacent(), [a, c])
+    assert.ok(b.classList.contains('selected'))
+  })
+
   it('拖动标签文字跨过多个标签，预览期间不改顺序，松手后保留当前仓库', () => {
     const { a, b, c, tabs, refresh, select } = setup()
     down(a.querySelector('.repository-tab-name')!, 36)
-    move(244)
+    move(236)
     assert.deepEqual(tabs(), [a, b, c])
     assert.ok(a.classList.contains('dragging'))
-    assert.ok(b.style.transform && c.style.transform)
+    assert.equal(b.style.transform, 'translateX(-72px)')
+    assert.equal(c.style.transform, 'translateX(-72px)')
     assert.equal(localStorage.getItem(orderKey), null)
     refresh([...repos])
-    up(244)
+    up(236)
     fireEvent.click(a, { detail: 1 })
     assert.deepEqual(tabs(), [b, c, a])
     assert.equal(localStorage.getItem(orderKey), '["2","3","1"]')
@@ -99,17 +113,17 @@ describe('仓库标签排序', () => {
 
   it('反向移动时收回旧的预览，拖回原位不会保存', () => {
     const { a, b, c, tabs } = setup()
-    down(b, 142)
-    move(270)
-    assert.ok(c.style.transform)
+    down(b, 138)
+    move(262)
+    assert.equal(c.style.transform, 'translateX(-132px)')
     move(12)
     assert.equal(c.style.transform, '')
-    assert.ok(a.style.transform)
-    move(142)
-    up(142)
+    assert.equal(a.style.transform, 'translateX(132px)')
+    move(138)
+    up(138)
     assert.deepEqual(tabs(), [a, b, c])
     assert.equal(localStorage.getItem(orderKey), null)
-    down(c, 244)
+    down(c, 236)
     move(20)
     up(20)
     assert.deepEqual(tabs(), [c, a, b])
@@ -128,7 +142,7 @@ describe('仓库标签排序', () => {
       ...pointer,
       button: 2,
       buttons: 2,
-      clientX: 244,
+      clientX: 236,
     })
     move(12)
     assert.equal(fireEvent.contextMenu(c, { button: 2 }), false)
@@ -148,7 +162,7 @@ describe('仓库标签排序', () => {
       () => fireEvent.blur(window),
       () => fireEvent.resize(window),
     ]) {
-      down(c, 244)
+      down(c, 236)
       move(36)
       assert.ok(c.classList.contains('dragging'))
       cancel()
@@ -183,7 +197,7 @@ describe('仓库标签排序', () => {
 
   it('重新挂载时恢复顺序，重名仓库按路径区分，并处理新增、改名和删除', () => {
     const first = setup()
-    down(first.c, 244)
+    down(first.c, 236)
     move(12)
     up(12)
     first.ui.unmount()
@@ -208,7 +222,7 @@ describe('仓库标签排序', () => {
       'https://example.com/project.git'
     )
     const { c, refresh, names, tabs } = setup([alpha, beta, clone])
-    down(c, 244)
+    down(c, 236)
     move(12)
     up(12)
     const completed = new Repository(clone.path, 4, null, false)
@@ -216,9 +230,9 @@ describe('仓库标签排序', () => {
     assert.deepEqual(names(), ['project', 'alpha', 'long beta name'])
     const previous = localStorage.getItem(orderKey)
     down(tabs()[1], 36)
-    move(245)
+    move(237)
     refresh([alpha, beta])
-    up(245)
+    up(237)
     assert.deepEqual(names(), ['alpha', 'long beta name'])
     assert.equal(localStorage.getItem(orderKey), previous)
   })
@@ -226,7 +240,7 @@ describe('仓库标签排序', () => {
   it('边缘自动滚动时保持标签可见，取消后还原滚动位置并停止后续帧', t => {
     const { a, scroller } = setup()
     Object.defineProperties(scroller, {
-      scrollWidth: { value: 276 },
+      scrollWidth: { value: 268 },
       clientWidth: { value: 180 },
     })
     scroller.getBoundingClientRect = () => new window.DOMRect(0, 0, 180, 30)
@@ -256,7 +270,7 @@ describe('仓库标签排序', () => {
   it('拖动期间滚轮移动标签栏，标签仍在鼠标下方，松手按新的位置排序', () => {
     const { a, b, c, scroller, tabs } = setup()
     Object.defineProperties(scroller, {
-      scrollWidth: { value: 276 },
+      scrollWidth: { value: 268 },
       clientWidth: { value: 180 },
     })
     scroller.getBoundingClientRect = () => new window.DOMRect(0, 0, 180, 30)

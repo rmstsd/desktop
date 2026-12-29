@@ -22,8 +22,6 @@ import {
   IBranchOperations,
 } from '../branches/branch-list-item-context-menu'
 
-const branchPanelWidth = 'min(365px, 100vw)'
-
 interface IBranchDropdownProps {
   readonly dispatcher: Dispatcher
 
@@ -100,16 +98,7 @@ export class BranchDropdown extends React.Component<IBranchDropdownProps> {
     return (
       <>
         {isOpen && canOpen && (
-          <div
-            className="toolbar-dropdown branch-foldout"
-            style={{
-              position: 'absolute',
-              insetInline: 0,
-              bottom: 0,
-              marginInline: 'auto',
-              width: branchPanelWidth,
-            }}
-          >
+          <div className="toolbar-dropdown branch-foldout">
             <FocusTrap
               active={enableFocusTrap}
               focusTrapOptions={foldoutFocusOptions}
@@ -126,10 +115,6 @@ export class BranchDropdown extends React.Component<IBranchDropdownProps> {
                 />
                 <div
                   className="foldout branch-dropdown-panel"
-                  style={{
-                    marginLeft: 0,
-                    width: branchPanelWidth,
-                  }}
                   tabIndex={-1}
                   onKeyDown={event =>
                     dismissFoldout(event, () => this.closeBranchFoldout())

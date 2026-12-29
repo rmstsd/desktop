@@ -11,7 +11,6 @@ import { openExternalLink } from './lib/open-external-link'
 
 import * as React from 'react'
 
-import { dialogTransitionTimeout } from './app'
 import { GitError, isAuthFailureError } from '../lib/git/core'
 import { Popup, PopupType } from '../models/popup'
 
@@ -40,12 +39,6 @@ interface IAppErrorProps {
 interface IAppErrorState {
   /** The currently displayed error or null if no error is shown */
   readonly error: Error | null
-
-  /**
-   * Whether or not the dialog and its buttons are disabled.
-   * This is used when the dialog is transitioning out of view.
-   */
-  readonly disabled: boolean
 }
 
 /**
@@ -60,7 +53,6 @@ export class AppError extends React.Component<IAppErrorProps, IAppErrorState> {
     super(props)
     this.state = {
       error: props.error,
-      disabled: false,
     }
   }
 
@@ -70,18 +62,13 @@ export class AppError extends React.Component<IAppErrorProps, IAppErrorState> {
     // We keep the currently shown error until it has disappeared
     // from the first spot in the application error queue.
     if (error !== this.state.error) {
-      this.setState({ error, disabled: false })
+      this.setState({ error })
     }
   }
 
   private showPreferencesDialog = () => {
     this.props.onDismissed()
-
-    //This is a hacky solution to resolve multiple dialog windows
-    //being open at the same time.
-    window.setTimeout(() => {
-      this.props.onShowPopup({ type: PopupType.Preferences })
-    }, dialogTransitionTimeout.exit)
+    this.props.onShowPopup({ type: PopupType.Preferences })
   }
 
   private onRetryAction = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -472,7 +459,6 @@ export class AppError extends React.Component<IAppErrorProps, IAppErrorState> {
             </Flex>
             <Form onFinish={() => submit()} onReset={dismiss} layout="vertical">
               <fieldset
-                disabled={this.state.disabled}
                 style={{
                   border: 0,
                   margin: 0,

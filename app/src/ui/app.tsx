@@ -256,11 +256,6 @@ interface IAppProps {
   readonly startTime: number
 }
 
-export const dialogTransitionTimeout = {
-  enter: 250,
-  exit: 100,
-}
-
 export const bannerTransitionTimeout = { enter: 500, exit: 400 }
 
 /**
@@ -281,7 +276,6 @@ export class App extends React.Component<IAppProps, IAppState> {
 
   private updateIntervalHandle?: number
 
-  private readonly popupRef = React.createRef<HTMLDivElement>()
   private readonly bannerRef = React.createRef<HTMLDivElement>()
   private repositoryViewRef = React.createRef<RepositoryView>()
 
@@ -1501,7 +1495,7 @@ export class App extends React.Component<IAppProps, IAppState> {
   private onUpdateAvailableDismissed = () =>
     this.props.dispatcher.setUpdateBannerVisibility(false)
 
-  private allPopupContent(): React.JSX.Element | null {
+  private renderPopups(): React.JSX.Element | null {
     const { allPopups } = this.state
 
     if (allPopups.length === 0) {
@@ -3244,26 +3238,6 @@ export class App extends React.Component<IAppProps, IAppState> {
 
   private onQuitAndInstall = () => updateStore.quitAndInstallUpdate()
 
-  private renderPopups() {
-    const popupContent = this.allPopupContent()
-
-    return (
-      <TransitionGroup className="app-popup-layer">
-        {popupContent && (
-          <CSSTransition
-            nodeRef={this.popupRef}
-            classNames="modal"
-            timeout={dialogTransitionTimeout}
-          >
-            <div className="app-popup-content" ref={this.popupRef}>
-              {popupContent}
-            </div>
-          </CSSTransition>
-        )}
-      </TransitionGroup>
-    )
-  }
-
   private renderDragElement() {
     return (
       <div
@@ -3480,18 +3454,7 @@ export class App extends React.Component<IAppProps, IAppState> {
   private renderRepositoryTabs() {
     const { selectedState, repositories } = this.state
     return (
-      <Flex
-        className="repository-tab-bar"
-        align="center"
-        gap={0}
-        style={{
-          flex: 'none',
-          minWidth: 0,
-          padding: 0,
-          background: token.colorBgLayout,
-          borderBottom: `1px solid ${token.colorBorderSecondary}`,
-        }}
-      >
+      <Flex className="repository-tab-bar" align="center">
         <RepositoryTabs
           repositories={repositories}
           selectedRepository={selectedState?.repository ?? null}
@@ -3809,48 +3772,38 @@ export class App extends React.Component<IAppProps, IAppState> {
             id="desktop-app-toolbar"
             align="center"
             wrap="wrap"
-            gap={token.marginXS}
-            style={{
-              height: 'auto',
-              flex: 'none',
-              paddingInline: token.paddingXS,
-              paddingBlock: token.paddingXXS,
-              position: 'relative',
-              background: token.colorBgLayout,
-              borderColor: token.colorBorderSecondary,
-            }}
           >
-            <Flex
-              className="repository-command-bar"
-              align="center"
-              gap={token.marginXXS}
-              flex={1}
-              style={{ minWidth: 'max-content' }}
-            >
+            <Flex className="repository-command-bar" align="center">
               {this.renderRepositoryToolbarActions()}
               <ActionButton
                 label="添加仓库"
-                icon={<Octicon symbol={octicons.fileDirectory} />}
+                icon={
+                  <Octicon
+                    symbol={octicons.fileDirectory}
+                    height={token.fontSizeLG}
+                  />
+                }
                 onClick={this.onAddRepositoryTab}
               />
               <ActionButton
                 label="克隆仓库"
-                icon={<Octicon symbol={octicons.repoClone} />}
+                icon={
+                  <Octicon
+                    symbol={octicons.repoClone}
+                    height={token.fontSizeLG}
+                  />
+                }
                 onClick={() => this.showCloneRepo()}
               />
             </Flex>
             <RepositoryIndicator
               name={selection.repository.alias ?? selection.repository.name}
               branch={branchName}
-              onClick={() => this.showBranches()}
             />
             <Flex
               className="repository-toolbar-tools"
               align="center"
               justify="end"
-              gap={token.marginXXS}
-              flex={1}
-              style={{ minWidth: 'max-content' }}
             >
               <RepositoryActions
                 dispatcher={this.props.dispatcher}

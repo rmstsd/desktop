@@ -5,7 +5,6 @@ import classNames from 'classnames'
 import { getStringArray, setStringArray } from '../../lib/local-storage'
 import { ILocalRepositoryState, Repository } from '../../models/repository'
 
-import { desktopToken as token } from '../lib/antd-theme'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 
@@ -134,56 +133,9 @@ const RepositoryTab = React.memo(function RepositoryTab({
         event.preventDefault()
         if (!dragging) onContextMenu(repository, event)
       }}
-      style={{
-        position: 'relative',
-        flex: 'none',
-        height: token.controlHeight,
-        maxWidth: 'min(22em, 50vw)',
-        paddingInline: token.paddingSM + token.lineWidthBold,
-        borderStyle: 'solid',
-        borderWidth: `0 0 ${token.lineWidthBold}px`,
-        borderColor: selected || dragging ? token.colorPrimary : 'transparent',
-        borderRadius: 0,
-        background: dragging
-          ? token.colorBgElevated
-          : selected
-            ? token.colorFillSecondary
-            : undefined,
-        color: dragging ? token.colorPrimary : token.colorText,
-        zIndex: dragging ? 1 : undefined,
-        boxShadow: dragging ? token.boxShadowSecondary : 'none',
-        cursor: dragging ? 'grabbing' : 'pointer',
-        touchAction: 'none',
-        transition: 'none',
-      }}
     >
-      <span
-        className="repository-tab-name"
-        style={{
-          minWidth: 0,
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-          cursor: 'inherit',
-        }}
-      >
-        {label}
-      </span>
-      {changes > 0 && (
-        // A background status refresh must not shift the tab under the pointer.
-        <span
-          className="repository-tab-modified"
-          style={{
-            position: 'absolute',
-            insetInlineEnd: token.marginXXS,
-            width: token.sizeXXS + token.lineWidthBold,
-            aspectRatio: '1',
-            background: token.colorPrimary,
-            borderRadius: '50%',
-            cursor: 'inherit',
-          }}
-        />
-      )}
+      <span className="repository-tab-name">{label}</span>
+      {changes > 0 && <span className="repository-tab-modified" />}
     </Button>
   )
 })
@@ -313,23 +265,11 @@ export function RepositoryTabs(props: IRepositoryTabsProps) {
 
   return (
     <>
-      <div
-        className="repository-tabs-scroller"
-        ref={scroller}
-        style={{
-          minWidth: 0,
-          overflowX: 'auto',
-          overflowY: 'hidden',
-          overscrollBehavior: 'contain',
-          scrollbarWidth: 'none',
-        }}
-      >
+      <div className="repository-tabs-scroller" ref={scroller}>
         <Flex
           className="repository-switcher-tabs"
           role="tablist"
           ref={strip}
-          gap={token.marginXXS}
-          style={{ width: 'max-content', userSelect: 'none' }}
           onPointerDown={onPointerDown}
           onClickCapture={event => {
             if (suppressClick.current && event.detail !== 0) {
@@ -364,7 +304,6 @@ export function RepositoryTabs(props: IRepositoryTabsProps) {
           type="text"
           icon={<Octicon symbol={octicons.plus} />}
           onClick={props.onAdd}
-          style={{ flex: 'none' }}
         >
           <span className="sr-only">添加仓库</span>
         </Button>

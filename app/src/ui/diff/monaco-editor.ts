@@ -92,6 +92,9 @@ export function createDiffEditor(element: HTMLElement) {
     stickyScroll: { enabled: false },
     guides: { indentation: false },
     renderLineHighlight: 'none',
+    // Moving to the first change should not start a delayed word search on
+    // a read-only model that can be replaced by the next file immediately.
+    occurrencesHighlight: 'off',
     lineNumbersMinChars: 3,
     lineDecorationsWidth: token.sizeLG,
     contextmenu: false,
@@ -120,4 +123,19 @@ export function createDocument(path: string, text: string) {
     path: `/diff-${nextDocumentId++}/${path.replaceAll('\\', '/')}`,
   })
   return editor.createModel(text, undefined, uri)
+}
+
+/** Monaco's built-in goToDiff wraps around at both ends. */
+export function revealChange(
+  view: editor.IStandaloneDiffEditor,
+  change: editor.ILineChange
+) {
+  const code = view.getModifiedEditor()
+  // Deletions are anchored after the last unchanged line, including at EOF.
+  const lineNumber = Math.min(
+    change.modifiedStartLineNumber + (change.modifiedEndLineNumber === 0 ? 1 : 0),
+    code.getModel().getLineCount()
+  )
+  code.setPosition({ lineNumber, column: 1 })
+  code.revealLineInCenter(lineNumber, editor.ScrollType.Immediate)
 }

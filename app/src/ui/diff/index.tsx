@@ -286,7 +286,8 @@ export class Diff extends React.Component<IDiffProps, IDiffState> {
     return (
       <React.Suspense fallback={<Spin size="small" />}>
         <MonacoDiff
-          readOnly={this.props.readOnly || this.props.isLoadingDiff}
+          readOnly={this.props.readOnly}
+          isLoadingDiff={this.props.isLoadingDiff}
           file={this.props.file}
           diff={diff}
           fileContents={this.props.fileContents}

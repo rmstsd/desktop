@@ -26,13 +26,6 @@ export const DialogStackContext = React.createContext<IDialogStackContext>({
 })
 
 /**
- * The time (in milliseconds) from when the dialog is mounted
- * until it can be dismissed. See the isAppearing property in
- * IWindowState for more information.
- */
-const dismissGracePeriodMs = 250
-
-/**
  * The time (in milliseconds) that we should wait after focusing before we
  * re-enable click dismissal.
  */
@@ -65,7 +58,6 @@ type WindowProps = IWindowProps &
   )
 
 interface IWindowState {
-  readonly isAppearing: boolean
   readonly isOpen: boolean
 }
 
@@ -85,7 +77,6 @@ export class ModalHost extends React.Component<WindowProps, IWindowState> {
   )
 
   private contentElement: HTMLElement | null = null
-  private dismissGraceTimeoutId?: number
   private isMounted = false
 
   /**
@@ -101,36 +92,7 @@ export class ModalHost extends React.Component<WindowProps, IWindowState> {
 
   public constructor(props: WindowProps) {
     super(props)
-    this.state = { isAppearing: true, isOpen: false }
-  }
-
-  private clearDismissGraceTimeout() {
-    if (this.dismissGraceTimeoutId !== undefined) {
-      window.clearTimeout(this.dismissGraceTimeoutId)
-      this.dismissGraceTimeoutId = undefined
-    }
-  }
-
-  private scheduleDismissGraceTimeout() {
-    this.clearDismissGraceTimeout()
-
-    this.dismissGraceTimeoutId = window.setTimeout(
-      this.onDismissGraceTimer,
-      dismissGracePeriodMs
-    )
-  }
-
-  private onDismissGraceTimer = () => {
-    if (this.isMounted) {
-      this.setState({ isAppearing: false })
-    }
-
-    this.contentElement?.dispatchEvent(
-      new CustomEvent('dialog-appeared', {
-        bubbles: true,
-        cancelable: false,
-      })
-    )
+    this.state = { isOpen: false }
   }
 
   private isBackdropDismissable() {
@@ -177,7 +139,7 @@ export class ModalHost extends React.Component<WindowProps, IWindowState> {
       return
     }
 
-    this.setState({ isOpen: true, isAppearing: true })
+    this.setState({ isOpen: true })
   }
 
   protected onDialogIsNotTopMost() {
@@ -200,7 +162,6 @@ export class ModalHost extends React.Component<WindowProps, IWindowState> {
 
     window.addEventListener('focus', this.onWindowFocus)
     document.addEventListener('keydown', this.onDocumentKeyDown)
-    this.scheduleDismissGraceTimeout()
   }
 
   /** 对话框隐藏或卸载时解除监听，并通知等待关闭的组件。 */
@@ -208,8 +169,6 @@ export class ModalHost extends React.Component<WindowProps, IWindowState> {
     const element = this.contentElement
 
     element?.removeEventListener('focusin', this.onDialogFocusIn)
-
-    this.clearDismissGraceTimeout()
 
     window.removeEventListener('focus', this.onWindowFocus)
     document.removeEventListener('keydown', this.onDocumentKeyDown)
@@ -477,7 +436,7 @@ export class ModalHost extends React.Component<WindowProps, IWindowState> {
   }
 
   private onAfterOpenChange = (open: boolean) => {
-    if (!open) {
+    if (!open || !this.state.isOpen) {
       return
     }
 
@@ -492,6 +451,10 @@ export class ModalHost extends React.Component<WindowProps, IWindowState> {
     if (element !== null && !element.contains(document.activeElement)) {
       this.restoreFocus()
     }
+
+    element?.dispatchEvent(
+      new CustomEvent('dialog-appeared', { bubbles: true, cancelable: false })
+    )
   }
 
   private onContentRef = (element: HTMLDivElement | null) => {
@@ -500,10 +463,8 @@ export class ModalHost extends React.Component<WindowProps, IWindowState> {
   }
 
   private onDismiss = () => {
-    if (this.isDismissable() && !this.state.isAppearing) {
-      if (this.props.onDismissed) {
-        this.props.onDismissed()
-      }
+    if (this.state.isOpen && this.isDismissable()) {
+      this.props.onDismissed?.()
     }
   }
 

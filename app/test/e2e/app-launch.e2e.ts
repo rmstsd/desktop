@@ -29,7 +29,7 @@ import type { Locator, Page } from '@playwright/test'
 // All tests run sequentially in the same Electron session.
 test.describe.configure({ mode: 'serial' })
 
-// Dialogs ignore dismissals until their opening grace period ends.
+// Wait for the modal to become visible and restore focus.
 async function openDialog(page: Page, trigger: Locator) {
   await Promise.all([
     page.evaluate(

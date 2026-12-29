@@ -39,6 +39,8 @@
 
 /* 窗口控制按钮 */
 #desktop-app-title-bar .window-controls button {
+  cursor: default;
+  max-width: 10vw;
   align-items: center;
   justify-items: center;
   border: none;
@@ -81,10 +83,164 @@
   box-shadow: none;
 }
 
-#desktop-app-toolbar {
-  background-color: var(--ant-color-bg-container);
-  border-bottom: 1px solid var(--ant-color-border-secondary);
-  gap: 2px;
+#desktop-app-toolbar.desktop-app-toolbar {
+  position: relative;
+  flex: none;
+  height: auto;
+  gap: var(--ant-margin-xs);
+  padding: var(--ant-padding-xxs) var(--ant-padding-xs);
+  background-color: var(--ant-color-bg-layout);
+  border-bottom: var(--ant-line-width) solid var(--ant-color-border-secondary);
+}
+
+.desktop-app-toolbar :is(.repository-command-bar, .repository-toolbar-tools) {
+  flex: 1;
+  min-width: max-content;
+  gap: var(--ant-margin-xxs);
+}
+
+.desktop-app-toolbar :is(.repository-toolbar-actions, .repository-tool-shortcuts) {
+  flex: none;
+  gap: var(--ant-margin-xxs);
+}
+
+.desktop-app-toolbar .toolbar-divider {
+  top: 0;
+  margin-inline: 0;
+  height: var(--ant-control-height-sm);
+}
+
+.desktop-app-toolbar :is(.toolbar-action-button, .toolbar-repository-indicator) {
+  height: calc(var(--ant-control-height-lg) + var(--ant-padding-xs));
+}
+
+.desktop-app-toolbar .toolbar-action-button {
+  flex: none;
+  min-width: calc(var(--ant-control-height-lg) + var(--ant-padding-xxs));
+  padding: 0 var(--ant-padding-xxs);
+}
+
+.desktop-app-toolbar .toolbar-action-label {
+  gap: var(--ant-margin-xxs);
+  pointer-events: none;
+}
+
+.desktop-app-toolbar .toolbar-action-text {
+  font-size: var(--ant-font-size-sm);
+  line-height: var(--ant-size);
+}
+
+.repository-tool-shortcuts .toolbar-action-button:not(:disabled) {
+  color: var(--ant-color-text-secondary);
+}
+
+.desktop-app-toolbar .toolbar-repository-indicator {
+  width: min(20em, 16vw);
+  min-width: 0;
+  padding-inline: var(--ant-padding-xs);
+  color: var(--ant-color-text);
+}
+
+.toolbar-repository-indicator > span {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toolbar-repository-name {
+  flex: none;
+  font-weight: var(--ant-font-weight-strong);
+}
+
+.toolbar-branch-name {
+  color: var(--ant-color-text-secondary);
+  font-size: var(--ant-font-size-sm);
+}
+
+.desktop-app-toolbar :is(.toolbar-action-button, .toolbar-repository-indicator).compact {
+  height: var(--ant-control-height);
+}
+
+.toolbar-repository-indicator.compact {
+  width: 19vw;
+  gap: var(--ant-margin-xs);
+}
+
+.toolbar-repository-indicator.compact .toolbar-repository-name {
+  max-width: 45%;
+}
+
+.toolbar-repository-separator {
+  color: var(--ant-color-text-tertiary);
+}
+
+.desktop-app-toolbar .toolbar-action-button.compact {
+  min-width: var(--ant-control-height);
+  padding-inline: 0;
+}
+
+.desktop-app-toolbar .toolbar-action-button.narrow {
+  min-width: var(--ant-control-height-sm);
+}
+
+.desktop-app-toolbar :is(.toolbar-push-action, .toolbar-pull-action) {
+  width: calc(var(--ant-control-height-lg) + var(--ant-padding-sm));
+  padding-inline: 0;
+}
+
+/* 推送选项出现或隐藏时为箭头预留同一列。 */
+.desktop-app-toolbar .push-pull-toolbar-menu {
+  display: grid;
+  grid-template-columns: auto calc(var(--ant-size) + var(--ant-line-width-bold));
+}
+
+.desktop-app-toolbar .toolbar-push-options {
+  align-self: stretch;
+  height: auto;
+  padding-inline: 0;
+}
+
+.desktop-app-toolbar .toolbar-network-icon {
+  height: var(--ant-font-size-lg);
+  gap: var(--ant-line-width-bold);
+}
+
+.toolbar-action-button:enabled .toolbar-network-icon:has(.toolbar-network-count) {
+  color: var(--ant-color-primary);
+}
+
+.toolbar-network-count {
+  font-size: var(--ant-font-size-sm);
+  font-weight: var(--ant-font-weight-strong);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.toolbar-action-button .toolbar-network-progress {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  line-height: 0;
+}
+
+#foldout-container .push-pull-dropdown-panel {
+  width: min(280px, 55vw);
+  height: auto;
+  max-height: 100%;
+}
+
+.desktop-app-toolbar .toolbar-dropdown.branch-foldout {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  margin-inline: auto;
+}
+
+.desktop-app-toolbar .toolbar-dropdown.branch-foldout,
+#foldout-container .branch-dropdown-panel {
+  width: min(365px, 100vw);
 }
 
 /* 工具栏按钮（同时覆盖 antd Button 与 render 接管后的裸 button） */
@@ -183,6 +339,86 @@
   border-bottom: 1px solid var(--ant-color-border-secondary);
 }
 
+.repository-tab-bar {
+  flex: none;
+  min-width: 0;
+  background: var(--ant-color-bg-layout);
+  border-bottom: var(--ant-line-width) solid var(--ant-color-border-secondary);
+}
+
+.repository-tabs-scroller {
+  min-width: 0;
+  overflow: auto hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.repository-switcher-tabs {
+  width: max-content;
+  user-select: none;
+}
+
+.repository-switcher-tabs .repository-tab-label.ant-btn {
+  position: relative;
+  flex: none;
+  height: var(--ant-control-height);
+  max-width: min(22em, 50vw);
+  padding-inline: calc(var(--ant-padding-sm) + var(--ant-line-width-bold));
+  border: 0;
+  border-bottom: var(--ant-line-width-bold) solid transparent;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--ant-color-text);
+  touch-action: none;
+  transition: none;
+}
+
+/* 分隔线不占布局宽度，标签拖到首位时尺寸保持不变。 */
+.repository-switcher-tabs .repository-tab-label + .repository-tab-label::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-inline-start: var(--ant-line-width) solid var(--ant-color-border);
+}
+
+.repository-switcher-tabs .repository-tab-label.ant-btn.selected {
+  border-bottom-color: var(--ant-color-primary);
+  background: var(--ant-color-fill-secondary);
+}
+
+.repository-switcher-tabs .repository-tab-label.ant-btn.dragging {
+  z-index: 1;
+  cursor: grabbing;
+  color: var(--ant-color-primary);
+  border-bottom-color: var(--ant-color-primary);
+  background: var(--ant-color-bg-elevated);
+  box-shadow: var(--ant-box-shadow-secondary);
+}
+
+.repository-switcher-tabs .repository-tab-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: inherit;
+}
+
+/* 后台刷新改变工作区状态时，圆点不能挤动标签。 */
+.repository-switcher-tabs .repository-tab-modified {
+  position: absolute;
+  inset-inline-end: var(--ant-margin-xxs);
+  width: calc(var(--ant-size-xxs) + var(--ant-line-width-bold));
+  aspect-ratio: 1;
+  background: var(--ant-color-primary);
+  border-radius: 50%;
+  cursor: inherit;
+}
+
+.repository-tab-bar .repository-add-tab {
+  flex: none;
+}
+
 /* 过滤行：输入框占满左侧，操作按钮靠右对齐 */
 .row-component.filter-field-row {
   display: flex;
@@ -243,7 +479,35 @@
   background-color: var(--ant-control-item-bg-hover);
 }
 
-.branch-entry.current,
+.branch-sidebar-list .monaco-list-row:has(.branch-sidebar-group-heading),
+.branch-sidebar-list .branch-sidebar-group-heading {
+  cursor: default;
+}
+
+.branch-sidebar-list .monaco-list-row:has(.branch-entry),
+.branch-sidebar-list .list-item-content-wrapper:has(> .branch-entry),
+.branch-sidebar-list :is(.branch-entry, .branch-tree-directory),
+.branch-sidebar-list :is(.branch-entry, .branch-tree-directory) * {
+  cursor: pointer;
+}
+
+.branch-entry.current {
+  font-weight: var(--ant-font-weight-strong);
+  color: var(--ant-color-primary);
+}
+
+.branch-entry .branch-current-marker {
+  flex: none;
+  margin-inline-start: auto;
+  padding-inline: var(--ant-padding-xxs);
+  gap: var(--ant-margin-xxs);
+}
+
+.branch-entry.viewing {
+  color: var(--ant-color-primary);
+  background-color: var(--ant-color-primary-bg);
+}
+
 .branches-list-item.selected {
   background-color: var(--ant-control-item-bg-active);
 }

@@ -4,6 +4,11 @@ import '../helpers/ui/setup'
 import { fireEvent, render, waitFor } from '@testing-library/react'
 import { ipcRenderer } from 'electron'
 import { TestStatsStore } from '../helpers/test-stats-store'
+import {
+  HistoryTabMode,
+  RepositorySectionTab,
+  type HistoryScope,
+} from '../../src/lib/app-state'
 import { RepositoryStateCache } from '../../src/lib/stores/repository-state-cache'
 import { Branch, BranchType } from '../../src/models/branch'
 import { Repository } from '../../src/models/repository'
@@ -48,14 +53,26 @@ function setup(
     checkoutBranch,
     showPopup,
   } as unknown as Dispatcher
-  const ui = render(
+  const state = cache.get(repository)
+  const sidebar = (scope?: HistoryScope) => (
     <BranchSidebar
       repository={repository}
-      repositoryState={{ ...cache.get(repository), isCommitting }}
+      repositoryState={{
+        ...state,
+        isCommitting,
+        selectedSection: scope
+          ? RepositorySectionTab.History
+          : RepositorySectionTab.Changes,
+        compareState: {
+          ...state.compareState,
+          formState: { kind: HistoryTabMode.History, scope },
+        },
+      }}
       dispatcher={dispatcher}
       width={{ min: 146, value: 226, max: 440 }}
     />
   )
+  const ui = render(sidebar())
   const input = ui.getByPlaceholderText('筛选分支')
   const filter = (value: string) =>
     fireEvent.change(input, { target: { value } })
@@ -63,6 +80,7 @@ function setup(
     ui.getAllByText(name).map(el => el.closest('button')!)
   return {
     ui,
+    viewHistory: (scope: HistoryScope) => ui.rerender(sidebar(scope)),
     filter,
     input,
     folders,
@@ -120,9 +138,34 @@ describe('branch sidebar tree', () => {
     assert.equal(checkoutBranch.mock.callCount(), 0)
   })
 
-  it('only shows disclosure arrows in the local and remote branch trees', () => {
+  it('marks the checkout independently of the branch selected for history', () => {
+    const { ui, viewHistory } = setup()
+    const row = (branch: Branch) =>
+      ui.getByTitle(branch.name).closest<HTMLElement>('.branch-entry')!
+    const marker = () => ui.getByTitle('当前检出的分支')
+    assert.ok(row(current).contains(marker()))
+    assert.equal(ui.container.querySelector('.branch-entry.viewing'), null)
+    viewHistory({ ref: remote.ref })
+    assert.ok(row(current).contains(marker()))
+    assert.deepEqual(
+      [...ui.container.querySelectorAll('.branch-entry.viewing')],
+      [row(remote)]
+    )
+    viewHistory('current')
+    assert.ok(row(current).contains(marker()))
+    assert.deepEqual(
+      [...ui.container.querySelectorAll('.branch-entry.viewing')],
+      [row(current)]
+    )
+    viewHistory('all')
+    assert.ok(row(current).contains(marker()))
+    assert.equal(ui.container.querySelector('.branch-entry.viewing'), null)
+  })
+
+  it('only shows a check on the current branch and disclosure arrows on folders', () => {
     const { ui, folders } = setup()
-    assert.equal(ui.container.querySelector('.branch-entry svg'), null)
+    assert.equal(ui.container.querySelectorAll('.branch-entry svg').length, 1)
+    assert.ok(ui.container.querySelector('.branch-entry.current svg'))
     assert.equal(
       ui.container.querySelector('.branch-tree-directory .folder-icon'),
       null
