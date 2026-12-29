@@ -768,7 +768,7 @@ body.platform-win32 .repository-list-item-tooltip .ahead-behind {
 }
 .commit-message-component .summary .summary-field {
   flex: 1;
-  margin-bottom: var(--spacing);
+  min-width: 0;
 }
 .commit-message-component .summary .summary-field input {
   width: 100%;
@@ -854,10 +854,6 @@ body.platform-win32 .repository-list-item-tooltip .ahead-behind {
   flex: 1;
   min-width: 0;
 }
-.commit-message-component .manual-commit-fields:has(> .compact-commit-actions):not(:has(.existing-commit-description)) .summary .summary-field {
-  min-width: 0;
-  margin-bottom: 0;
-}
 .commit-message-component .compact-commit-actions .action-bar {
   align-items: center;
   padding: 0;
@@ -882,7 +878,6 @@ body.platform-win32 .repository-list-item-tooltip .ahead-behind {
 }
 .commit-message-component .commit-button {
   max-width: 100%;
-  margin-top: var(--spacing);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1378,35 +1373,6 @@ body.platform-win32 .repository-list-item-tooltip .ahead-behind {
  * Draw a checkboard in the background
  * (useful to see the transparent part of an image)
  */
-.commit-warning-component {
-  flex-direction: column;
-  flex-shrink: 0;
-  margin-top: var(--spacing-half);
-  display: flex;
-}
-.commit-warning-component .warning-message {
-  margin-bottom: 0;
-}
-.commit-warning-component .warning-icon-container {
-  height: 20px;
-  position: relative;
-}
-.commit-warning-component .warning-icon-container .warning-icon,
-.commit-warning-component .warning-icon-container .information-icon,
-.commit-warning-component .warning-icon-container .error-icon {
-  box-sizing: content-box;
-  position: relative;
-  z-index: 1;
-}
-.commit-warning-component .warning-icon-container:after {
-  display: block;
-  position: absolute;
-  z-index: 0;
-  display: block;
-  width: 100%;
-  top: var(--spacing);
-}
-
 .submodule-diff .item {
   display: flex;
   flex-direction: row;
@@ -6921,15 +6887,6 @@ dialog#rebase .dialog-footer {
   overflow: hidden;
   min-height: 150px;
 }
-.commit-details .file-list-header {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: var(--spacing-half);
-  height: 30px;
-  flex: 0 0 auto;
-  padding: 0 var(--spacing);
-}
 .commit-details .file-list-header .file-count {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -8401,10 +8358,6 @@ dialog#rebase .dialog-footer {
   width: 100%;
   height: 34px;
   justify-content: center;
-}
-.commit-message-component .commit-button > strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .button-component {

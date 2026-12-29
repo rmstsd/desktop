@@ -19,7 +19,7 @@ export function DiffOptions(props: IDiffOptionsProps) {
       className="file-diff-options"
       align="center"
       wrap={true}
-      gap={token.marginSM}
+      gap={token.marginXS}
       style={{ minWidth: 0, rowGap: token.marginXXS, marginInlineStart: 'auto' }}
     >
       <Segmented
@@ -46,7 +46,7 @@ export function DiffOptions(props: IDiffOptionsProps) {
             props.onHideWhitespaceChangesChanged(event.target.checked)
           }
         >
-          隐藏空白字符更改
+          隐藏空白更改
         </Checkbox>
       </Tooltip>
     </Flex>

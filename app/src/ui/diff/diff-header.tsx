@@ -39,22 +39,21 @@ export class DiffHeader extends React.Component<IDiffHeaderProps, {}> {
         className="file-diff-header"
         align="center"
         wrap={true}
-        gap={token.marginXS}
+        gap={token.marginXXS}
         style={{
           flex: 'none',
           minWidth: 0,
-          paddingInline: token.paddingSM,
-          paddingBlock: token.paddingXS,
-          minHeight: token.controlHeight + token.padding,
+          paddingInline: token.paddingXS,
+          paddingBlock: token.paddingXXS,
           borderBottom: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
         }}
       >
         <Flex
           className="file-diff-identity"
           align="center"
-          gap={token.marginXS}
-          flex="1 1 16em"
-          style={{ minWidth: 0 }}
+          gap={token.marginXXS}
+          flex="1 1 12em"
+          style={{ minWidth: 0, minHeight: token.controlHeightSM }}
         >
           <FileIcon status={status} manualResolution={manualResolution} />
           <div

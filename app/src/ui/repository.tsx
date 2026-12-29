@@ -224,23 +224,29 @@ export class RepositoryView extends React.Component<
         className="workspace-navigation"
         vertical={!compact}
         wrap={compact}
-        gap={token.marginXXS}
+        gap={compact ? token.marginXXS : 0}
         style={{
-          padding: compact ? token.paddingXXS : token.paddingXS,
+          padding: token.paddingXXS,
           flex: 'none',
           borderBottom:
             token.lineWidth + 'px solid ' + token.colorBorderSecondary,
         }}
       >
         {!compact && (
-          <Typography.Text strong={true} style={{ padding: token.paddingXS }}>
+          <Typography.Text
+            strong={true}
+            style={{
+              paddingInline: token.paddingXS,
+              lineHeight: `${token.controlHeightSM}px`,
+            }}
+          >
             工作空间
           </Typography.Text>
         )}
         {entries.map(entry => (
           <Button
             key={entry.key}
-            size={compact ? 'small' : 'middle'}
+            size="small"
             id={
               entry.key === 'changes'
                 ? 'changes-tab'

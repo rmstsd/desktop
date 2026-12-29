@@ -1,4 +1,4 @@
-import { Tooltip } from 'antd'
+import { Flex, Tooltip } from 'antd'
 import { desktopToken as token } from '../lib/antd-theme'
 import * as React from 'react'
 
@@ -258,11 +258,16 @@ export class SelectedCommits extends React.Component<
     const label = `共 ${fileCount} 个已更改文件`
     const compact = availableWidth < 215
     return (
-      <div
+      <Flex
         className="file-list-header"
+        align="center"
+        justify="center"
+        gap={token.marginXXS}
         style={{
-          height: token.controlHeight + token.padding,
-          borderBottom: `1px solid ${token.colorBorderSecondary}`,
+          flex: 'none',
+          paddingInline: token.paddingXS,
+          paddingBlock: token.paddingXXS,
+          borderBottom: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
           color: token.colorTextSecondary,
         }}
       >
@@ -275,7 +280,7 @@ export class SelectedCommits extends React.Component<
           treeView={this.state.treeView}
           onToggle={this.onToggleTreeView}
         />
-      </div>
+      </Flex>
     )
   }
 

@@ -1027,10 +1027,10 @@ export class CommitMessage extends React.Component<
     })
 
     return (
-      <div className={className}>
+      <Flex className={className} align="center">
         {this.renderCommitOptionsButton()}
         {this.props.summaryOnly && this.renderExistingDescription()}
-      </div>
+      </Flex>
     )
   }
 
@@ -1388,15 +1388,6 @@ export class CommitMessage extends React.Component<
     return undefined
   }
 
-  private renderManualCommitButtonContent = () => {
-    return (
-      <>
-        {this.props.isCommitting && <Spin size="small" />}
-        {this.getButtonText()}
-      </>
-    )
-  }
-
   private isManualCommitButtonEnabled() {
     const isSummaryBlank = isEmptyOrWhitespace(this.summaryOrPlaceholder)
     return (
@@ -1420,12 +1411,23 @@ export class CommitMessage extends React.Component<
           htmlType="submit"
           disabled={!buttonEnabled}
           onClick={this.onSubmit}
-          style={{ gap: token.marginXXS, height: token.controlHeight }}
+          style={{
+            gap: token.marginXXS,
+            height: token.controlHeight,
+            paddingInline: this.props.wide ? token.paddingXS : undefined,
+            marginTop: this.props.wide ? 0 : token.marginXS,
+          }}
           {...controlAttributes({
             describedby: this.props.submitButtonAriaDescribedBy,
           })}
         >
-          {this.renderManualCommitButtonContent()}
+          {this.props.isCommitting && <Spin size="small" />}
+          <span
+            className="commit-button-label"
+            style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}
+          >
+            {this.getButtonText()}
+          </span>
         </Button>
       </Tooltip>
     )
@@ -1557,7 +1559,8 @@ export class CommitMessage extends React.Component<
       ? this.COMMIT_MSG_ERROR_BTN_ID
       : undefined
 
-    const { placeholder, commitSpellcheckEnabled } = this.props
+    const { placeholder, commitSpellcheckEnabled, wide } = this.props
+    const optionStyles = { label: { paddingInline: token.paddingXXS } }
 
     return (
       <div
@@ -1566,16 +1569,21 @@ export class CommitMessage extends React.Component<
         className="commit-message-component with-action-bar"
         style={{
           background: token.colorBgLayout,
-          paddingInline: token.paddingSM,
-          paddingBlock: getPanelPaddingBlock(token.paddingSM),
+          paddingInline: wide ? token.paddingXS : token.paddingSM,
+          paddingBlock: wide
+            ? token.paddingXXS
+            : getPanelPaddingBlock(token.paddingSM),
           borderTop: `1px solid ${token.colorBorderSecondary}`,
           flex: 'none',
         }}
         ref={this.wrapperRef}
       >
         <div className="manual-commit-fields">
-          <div className={summaryClassName}>
-            {!this.props.wide && this.renderAvatar()}
+          <div
+            className={summaryClassName}
+            style={{ marginBottom: this.props.summaryOnly ? 0 : token.marginXS }}
+          >
+            {!wide && this.renderAvatar()}
 
             <AutocompletingInput
               required
@@ -1583,9 +1591,7 @@ export class CommitMessage extends React.Component<
               screenReaderLabel="提交摘要"
               className={summaryInputClassName}
               placeholder={
-                this.props.wide
-                  ? '提交标题（必填，Ctrl+Enter 提交）'
-                  : placeholder
+                wide ? '提交标题（必填，Ctrl+Enter 提交）' : placeholder
               }
               value={this.state.commitMessage.summary}
               onValueChanged={this.onSummaryChanged}
@@ -1599,11 +1605,11 @@ export class CommitMessage extends React.Component<
             {showRepoRuleCommitMessageFailureHint &&
               this.renderRepoRuleCommitMessageFailureHint()}
             {showSummaryLengthHint && this.renderSummaryLengthHint()}
-            {this.props.wide && this.renderActionBar()}
+            {wide && this.renderActionBar()}
           </div>
 
           {this.props.summaryOnly ? (
-            !this.props.wide && (
+            !wide && (
               <div className="compact-commit-actions">
                 {this.renderActionBar()}
               </div>
@@ -1634,7 +1640,7 @@ export class CommitMessage extends React.Component<
                   readOnly={this.isBusy}
                   spellcheck={commitSpellcheckEnabled}
                 />
-                {!this.props.wide && this.renderActionBar()}
+                {!wide && this.renderActionBar()}
               </div>
             </>
           )}
@@ -1643,24 +1649,22 @@ export class CommitMessage extends React.Component<
         {this.renderAmendCommitNotice()}
         {this.renderBranchProtectionsRepoRulesCommitWarning()}
 
-        {this.props.wide ? (
+        {wide ? (
           <Flex
             className="commit-message-footer"
             align="center"
-            justify="space-between"
-            gap={token.marginXS}
+            gap={token.marginXXS}
             wrap={true}
-            style={{ marginTop: token.marginXS }}
+            style={{ marginTop: token.marginXXS }}
           >
-            <Flex
+            <div
               className="commit-submit-options"
-              gap={token.marginSM}
-              align="center"
-              wrap={true}
+              style={{ display: 'contents' }}
             >
               {(this.props.mostRecentLocalCommit !== null ||
                 this.props.commitToAmend !== null) && (
                 <Checkbox
+                  styles={optionStyles}
                   checked={this.props.commitToAmend !== null}
                   onChange={() => {
                     if (!this.isBusy) {
@@ -1674,6 +1678,7 @@ export class CommitMessage extends React.Component<
                 </Checkbox>
               )}
               <Checkbox
+                styles={optionStyles}
                 checked={this.props.skipCommitHooks}
                 onChange={() =>
                   this.updateCommitOptions({
@@ -1685,20 +1690,26 @@ export class CommitMessage extends React.Component<
               </Checkbox>
               {this.props.canPushAfterCommit && (
                 <Checkbox
+                  styles={optionStyles}
                   checked={this.props.pushAfterCommit === true}
                   onChange={this.onPushAfterCommitChanged}
                 >
                   提交并推送
                 </Checkbox>
               )}
-            </Flex>
+            </div>
             <Flex
               className="commit-submit-actions"
               align="center"
-              gap={token.marginXS}
+              justify="end"
+              flex="1 1 13em"
+              gap={token.marginXXS}
+              style={{ minWidth: 0 }}
             >
-              {this.renderAvatar()}
-              <div className="commit-submit-button">
+              <Flex className="commit-submit-avatar" flex="none">
+                {this.renderAvatar()}
+              </Flex>
+              <div className="commit-submit-button" style={{ minWidth: 0 }}>
                 {this.renderSubmitButton()}
               </div>
             </Flex>

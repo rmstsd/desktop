@@ -1,5 +1,7 @@
 import * as React from 'react'
+import { Flex } from 'antd'
 import { assertNever } from '../../lib/fatal-error'
+import { desktopToken as token } from '../lib/antd-theme'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 
@@ -41,10 +43,18 @@ export const CommitWarning: React.FunctionComponent<{
   readonly icon: CommitWarningIcon
 }> = props => {
   return (
-    <div className="commit-warning-component" onContextMenu={ignoreContextMenu}>
-      <div className="warning-icon-container">{renderIcon(props.icon)}</div>
-      <div className="warning-message">{props.children}</div>
-    </div>
+    <Flex
+      className="commit-warning-component"
+      align="center"
+      gap={token.marginXXS}
+      style={{ flex: 'none', marginTop: token.marginXXS }}
+      onContextMenu={ignoreContextMenu}
+    >
+      {renderIcon(props.icon)}
+      <div className="warning-message" style={{ minWidth: 0 }}>
+        {props.children}
+      </div>
+    </Flex>
   )
 }
 

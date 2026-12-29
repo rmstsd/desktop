@@ -333,6 +333,22 @@ test.describe('GitHub Desktop - App Launch', () => {
       .toBe(initialBranch)
     await expect(currentBranch).toHaveText(initialBranch)
     await expect.poll(() => getSmokeRepoStatus(), { timeout: 15000 }).toBe('')
+
+    await test.step('History file list fits below its toolbar', async () => {
+      await page.locator('#history-tab').click()
+      const pane = page.locator('.commit-files-pane')
+      for (const view of ['树形', '列表']) {
+        await pane.getByText(view, { exact: true }).click()
+        await expect(
+          pane.locator('.committed-file-entry').first()
+        ).toBeVisible()
+        const overflow = await pane.evaluate(
+          el => el.scrollHeight - el.clientHeight
+        )
+        expect(overflow).toBeLessThanOrEqual(1)
+      }
+      await page.locator('#changes-tab').click()
+    })
   })
 })
 
