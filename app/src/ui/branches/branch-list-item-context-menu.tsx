@@ -115,7 +115,7 @@ export function generateBranchContextMenuItems(
 
   items.push({
     label: '复制分支名称',
-    action: () => writeClipboardText(branch.name),
+    action: () => writeClipboardText(branch.nameWithoutRemote),
   })
 
   if (onViewBranchOnGitHub !== undefined) {

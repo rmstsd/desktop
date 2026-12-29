@@ -161,7 +161,7 @@ describe('branch sidebar tree', () => {
     assert.ok(ui.getByText('未找到匹配的分支'))
   })
 
-  it('copies full local and remote names from the context menu of each login leaf', async t => {
+  it('copies the full branch path and omits the remote name only for remote branches', async t => {
     render(<ContextMenuHost />)
     const copied: string[] = []
     t.mock.method(
@@ -175,14 +175,24 @@ describe('branch sidebar tree', () => {
       }
     )
     const { ui, filter } = setup()
-    filter('login')
-    for (const item of [local, remote]) {
-      const leaf = ui.getByTitle(item.name)
-      assert.equal(leaf.textContent, 'login')
+    const copyBranchName = (name: string) => {
+      const leaf = ui.getByTitle(name)
+      assert.equal(leaf.textContent, name.split('/').at(-1))
       fireEvent.contextMenu(leaf)
       fireEvent.click(ui.getByText('复制分支名称'))
     }
-    await waitFor(() => assert.deepEqual(copied, [local.name, remote.name]))
+    filter('login')
+    copyBranchName(local.name)
+    copyBranchName(remote.name)
+    filter('preview-489')
+    copyBranchName('origin/preview-489')
+    await waitFor(() =>
+      assert.deepEqual(copied, [
+        'feature/ui/login',
+        'feature/ui/login',
+        'origin/preview-489',
+      ])
+    )
   })
 
   it('previews history on the first click and checks out once on double-click', () => {
