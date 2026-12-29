@@ -1199,9 +1199,16 @@ export class AppStore extends TypedBaseStore<IAppState> {
     this.apiRepositoriesStore.onDidUpdate(() => this.emitUpdate())
     this.apiRepositoriesStore.onDidError(error => this.emitError(error))
 
-    // updateStore is a global, App.tsx handles most of it but we carry the
-    // UpdateState in the AppState so we need to emit whenever it updates.
-    updateStore.onDidChange(() => this.emitUpdate())
+    // Only About displays byte counts. Avoid refreshing the entire app for
+    // each background download tick. Opening About reads the latest state.
+    updateStore.onDidChange(state => {
+      if (
+        state.downloadProgress === undefined ||
+        this.popupManager.currentPopup?.type === PopupType.About
+      ) {
+        this.emitUpdate()
+      }
+    })
 
     this.copilotStore.onDidUpdate(() => {
       this.syncCopilotModelsFromCache()

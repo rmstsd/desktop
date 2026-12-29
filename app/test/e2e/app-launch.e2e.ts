@@ -99,9 +99,7 @@ const shouldAutoCheckForUpdatesOnLaunch =
   releaseChannel !== 'development' && releaseChannel !== 'test'
 
 async function clickCheckForUpdatesIfAvailable(target: Page | Locator) {
-  const checkBtn = target.locator(
-    'button.button-component:has-text("检查更新")'
-  )
+  const checkBtn = target.locator('.about-check-updates button')
 
   if (
     (await checkBtn.isVisible().catch(() => false)) &&
@@ -410,7 +408,7 @@ test.describe('Auto-update', () => {
         await clickCheckForUpdatesIfAvailable(page)
       }
 
-      const updateStatus = page.locator('#about .update-status')
+      const updateStatus = page.locator('#about .about-update-status')
       await updateStatus.waitFor({ state: 'visible', timeout: 10000 })
       await expect
         .poll(
@@ -454,7 +452,7 @@ test.describe('Auto-update', () => {
       }
 
       // Wait for status change
-      const updateStatus = aboutDialog.locator('.update-status')
+      const updateStatus = aboutDialog.locator('.about-update-status')
       await expect
         .poll(
           async () => {
@@ -466,6 +464,12 @@ test.describe('Auto-update', () => {
           { timeout: 15000, intervals: [1000] }
         )
         .toMatch(/正在检查更新|正在下载更新|更新已下载/)
+
+      if (process.platform === 'win32') {
+        const progress = aboutDialog.locator('.about-download-progress')
+        await expect(progress).toContainText('25%', { timeout: 15000 })
+        await expect(progress).toContainText('1 MiB / 4 MiB')
+      }
 
       // Close dialog
       await page.locator('#about button[type="submit"]').click()
@@ -500,7 +504,7 @@ test.describe('Auto-update', () => {
 
       await clickCheckForUpdatesIfAvailable(aboutDialog)
 
-      const updateStatus = aboutDialog.locator('.update-status')
+      const updateStatus = aboutDialog.locator('.about-update-status')
       await expect
         .poll(
           async () => {
@@ -513,6 +517,10 @@ test.describe('Auto-update', () => {
           { timeout: 15000, intervals: [1000] }
         )
         .toContain('正在下载更新')
+
+      if (process.platform === 'win32') {
+        await expect(updateStatus).toContainText('25%')
+      }
 
       await page.locator('#about button[type="submit"]').click()
       await aboutDialog

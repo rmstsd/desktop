@@ -18,7 +18,7 @@ export const MOCK_CONTROL_URL = `http://127.0.0.1:${MOCK_UPDATE_PORT}/_control`
 const currentWindowsPackageName = getWindowsFullNugetPackageName()
 const nextWindowsPackageName = `${getWindowsIdentifierName()}-99.0.0-full.nupkg`
 const fakeSha = '0123456789012345678901234567890123456789'
-const fakePackageSize = '999999999'
+const fakePackageSize = 4 * 1024 * 1024
 
 function isWindowsFeedRequest(url: string) {
   return url.includes('/RELEASES') || url.endsWith('.nupkg')
@@ -134,14 +134,16 @@ export function createMockUpdateServer(): Promise<IMockUpdateServer> {
       // ── Update plane ──────────────────────────────────────────────
       requests.push({ method: req.method ?? 'GET', url })
 
-      // Serve fake download URLs by hanging forever — send headers but never
-      // finish the body. This keeps the updater in "downloading" state
-      // without ever completing or failing validation.
+      // Hold Windows downloads at 25% so the UI can report real bytes
+      // without attempting to install or validate the fake update.
       if (url.startsWith('/download/') || url.endsWith('.nupkg')) {
         res.writeHead(200, {
           'content-type': 'application/octet-stream',
-          'content-length': '999999999',
+          'content-length': fakePackageSize,
         })
+        if (url.endsWith('.nupkg')) {
+          res.write(Buffer.alloc(fakePackageSize / 4))
+        }
         // Intentionally never call res.end() — the connection stays
         // open until the server is shut down or the client disconnects.
         return

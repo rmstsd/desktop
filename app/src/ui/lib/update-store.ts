@@ -6,6 +6,7 @@ import {
   checkForUpdates,
   isRunningUnderARM64Translation,
   onAutoUpdaterCheckingForUpdate,
+  onAutoUpdaterDownloadProgress,
   onAutoUpdaterError,
   onAutoUpdaterUpdateAvailable,
   onAutoUpdaterUpdateDownloaded,
@@ -14,6 +15,7 @@ import {
   sendWillQuitSync,
 } from '../main-process-proxy'
 import { ErrorWithMetadata } from '../../lib/error-with-metadata'
+import type { IUpdateDownloadProgress } from '../../lib/ipc-shared'
 import { parseError } from '../../lib/squirrel-error-parser'
 
 import { ReleaseSummary } from '../../models/release-notes'
@@ -48,6 +50,7 @@ export enum UpdateStatus {
 
 export interface IUpdateState {
   status: UpdateStatus
+  downloadProgress?: IUpdateDownloadProgress
   lastSuccessfulCheck: Date | null
   isX64ToARM64ImmediateAutoUpdate: boolean
   newReleases: ReadonlyArray<ReleaseSummary> | null
@@ -59,6 +62,7 @@ export interface IUpdateState {
 class UpdateStore {
   private emitter = new Emitter()
   private status = UpdateStatus.UpdateNotChecked
+  private downloadProgress: IUpdateDownloadProgress | undefined
   private lastSuccessfulCheck: Date | null = null
   private newReleases: ReadonlyArray<ReleaseSummary> | null = null
   private isX64ToARM64ImmediateAutoUpdate: boolean = false
@@ -86,6 +90,12 @@ class UpdateStore {
     onAutoUpdaterError(this.onAutoUpdaterError)
     onAutoUpdaterCheckingForUpdate(this.onCheckingForUpdate)
     onAutoUpdaterUpdateAvailable(this.onUpdateAvailable)
+    onAutoUpdaterDownloadProgress(progress => {
+      if (this.status === UpdateStatus.UpdateAvailable) {
+        this.downloadProgress = progress
+        this.emitDidChange()
+      }
+    })
     onAutoUpdaterUpdateNotAvailable(this.onUpdateNotAvailable)
     onAutoUpdaterUpdateDownloaded(this.onUpdateDownloaded)
   }
@@ -105,27 +115,30 @@ class UpdateStore {
     }
   }
 
+  private setStatus(status: UpdateStatus) {
+    this.status = status
+    this.downloadProgress = undefined
+    this.emitDidChange()
+  }
+
   private onCheckingForUpdate = () => {
     if (this.status === UpdateStatus.CheckingForUpdates) {
       return
     }
 
-    this.status = UpdateStatus.CheckingForUpdates
-    this.emitDidChange()
+    this.setStatus(UpdateStatus.CheckingForUpdates)
   }
 
   private onUpdateAvailable = () => {
     this.touchLastChecked()
-    this.status = UpdateStatus.UpdateAvailable
-    this.emitDidChange()
+    this.setStatus(UpdateStatus.UpdateAvailable)
   }
 
   private onUpdateNotAvailable = async () => {
     // This is so we can check for pretext changelog for showcasing a recent update
     this.newReleases = await generateReleaseSummary()
     this.touchLastChecked()
-    this.status = UpdateStatus.UpdateNotAvailable
-    this.emitDidChange()
+    this.setStatus(UpdateStatus.UpdateNotAvailable)
   }
 
   private onUpdateDownloaded = async () => {
@@ -140,8 +153,7 @@ class UpdateStore {
       this.newReleases.length === 1 &&
       this.newReleases[0].latestVersion === getVersion() &&
       (await isRunningUnderARM64Translation())
-    this.status = UpdateStatus.UpdateReady
-    this.emitDidChange()
+    this.setStatus(UpdateStatus.UpdateReady)
 
     this.updatePriorityUpdateStatus()
   }
@@ -172,8 +184,7 @@ class UpdateStore {
   }
 
   private emitError(error: Error) {
-    this.status = UpdateStatus.UpdateNotChecked
-    this.emitDidChange()
+    this.setStatus(UpdateStatus.UpdateNotChecked)
     const updatedError = new ErrorWithMetadata(error, {
       backgroundTask: !this.userInitiatedUpdate,
     })
@@ -184,6 +195,7 @@ class UpdateStore {
   public get state(): IUpdateState {
     return {
       status: this.status,
+      downloadProgress: this.downloadProgress,
       lastSuccessfulCheck: this.lastSuccessfulCheck,
       newReleases: this.newReleases,
       isX64ToARM64ImmediateAutoUpdate: this.isX64ToARM64ImmediateAutoUpdate,

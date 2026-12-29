@@ -1,5 +1,14 @@
-import { Alert, Flex, Typography, Button as HeroButton, Form, Spin } from 'antd'
+import {
+  Alert,
+  Flex,
+  Typography,
+  Button as HeroButton,
+  Form,
+  Progress,
+  Spin,
+} from 'antd'
 import { desktopToken as token } from '../lib/antd-theme'
+import { formatBytes } from '../lib/bytes'
 
 import { ModalHost } from '../window/modal-host'
 
@@ -87,6 +96,56 @@ class UpdateInfo extends React.Component<IUpdateInfoProps> {
   }
 }
 
+/** Squirrel can still be preparing the update after the last byte arrives. */
+export function AboutDownloadProgress({
+  progress,
+}: {
+  readonly progress: IUpdateState['downloadProgress']
+}) {
+  if (
+    !progress ||
+    !Number.isFinite(progress.totalBytes) ||
+    progress.totalBytes <= 0 ||
+    !Number.isFinite(progress.receivedBytes) ||
+    progress.receivedBytes < 0
+  ) {
+    return <UpdateInfo message="正在下载更新…" loading={true} />
+  }
+
+  const { totalBytes } = progress
+  const receivedBytes = Math.min(progress.receivedBytes, totalBytes)
+  const percent = Math.floor((receivedBytes * 100) / totalBytes)
+  const message =
+    receivedBytes === totalBytes ? '下载完成，正在准备更新…' : '正在下载更新'
+  return (
+    <UpdateInfo
+      message={message}
+      richMessage={
+        <Flex
+          className="about-download-progress"
+          vertical={true}
+          gap={token.marginXXS}
+          style={{ flex: 1, minWidth: 0 }}
+        >
+          <Flex
+            className="about-download-details"
+            align="center"
+            justify="space-between"
+            gap={token.marginXS}
+            wrap={true}
+          >
+            <Typography.Text>{message}</Typography.Text>
+            <Typography.Text type="secondary">
+              {formatBytes(receivedBytes, 1)} / {formatBytes(totalBytes, 1)}
+            </Typography.Text>
+          </Flex>
+          <Progress size="small" percent={percent} status="normal" />
+        </Flex>
+      }
+    />
+  )
+}
+
 /**
  * A dialog that presents information about the
  * running application such as name and version.
@@ -153,27 +212,14 @@ export class About extends React.Component<IAboutProps> {
       return <p>开发版不支持自动更新。请安装正式版后检查更新。</p>
     }
 
-    const { status, lastSuccessfulCheck } = this.props.updateState
+    const { status, lastSuccessfulCheck, downloadProgress } =
+      this.props.updateState
 
     switch (status) {
       case UpdateStatus.CheckingForUpdates:
         return <UpdateInfo message="正在检查更新…" loading />
       case UpdateStatus.UpdateAvailable:
-        return (
-          <UpdateInfo
-            message="正在下载更新。"
-            richMessage={
-              <Flex
-                className="about-download-progress"
-                align="center"
-                gap={token.marginXS}
-              >
-                <Spin size="small" />
-                <Typography.Text>正在下载更新</Typography.Text>
-              </Flex>
-            }
-          />
-        )
+        return <AboutDownloadProgress progress={downloadProgress} />
       case UpdateStatus.UpdateNotAvailable:
         if (!lastSuccessfulCheck) {
           return null

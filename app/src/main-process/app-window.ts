@@ -1,4 +1,4 @@
-import { Menu, app, dialog, BrowserWindow, autoUpdater } from 'electron'
+import { Menu, app, dialog, BrowserWindow, autoUpdater, net } from 'electron'
 import { shell } from '../lib/app-shell'
 import { Emitter, Disposable } from 'event-kit'
 import { encodePathAsUrl } from '../lib/path'
@@ -22,6 +22,7 @@ import {
 import { addTrustedIPCSender } from './trusted-ipc-sender'
 import { getUpdaterGUID } from '../lib/get-updater-guid'
 import { CLIAction } from '../lib/cli-action'
+import { trackUpdateDownload } from './update-download-progress'
 
 export class AppWindow {
   private window: Electron.BrowserWindow
@@ -29,7 +30,7 @@ export class AppWindow {
 
   private _loadTime: number | null = null
   private _rendererReadyTime: number | null = null
-  private isDownloadingUpdate: boolean = false
+  private updateDownload: AbortController | undefined
 
   private minWidth = 960
   private minHeight = 660
@@ -132,7 +133,7 @@ export class AppWindow {
       if (
         (!__DARWIN__ || quitting) &&
         !quittingEvenIfUpdating &&
-        this.isDownloadingUpdate
+        this.updateDownload !== undefined
       ) {
         e.preventDefault()
         ipcWebContents.send(this.window.webContents, 'show-installing-update')
@@ -163,6 +164,7 @@ export class AppWindow {
       autoUpdater.removeAllListeners()
       terminateDesktopNotifications()
     })
+    this.window.once('closed', () => this.endUpdateDownload())
   }
 
   /** The main renderer, used to authenticate and target IPC requests. */
@@ -407,14 +409,19 @@ export class AppWindow {
     this.window.destroy()
   }
 
+  private endUpdateDownload() {
+    this.updateDownload?.abort()
+    this.updateDownload = undefined
+  }
+
   public setupAutoUpdater() {
     autoUpdater.on('error', (error: Error) => {
-      this.isDownloadingUpdate = false
+      this.endUpdateDownload()
       ipcWebContents.send(this.window.webContents, 'auto-updater-error', error)
     })
 
     autoUpdater.on('checking-for-update', () => {
-      this.isDownloadingUpdate = false
+      this.endUpdateDownload()
       ipcWebContents.send(
         this.window.webContents,
         'auto-updater-checking-for-update'
@@ -422,15 +429,35 @@ export class AppWindow {
     })
 
     autoUpdater.on('update-available', () => {
-      this.isDownloadingUpdate = true
+      this.endUpdateDownload()
+      this.updateDownload = new AbortController()
       ipcWebContents.send(
         this.window.webContents,
         'auto-updater-update-available'
       )
+
+      if (__WIN32__) {
+        trackUpdateDownload(
+          path.resolve(process.execPath, '../../packages'),
+          signal =>
+            net.fetch(`${__UPDATES_URL__}/RELEASES`, {
+              signal,
+              cache: 'no-store',
+              credentials: 'omit',
+            }),
+          this.updateDownload.signal,
+          progress =>
+            ipcWebContents.send(
+              this.window.webContents,
+              'auto-updater-download-progress',
+              progress
+            )
+        )
+      }
     })
 
     autoUpdater.on('update-not-available', () => {
-      this.isDownloadingUpdate = false
+      this.endUpdateDownload()
       ipcWebContents.send(
         this.window.webContents,
         'auto-updater-update-not-available'
@@ -438,7 +465,7 @@ export class AppWindow {
     })
 
     autoUpdater.on('update-downloaded', () => {
-      this.isDownloadingUpdate = false
+      this.endUpdateDownload()
       ipcWebContents.send(
         this.window.webContents,
         'auto-updater-update-downloaded'

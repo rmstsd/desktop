@@ -335,6 +335,9 @@ export class App extends React.Component<IAppProps, IAppState> {
     ipcRenderer.on('menu-event', (_, name) => this.onMenuEvent(name))
 
     updateStore.onDidChange(async state => {
+      if (state.downloadProgress !== undefined) {
+        return
+      }
       const status = state.status
 
       if (

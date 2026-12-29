@@ -82,11 +82,21 @@ export class AboutTestDialog extends React.Component<
   private onCheckForNonStaggeredUpdates = async () => {
     this.setUpdateState({ status: UpdateStatus.CheckingForUpdates })
     await this.delay(5000)
-    this.setUpdateState({ status: UpdateStatus.UpdateAvailable })
-    await this.delay(10000)
+    const totalBytes = 250 * 1024 * 1024
+    for (let step = 0; step <= 10; step++) {
+      this.setUpdateState({
+        status: UpdateStatus.UpdateAvailable,
+        downloadProgress: {
+          receivedBytes: (totalBytes * step) / 10,
+          totalBytes,
+        },
+      })
+      await this.delay(1000)
+    }
 
     this.setUpdateState({
       status: UpdateStatus.UpdateReady,
+      downloadProgress: undefined,
       lastSuccessfulCheck: new Date(),
     })
   }

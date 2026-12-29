@@ -1,5 +1,9 @@
 import { ExecutableMenuItem } from '../models/app-menu'
-import { RequestResponseChannels, RequestChannels } from '../lib/ipc-shared'
+import {
+  IUpdateDownloadProgress,
+  RequestResponseChannels,
+  RequestChannels,
+} from '../lib/ipc-shared'
 import * as ipcRenderer from '../lib/ipc-renderer'
 import { stat } from 'fs/promises'
 import { isApplicationBundle } from '../lib/is-application-bundle'
@@ -257,6 +261,15 @@ export function onAutoUpdaterCheckingForUpdate(eventHandler: () => void) {
  * main process */
 export function onAutoUpdaterUpdateAvailable(eventHandler: () => void) {
   ipcRenderer.on('auto-updater-update-available', eventHandler)
+}
+
+/** Subscribes to progress reports for the current update download. */
+export function onAutoUpdaterDownloadProgress(
+  eventHandler: (progress: IUpdateDownloadProgress | undefined) => void
+) {
+  ipcRenderer.on('auto-updater-download-progress', (_, progress) =>
+    eventHandler(progress)
+  )
 }
 
 /** Subscribes to auto updater update not available events originating from the

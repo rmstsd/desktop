@@ -16,6 +16,12 @@ import { NotificationCallback } from 'desktop-notifications'
 import { DesktopAliveEvent } from './stores/alive-store'
 import { CLIAction } from './cli-action'
 
+/** Bytes written to disk and the expected size of the update package. */
+export interface IUpdateDownloadProgress {
+  readonly receivedBytes: number
+  readonly totalBytes: number
+}
+
 /**
  * Defines the simplex IPC channel names we use from the renderer
  * process along with their signatures. This type is used from both
@@ -81,6 +87,9 @@ export type RequestChannels = {
   'auto-updater-error': (error: Error) => void
   'auto-updater-checking-for-update': () => void
   'auto-updater-update-available': () => void
+  'auto-updater-download-progress': (
+    progress: IUpdateDownloadProgress | undefined
+  ) => void
   'auto-updater-update-not-available': () => void
   'auto-updater-update-downloaded': () => void
   'focus-window': () => void
