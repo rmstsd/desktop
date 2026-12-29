@@ -1,8 +1,6 @@
 import type * as React from 'react'
-import * as ipcRenderer from '../../lib/ipc-renderer'
-import type { ISpellingSuggestions } from '../../lib/ipc-shared'
 import { showContextualMenu, type IMenuItem } from '../../lib/menu-item'
-import { applySpellingAction, pasteIntoSelection } from '../main-process-proxy'
+import { pasteIntoSelection } from '../main-process-proxy'
 
 type TextField = HTMLInputElement | HTMLTextAreaElement
 
@@ -54,32 +52,7 @@ function editCommands(field: TextField): IMenuItem[] {
   ]
 }
 
-function spellingItems({
-  word,
-  suggestions,
-  languageLabel,
-}: ISpellingSuggestions): IMenuItem[] {
-  const items: IMenuItem[] = suggestions.map(suggestion => ({
-    label: suggestion,
-    action: () => applySpellingAction({ type: 'replace', suggestion }),
-  }))
-  items.push({
-    label: '添加到词典',
-    action: () => applySpellingAction({ type: 'add', word }),
-  })
-  if (languageLabel) {
-    items.push({
-      label: languageLabel,
-      action: () => applySpellingAction({ type: 'switch-language' }),
-    })
-  }
-  return items
-}
-
-export function showEditMenu(
-  event: React.MouseEvent | MouseEvent,
-  spellcheck?: { enabled: boolean; toggle: IMenuItem }
-) {
+export function showEditMenu(event: React.MouseEvent | MouseEvent) {
   const field = event.target
   if (
     !(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)
@@ -87,34 +60,11 @@ export function showEditMenu(
     return
   }
   event.stopPropagation()
-  if (!spellcheck?.enabled) event.preventDefault()
+  event.preventDefault()
   if (field.disabled) return
   if (document.activeElement !== field) field.focus({ preventScroll: true })
 
-  const items = editCommands(field)
-  if (spellcheck) items.push({ type: 'separator' }, spellcheck.toggle)
-  if (!spellcheck?.enabled) return showContextualMenu(items, event)
-
-  // The DOM event must reach Chromium for it to produce spelling suggestions.
-  // Display the edit commands now, even if no misspelling is reported.
-  const { clientX, clientY } = event
-  let receive: (
-    event: Electron.IpcRendererEvent,
-    data: ISpellingSuggestions
-  ) => void
-  const update = new Promise<IMenuItem[]>(resolve => {
-    receive = (_, data) => {
-      // Ignore a previous right-click's response. Allow for rounding on zoomed displays.
-      if (Math.abs(data.x - clientX) > 2 || Math.abs(data.y - clientY) > 2) {
-        return
-      }
-      resolve([...items, { type: 'separator' }, ...spellingItems(data)])
-    }
-    ipcRenderer.on('spelling-suggestions', receive)
-  })
-  return showContextualMenu(items, event, update).finally(() =>
-    ipcRenderer.removeListener('spelling-suggestions', receive)
-  )
+  return showContextualMenu(editCommands(field), event)
 }
 
 /** Inputs without a dedicated handler, excluding editors with their own menus. */

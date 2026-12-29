@@ -16,19 +16,6 @@ import { NotificationCallback } from 'desktop-notifications'
 import { DesktopAliveEvent } from './stores/alive-store'
 import { CLIAction } from './cli-action'
 
-export interface ISpellingSuggestions {
-  readonly x: number
-  readonly y: number
-  readonly word: string
-  readonly suggestions: ReadonlyArray<string>
-  readonly languageLabel?: string
-}
-
-export type SpellingAction =
-  | { type: 'replace'; suggestion: string }
-  | { type: 'add'; word: string }
-  | { type: 'switch-language' }
-
 /**
  * Defines the simplex IPC channel names we use from the renderer
  * process along with their signatures. This type is used from both
@@ -38,8 +25,6 @@ export type SpellingAction =
 export type RequestChannels = {
   'select-all-window-contents': () => void
   'paste-into-selection': () => void
-  'spelling-suggestions': (data: ISpellingSuggestions) => void
-  'apply-spelling-action': (action: SpellingAction) => void
   'dialog-did-open': () => void
   'update-menu-state': (
     state: Array<{ id: MenuIDs; state: IMenuItemState }>

@@ -564,9 +564,6 @@ const hideWhitespaceInPullRequestDiffDefault = false
 const hideWhitespaceInPullRequestDiffKey =
   'hide-whitespace-in-pull-request-diff'
 
-const commitSpellcheckEnabledDefault = true
-const commitSpellcheckEnabledKey = 'commit-spellcheck-enabled'
-
 export const tabSizeDefault: number = 4
 const tabSizeKey: string = 'tab-size'
 
@@ -727,8 +724,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
     hideWhitespaceInHistoryDiffDefault
   private hideWhitespaceInPullRequestDiff: boolean =
     hideWhitespaceInPullRequestDiffDefault
-  /** Whether or not the spellchecker is enabled for commit summary and description */
-  private commitSpellcheckEnabled: boolean = commitSpellcheckEnabledDefault
   private showSideBySideDiff: boolean = ShowSideBySideDiffDefault
 
   private uncommittedChangesStrategy = defaultUncommittedChangesStrategy
@@ -1454,7 +1449,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
       optOutOfUsageTracking: this.statsStore.getOptOut(),
       currentOnboardingTutorialStep: this.currentOnboardingTutorialStep,
       repositoryIndicatorsEnabled: this.repositoryIndicatorsEnabled,
-      commitSpellcheckEnabled: this.commitSpellcheckEnabled,
       currentDragElement: this.currentDragElement,
       lastThankYou: this.lastThankYou,
       useCustomEditor: this.useCustomEditor,
@@ -2926,10 +2920,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
     this.hideWhitespaceInPullRequestDiff = getBoolean(
       hideWhitespaceInPullRequestDiffKey,
       false
-    )
-    this.commitSpellcheckEnabled = getBoolean(
-      commitSpellcheckEnabledKey,
-      commitSpellcheckEnabledDefault
     )
     this.showSideBySideDiff = getShowSideBySideDiff()
 
@@ -4690,17 +4680,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
     } else {
       this.repositoryIndicatorUpdater.stop()
     }
-
-    this.emitUpdate()
-  }
-
-  public _setCommitSpellcheckEnabled(commitSpellcheckEnabled: boolean) {
-    if (this.commitSpellcheckEnabled === commitSpellcheckEnabled) {
-      return
-    }
-
-    setBoolean(commitSpellcheckEnabledKey, commitSpellcheckEnabled)
-    this.commitSpellcheckEnabled = commitSpellcheckEnabled
 
     this.emitUpdate()
   }

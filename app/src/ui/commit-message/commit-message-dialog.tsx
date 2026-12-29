@@ -1,11 +1,9 @@
+import { Button, Flex, Form, Typography } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
-import { Button } from '../lib/antd-ui/button'
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
-import { Modal } from '../lib/antd-ui/modal'
 import * as React from 'react'
 import { Dispatcher } from '../dispatcher'
 import {
@@ -52,11 +50,6 @@ interface ICommitMessageDialogProps {
 
   /** The commit message for a work-in-progress commit. */
   readonly commitMessage: ICommitMessage | null
-
-  /**
-   * Whether or not the app should use spell check on commit summary and description
-   */
-  readonly commitSpellcheckEnabled: boolean
 
   readonly showCommitLengthWarning: boolean
 
@@ -138,23 +131,50 @@ export class CommitMessageDialog extends React.Component<ICommitMessageDialogPro
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
-                {this.props.dialogTitle}
-              </Modal.Heading>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="close"
-                onPress={dismiss}
+            <Flex
+              className="dialog-header commit-message-header"
+              align="center"
+              gap={token.marginXS}
+              style={{
+                padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                background: token.colorBgElevated,
+              }}
+            >
+              <Typography.Title
+                id={headingId}
+                level={5}
+                style={{ margin: 0, flex: 1 }}
               >
-                <span className="sr-only">关闭</span>
-                <Octicon symbol={closeIcon} />
-              </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content">
+                {this.props.dialogTitle}
+              </Typography.Title>
+              <Button
+                type="text"
+                size="small"
+                className="close"
+                title="关闭"
+                icon={<Octicon symbol={closeIcon} />}
+                onClick={dismiss}
+              />
+            </Flex>
+            <Form
+              className="commit-message-form"
+              layout="vertical"
+              onFinish={() => submit()}
+              onReset={dismiss}
+            >
+              <fieldset
+                style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}
+              >
+                <Flex
+                  className="dialog-content commit-message-content"
+                  vertical={true}
+                  gap={token.marginSM}
+                  style={{
+                    padding: token.paddingLG,
+                    paddingTop: token.paddingXS,
+                    overflow: 'auto',
+                  }}
+                >
                   <CommitMessage
                     commitIdentityMode={this.props.commitIdentityMode}
                     showInputLabels
@@ -179,7 +199,6 @@ export class CommitMessageDialog extends React.Component<ICommitMessageDialogPro
                     repoRulesInfo={this.props.repoRulesInfo}
                     aheadBehind={this.props.aheadBehind}
                     showNoWriteAccess={this.props.showNoWriteAccess}
-                    commitSpellcheckEnabled={this.props.commitSpellcheckEnabled}
                     showCommitLengthWarning={this.props.showCommitLengthWarning}
                     onConfirmCommitWithUnknownCoAuthors={
                       this.onConfirmCommitWithUnknownCoAuthors
@@ -192,9 +211,6 @@ export class CommitMessageDialog extends React.Component<ICommitMessageDialogPro
                     onUpdateCommitEmail={this.onUpdateCommitEmail}
                     onShowPopup={this.onShowPopup}
                     onShowFoldout={this.onShowFoldout}
-                    onCommitSpellcheckEnabledChanged={
-                      this.onCommitSpellcheckEnabledChanged
-                    }
                     repositoryAccount={this.props.repositoryAccount}
                     onStopAmending={this.onStopAmending}
                     onShowCreateForkDialog={this.onShowCreateForkDialog}
@@ -210,8 +226,8 @@ export class CommitMessageDialog extends React.Component<ICommitMessageDialogPro
                     }
                     onUpdateCommitOptions={this.props.onUpdateCommitOptions}
                   />
-                </Modal.Body>
-              </Fieldset>
+                </Flex>
+              </fieldset>
             </Form>
           </>
         )}
@@ -235,9 +251,6 @@ export class CommitMessageDialog extends React.Component<ICommitMessageDialogPro
 
   private onShowPopup = (p: Popup) => this.props.dispatcher.showPopup(p)
   private onShowFoldout = (f: Foldout) => this.props.dispatcher.showFoldout(f)
-
-  private onCommitSpellcheckEnabledChanged = (enabled: boolean) =>
-    this.props.dispatcher.setCommitSpellcheckEnabled(enabled)
 
   private onStopAmending = () =>
     this.props.dispatcher.stopAmendingRepository(this.props.repository)

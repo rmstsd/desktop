@@ -3152,10 +3152,6 @@ export class Dispatcher {
     this.appStore._setRepositoryIndicatorsEnabled(repositoryIndicatorsEnabled)
   }
 
-  public setCommitSpellcheckEnabled(commitSpellcheckEnabled: boolean) {
-    this.appStore._setCommitSpellcheckEnabled(commitSpellcheckEnabled)
-  }
-
   public setUseWindowsOpenSSH(useWindowsOpenSSH: boolean) {
     this.appStore._setUseWindowsOpenSSH(useWindowsOpenSSH)
   }

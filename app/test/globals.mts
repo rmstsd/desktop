@@ -74,6 +74,7 @@ mock.module('electron', {
     },
     ipcRenderer: {
       invoke: mock.fn(async () => {}),
+      send: mock.fn(),
       on: mock.fn(x => {}),
     },
   },

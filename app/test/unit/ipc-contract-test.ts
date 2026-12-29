@@ -22,8 +22,6 @@ describe('IPC channel contract', () => {
   const expectedRequestChannels = [
     'select-all-window-contents',
     'paste-into-selection',
-    'spelling-suggestions',
-    'apply-spelling-action',
     'dialog-did-open',
     'update-menu-state',
     'renderer-ready',

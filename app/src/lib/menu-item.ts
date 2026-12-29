@@ -139,7 +139,7 @@ export function showContextualMenu(
     }
     setContextMenu(menu)
 
-    // A slow disk check or spelling response must never replace a newer menu.
+    // A slow disk check must never replace a newer menu.
     update?.then(
       updated => {
         if (activeMenu === menu && updated) {

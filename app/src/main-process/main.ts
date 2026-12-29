@@ -43,7 +43,6 @@ import {
   getArchitecture,
   isAppRunningUnderARM64Translation,
 } from '../lib/get-architecture'
-import { applySpellingAction } from './menu/build-spell-check-menu'
 import { getMainGUID, saveGUIDFile } from '../lib/get-main-guid'
 import {
   getNotificationsPermission,
@@ -511,9 +510,6 @@ app.on('ready', () => {
   })
 
   ipcMain.on('paste-into-selection', event => event.sender.paste())
-  ipcMain.on('apply-spelling-action', (event, action) =>
-    applySpellingAction(event.sender, action)
-  )
 
   ipcMain.handle('write-clipboard-text', async (_, text) =>
     clipboard.writeText(text)

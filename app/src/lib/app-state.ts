@@ -352,11 +352,6 @@ export interface IAppState {
   readonly repositoryIndicatorsEnabled: boolean
 
   /**
-   * Whether or not the app should use spell check on commit summary and description
-   */
-  readonly commitSpellcheckEnabled: boolean
-
-  /**
    * Record of what logged in users have been checked to see if thank you is in
    * order for external contributions in latest release.
    */

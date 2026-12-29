@@ -2390,7 +2390,6 @@ export class App extends React.Component<IAppProps, IAppState> {
             coAuthors={popup.coAuthors}
             commitAuthor={repositoryState.commitAuthor}
             commitMessage={popup.commitMessage}
-            commitSpellcheckEnabled={this.state.commitSpellcheckEnabled}
             showCommitLengthWarning={this.state.showCommitLengthWarning}
             dialogButtonText={popup.dialogButtonText}
             dialogTitle={popup.dialogTitle}
@@ -3930,7 +3929,6 @@ export class App extends React.Component<IAppProps, IAppState> {
           isShowingModal={this.isShowingModal}
           isShowingFoldout={this.state.currentFoldout !== null}
           aheadBehindStore={this.props.aheadBehindStore}
-          commitSpellcheckEnabled={this.state.commitSpellcheckEnabled}
           showCommitLengthWarning={this.state.showCommitLengthWarning}
           onCherryPick={this.startCherryPickWithoutBranch}
           showChangesFilter={state.showChangesFilter}

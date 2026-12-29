@@ -225,8 +225,6 @@ interface IFilterChangesListProps {
    */
   readonly shouldNudgeToCommit: boolean
 
-  readonly commitSpellcheckEnabled: boolean
-
   readonly showCommitLengthWarning: boolean
 
   readonly accounts: ReadonlyArray<Account>
@@ -1149,7 +1147,6 @@ export class FilterChangesList extends React.Component<
         aheadBehind={this.props.aheadBehind}
         showNoWriteAccess={fileCount > 0 && !hasWritePermissionForRepository}
         shouldNudge={this.props.shouldNudgeToCommit}
-        commitSpellcheckEnabled={this.props.commitSpellcheckEnabled}
         showCommitLengthWarning={this.props.showCommitLengthWarning}
         onConfirmCommitWithUnknownCoAuthors={
           this.onConfirmCommitWithUnknownCoAuthors
@@ -1160,7 +1157,6 @@ export class FilterChangesList extends React.Component<
         onUpdateCommitEmail={this.onUpdateCommitEmail}
         onShowPopup={this.onShowPopup}
         onShowFoldout={this.onShowFoldout}
-        onCommitSpellcheckEnabledChanged={this.onCommitSpellcheckEnabledChanged}
         onStopAmending={this.onStopAmending}
         onStartAmending={() => {
           if (
@@ -1223,9 +1219,6 @@ export class FilterChangesList extends React.Component<
 
   private onShowPopup = (p: Popup) => this.props.dispatcher.showPopup(p)
   private onShowFoldout = (f: Foldout) => this.props.dispatcher.showFoldout(f)
-
-  private onCommitSpellcheckEnabledChanged = (enabled: boolean) =>
-    this.props.dispatcher.setCommitSpellcheckEnabled(enabled)
 
   private onStopAmending = () =>
     this.props.dispatcher.stopAmendingRepository(this.props.repository)

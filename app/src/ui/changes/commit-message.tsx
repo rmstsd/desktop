@@ -138,8 +138,6 @@ interface ICommitMessageProps {
   /** Whether this component should show its onboarding tutorial nudge arrow */
   readonly shouldNudge?: boolean
 
-  readonly commitSpellcheckEnabled: boolean
-
   readonly showCommitLengthWarning: boolean
 
   /** Optional text to override default commit button text */
@@ -175,7 +173,6 @@ interface ICommitMessageProps {
 
   readonly onShowPopup: (popup: Popup) => void
   readonly onShowFoldout: (foldout: Foldout) => void
-  readonly onCommitSpellcheckEnabledChanged: (enabled: boolean) => void
   readonly onStopAmending: () => void
   readonly onStartAmending?: () => void
   readonly onShowCreateForkDialog: () => void
@@ -778,23 +775,6 @@ export class CommitMessage extends React.Component<
       type: PopupType.Preferences,
       initialSelectedTab: PreferencesTab.Git,
     })
-  }
-
-  private onAutocompletingInputContextMenu = (event: React.MouseEvent) => {
-    const enabled = this.props.commitSpellcheckEnabled
-    showEditMenu(event, {
-      enabled,
-      toggle: this.getCommitSpellcheckEnabilityMenuItem(enabled),
-    })
-  }
-
-  private getCommitSpellcheckEnabilityMenuItem(isEnabled: boolean): IMenuItem {
-    const enableLabel = '启用提交拼写检查'
-    const disableLabel = '关闭提交拼写检查'
-    return {
-      label: isEnabled ? disableLabel : enableLabel,
-      action: () => this.props.onCommitSpellcheckEnabledChanged(!isEnabled),
-    }
   }
 
   private renderCommitOptionsButton() {
@@ -1559,7 +1539,7 @@ export class CommitMessage extends React.Component<
       ? this.COMMIT_MSG_ERROR_BTN_ID
       : undefined
 
-    const { placeholder, commitSpellcheckEnabled, wide } = this.props
+    const { placeholder, wide } = this.props
     const optionStyles = { label: { paddingInline: token.paddingXXS } }
 
     return (
@@ -1598,9 +1578,7 @@ export class CommitMessage extends React.Component<
               onElementRef={this.onSummaryInputRef}
               autocompletionProviders={this.props.autocompletionProviders}
               aria-describedby={ariaDescribedBy}
-              onContextMenu={this.onAutocompletingInputContextMenu}
               readOnly={this.isBusy}
-              spellcheck={commitSpellcheckEnabled}
             />
             {showRepoRuleCommitMessageFailureHint &&
               this.renderRepoRuleCommitMessageFailureHint()}
@@ -1636,9 +1614,7 @@ export class CommitMessage extends React.Component<
                   aria-describedby={ariaDescribedBy}
                   ref={this.onDescriptionFieldRef}
                   onElementRef={this.onDescriptionTextAreaRef}
-                  onContextMenu={this.onAutocompletingInputContextMenu}
                   readOnly={this.isBusy}
-                  spellcheck={commitSpellcheckEnabled}
                 />
                 {!wide && this.renderActionBar()}
               </div>

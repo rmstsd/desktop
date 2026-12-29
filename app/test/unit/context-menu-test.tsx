@@ -9,6 +9,10 @@ import {
 } from '../../src/lib/menu-item'
 import { ContextMenuHost } from '../../src/ui/lib/context-menu-host'
 import { showEditMenu } from '../../src/ui/lib/edit-menu'
+import {
+  AutocompletingInput,
+  AutocompletingTextArea,
+} from '../../src/ui/autocompletion/autocompletion-provider'
 
 function key(key: string) {
   fireEvent.keyDown(document.activeElement ?? document.body, { key })
@@ -207,11 +211,11 @@ describe('自绘右键菜单', () => {
     const item = { label: '复制', action }
     const dismissed = open(
       [item],
-      Promise.resolve([item, { label: '拼写建议' }])
+      Promise.resolve([item, { label: '显示文件位置' }])
     )
     key('ArrowDown')
     await act(async () => {})
-    assert.ok(screen.getByText('拼写建议'))
+    assert.ok(screen.getByText('显示文件位置'))
     assert.deepEqual(highlighted(), ['复制'])
     key('Enter')
     await dismissed
@@ -239,6 +243,26 @@ describe('自绘右键菜单', () => {
       await dismissed
     }
     assert.equal(action.mock.callCount(), 0)
+  })
+
+  it('提交摘要和说明禁用拼写检查，右键只显示编辑命令', () => {
+    const { container } = render(
+      <>
+        <ContextMenuHost />
+        <AutocompletingInput autocompletionProviders={[]} />
+        <AutocompletingTextArea autocompletionProviders={[]} />
+      </>
+    )
+    const fields = container.querySelectorAll('input, textarea')
+    assert.equal(fields.length, 2)
+    for (const field of fields) {
+      assert.equal(field.getAttribute('spellcheck'), 'false')
+      assert.equal(fireEvent.contextMenu(field), false)
+      assert.equal(screen.queryByText(/拼写|词典/), null)
+      fireEvent.click(screen.getByText('粘贴'))
+      assert.equal(getContextMenu(), null)
+      assert.equal(document.activeElement, field)
+    }
   })
 
   it('编辑菜单保留焦点和选区，拦截父级菜单，限制只读及密码框操作', () => {

@@ -89,8 +89,6 @@ interface IChangesSidebarProps {
    */
   readonly shouldNudgeToCommit: boolean
 
-  readonly commitSpellcheckEnabled: boolean
-
   readonly showCommitLengthWarning: boolean
 
   /** Whether or not to show the changes filter */
@@ -508,7 +506,6 @@ export class ChangesSidebar extends React.Component<IChangesSidebarProps, {}> {
           isShowingStashEntry={isShowingStashEntry}
           currentBranchProtected={currentBranchProtected}
           shouldNudgeToCommit={this.props.shouldNudgeToCommit}
-          commitSpellcheckEnabled={this.props.commitSpellcheckEnabled}
           showCommitLengthWarning={this.props.showCommitLengthWarning}
           currentRepoRulesInfo={currentRepoRulesInfo}
           aheadBehind={this.props.aheadBehind}

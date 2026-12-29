@@ -53,9 +53,6 @@ interface IAutocompletingTextInputProps<ElementType, AutocompleteItemType> {
   /** Indicates if input field should be required */
   readonly required?: boolean
 
-  /** Indicates if input field applies spellcheck */
-  readonly spellcheck?: boolean
-
   /** Indicates if it should always try to autocomplete. Optional (defaults to false) */
   readonly alwaysAutocomplete?: boolean
 
@@ -84,12 +81,6 @@ interface IAutocompletingTextInputProps<ElementType, AutocompleteItemType> {
    * is mounted or unmounted.
    */
   readonly onElementRef?: (elem: ElementType | null) => void
-
-  /**
-   * Optional callback to override the default edit context menu
-   * in the input field.
-   */
-  readonly onContextMenu?: (event: React.MouseEvent<any>) => void
 
   /** Called when the input field receives focus. */
   readonly onFocus?: (event: React.FocusEvent<ElementType>) => void
@@ -417,14 +408,6 @@ export abstract class AutocompletingTextInput<
     this.insertCompletion(item, 'mouseclick')
   }
 
-  private onContextMenu = (event: React.MouseEvent<any>) => {
-    if (this.props.onContextMenu) {
-      this.props.onContextMenu(event)
-    } else {
-      showEditMenu(event)
-    }
-  }
-
   private getActiveAutocompleteItemId(): string | undefined {
     const { autocompletionState } = this.state
 
@@ -465,10 +448,10 @@ export abstract class AutocompletingTextInput<
       onKeyDown: this.onKeyDown,
       onFocus: this.onFocus,
       onBlur: this.onBlur,
-      onContextMenu: this.onContextMenu,
+      onContextMenu: showEditMenu,
       readOnly: this.props.readOnly,
       required: this.props.required ? true : false,
-      spellCheck: this.props.spellcheck,
+      spellCheck: false,
       autoComplete: 'off',
       'aria-expanded': autocompleteVisible,
       'aria-autocomplete': 'list' as const,
