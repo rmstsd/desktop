@@ -968,14 +968,14 @@ export class Dispatcher {
   }
 
   /**
-   * Delete the branch. This will delete both the local branch and the remote
-   * branch if includeUpstream is true, and then check out the default branch.
+   * Switch away if necessary, then delete the local branch and optionally
+   * its upstream. Return true only if the requested operations succeeded.
    */
   public deleteLocalBranch(
     repository: Repository,
     branch: Branch,
     includeUpstream?: boolean
-  ): Promise<void> {
+  ): Promise<boolean> {
     return this.appStore._deleteBranch(repository, branch, includeUpstream)
   }
 
@@ -985,7 +985,7 @@ export class Dispatcher {
   public deleteRemoteBranch(
     repository: Repository,
     branch: Branch
-  ): Promise<void> {
+  ): Promise<boolean> {
     return this.appStore._deleteBranch(repository, branch)
   }
 

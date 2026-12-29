@@ -10,7 +10,11 @@ import { TipState } from '../models/tip'
 import { updateMenuState as ipcUpdateMenuState } from '../ui/main-process-proxy'
 import { AppMenu, MenuItem } from '../models/app-menu'
 import { hasConflictedFiles } from './status'
-import { findContributionTargetDefaultBranch } from './branch'
+import {
+  areBranchActionsLocked,
+  findContributionTargetDefaultBranch,
+  getBranchAfterDeletion,
+} from './branch'
 import { isAssistedCommitRepositoryLocked } from '../models/assisted-commit-run'
 import { isRepositoryAffectedByAssistedCommit } from './git/repository-operation'
 
@@ -200,7 +204,7 @@ function getRepositoryMenuBuilder(state: IAppState): MenuStateBuilder {
     hasContributionTargetDefaultBranch = contributionTarget !== null
     onContributionTargetDefaultBranch =
       tip.kind === TipState.Valid &&
-      contributionTarget?.name === tip.branch.name
+      contributionTarget?.ref === tip.branch.ref
 
     // If we are:
     //  1. on the default branch, or
@@ -209,7 +213,7 @@ function getRepositoryMenuBuilder(state: IAppState): MenuStateBuilder {
     // there's not much we can do.
     if (tip.kind === TipState.Valid) {
       if (defaultBranch !== null) {
-        onNonDefaultBranch = tip.branch.name !== defaultBranch.name
+        onNonDefaultBranch = tip.branch.ref !== defaultBranch.ref
       } else {
         onNonDefaultBranch = true
       }
@@ -273,7 +277,8 @@ function getRepositoryMenuBuilder(state: IAppState): MenuStateBuilder {
     )
     menuStateBuilder.setEnabled(
       'delete-branch',
-      onNonDefaultBranch && !branchIsUnborn && !onDetachedHead
+      selectedState?.type === SelectionType.Repository &&
+        getBranchAfterDeletion(selectedState.state) !== undefined
     )
     menuStateBuilder.setEnabled(
       'update-branch-with-contribution-target-branch',
@@ -371,6 +376,20 @@ function getRepositoryMenuBuilder(state: IAppState): MenuStateBuilder {
 
   if (
     selectedState?.type === SelectionType.Repository &&
+    areBranchActionsLocked(selectedState.repository, selectedState.state)
+  ) {
+    menuStateBuilder.disable('show-branches-list')
+    menuStateBuilder.disable('create-branch')
+    menuStateBuilder.disable('rename-branch')
+    menuStateBuilder.disable('delete-branch')
+    menuStateBuilder.disable('merge-branch')
+    menuStateBuilder.disable('squash-and-merge-branch')
+    menuStateBuilder.disable('rebase-branch')
+    menuStateBuilder.disable('update-branch-with-contribution-target-branch')
+  }
+
+  if (
+    selectedState?.type === SelectionType.Repository &&
     (isAssistedCommitRepositoryLocked(
       selectedState.state.changesState.assistedCommit
     ) ||
@@ -380,17 +399,9 @@ function getRepositoryMenuBuilder(state: IAppState): MenuStateBuilder {
       'push',
       'pull',
       'fetch',
-      'create-branch',
-      'rename-branch',
-      'delete-branch',
-      'merge-branch',
-      'squash-and-merge-branch',
-      'rebase-branch',
-      'update-branch-with-contribution-target-branch',
       'discard-all-changes',
       'stash-all-changes',
       'remove-repository',
-      'show-branches-list',
       'show-worktrees-list',
       'create-worktree',
       'show-repository-settings',

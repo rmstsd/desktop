@@ -9,7 +9,6 @@ import {
   getMergedBranches,
   getBranchCheckouts,
   getSymbolicRef,
-  formatAsLocalRef,
   getBranches,
   deleteLocalBranch,
   listWorktrees,
@@ -111,7 +110,7 @@ export class BranchPruner {
   ): Promise<ReadonlyMap<string, string>> {
     const gitStore = this.gitStoreCache.get(repository)
     const mergedBranches = await gitStore.performFailableOperation(() =>
-      getMergedBranches(repository, defaultBranch.name)
+      getMergedBranches(repository, defaultBranch.ref)
     )
 
     if (mergedBranches === undefined) {
@@ -191,13 +190,12 @@ export class BranchPruner {
       twoWeeksAgo
     )
     const recentlyCheckedOutCanonicalRefs = new Set(
-      [...recentlyCheckedOutBranches.keys()].map(formatAsLocalRef)
+      [...recentlyCheckedOutBranches.keys()].map(name => `refs/heads/${name}`)
     )
 
-    // get the locally cached branches of remotes (ie `remotes/origin/main`)
-    const remoteBranches = (
-      await getBranches(this.repository, `refs/remotes/`)
-    ).map(b => formatAsLocalRef(b.name))
+    const remoteBranches = new Set(
+      (await getBranches(this.repository, 'refs/remotes/')).map(b => b.ref)
+    )
 
     // get branches checked out in linked worktrees so we don't delete them
     const worktreeBranches = new Set(
@@ -222,7 +220,7 @@ export class BranchPruner {
         if (upstreamRef === undefined) {
           return false
         }
-        return !remoteBranches.includes(upstreamRef)
+        return !remoteBranches.has(upstreamRef)
       }
     )
 
@@ -271,7 +269,7 @@ function getUpstreamRefForLocalBranchRef(
   ref: string,
   allBranches: ReadonlyArray<Branch>
 ): string | undefined {
-  const branch = allBranches.find(b => formatAsLocalRef(b.name) === ref)
+  const branch = allBranches.find(b => b.ref === ref)
   // if we can't find a branch model, we can't determine the ref's upstream
   if (branch === undefined) {
     return undefined
@@ -281,5 +279,5 @@ function getUpstreamRefForLocalBranchRef(
   if (upstream === null) {
     return undefined
   }
-  return formatAsLocalRef(upstream)
+  return `refs/remotes/${upstream}`
 }

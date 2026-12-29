@@ -11,6 +11,10 @@ import {
   RepositorySectionTab,
 } from '../../lib/app-state'
 import { dragAndDropManager } from '../../lib/drag-and-drop-manager'
+import {
+  areBranchActionsLocked,
+  getBranchAfterDeletion,
+} from '../../lib/branch'
 import { IMatches } from '../../lib/fuzzy-find'
 import { isRepositoryAffectedByAssistedCommit } from '../../lib/git/repository-operation'
 import { showContextualMenu } from '../../lib/menu-item'
@@ -28,7 +32,6 @@ import * as octicons from '../octicons/octicons.generated'
 import { Resizable } from '../resizable'
 import { IBranchListItem } from './group-branches'
 import {
-  areBranchActionsLocked,
   confirmBranchDeletion,
   generateBranchContextMenuItems,
 } from './branch-list-item-context-menu'
@@ -64,6 +67,26 @@ function groupByLocation(branches: ReadonlyArray<Branch>, current?: Branch) {
     { identifier: BranchType.Local, items: local },
     { identifier: BranchType.Remote, items: remote },
   ]
+}
+
+// The checkout list omits remotes already tracked by local branches. Only
+// follow a tracking relationship if it identifies one unambiguous target.
+function getCheckoutTargets(branches: ReadonlyArray<Branch>) {
+  const targets = new Map(branches.map(branch => [branch.ref, branch]))
+  const trackers = new Map<string, Branch | null>()
+  for (const branch of branches) {
+    if (branch.type !== BranchType.Local || !branch.upstream) {
+      continue
+    }
+    const ref = `refs/remotes/${branch.upstream}`
+    trackers.set(ref, trackers.has(ref) ? null : branch)
+  }
+  for (const [ref, tracker] of trackers) {
+    if (tracker && !targets.has(ref)) {
+      targets.set(ref, tracker)
+    }
+  }
+  return targets
 }
 
 const allExpanded: Readonly<Record<BranchType, ReadonlySet<string>>> = {
@@ -187,6 +210,7 @@ export function BranchSidebar({
         dispatcher={dispatcher}
         branches={historyBranches ?? allBranches}
         checkoutBranches={allBranches}
+        canDeleteCurrent={getBranchAfterDeletion(repositoryState) !== undefined}
         scope={scope}
         current={tip.kind === TipState.Valid ? tip.branch : undefined}
         unborn={tip.kind === TipState.Unborn ? tip.ref : undefined}
@@ -196,13 +220,12 @@ export function BranchSidebar({
   )
 }
 
-interface ISidebarListProps extends Pick<
-  IBranchSidebarProps,
-  'repository' | 'dispatcher'
-> {
+interface ISidebarListProps
+  extends Pick<IBranchSidebarProps, 'repository' | 'dispatcher'> {
   readonly onShowHistory?: () => void
   readonly branches: ReadonlyArray<Branch>
   readonly checkoutBranches: ReadonlyArray<Branch>
+  readonly canDeleteCurrent: boolean
   readonly scope?: HistoryScope
   readonly current?: Branch
   readonly unborn?: string
@@ -216,6 +239,7 @@ const SidebarList = React.memo(function SidebarList({
   dispatcher,
   branches,
   checkoutBranches,
+  canDeleteCurrent,
   scope,
   current,
   unborn,
@@ -242,9 +266,8 @@ const SidebarList = React.memo(function SidebarList({
     () => groupByLocation(branches, current),
     [branches, current]
   )
-  // The checkout list omits remotes already tracked by local branches.
   const checkoutByRef = React.useMemo(
-    () => new Map(checkoutBranches.map(branch => [branch.ref, branch])),
+    () => getCheckoutTargets(checkoutBranches),
     [checkoutBranches]
   )
 
@@ -292,7 +315,9 @@ const SidebarList = React.memo(function SidebarList({
         !locked &&
         !checkingOut.current &&
         !isRepositoryAffectedByAssistedCommit(repository.path)
-      const canCheckout = canMutate && checkoutByRef.has(branch.ref)
+      const checkoutTarget = checkoutByRef.get(branch.ref)
+      const canCheckout =
+        canMutate && checkoutTarget && checkoutTarget.ref !== current?.ref
       const isCurrent = branch.ref === current?.ref
       const url = repository.gitHubRepository?.htmlURL
       const upstream = branch.upstreamWithoutRemote
@@ -300,13 +325,18 @@ const SidebarList = React.memo(function SidebarList({
       return showContextualMenu(
         generateBranchContextMenuItems({
           branch,
+          checkoutTarget,
           operations:
             canMutate && current
-              ? { currentBranch: current, repository, dispatcher }
+              ? {
+                  currentBranch: current,
+                  canDeleteCurrent,
+                  repository,
+                  dispatcher,
+                }
               : undefined,
           onShowHistory: () => showHistory(item),
-          onCheckoutBranch:
-            canCheckout && !isCurrent ? () => checkout(item) : undefined,
+          onCheckoutBranch: canCheckout ? () => checkout(item) : undefined,
           onViewBranchOnGitHub:
             isCurrent && url && upstream
               ? () =>
@@ -324,16 +354,17 @@ const SidebarList = React.memo(function SidebarList({
                   })
                 }
               : undefined,
-          onCheckoutInNewWorktree: canCheckout
-            ? () => {
-                dispatcher.showPopup({
-                  type: PopupType.AddWorktree,
-                  repository,
-                  initialBranchName: branch.name,
-                  initialWorktreeName: `${repository.name}-${branch.nameWithoutRemote}`,
-                })
-              }
-            : undefined,
+          onCheckoutInNewWorktree:
+            canCheckout && checkoutTarget.ref === branch.ref
+              ? () => {
+                  dispatcher.showPopup({
+                    type: PopupType.AddWorktree,
+                    repository,
+                    initialBranch: branch,
+                    initialWorktreeName: `${repository.name}-${branch.nameWithoutRemote}`,
+                  })
+                }
+              : undefined,
           onDeleteBranch: canMutate
             ? () => confirmBranchDeletion(dispatcher, repository, branch)
             : undefined,
@@ -342,6 +373,7 @@ const SidebarList = React.memo(function SidebarList({
       )
     },
     [
+      canDeleteCurrent,
       checkout,
       checkoutByRef,
       current,

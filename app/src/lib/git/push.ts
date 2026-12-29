@@ -108,14 +108,14 @@ export async function push(
     })
   }
 
-  args.push(
-    '--',
-    remote.name,
-    remoteBranch ? `${localBranch}:${remoteBranch}` : localBranch
-  )
+  // Short names can match both a branch and a tag on either side of the push.
+  const source = `refs/heads/${localBranch}`
+  const target = remoteBranch ? `refs/heads/${remoteBranch}` : source
+  args.push('--', remote.name, `${source}:${target}`)
 
-  if (tagsToPush !== null) {
-    args.push(...tagsToPush)
+  for (const tag of tagsToPush ?? []) {
+    const ref = tag.startsWith('refs/tags/') ? tag : `refs/tags/${tag}`
+    args.push(`${ref}:${ref}`)
   }
 
   await git(args, repository.path, 'push', opts)

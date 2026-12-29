@@ -6,6 +6,7 @@ import { GitStoreCache } from '../../src/lib/stores/git-store-cache'
 import { RepositoriesStore } from '../../src/lib/stores'
 import { RepositoryStateCache } from '../../src/lib/stores/repository-state-cache'
 import { setupFixtureRepository } from '../helpers/repositories'
+import { isolateGitConfig } from '../helpers/git-config'
 import { shell } from '../helpers/test-app-shell'
 import { TestRepositoriesDatabase } from '../helpers/databases'
 import { exec } from 'dugite'
@@ -115,9 +116,13 @@ describe('BranchPruner', () => {
   })
 
   it('does not prune if there is no default branch', async t => {
+    // A user's init.defaultBranch can otherwise match the fixture's master.
+    await isolateGitConfig(t)
     const lastPruneDate = new Date(offsetFromNow(-1, 'day'))
     const repoPath = await setupFixtureRepository(t, 'branch-prune-tests')
-    unlink(path.join(repoPath, '.git', 'refs', 'remotes', 'origin', 'HEAD'))
+    await unlink(
+      path.join(repoPath, '.git', 'refs', 'remotes', 'origin', 'HEAD')
+    )
 
     const repo = await setupRepository(
       repoPath,
@@ -126,6 +131,10 @@ describe('BranchPruner', () => {
       true,
       '',
       lastPruneDate
+    )
+    assert.strictEqual(
+      repositoriesStateCache.get(repo).branchesState.defaultBranch,
+      null
     )
     const branchPruner = new BranchPruner(
       repo,

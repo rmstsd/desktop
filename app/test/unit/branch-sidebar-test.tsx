@@ -8,6 +8,7 @@ import { RepositoryStateCache } from '../../src/lib/stores/repository-state-cach
 import { Branch, BranchType } from '../../src/models/branch'
 import { Repository } from '../../src/models/repository'
 import { TipState } from '../../src/models/tip'
+import { PopupType } from '../../src/models/popup'
 import { ContextMenuHost } from '../../src/ui/lib/context-menu-host'
 import { BranchSidebar } from '../../src/ui/branches/branch-sidebar'
 import type { Dispatcher } from '../../src/ui/dispatcher'
@@ -22,11 +23,15 @@ const local = branch('feature/ui/login')
 const remote = branch('origin/feature/ui/login', BranchType.Remote)
 const repository = new Repository('/tree', 1, null, false)
 
-function setup(isCommitting = false) {
+function setup(
+  isCommitting = false,
+  checkoutBranches = [current, local, remote]
+) {
   const cache = new RepositoryStateCache(new TestStatsStore())
   cache.updateBranchesState(repository, () => ({
     tip: { kind: TipState.Valid, branch: current },
-    allBranches: [current, local, remote],
+    defaultBranch: current,
+    allBranches: checkoutBranches,
     historyBranches: [
       local,
       branch('feature/api/login'),
@@ -37,9 +42,11 @@ function setup(isCommitting = false) {
   }))
   const showBranchHistory = mock.fn<Dispatcher['showBranchHistory']>()
   const checkoutBranch = mock.fn<Dispatcher['checkoutBranch']>()
+  const showPopup = mock.fn<Dispatcher['showPopup']>()
   const dispatcher = {
     showBranchHistory,
     checkoutBranch,
+    showPopup,
   } as unknown as Dispatcher
   const ui = render(
     <BranchSidebar
@@ -54,7 +61,15 @@ function setup(isCommitting = false) {
     fireEvent.change(input, { target: { value } })
   const folders = (name: string) =>
     ui.getAllByText(name).map(el => el.closest('button')!)
-  return { ui, filter, input, folders, showBranchHistory, checkoutBranch }
+  return {
+    ui,
+    filter,
+    input,
+    folders,
+    showBranchHistory,
+    checkoutBranch,
+    showPopup,
+  }
 }
 
 describe('branch sidebar tree', () => {
@@ -209,7 +224,10 @@ describe('branch sidebar tree', () => {
     fireEvent.doubleClick(name)
     assert.equal(showBranchHistory.mock.callCount(), 1)
     assert.equal(checkoutBranch.mock.callCount(), 1)
-    assert.deepEqual(checkoutBranch.mock.calls[0].arguments, [repository, local])
+    assert.deepEqual(checkoutBranch.mock.calls[0].arguments, [
+      repository,
+      local,
+    ])
   })
 
   it('checks out the correct remote from a filtered row and ignores repeat requests', () => {
@@ -219,7 +237,10 @@ describe('branch sidebar tree', () => {
     fireEvent.doubleClick(row)
     fireEvent.doubleClick(row)
     assert.equal(checkoutBranch.mock.callCount(), 1)
-    assert.deepEqual(checkoutBranch.mock.calls[0].arguments, [repository, remote])
+    assert.deepEqual(checkoutBranch.mock.calls[0].arguments, [
+      repository,
+      remote,
+    ])
   })
 
   it('ignores folders, the current branch, unavailable refs and secondary clicks', () => {
@@ -238,5 +259,59 @@ describe('branch sidebar tree', () => {
     fireEvent.doubleClick(name)
     assert.equal(showBranchHistory.mock.callCount(), 1)
     assert.equal(checkoutBranch.mock.callCount(), 0)
+  })
+
+  it('switches to the unique local tracker but keeps remote actions on the remote', () => {
+    render(<ContextMenuHost />)
+    const tracker = new Branch(
+      'work',
+      remote.name,
+      local.tip,
+      BranchType.Local,
+      'refs/heads/work'
+    )
+    const { ui, checkoutBranch, showBranchHistory, showPopup } = setup(false, [
+      current,
+      tracker,
+    ])
+    const name = ui.getByTitle(remote.name)
+    fireEvent.click(name)
+    assert.deepEqual(showBranchHistory.mock.calls[0].arguments, [
+      repository,
+      { ref: remote.ref },
+    ])
+    fireEvent.contextMenu(name)
+    assert.ok(ui.getByText('切换到本地分支「work」'))
+    assert.equal(ui.queryByText('重命名'), null)
+    fireEvent.click(ui.getByText('删除远程分支'))
+    assert.deepEqual(showPopup.mock.calls[0].arguments, [
+      { type: PopupType.DeleteRemoteBranch, repository, branch: remote },
+    ])
+    fireEvent.doubleClick(name)
+    assert.deepEqual(checkoutBranch.mock.calls[0].arguments, [
+      repository,
+      tracker,
+    ])
+  })
+
+  it('does not guess between multiple local trackers or offer to delete the current default', () => {
+    render(<ContextMenuHost />)
+    const trackers = ['one', 'two'].map(
+      name =>
+        new Branch(
+          name,
+          remote.name,
+          local.tip,
+          BranchType.Local,
+          `refs/heads/${name}`
+        )
+    )
+    const { ui, checkoutBranch } = setup(false, [current, ...trackers])
+    fireEvent.doubleClick(ui.getByTitle(remote.name))
+    assert.equal(checkoutBranch.mock.callCount(), 0)
+    fireEvent.contextMenu(ui.getByTitle(current.name))
+    assert.ok(ui.getByText('复制分支名称'))
+    assert.equal(ui.queryByText('删除本地分支'), null)
+    assert.equal(ui.queryByText('在新工作树中检出'), null)
   })
 })

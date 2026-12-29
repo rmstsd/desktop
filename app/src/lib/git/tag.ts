@@ -96,7 +96,7 @@ export async function fetchTagsToPush(
     '--porcelain',
     '--',
     remote.name,
-    branchName,
+    `refs/heads/${branchName}`,
   ]
 
   const result = await git(args, repository.path, 'fetchTagsToPush', {

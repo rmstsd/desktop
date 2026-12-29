@@ -1,8 +1,4 @@
 import { IMenuItem } from '../../lib/menu-item'
-import type { IRepositoryState } from '../../lib/app-state'
-import { isRepositoryAffectedByAssistedCommit } from '../../lib/git/repository-operation'
-import { isAssistedCommitRepositoryLocked } from '../../models/assisted-commit-run'
-import { TipState } from '../../models/tip'
 import { writeClipboardText } from '../main-process-proxy'
 import { Branch, BranchType } from '../../models/branch'
 import { PopupType } from '../../models/popup'
@@ -12,23 +8,10 @@ import type { Dispatcher } from '../dispatcher'
 /** Actions that require a checked-out branch and an idle repository. */
 export interface IBranchOperations {
   readonly currentBranch: Branch
+  readonly canDeleteCurrent: boolean
   readonly repository: Repository
   readonly dispatcher: Dispatcher
   readonly onBeforeAction?: () => void
-}
-
-export function areBranchActionsLocked(
-  repository: Repository,
-  state: IRepositoryState
-) {
-  return (
-    state.branchesState.tip.kind === TipState.Unknown ||
-    state.checkoutProgress !== null ||
-    state.isCommitting ||
-    state.changesState.conflictState !== null ||
-    isAssistedCommitRepositoryLocked(state.changesState.assistedCommit) ||
-    isRepositoryAffectedByAssistedCommit(repository.path)
-  )
 }
 
 interface IBranchContextMenuConfig {
@@ -36,9 +19,10 @@ interface IBranchContextMenuConfig {
   readonly operations?: IBranchOperations
   readonly onShowHistory?: () => void
   readonly onCheckoutBranch?: () => void
-  readonly onRenameBranch?: (branchName: string) => void
+  readonly checkoutTarget?: Branch
+  readonly onRenameBranch?: (branch: Branch) => void
   readonly onViewBranchOnGitHub?: () => void
-  readonly onDeleteBranch?: (branchName: string) => void
+  readonly onDeleteBranch?: (branch: Branch) => void
   readonly onCheckoutInNewWorktree?: (branch: Branch) => void
 }
 
@@ -56,18 +40,23 @@ export function generateBranchContextMenuItems(
     onCheckoutInNewWorktree,
   } = config
   const items = new Array<IMenuItem>()
+  const isCurrent = branch.ref === operations?.currentBranch.ref
 
   if (onShowHistory !== undefined) {
     items.push({ label: '查看提交记录', action: onShowHistory })
   }
 
   if (onCheckoutBranch !== undefined) {
-    items.push({ label: '切换到此分支', action: onCheckoutBranch })
+    const { checkoutTarget } = config
+    const label =
+      checkoutTarget && checkoutTarget.ref !== branch.ref
+        ? `切换到本地分支「${checkoutTarget.name}」`
+        : '切换到此分支'
+    items.push({ label, action: onCheckoutBranch })
   }
 
   if (operations !== undefined) {
-    const { currentBranch, dispatcher, repository, onBeforeAction } = operations
-    const isCurrent = branch.ref === currentBranch.ref
+    const { dispatcher, repository, onBeforeAction } = operations
     const initialBranch = isCurrent ? undefined : branch
     if (items.length > 0) {
       items.push({ type: 'separator' })
@@ -105,11 +94,10 @@ export function generateBranchContextMenuItems(
     )
   }
 
-  if (onRenameBranch !== undefined) {
+  if (onRenameBranch !== undefined && branch.type === BranchType.Local) {
     items.push({
       label: '重命名',
-      action: () => onRenameBranch(branch.name),
-      enabled: branch.type === BranchType.Local,
+      action: () => onRenameBranch(branch),
     })
   }
 
@@ -125,18 +113,19 @@ export function generateBranchContextMenuItems(
     })
   }
 
-  if (onCheckoutInNewWorktree !== undefined) {
+  if (onCheckoutInNewWorktree !== undefined && !isCurrent) {
     items.push({
       label: '在新工作树中检出',
       action: () => onCheckoutInNewWorktree(branch),
     })
   }
 
-  if (onDeleteBranch !== undefined) {
+  if (onDeleteBranch && (!isCurrent || operations?.canDeleteCurrent)) {
     items.push({ type: 'separator' })
     items.push({
-      label: '删除',
-      action: () => onDeleteBranch(branch.name),
+      label:
+        branch.type === BranchType.Remote ? '删除远程分支' : '删除本地分支',
+      action: () => onDeleteBranch(branch),
     })
   }
 

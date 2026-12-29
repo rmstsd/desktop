@@ -129,13 +129,13 @@ interface IBranchListProps {
   readonly noBranchesMessage?: string | React.JSX.Element
 
   /** Optional: Callback for if rename context menu should exist */
-  readonly onRenameBranch?: (branchName: string) => void
+  readonly onRenameBranch?: (branch: Branch) => void
 
   /** Only the repository branch picker offers the branch operation menu. */
   readonly operations?: IBranchOperations
 
   /** Optional: Callback for if delete context menu should exist */
-  readonly onDeleteBranch?: (branchName: string) => void
+  readonly onDeleteBranch?: (branch: Branch) => void
 
   /** Optional: Callback to checkout a branch in a new worktree */
   readonly onCheckoutInNewWorktree?: (branch: Branch) => void
@@ -269,7 +269,9 @@ export class BranchList extends React.Component<
         renderGroupHeader={this.renderGroupHeader}
         onItemClick={this.onItemClick}
         onSelectionChanged={this.onSelectionChanged}
-        onEnterPressedWithoutFilteredItems={this.onCreateNewBranch}
+        onEnterPressedWithoutFilteredItems={
+          this.props.canCreateNewBranch ? this.onCreateNewBranch : undefined
+        }
         groups={this.groups}
         invalidationProps={this.invalidationProp}
         renderPostFilter={this.onRenderNewButton}

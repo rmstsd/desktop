@@ -13,13 +13,13 @@ export function renderDefaultBranch(
   matches: IMatches,
   currentBranch: Branch | null,
   authorDate: Date | undefined,
-  onDropOntoBranch?: (branchName: string) => void,
+  onDropOntoBranch?: (branch: Branch) => void,
   onDropOntoCurrentBranch?: () => void
 ): React.JSX.Element {
   const branch = item.branch
   return (
     <BranchListItem
-      name={branch.name}
+      branch={branch}
       isCurrentBranch={branch.ref === currentBranch?.ref}
       authorDate={authorDate}
       matches={matches}

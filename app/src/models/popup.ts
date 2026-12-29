@@ -556,7 +556,7 @@ export type PopupDetail =
   | {
       type: PopupType.AddWorktree
       repository: Repository
-      initialBranchName?: string
+      initialBranch?: Branch
       initialWorktreeName?: string
     }
   | {

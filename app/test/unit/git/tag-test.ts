@@ -163,6 +163,17 @@ describe('git/tag', () => {
       )
     })
 
+    it('finds a pending tag named after the branch without publishing it', async t => {
+      const { repository, originRemote, remoteRepository } = await setup(t)
+      await createTag(repository, 'master', 'HEAD')
+
+      assert.deepStrictEqual(
+        await fetchTagsToPush(repository, originRemote, 'master'),
+        ['master']
+      )
+      assert(!(await getAllTags(remoteRepository)).has('master'))
+    })
+
     it('returns an empty array after pushing the tag', async t => {
       const { repository, originRemote } = await setup(t)
       await createTag(repository, 'my-new-tag', 'HEAD')

@@ -1,7 +1,6 @@
 import { git, isGitError } from './core'
 import { Repository } from '../../models/repository'
 import { Branch } from '../../models/branch'
-import { formatAsLocalRef } from './refs'
 import { deleteRef } from './update-ref'
 import { GitError as DugiteError } from 'dugite'
 import { envForRemoteOperation } from './environment'
@@ -42,7 +41,7 @@ export async function createBranch(
 }
 
 export const getBranchNames = ({ path }: Repository): Promise<string[]> => {
-  const parser = createForEachRefParser({ name: '%(refname:short)' })
+  const parser = createForEachRefParser({ name: '%(refname:lstrip=2)' })
   return git(['branch', ...parser.formatArgs], path, 'getBranchNames').then(x =>
     parser.parse(x.stdout).map(b => b.name)
   )
@@ -57,7 +56,7 @@ export async function renameBranch(
 ): Promise<void> {
   try {
     await git(
-      ['branch', force ? '-M' : '-m', branch.nameWithoutRemote, newName],
+      ['branch', force ? '-M' : '-m', '--', branch.nameWithoutRemote, newName],
       repository.path,
       'renameBranch'
     )
@@ -68,6 +67,7 @@ export async function renameBranch(
     if (
       // Only retry if the caller hasn't explicitly asked us to force the rename
       force === undefined &&
+      branch.name.toLowerCase() === newName.toLowerCase() &&
       isGitError(error) &&
       error.result.gitError === DugiteError.BranchAlreadyExists
     ) {
@@ -106,7 +106,11 @@ export async function deleteLocalBranch(
   repository: Repository,
   branchName: string
 ): Promise<true> {
-  await git(['branch', '-D', branchName], repository.path, 'deleteLocalBranch')
+  await git(
+    ['branch', '-D', '--', branchName],
+    repository.path,
+    'deleteLocalBranch'
+  )
   return true
 }
 
@@ -121,7 +125,8 @@ export async function deleteRemoteBranch(
   remote: IRemote,
   remoteBranchName: string
 ): Promise<true> {
-  const args = ['push', '--', remote.name, `:${remoteBranchName}`]
+  // A short refspec could delete a same-named tag if the branch is gone.
+  const args = ['push', '--', remote.name, `:refs/heads/${remoteBranchName}`]
 
   // If the user is not authenticated, the push is going to fail
   // Let this propagate and leave it to the caller to handle
@@ -156,7 +161,7 @@ export async function getBranchesPointedAt(
   const args = [
     'branch',
     `--points-at=${commitish}`,
-    '--format=%(refname:short)',
+    '--format=%(refname:lstrip=2)',
   ]
   // this command has an implicit \n delimiter
   const { stdout, exitCode } = await git(
@@ -181,20 +186,19 @@ export async function getBranchesPointedAt(
  * Gets all branches that have been merged into the given branch
  *
  * @param repository The repository in which to search
- * @param branchName The to be used as the base branch
+ * @param canonicalBranchRef The full branch ref to use as the base
  * @returns map of branch canonical refs paired to its sha
  */
 export async function getMergedBranches(
   repository: Repository,
-  branchName: string
+  canonicalBranchRef: string
 ): Promise<Map<string, string>> {
-  const canonicalBranchRef = formatAsLocalRef(branchName)
   const { formatArgs, parse } = createForEachRefParser({
     sha: '%(objectname)',
     canonicalRef: '%(refname)',
   })
 
-  const args = ['branch', ...formatArgs, '--merged', branchName]
+  const args = ['branch', ...formatArgs, '--merged', canonicalBranchRef]
   const mergedBranches = new Map<string, string>()
   const { stdout } = await git(args, repository.path, 'mergedBranches')
 

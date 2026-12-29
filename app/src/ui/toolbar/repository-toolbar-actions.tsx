@@ -5,7 +5,7 @@ import { Octicon } from '../octicons'
 import * as React from 'react'
 import { hasConflictedFiles } from '../../lib/status'
 import { TipState } from '../../models/tip'
-import { areBranchActionsLocked } from '../branches/branch-list-item-context-menu'
+import { areBranchActionsLocked } from '../../lib/branch'
 import * as octicons from '../octicons/octicons.generated'
 
 import { IPushPullButtonsProps, PushPullButtons } from './push-pull-button'
@@ -23,16 +23,15 @@ export function RepositoryToolbarActions({
 }: IRepositoryToolbarActionsProps) {
   const { dispatcher, repository, repositoryState } = props
   const compact = !Grid.useBreakpoint().lg
-  const { branchesState, changesState, pushPullFetchProgress } = repositoryState
+  const { branchesState, changesState } = repositoryState
   const { workingDirectory } = changesState
   const locked = areBranchActionsLocked(repository, repositoryState)
-  const busy = locked || pushPullFetchProgress !== null
   const stash = React.useCallback(
     () => dispatcher.createStashForCurrentBranch(repository),
     [dispatcher, repository]
   )
   const canStash =
-    !busy &&
+    !locked &&
     branchesState.tip.kind === TipState.Valid &&
     workingDirectory.files.length > 0 &&
     !hasConflictedFiles(workingDirectory)
@@ -57,7 +56,7 @@ export function RepositoryToolbarActions({
         label="新建分支"
         compact={compact}
         icon={<Octicon symbol={octicons.gitBranch} height={token.fontSizeLG} />}
-        disabled={busy || branchesState.tip.kind === TipState.Unborn}
+        disabled={locked || branchesState.tip.kind === TipState.Unborn}
         onClick={onCreateBranch}
         title={compact ? '新建分支' : undefined}
       ></ActionButton>

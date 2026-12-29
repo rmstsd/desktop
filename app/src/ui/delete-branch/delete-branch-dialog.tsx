@@ -1,176 +1,175 @@
-import { Chip } from '../lib/antd-ui/chip'
-import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+import * as React from 'react'
+import { Button, Checkbox, Flex, Form, Typography } from 'antd'
+import type { Branch } from '../../models/branch'
+import type { Repository } from '../../models/repository'
+import type { Dispatcher } from '../dispatcher'
+import { desktopToken as token } from '../lib/antd-theme'
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
-import { Spinner } from '../lib/antd-ui/spinner'
+import { DialogPreferredFocusClassName, ModalHost } from '../window/modal-host'
 
-import { Checkbox } from '../lib/antd-ui/checkbox'
-import { Label } from '../lib/antd-ui/label'
-import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
-import {
-  cancelOnSubmit,
-  interceptFormClick,
-  confirmAction,
-} from '../dialog/form-actions'
-import * as React from 'react'
-
-import { Dispatcher } from '../dispatcher'
-import { Repository } from '../../models/repository'
-import { Branch } from '../../models/branch'
-
-
-
-interface IDeleteBranchProps {
-  readonly dispatcher: Dispatcher
+interface IDeleteRemoteBranchProps {
+  readonly dispatcher: Pick<
+    Dispatcher,
+    'deleteLocalBranch' | 'deleteRemoteBranch' | 'postError'
+  >
   readonly repository: Repository
   readonly branch: Branch
-  readonly existsOnRemote: boolean
   readonly onDismissed: () => void
   readonly onDeleted: (repository: Repository) => void
 }
 
-interface IDeleteBranchState {
-  readonly includeRemoteBranch: boolean
-  readonly isDeleting: boolean
+interface IDeleteBranchProps extends IDeleteRemoteBranchProps {
+  readonly existsOnRemote: boolean
+  readonly checkoutTarget?: Branch
 }
 
-export class DeleteBranch extends React.Component<
-  IDeleteBranchProps,
-  IDeleteBranchState
-> {
-  public constructor(props: IDeleteBranchProps) {
-    super(props)
+/** Confirm deleting a local branch and, optionally, its upstream. */
+export function DeleteBranch(props: IDeleteBranchProps) {
+  return <BranchDeletionDialog {...props} remoteOnly={false} />
+}
 
-    this.state = {
-      includeRemoteBranch: false,
-      isDeleting: false,
+/** Confirm deleting a remote branch without changing local branches. */
+export function DeleteRemoteBranch(props: IDeleteRemoteBranchProps) {
+  return <BranchDeletionDialog {...props} remoteOnly={true} />
+}
+
+function BranchDeletionDialog(
+  props:
+    | (IDeleteBranchProps & { readonly remoteOnly: false })
+    | (IDeleteRemoteBranchProps & { readonly remoteOnly: true })
+) {
+  const { branch, repository, dispatcher, remoteOnly } = props
+  const [includeRemote, setIncludeRemote] = React.useState(false)
+  const [deleting, setDeleting] = React.useState(false)
+  const checkoutTarget = props.remoteOnly === false && props.checkoutTarget
+  const upstream =
+    props.remoteOnly === false &&
+    props.existsOnRemote &&
+    branch.upstreamRemoteName
+      ? branch.upstream
+      : null
+  const title = remoteOnly ? '删除远程分支' : '删除本地分支'
+  const deleteBoth = upstream !== null && includeRemote
+
+  const confirm = async () => {
+    if (deleting) {
+      return
+    }
+
+    setDeleting(true)
+    try {
+      const deleted = remoteOnly
+        ? await dispatcher.deleteRemoteBranch(repository, branch)
+        : await dispatcher.deleteLocalBranch(repository, branch, deleteBoth)
+      if (deleted) {
+        props.onDeleted(repository)
+      }
+    } catch (error) {
+      await dispatcher.postError(error)
+    } finally {
+      props.onDismissed()
     }
   }
 
-  public render() {
-    return (
-      <ModalHost
-        id="delete-branch"
-        onDismissed={this.props.onDismissed}
-        onSubmit={this.deleteBranch}
-        role="alertdialog"
-        ariaDescribedBy="delete-branch-confirmation-message delete-branch-confirmation-message-remote"
-        className="warning delete-local-branch-dialog"
-      >
-        {({ headingId, dismiss, submit }) => (
-          <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
-                删除分支
-              </Modal.Heading>
-              {this.state.isDeleting && <Spinner className="icon" size="sm" />}
-              <Button
-                variant="ghost"
-                size="sm"
-                className="close"
-                onPress={dismiss}
-              >
-                <span className="sr-only">关闭</span>
-                <Octicon symbol={closeIcon} />
-              </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset
-                render={props => (
-                  <fieldset {...props} disabled={this.state.isDeleting} />
-                )}
-              >
-                <Modal.Body className="dialog-content">
-                  <div
-                    className="delete-local-branch-confirmation"
-                    id="delete-branch-confirmation-message"
-                  >
-                    <p>
-                      确定要删除本地分支 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{this.props.branch.name}</Chip>{' '}
-                      吗？
-                    </p>
-                    <p>此操作无法撤销。</p>
-
-                    {this.renderDeleteOnRemote()}
-                  </div>
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group destructive">
-                    <Button
-                      variant="secondary"
-                      className="button-component"
-                      type="submit"
-                      render={interceptFormClick(cancelOnSubmit)}
-                    >
-                      取消
-                    </Button>
-                    <Button
-                      variant="primary"
-                      className="button-component"
-                      type="button"
-                      onClick={confirmAction}
-                    >
-                      删除
-                    </Button>
-                  </ButtonGroup>
-                </Modal.Footer>
-              </Fieldset>
-            </Form>
-          </>
-        )}
-      </ModalHost>
-    )
-  }
-
-  private renderDeleteOnRemote() {
-    if (this.props.branch.upstreamRemoteName && this.props.existsOnRemote) {
-      return (
-        <div className="delete-tracking-branch-option">
-          <p id="delete-branch-confirmation-message-remote">
-            <strong>
-              是否同时删除远程分支 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{this.props.branch.upstream}</Chip>？
-            </strong>
-          </p>
-          <Checkbox
-            className="checkbox-component"
-            isSelected={this.state.includeRemoteBranch}
-            onChange={this.onIncludeRemoteChanged}
-            onDoubleClick={event => event.stopPropagation()}
+  return (
+    <ModalHost
+      id="delete-branch"
+      role="alertdialog"
+      ariaDescribedBy="delete-branch-confirmation-message"
+      className={
+        remoteOnly
+          ? 'delete-remote-branch-dialog'
+          : 'delete-local-branch-dialog'
+      }
+      onDismissed={props.onDismissed}
+      dismissDisabled={deleting}
+    >
+      {({ headingId, dismiss }) => (
+        <Form className="delete-branch-form" disabled={deleting}>
+          <Flex
+            className="dialog-header delete-branch-header"
+            align="center"
+            justify="space-between"
+            style={{ padding: `${token.paddingSM}px ${token.paddingLG}px` }}
           >
-            <Checkbox.Content>
-              <Checkbox.Control>
-                <Checkbox.Indicator />
-              </Checkbox.Control>
-              <Label>同时删除远程分支</Label>
-            </Checkbox.Content>
-          </Checkbox>
-        </div>
-      )
-    }
-
-    return null
-  }
-
-  private onIncludeRemoteChanged = (value: boolean) => {
-    this.setState({ includeRemoteBranch: value })
-  }
-
-  private deleteBranch = async () => {
-    const { dispatcher, repository, branch } = this.props
-
-    this.setState({ isDeleting: true })
-
-    await dispatcher.deleteLocalBranch(
-      repository,
-      branch,
-      this.state.includeRemoteBranch
-    )
-    this.props.onDeleted(repository)
-
-    this.props.onDismissed()
-  }
+            <Typography.Title id={headingId} level={5} style={{ margin: 0 }}>
+              {title}
+            </Typography.Title>
+            <Button
+              type="text"
+              size="small"
+              className="close"
+              title="关闭"
+              icon={<Octicon symbol={closeIcon} />}
+              onClick={dismiss}
+            />
+          </Flex>
+          <Flex
+            id="delete-branch-confirmation-message"
+            className="dialog-content delete-branch-content"
+            vertical={true}
+            gap={token.marginSM}
+            style={{ padding: token.paddingLG, paddingTop: token.paddingXS }}
+          >
+            <Typography.Text>
+              确定要{title}{' '}
+              <Typography.Text code={true}>{branch.name}</Typography.Text> 吗？
+            </Typography.Text>
+            {checkoutTarget && (
+              <Typography.Text>
+                删除前会先切换到分支{' '}
+                <Typography.Text code={true}>
+                  {checkoutTarget.name}
+                </Typography.Text>
+                。
+              </Typography.Text>
+            )}
+            {upstream && (
+              <Form.Item style={{ marginBottom: 0 }}>
+                <Checkbox
+                  checked={includeRemote}
+                  onChange={event => setIncludeRemote(event.target.checked)}
+                >
+                  同时删除远程分支{' '}
+                  <Typography.Text code={true}>{upstream}</Typography.Text>
+                </Checkbox>
+              </Form.Item>
+            )}
+            <Typography.Text type="danger">
+              {remoteOnly && '本地分支会保留。'}
+              {(remoteOnly || deleteBoth) && '删除远程分支可能影响其他协作者。'}
+              此操作无法撤销。
+            </Typography.Text>
+          </Flex>
+          <Flex
+            className="dialog-footer delete-branch-actions"
+            justify="end"
+            gap={token.marginXS}
+            style={{
+              padding: `${token.paddingSM}px ${token.paddingLG}px`,
+              background: token.colorBgLayout,
+              borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
+            }}
+          >
+            <Button className={DialogPreferredFocusClassName} onClick={dismiss}>
+              取消
+            </Button>
+            <Button
+              type="primary"
+              danger={true}
+              htmlType="button"
+              onClick={confirm}
+            >
+              {deleting
+                ? '正在删除…'
+                : deleteBoth
+                  ? '删除本地和远程分支'
+                  : title}
+            </Button>
+          </Flex>
+        </Form>
+      )}
+    </ModalHost>
+  )
 }

@@ -5,22 +5,19 @@ import {
 } from '../window/foldout'
 import { FocusTrap } from 'focus-trap-react'
 import * as React from 'react'
-import { isAssistedCommitRepositoryLocked } from '../../models/assisted-commit-run'
-import { isRepositoryAffectedByAssistedCommit } from '../../lib/git/repository-operation'
+import {
+  areBranchActionsLocked,
+  getBranchAfterDeletion,
+} from '../../lib/branch'
 import { Dispatcher } from '../dispatcher'
 import { Repository } from '../../models/repository'
 import { TipState } from '../../models/tip'
 
-import {
-  FoldoutType,
-  IRepositoryState,
-  isRebaseConflictState,
-} from '../../lib/app-state'
+import { FoldoutType, IRepositoryState } from '../../lib/app-state'
 import { BranchesContainer } from '../branches'
 import { Branch } from '../../models/branch'
 import { PopupType } from '../../models/popup'
 import {
-  areBranchActionsLocked,
   confirmBranchDeletion,
   IBranchOperations,
 } from '../branches/branch-list-item-context-menu'
@@ -56,14 +53,12 @@ export class BranchDropdown extends React.Component<IBranchDropdownProps> {
   private getBranchOperations(): IBranchOperations | undefined {
     const { dispatcher, repository, repositoryState } = this.props
     const { tip } = repositoryState.branchesState
-    if (
-      tip.kind !== TipState.Valid ||
-      areBranchActionsLocked(repository, repositoryState)
-    ) {
+    if (tip.kind !== TipState.Valid) {
       return undefined
     }
     return {
       currentBranch: tip.branch,
+      canDeleteCurrent: getBranchAfterDeletion(repositoryState) !== undefined,
       dispatcher,
       repository,
       onBeforeAction: () => dispatcher.closeFoldout(FoldoutType.Branch),
@@ -76,6 +71,7 @@ export class BranchDropdown extends React.Component<IBranchDropdownProps> {
     const currentBranch = tip.kind === TipState.Valid ? tip.branch : null
     return (
       <BranchesContainer
+        canCreateNewBranch={tip.kind !== TipState.Unborn}
         allBranches={branchesState.allBranches}
         recentBranches={branchesState.recentBranches}
         currentBranch={currentBranch}
@@ -96,14 +92,10 @@ export class BranchDropdown extends React.Component<IBranchDropdownProps> {
 
   public render() {
     const { isOpen, repositoryState, enableFocusTrap } = this.props
-    const { checkoutProgress, changesState, branchesState } = repositoryState
-    const { conflictState } = changesState
-    const canOpen =
-      branchesState.tip.kind !== TipState.Unknown &&
-      checkoutProgress === null &&
-      !(conflictState && isRebaseConflictState(conflictState)) &&
-      !isAssistedCommitRepositoryLocked(changesState.assistedCommit) &&
-      !isRepositoryAffectedByAssistedCommit(this.props.repository.path)
+    const canOpen = !areBranchActionsLocked(
+      this.props.repository,
+      repositoryState
+    )
 
     return (
       <>
@@ -153,19 +145,8 @@ export class BranchDropdown extends React.Component<IBranchDropdownProps> {
     )
   }
 
-  private getBranchWithName(branchName: string): Branch | undefined {
-    return this.props.repositoryState.branchesState.allBranches.find(
-      branch => branch.name === branchName
-    )
-  }
-
-  private onRenameBranch = (branchName: string) => {
-    const branch = this.getBranchWithName(branchName)
-
-    if (branch === undefined) {
-      return
-    }
-
+  private onRenameBranch = (branch: Branch) => {
+    this.closeBranchFoldout()
     this.props.dispatcher.showPopup({
       type: PopupType.RenameBranch,
       repository: this.props.repository,
@@ -173,13 +154,10 @@ export class BranchDropdown extends React.Component<IBranchDropdownProps> {
     })
   }
 
-  private onDeleteBranch = async (branchName: string) => {
-    const branch = this.getBranchWithName(branchName)
+  private onDeleteBranch = (branch: Branch) => {
+    this.closeBranchFoldout()
     const { dispatcher, repository } = this.props
-
-    if (branch !== undefined) {
-      await confirmBranchDeletion(dispatcher, repository, branch)
-    }
+    return confirmBranchDeletion(dispatcher, repository, branch)
   }
 
   private onCheckoutInNewWorktree = (branch: Branch) => {
@@ -187,7 +165,7 @@ export class BranchDropdown extends React.Component<IBranchDropdownProps> {
     this.props.dispatcher.showPopup({
       type: PopupType.AddWorktree,
       repository: this.props.repository,
-      initialBranchName: branch.name,
+      initialBranch: branch,
       initialWorktreeName: `${this.props.repository.name}-${branch.nameWithoutRemote}`,
     })
   }

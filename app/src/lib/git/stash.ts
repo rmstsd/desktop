@@ -190,7 +190,7 @@ export async function createDesktopStashEntry(
         // a valid stash was created and this should not interfere with the checkout
 
         log.info(
-          `[createDesktopStashEntry] a stash was created successfully but exit code ${result.exitCode} reported. stderr: ${result.stderr}`
+          `[createDesktopStashEntry] git stash exited with ${e.result.exitCode}. stderr: ${e.result.stderr}`
         )
         return e.result
       }

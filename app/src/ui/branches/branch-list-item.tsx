@@ -8,6 +8,7 @@ import * as octicons from '../octicons/octicons.generated'
 import { HighlightText } from '../lib/highlight-text'
 import { dragAndDropManager } from '../../lib/drag-and-drop-manager'
 import { DragType, DropTargetType } from '../../models/drag-drop'
+import { Branch, BranchType } from '../../models/branch'
 import { RelativeTime } from '../relative-time'
 import classNames from 'classnames'
 
@@ -16,8 +17,7 @@ import { getPreferAbsoluteDates } from '../../models/formatting-preferences'
 import { formatDate } from '../../lib/format-date'
 
 interface IBranchListItemProps {
-  /** The name of the branch */
-  readonly name: string
+  readonly branch: Branch
 
   /** Specifies whether this item is currently selected */
   readonly isCurrentBranch: boolean
@@ -28,7 +28,7 @@ interface IBranchListItemProps {
   readonly authorDate: Date | undefined
 
   /** When a drag element has landed on a branch that is not current */
-  readonly onDropOntoBranch?: (branchName: string) => void
+  readonly onDropOntoBranch?: (branch: Branch) => void
 
   /** When a drag element has landed on the current branch */
   readonly onDropOntoCurrentBranch?: () => void
@@ -61,7 +61,7 @@ export class BranchListItem extends React.Component<
     if (dragAndDropManager.isDragOfTypeInProgress(DragType.Commit)) {
       dragAndDropManager.emitEnterDropTarget({
         type: DropTargetType.Branch,
-        branchName: this.props.name,
+        branchName: this.props.branch.name,
       })
     }
   }
@@ -75,8 +75,12 @@ export class BranchListItem extends React.Component<
   }
 
   private onMouseUp = () => {
-    const { onDropOntoBranch, onDropOntoCurrentBranch, name, isCurrentBranch } =
-      this.props
+    const {
+      onDropOntoBranch,
+      onDropOntoCurrentBranch,
+      branch,
+      isCurrentBranch,
+    } = this.props
 
     this.setState({ isDragInProgress: false })
 
@@ -85,7 +89,7 @@ export class BranchListItem extends React.Component<
     }
 
     if (onDropOntoBranch !== undefined && !isCurrentBranch) {
-      onDropOntoBranch(name)
+      onDropOntoBranch(branch)
     }
 
     if (onDropOntoCurrentBranch !== undefined && isCurrentBranch) {
@@ -94,7 +98,8 @@ export class BranchListItem extends React.Component<
   }
 
   public render() {
-    const { authorDate, isCurrentBranch, name } = this.props
+    const { authorDate, isCurrentBranch, branch } = this.props
+    const { name } = branch
 
     const icon = isCurrentBranch ? octicons.check : octicons.gitBranch
     const className = classNames('branches-list-item', {
@@ -120,6 +125,11 @@ export class BranchListItem extends React.Component<
         >
           <HighlightText text={name} highlight={this.props.matches.title} />
         </Typography.Text>
+        {branch.type === BranchType.Remote && (
+          <Typography.Text type="secondary" style={{ flexShrink: 0 }}>
+            远程
+          </Typography.Text>
+        )}
         {authorDate &&
           (getPreferAbsoluteDates() ? (
             <span className="description">{formatDate(authorDate)}</span>

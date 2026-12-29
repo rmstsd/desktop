@@ -239,7 +239,9 @@ import {
   IStatusResult,
   GitError,
   MergeResult,
+  getBranches,
   getBranchesDifferingFromUpstream,
+  getSymbolicRef,
   deleteLocalBranch,
   deleteRemoteBranch,
   fastForwardBranches,
@@ -437,7 +439,10 @@ import {
 import * as ipcRenderer from '../ipc-renderer'
 import { pathExists } from '../path-exists'
 import { offsetFromNow } from '../offset-from'
-import { findContributionTargetDefaultBranch } from '../branch'
+import {
+  findContributionTargetDefaultBranch,
+  getBranchAfterDeletion,
+} from '../branch'
 import { ValidNotificationPullRequestReview } from '../valid-notification-pull-request-review'
 import { determineMergeability } from '../git/merge-tree'
 import { PopupManager } from '../popup-manager'
@@ -1900,10 +1905,10 @@ export class AppStore extends TypedBaseStore<IAppState> {
     const currentBranch = tip.kind === TipState.Valid ? tip.branch : null
 
     const branches = branchesState.allBranches.filter(
-      b => b.name !== currentBranch?.name && !b.isDesktopForkRemoteBranch
+      b => b.ref !== currentBranch?.ref && !b.isDesktopForkRemoteBranch
     )
     const recentBranches = currentBranch
-      ? branchesState.recentBranches.filter(b => b.name !== currentBranch.name)
+      ? branchesState.recentBranches.filter(b => b.ref !== currentBranch.ref)
       : branchesState.recentBranches
 
     const cachedDefaultBranch = branchesState.defaultBranch
@@ -1913,7 +1918,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
     const defaultBranch =
       currentBranch != null &&
       cachedDefaultBranch != null &&
-      currentBranch.name !== cachedDefaultBranch.name
+      currentBranch.ref !== cachedDefaultBranch.ref
         ? cachedDefaultBranch
         : null
 
@@ -2066,7 +2071,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
 
     if (
       branchesState.defaultBranch !== null &&
-      comparisonBranch.name === branchesState.defaultBranch.name
+      comparisonBranch.ref === branchesState.defaultBranch.ref
     ) {
       this.statsStore.increment('defaultBranchComparisons')
     }
@@ -5178,8 +5183,32 @@ export class AppStore extends TypedBaseStore<IAppState> {
     const hasChanges = changesState.workingDirectory.files.length > 0
 
     // No point in checking out the currently checked out branch.
-    if (tip.kind === TipState.Valid && tip.branch.name === branch.name) {
+    if (tip.kind === TipState.Valid && tip.branch.ref === branch.ref) {
       return repository
+    }
+
+    // Checking out a remote creates a local branch. Detect a name collision
+    // before offering to stash or replacing any existing stash.
+    if (branch.type === BranchType.Remote) {
+      const name = branch.nameWithoutRemote
+      const existing = branchesState.allBranches.find(
+        b => b.ref === `refs/heads/${name}`
+      )
+      if (existing) {
+        if (existing.upstream === branch.name) {
+          return this.checkoutBranchCore(repository, existing, explicitStrategy)
+        }
+        this.emitError(
+          new CheckoutError(
+            new Error(
+              `本地分支「${name}」已存在，且未跟踪「${branch.name}」。请先重命名本地分支再检出。`
+            ),
+            repository,
+            branch
+          )
+        )
+        return repository
+      }
     }
 
     // If the branch is checked out in another worktree, switch to that worktree
@@ -5277,7 +5306,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
   /**
    * Checkout the given branch and leave any local changes on the current branch
    *
-   * Note that this will ovewrite any existing stash enty on the current branch.
+   * This replaces any existing stash entry on the current branch.
    */
   private async checkoutAndLeaveChanges(
     repository: Repository,
@@ -5289,7 +5318,10 @@ export class AppStore extends TypedBaseStore<IAppState> {
     const { tip } = repositoryState.branchesState
 
     if (tip.kind === TipState.Valid && workingDirectory.files.length > 0) {
-      await this.createStashAndDropPreviousEntry(repository, tip.branch)
+      const stash = await this.saveStashEntry(repository, tip.branch, 'replace')
+      if (stash === null) {
+        throw new Error('未能贮藏当前分支的更改，已取消切换分支。')
+      }
       this.statsStore.increment('stashCreatedOnCurrentBranchCount')
     }
 
@@ -5318,9 +5350,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
         throw checkoutError
       }
 
-      const stash = (await this.createStashEntry(repository, branch))
-        ? await getLastDesktopStashEntryForBranch(repository, branch)
-        : null
+      const stash = await this.saveStashEntry(repository, branch, 'keep')
 
       // Failing to stash the changes when we know that there are changes
       // preventing a checkout is very likely due to assume-unchanged or
@@ -5481,7 +5511,11 @@ export class AppStore extends TypedBaseStore<IAppState> {
       return false
     }
 
-    if (await this.createStashAndDropPreviousEntry(repository, currentBranch)) {
+    const gitStore = this.gitStoreCache.get(repository)
+    const stash = await gitStore.performFailableOperation(() =>
+      this.saveStashEntry(repository, currentBranch, 'replace')
+    )
+    if (stash) {
       this.statsStore.increment('stashCreatedOnCurrentBranchCount')
       await this._refreshRepository(repository)
       return true
@@ -5906,7 +5940,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
     branch: Branch,
     includeUpstream?: boolean,
     toCheckout?: Branch | null
-  ): Promise<void> {
+  ): Promise<boolean> {
     return this.withAssistedCommitMutationResources(repository, async () => {
       this.assistedCommits.state.assertAvailable(repository)
       return withRepositoryGitOperation(repository.path, 'mutation', () =>
@@ -5920,129 +5954,63 @@ export class AppStore extends TypedBaseStore<IAppState> {
     branch: Branch,
     includeUpstream?: boolean,
     toCheckout?: Branch | null
-  ): Promise<void> {
+  ): Promise<boolean> {
     return this.withRefreshedGitHubRepository(repository, async repository => {
       const gitStore = this.gitStoreCache.get(repository)
 
-      // If solely a remote branch, there is no need to checkout a branch.
-      if (branch.type === BranchType.Remote) {
-        const { remoteName, tip, nameWithoutRemote } = branch
-        if (remoteName === null) {
-          // This is based on the branches ref. It should not be null for a
-          // remote branch
-          throw new Error(
-            `Could not determine remote name from: ${branch.ref}.`
-          )
+      // Keep checkout and deletion together so a failed checkout stops both
+      // local and upstream deletion. Resolve the remote before changing HEAD.
+      const deleted = await gitStore.performFailableOperation(async () => {
+        const local = branch.type === BranchType.Local
+        const remoteName = local ? branch.upstreamRemoteName : branch.remoteName
+        const remoteBranch = local
+          ? branch.upstreamWithoutRemote
+          : branch.nameWithoutRemote
+        let remote: IRemote | undefined
+        if (!local || includeUpstream) {
+          if (!remoteName || !remoteBranch) {
+            throw new Error(`无法确定分支「${branch.name}」对应的远程分支。`)
+          }
+          if (local) {
+            const branches = await getBranches(repository, branch.ref)
+            const current = branches.find(b => b.ref === branch.ref)
+            if (current?.upstream !== branch.upstream) {
+              throw new Error('分支的上游已变化，请重新确认要删除的分支。')
+            }
+          }
+          const url = await getRemoteURL(repository, remoteName)
+          if (!url) {
+            throw new Error(`找不到远程仓库「${remoteName}」。`)
+          }
+          remote = { name: remoteName, url }
         }
 
-        const remote =
-          gitStore.remotes.find(r => r.name === remoteName) ??
-          (await getRemoteURL(repository, remoteName)
-            .then(url => (url ? { name: remoteName, url } : undefined))
-            .catch(e => {
-              log.debug(`Could not get remote URL`, e)
-              return undefined
-            }))
-
-        if (remote === undefined) {
-          throw new Error(`Could not determine remote url from: ${branch.ref}.`)
+        if (local) {
+          const state = this.repositoryStateCache.get(repository)
+          const { tip } = state.branchesState
+          if (tip.kind === TipState.Valid && tip.branch.ref === branch.ref) {
+            if ((await getSymbolicRef(repository, 'HEAD')) !== branch.ref) {
+              throw new Error('当前分支已变化，请重新确认要删除的分支。')
+            }
+            const target = toCheckout ?? getBranchAfterDeletion(state)
+            if (!target) {
+              throw new Error('无法删除当前分支，请先切换到其他分支。')
+            }
+            await checkoutBranch(repository, target, gitStore.currentRemote)
+          }
+          await deleteLocalBranch(repository, branch.name)
         }
 
-        await gitStore.performFailableOperation(() =>
-          deleteRemoteBranch(repository, remote, nameWithoutRemote)
-        )
-
-        // We log the remote branch's sha so that the user can recover it.
-        log.info(
-          `Deleted branch ${branch.upstreamWithoutRemote} (was ${tip.sha})`
-        )
-
-        return this._refreshRepository(repository)
-      }
-
-      // If a local branch, user may have the branch to delete checked out and
-      // we need to switch to a different branch (default or recent).
-      const branchToCheckout =
-        toCheckout ?? this.getBranchToCheckoutAfterDelete(branch, repository)
-
-      if (branchToCheckout !== null) {
-        await gitStore.performFailableOperation(() =>
-          checkoutBranch(repository, branchToCheckout, gitStore.currentRemote)
-        )
-      }
-
-      await gitStore.performFailableOperation(() => {
-        return this.deleteLocalBranchAndUpstreamBranch(
-          repository,
-          branch,
-          includeUpstream
-        )
+        if (remote && remoteBranch) {
+          await deleteRemoteBranch(repository, remote, remoteBranch)
+        }
+        log.info(`Deleted branch ${branch.ref} (was ${branch.tip.sha})`)
+        return true
       })
 
-      return this._refreshRepository(repository)
+      await this._refreshRepository(repository)
+      return deleted === true
     })
-  }
-
-  /**
-   * Deletes the local branch. If the parameter `includeUpstream` is true, the
-   * upstream branch will be deleted also.
-   */
-  private async deleteLocalBranchAndUpstreamBranch(
-    repository: Repository,
-    branch: Branch,
-    includeUpstream?: boolean
-  ): Promise<void> {
-    await deleteLocalBranch(repository, branch.name)
-
-    if (
-      includeUpstream === true &&
-      branch.upstreamRemoteName !== null &&
-      branch.upstreamWithoutRemote !== null
-    ) {
-      const gitStore = this.gitStoreCache.get(repository)
-      const remoteName = branch.upstreamRemoteName
-
-      const remote =
-        gitStore.remotes.find(r => r.name === remoteName) ??
-        (await getRemoteURL(repository, remoteName)
-          .then(url => (url ? { name: remoteName, url } : undefined))
-          .catch(e => log.debug(`Could not get remote URL`, e)))
-
-      if (!remote) {
-        throw new Error(`Could not determine remote url from: ${branch.ref}.`)
-      }
-
-      await deleteRemoteBranch(repository, remote, branch.upstreamWithoutRemote)
-    }
-    return
-  }
-
-  private getBranchToCheckoutAfterDelete(
-    branchToDelete: Branch,
-    repository: Repository
-  ): Branch | null {
-    const { branchesState } = this.repositoryStateCache.get(repository)
-    const tip = branchesState.tip
-    const currentBranch = tip.kind === TipState.Valid ? tip.branch : null
-    // if current branch is not the branch being deleted, no need to switch
-    // branches
-    if (currentBranch !== null && branchToDelete.name !== currentBranch.name) {
-      return null
-    }
-
-    // If the default branch is null, use the most recent branch excluding the branch
-    // the branch to delete as the branch to checkout.
-    const branchToCheckout =
-      branchesState.defaultBranch ??
-      branchesState.recentBranches.find(x => x.name !== branchToDelete.name)
-
-    if (branchToCheckout === undefined) {
-      throw new Error(
-        `It's not possible to delete the only existing branch in a repository.`
-      )
-    }
-
-    return branchToCheckout
   }
 
   private updatePushPullFetchProgress(
@@ -10940,26 +10908,31 @@ export class AppStore extends TypedBaseStore<IAppState> {
     )
   }
 
-  private async createStashAndDropPreviousEntry(
+  private async saveStashEntry(
     repository: Repository,
-    branch: Branch
+    branch: Branch,
+    previousEntry: 'keep' | 'replace'
   ) {
-    const entry = await getLastDesktopStashEntryForBranch(repository, branch)
-    const gitStore = this.gitStoreCache.get(repository)
-
-    const createdStash = await gitStore.performFailableOperation(() =>
-      this.createStashEntry(repository, branch)
-    )
-
-    if (createdStash === true && entry !== null) {
-      const { stashSha, branchName } = entry
-      await gitStore.performFailableOperation(async () => {
-        await dropDesktopStashEntry(repository, stashSha)
-        log.info(`Dropped stash '${stashSha}' associated with ${branchName}`)
-      })
+    const previous = await getLastDesktopStashEntryForBranch(repository, branch)
+    if (!(await this.createStashEntry(repository, branch))) {
+      return null
     }
 
-    return createdStash === true
+    // A successful stash command need not create an entry. Never drop or pop
+    // the branch's existing stash in place of a missing new one.
+    const stash = await getLastDesktopStashEntryForBranch(repository, branch)
+    if (stash === null || stash.stashSha === previous?.stashSha) {
+      return null
+    }
+
+    if (previousEntry === 'replace' && previous !== null) {
+      await dropDesktopStashEntry(repository, previous.stashSha)
+      log.info(
+        `Dropped stash '${previous.stashSha}' associated with ${branch.name}`
+      )
+    }
+
+    return stash
   }
 
   private async createStashEntry(repository: Repository, branch: Branch) {

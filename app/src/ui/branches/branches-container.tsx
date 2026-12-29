@@ -32,8 +32,9 @@ interface IBranchesContainerProps {
   readonly currentBranch: Branch | null
   readonly operations?: IBranchOperations
   readonly recentBranches: ReadonlyArray<Branch>
-  readonly onRenameBranch: (branchName: string) => void
-  readonly onDeleteBranch: (branchName: string) => void
+  readonly canCreateNewBranch: boolean
+  readonly onRenameBranch: (branch: Branch) => void
+  readonly onDeleteBranch: (branch: Branch) => void
   readonly onCheckoutInNewWorktree?: (branch: Branch) => void
 }
 
@@ -129,7 +130,7 @@ export class BranchesContainer extends React.Component<
         onFilterTextChanged={this.onBranchFilterTextChanged}
         selectedBranch={this.state.selectedBranch}
         onSelectionChanged={this.onBranchSelectionChanged}
-        canCreateNewBranch
+        canCreateNewBranch={this.props.canCreateNewBranch}
         onCreateNewBranch={this.onCreateBranchWithName}
         renderBranch={this.renderBranch}
         getBranchAriaLabel={this.getBranchAriaLabel}
@@ -203,12 +204,18 @@ export class BranchesContainer extends React.Component<
     this.props.dispatcher.startMergeBranchOperation(this.props.repository)
   }
 
-  private onBranchItemClick = (branch: Branch) => {
+  private onBranchItemClick = async (branch: Branch) => {
     const { repository, dispatcher } = this.props
     dispatcher.closeFoldout(FoldoutType.Branch)
 
     const timer = startTimer('checkout branch from list', repository)
-    dispatcher.checkoutBranch(repository, branch).then(() => timer.done())
+    try {
+      await dispatcher.checkoutBranch(repository, branch)
+    } catch (error) {
+      await dispatcher.postError(error)
+    } finally {
+      timer.done()
+    }
   }
 
   private onBranchSelectionChanged = (selectedBranch: Branch | null) => {
@@ -241,15 +248,7 @@ export class BranchesContainer extends React.Component<
    * for the branch dropdown, we are not going to pass the repository state down
    * during this implementation.
    */
-  private onDropOntoBranch = (branchName: string) => {
-    const branch = this.props.allBranches.find(b => b.name === branchName)
-    if (branch === undefined) {
-      log.warn(
-        '[branches-container] - Branch name of branch dropped on does not exist.'
-      )
-      return
-    }
-
+  private onDropOntoBranch = (branch: Branch) => {
     if (dragAndDropManager.isDragOfType(DragType.Commit)) {
       this.props.dispatcher.startCherryPickWithBranch(
         this.props.repository,

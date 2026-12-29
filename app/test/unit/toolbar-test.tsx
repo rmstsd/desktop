@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it, type TestContext } from 'node:test'
 import '../helpers/ui/setup'
-import { fireEvent, render } from '@testing-library/react'
+import { fireEvent, render, waitFor } from '@testing-library/react'
 import { Grid } from 'antd'
 import { TestStatsStore } from '../helpers/test-stats-store'
 import { RepositoryStateCache } from '../../src/lib/stores/repository-state-cache'
@@ -17,6 +17,11 @@ import {
 } from '../../src/ui/toolbar/action-button'
 import { RepositoryActions } from '../../src/ui/toolbar/repository-actions'
 import { positionFoldout } from '../../src/ui/window/foldout'
+import { BranchDropdown } from '../../src/ui/toolbar/branch-dropdown'
+import { ContextMenuHost } from '../../src/ui/lib/context-menu-host'
+import { PopupType } from '../../src/models/popup'
+import { seed, rawGit } from '../helpers/assisted-commit'
+import { getBranches } from '../../src/lib/git/for-each-ref'
 
 function renderNetworkActions(t: TestContext, wide = true) {
   t.mock.method(Grid, 'useBreakpoint', () => ({
@@ -77,6 +82,67 @@ function renderNetworkActions(t: TestContext, wide = true) {
 }
 
 describe('repository toolbar', () => {
+  it('dispatches branch picker actions by ref even for identical displayed names', async t => {
+    t.mock.getter(HTMLElement.prototype, 'offsetWidth', () => 350)
+    t.mock.getter(HTMLElement.prototype, 'offsetHeight', () => 500)
+    const repository = await seed(t, { file: 'base' })
+    const name = 'origin/topic'
+    await rawGit(repository, ['branch', name])
+    await rawGit(repository, ['update-ref', `refs/remotes/${name}`, 'HEAD'])
+    const allBranches = await getBranches(repository)
+    const [current, local, remote] = allBranches
+    assert.equal(local.name, name)
+    assert.equal(remote.name, name)
+    const cache = new RepositoryStateCache(new TestStatsStore())
+    cache.updateBranchesState(repository, () => ({
+      tip: { kind: TipState.Valid, branch: current },
+      defaultBranch: current,
+      allBranches,
+    }))
+    const showPopup = t.mock.fn()
+    const closeFoldout = t.mock.fn()
+    const dispatcher = { showPopup, closeFoldout } as unknown as Dispatcher
+    const picker = (isCommitting: boolean) => (
+      <BranchDropdown
+        dispatcher={dispatcher}
+        repository={repository}
+        repositoryState={{ ...cache.get(repository), isCommitting }}
+        isOpen={true}
+        enableFocusTrap={false}
+      />
+    )
+    render(<ContextMenuHost />)
+    const ui = render(picker(true))
+    assert.equal(ui.queryByText('新建分支'), null)
+    ui.rerender(picker(false))
+    const rows = ui.container.querySelectorAll('.branches-list-item .name')
+    assert.equal(rows.length, 3)
+    assert.ok(rows[2].parentElement?.textContent?.includes('远程'))
+    fireEvent.contextMenu(rows[2])
+    assert.equal(ui.queryByText('重命名'), null)
+    fireEvent.click(ui.getByText('删除远程分支'))
+    await waitFor(() => assert.equal(showPopup.mock.callCount(), 1))
+    assert.deepEqual(showPopup.mock.calls[0].arguments, [
+      { type: PopupType.DeleteRemoteBranch, repository, branch: remote },
+    ])
+    fireEvent.contextMenu(rows[1])
+    fireEvent.click(ui.getByText('重命名'))
+    assert.deepEqual(showPopup.mock.calls[1].arguments, [
+      { type: PopupType.RenameBranch, repository, branch: local },
+    ])
+    fireEvent.contextMenu(rows[2])
+    fireEvent.click(ui.getByText('在新工作树中检出'))
+    assert.deepEqual(showPopup.mock.calls[2].arguments, [
+      {
+        type: PopupType.AddWorktree,
+        repository,
+        initialBranch: remote,
+        initialWorktreeName: `${repository.name}-topic`,
+      },
+    ])
+    assert.equal(closeFoldout.mock.callCount(), 3)
+  })
+
   it('keeps the counts with their arrows without moving the push options or the divider', t => {
     const {
       ui,

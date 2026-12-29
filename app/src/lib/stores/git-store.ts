@@ -62,6 +62,7 @@ import {
   parseSingleUnfoldedTrailer,
   isCoAuthoredByTrailer,
   getAheadBehind,
+  getBranchAheadBehind,
   revRange,
   revSymmetricDifference,
   getConfigValue,
@@ -620,7 +621,7 @@ export class GitStore extends BaseStore {
 
     const upstreamDefaultBranch =
       (await getRemoteHEAD(this.repository, UpstreamRemoteName)) ??
-      getDefaultBranch()
+      (await getDefaultBranch())
 
     this._upstreamDefaultBranch =
       this._allBranches.find(
@@ -676,13 +677,8 @@ export class GitStore extends BaseStore {
     for (const name of recentBranchNames) {
       // The default branch already has its own section in the branch
       // list so we exclude it here.
-      if (name === this.defaultBranch?.name) {
-        continue
-      }
-
       const branch = branchesByName.get(name)
-      if (!branch) {
-        // This means the recent branch has been deleted. That's fine.
+      if (!branch || branch.ref === this.defaultBranch?.ref) {
         continue
       }
 
@@ -763,7 +759,7 @@ export class GitStore extends BaseStore {
 
     let localCommits: ReadonlyArray<Commit> | undefined
     if (branch.upstream) {
-      const range = revRange(branch.upstream, branch.name)
+      const range = revRange(`refs/remotes/${branch.upstream}`, branch.ref)
       localCommits = await this.performFailableOperation(() =>
         getCommits(this.repository, range, CommitBatchSize, skip, [
           HistoryOrder,
@@ -1103,23 +1099,10 @@ export class GitStore extends BaseStore {
 
     // check the upstream ref against the current branch to see if there are
     // any new commits available
-    if (this.tip.kind === TipState.Valid) {
-      const currentBranch = this.tip.branch
-      if (
-        currentBranch.upstreamRemoteName !== null &&
-        currentBranch.upstream !== null
-      ) {
-        const range = revSymmetricDifference(
-          currentBranch.name,
-          currentBranch.upstream
-        )
-        this._aheadBehind = await getAheadBehind(this.repository, range)
-      } else {
-        this._aheadBehind = null
-      }
-    } else {
-      this._aheadBehind = null
-    }
+    this._aheadBehind =
+      this.tip.kind === TipState.Valid
+        ? await getBranchAheadBehind(this.repository, this.tip.branch)
+        : null
 
     this.emitUpdate()
   }
@@ -1228,14 +1211,41 @@ export class GitStore extends BaseStore {
     )
   }
 
+  private async getStatusWithRemoteUpstream(strict: boolean) {
+    const status = strict
+      ? await getStatus(this.repository, true, true)
+      : await getStatus(this.repository)
+    if (!status?.currentBranch || !status.currentUpstreamBranch) {
+      return status
+    }
+
+    // Status reports short names. A local upstream can look like "origin/x"
+    // and a remote one can be qualified as "remotes/origin/x". Reuse the
+    // parsed full ref on the common path and resolve unfamiliar names in Git.
+    const ref = `refs/heads/${status.currentBranch}`
+    const known = this._historyBranches.find(b => b.ref === ref)
+    if (known?.upstream === status.currentUpstreamBranch) {
+      return status
+    }
+    const branches = await getBranches(this.repository, ref)
+    const upstream = branches.find(b => b.ref === ref)?.upstream
+    return {
+      ...status,
+      currentUpstreamBranch: upstream ?? undefined,
+      branchAheadBehind: upstream ? status.branchAheadBehind : undefined,
+    }
+  }
+
   private async loadStatusCore(options?: {
     readonly propagateErrors: boolean
   }): Promise<IStatusResult | null> {
     const strict =
       options?.propagateErrors === true || getRepositoryGitErrorPropagation()
     const status = strict
-      ? await getStatus(this.repository, true, true)
-      : await this.performFailableOperation(() => getStatus(this.repository))
+      ? await this.getStatusWithRemoteUpstream(true)
+      : await this.performFailableOperation(() =>
+          this.getStatusWithRemoteUpstream(false)
+        )
 
     if (!status) {
       if (strict) {
@@ -1894,7 +1904,7 @@ export class GitStore extends BaseStore {
     baseBranch: Branch,
     comparisonBranch: Branch
   ): Promise<ReadonlyArray<Commit>> {
-    const revisionRange = revRange(baseBranch.name, comparisonBranch.name)
+    const revisionRange = revRange(baseBranch.ref, comparisonBranch.ref)
     const commits = await this.performFailableOperation(() =>
       getCommits(this.repository, revisionRange)
     )

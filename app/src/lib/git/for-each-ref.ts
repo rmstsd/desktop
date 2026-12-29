@@ -16,8 +16,10 @@ export async function getBranches(
 ): Promise<ReadonlyArray<Branch>> {
   const { formatArgs, parse } = createForEachRefParser({
     fullName: '%(refname)',
-    shortName: '%(refname:short)',
-    upstreamShortName: '%(upstream:short)',
+    // :short adds heads/ or remotes/ when another ref shares the name.
+    // Strip only the namespace so the name stays valid for branch operations.
+    shortName: '%(refname:lstrip=2)',
+    upstreamRef: '%(upstream)',
     sha: '%(objectname)',
     symRef: '%(symref)',
   })
@@ -54,8 +56,11 @@ export async function getBranches(
       ? BranchType.Local
       : BranchType.Remote
 
-    const upstream =
-      ref.upstreamShortName.length > 0 ? ref.upstreamShortName : null
+    // A local upstream (remote ".") can also be named "origin/topic".
+    // Branch.upstream is used for remote operations only.
+    const upstream = ref.upstreamRef.startsWith('refs/remotes/')
+      ? ref.upstreamRef.slice('refs/remotes/'.length)
+      : null
 
     branches.push(new Branch(ref.shortName, upstream, tip, type, ref.fullName))
   }

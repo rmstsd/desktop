@@ -126,7 +126,11 @@ import { TutorialStep, isValidTutorialStep } from '../models/tutorial-step'
 import { WorkflowPushRejectedDialog } from './workflow-push-rejected/workflow-push-rejected'
 import { SAMLReauthRequiredDialog } from './saml-reauth-required/saml-reauth-required'
 import { CreateForkDialog } from './forks/create-fork-dialog'
-import { findContributionTargetDefaultBranch } from '../lib/branch'
+import {
+  areBranchActionsLocked,
+  findContributionTargetDefaultBranch,
+  getBranchAfterDeletion,
+} from '../lib/branch'
 import {
   GitHubRepository,
   hasWritePermission,
@@ -935,7 +939,9 @@ export class App extends React.Component<IAppProps, IAppState> {
       return this.props.dispatcher.closeFoldout(FoldoutType.Branch)
     }
 
-    return this.props.dispatcher.showFoldout({ type: FoldoutType.Branch })
+    if (!areBranchActionsLocked(state.repository, state.state)) {
+      return this.props.dispatcher.showFoldout({ type: FoldoutType.Branch })
+    }
   }
 
   private showWorktrees() {
@@ -1606,23 +1612,33 @@ export class App extends React.Component<IAppProps, IAppState> {
             dispatcher={this.props.dispatcher}
             repository={popup.repository}
             branch={popup.branch}
+            allBranches={
+              this.props.repositoryStateManager.get(popup.repository)
+                .branchesState.allBranches
+            }
             accounts={this.state.accounts}
             cachedRepoRulesets={this.state.cachedRepoRulesets}
             onDismissed={onPopupDismissedFn}
           />
         )
-      case PopupType.DeleteBranch:
+      case PopupType.DeleteBranch: {
+        const state = this.props.repositoryStateManager.get(popup.repository)
+        const { tip } = state.branchesState
+        const isCurrent =
+          tip.kind === TipState.Valid && tip.branch.ref === popup.branch.ref
         return (
           <DeleteBranch
             key="delete-branch"
             dispatcher={this.props.dispatcher}
             repository={popup.repository}
             branch={popup.branch}
+            checkoutTarget={isCurrent ? getBranchAfterDeletion(state) : undefined}
             existsOnRemote={popup.existsOnRemote}
             onDismissed={onPopupDismissedFn}
             onDeleted={this.onBranchDeleted}
           />
         )
+      }
       case PopupType.DeleteRemoteBranch:
         return (
           <DeleteRemoteBranch
@@ -2921,19 +2937,25 @@ export class App extends React.Component<IAppProps, IAppState> {
         )
       }
       case PopupType.AddWorktree: {
-        const allBranches =
-          this.state.selectedState?.type === SelectionType.Repository
-            ? this.state.selectedState.state.branchesState.allBranches
-            : []
+        const { initialBranch, repository } = popup
+        const { allBranches } =
+          this.props.repositoryStateManager.get(repository).branchesState
+        // The worktree dialog accepts names. Preserve the selected ref when
+        // a local and a remote branch share a name.
+        const candidates = initialBranch
+          ? allBranches.filter(
+              b => b.name !== initialBranch.name || b.ref === initialBranch.ref
+            )
+          : allBranches
         return (
           <AddWorktreeDialog
             key="add-worktree"
             repository={popup.repository}
             dispatcher={this.props.dispatcher}
             onDismissed={onPopupDismissedFn}
-            initialBranchName={popup.initialBranchName}
+            initialBranchName={initialBranch?.name}
             initialWorktreeName={popup.initialWorktreeName}
-            allBranches={allBranches}
+            allBranches={candidates}
           />
         )
       }
@@ -3820,9 +3842,7 @@ export class App extends React.Component<IAppProps, IAppState> {
             <RepositoryIndicator
               name={selection.repository.alias ?? selection.repository.name}
               branch={branchName}
-              onClick={() =>
-                this.props.dispatcher.showFoldout({ type: FoldoutType.Branch })
-              }
+              onClick={() => this.showBranches()}
             />
             <Flex
               className="repository-toolbar-tools"

@@ -19,6 +19,9 @@ import { exec } from 'dugite'
 import {
   getBranchesPointedAt,
   createBranch,
+  createTag,
+  getAllTags,
+  renameBranch,
   getBranches,
   git,
   checkoutBranch,
@@ -27,8 +30,96 @@ import {
 } from '../../../src/lib/git'
 import { assertNonNullable } from '../../../src/lib/fatal-error'
 import { TestStatsStore } from '../../helpers/test-stats-store'
+import { getBranchAheadBehind } from '../../../src/lib/git/rev-list'
+import { getBranchOrError } from '../../helpers/git'
+import { rawGit, seed } from '../../helpers/assisted-commit'
 
 describe('git/branch', () => {
+  it('creates, checks out and renames a branch sharing a name with a tag', async t => {
+    const repository = await seed(t, { file: 'initial' })
+    await createTag(repository, 'release', 'HEAD')
+    await rawGit(repository, ['commit', '--allow-empty', '-m', '准备发布'])
+    const store = new GitStore(repository, shell, new TestStatsStore())
+    const branch = await store.createBranch('release', null)
+    assert.ok(branch)
+    assert.equal(branch.name, 'release')
+    await checkoutBranch(repository, branch, null)
+    assert.equal(await rawGit(repository, ['symbolic-ref', 'HEAD']), branch.ref)
+    assert.equal(
+      await rawGit(repository, ['rev-parse', 'HEAD']),
+      branch.tip.sha
+    )
+    await renameBranch(repository, branch, 'stable')
+    assert.equal(
+      await rawGit(repository, ['symbolic-ref', 'HEAD']),
+      'refs/heads/stable'
+    )
+    assert.ok((await getAllTags(repository)).has('release'))
+  })
+
+  it('keeps a remote distinct from a same-named local branch and tag', async t => {
+    const origin = await seed(t, { file: 'initial' })
+    await createBranch(origin, 'topic', null)
+    const repository = await setupLocalForkOfRepository(t, origin)
+    await createBranch(repository, 'work', 'refs/remotes/origin/topic')
+    await rawGit(repository, ['commit', '--allow-empty', '-m', '本地提交'])
+    await createBranch(repository, 'origin/topic', null)
+    await createTag(repository, 'work', 'HEAD')
+    const [remote] = await getBranches(repository, 'refs/remotes/origin/topic')
+    assert.equal(remote.name, 'origin/topic')
+    assert.equal(remote.nameWithoutRemote, 'topic')
+    const local = await getBranchOrError(repository, 'origin/topic')
+    assert.equal(local.name, 'origin/topic')
+    const work = await getBranchOrError(repository, 'work')
+    assert.equal(work.upstream, 'origin/topic')
+    assert.deepEqual(await getBranchAheadBehind(repository, work), {
+      ahead: 0,
+      behind: 0,
+    })
+    await checkoutBranch(repository, work, null)
+    const store = new GitStore(repository, shell, new TestStatsStore())
+    await store.loadStatus()
+    const tip = store.tip
+    assert.ok(tip.kind === TipState.Valid)
+    assert.equal(tip.branch.upstream, work.upstream)
+    await rawGit(repository, ['update-ref', '-d', remote.ref])
+    assert.equal(await getBranchAheadBehind(repository, work), null)
+  })
+
+  it('does not treat a local upstream as a remote branch with the same name', async t => {
+    const origin = await seed(t, { file: 'initial' })
+    await createBranch(origin, 'topic', null)
+    const repository = await setupLocalForkOfRepository(t, origin)
+    await createBranch(repository, 'origin/topic', null)
+    await rawGit(repository, [
+      'checkout',
+      '--track',
+      '-b',
+      'work',
+      'refs/heads/origin/topic',
+    ])
+    const work = await getBranchOrError(repository, 'work')
+    assert.equal(work.upstream, null)
+    const store = new GitStore(repository, shell, new TestStatsStore())
+    await store.loadStatus()
+    const tip = store.tip
+    assert.ok(tip.kind === TipState.Valid)
+    assert.equal(tip.branch.upstream, null)
+    assert.equal(await getBranchAheadBehind(repository, work), null)
+  })
+
+  it('never forces a rename onto an existing branch hidden by a tag', async t => {
+    const repository = await seed(t, { file: 'base' })
+    await createBranch(repository, 'topic', null)
+    await createTag(repository, 'topic', 'HEAD')
+    const topic = await getBranchOrError(repository, 'topic')
+    await rawGit(repository, ['commit', '--allow-empty', '-m', '本地提交'])
+    const main = await getBranchOrError(repository, 'master')
+    await assert.rejects(renameBranch(repository, main, topic.name))
+    assert.deepEqual(await getBranchOrError(repository, 'topic'), topic)
+    assert.deepEqual(await getBranchOrError(repository, 'master'), main)
+  })
+
   describe('tip', () => {
     it('returns unborn for new repository', async t => {
       const repository = await setupEmptyRepository(t)
@@ -191,6 +282,32 @@ describe('git/branch', () => {
   })
 
   describe('deleteRemoteBranch', () => {
+    for (const branchExists of [true, false]) {
+      const state = branchExists ? 'exists' : 'has already been deleted'
+      it(`preserves a same-named tag when the remote branch ${state}`, async t => {
+        const path = await setupFixtureRepository(t, 'test-repo')
+        const remote = new Repository(path, -1, null, false)
+        const name = 'topic'
+        await createBranch(remote, name, null)
+        const local = await setupLocalForkOfRepository(t, remote)
+        const trackingRef = `refs/remotes/origin/${name}`
+        assert.equal((await getBranches(local, trackingRef)).length, 1)
+
+        if (!branchExists) {
+          await deleteLocalBranch(remote, name)
+        }
+        await createTag(remote, name, 'HEAD')
+        await deleteRemoteBranch(local, { name: 'origin', url: '' }, name)
+
+        assert((await getAllTags(remote)).has(name))
+        assert.equal(
+          (await getBranches(remote, `refs/heads/${name}`)).length,
+          0
+        )
+        assert.equal((await getBranches(local, trackingRef)).length, 0)
+      })
+    }
+
     it('delete a local branches upstream branch', async t => {
       const path = await setupFixtureRepository(t, 'test-repo')
       const mockRemote = new Repository(path, -1, null, false)
