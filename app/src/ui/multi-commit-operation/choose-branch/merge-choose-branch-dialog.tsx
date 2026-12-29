@@ -84,17 +84,27 @@ export class MergeChooseBranchDialog extends React.Component<
   }
 
   private getDialogTitle = () => {
-    const truncatedName = truncateWithEllipsis(
+    const targetName = truncateWithEllipsis(
       this.props.currentBranch.name,
       40
     )
+    const selectedBranch = this.state.selectedBranch
+    const sourceName = selectedBranch
+      ? truncateWithEllipsis(selectedBranch.name, 40)
+      : undefined
     const operation =
       this.props.operation === MultiCommitOperationKind.Squash
         ? '压缩合并'
         : '合并'
-    return (
+
+    return sourceName ? (
       <>
-        {operation}到 <strong>{truncatedName}</strong>
+        将 <strong>{sourceName}</strong> {operation}到{' '}
+        <strong>{targetName}</strong>
+      </>
+    ) : (
+      <>
+        选择要{operation}到 <strong>{targetName}</strong> 的分支
       </>
     )
   }

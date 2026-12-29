@@ -102,13 +102,22 @@ export class RebaseChooseBranchDialog extends React.Component<
   }
 
   private getDialogTitle = () => {
-    const truncatedName = truncateWithEllipsis(
+    const currentName = truncateWithEllipsis(
       this.props.currentBranch.name,
       40
     )
-    return (
+    const selectedBranch = this.state.selectedBranch
+    const baseName = selectedBranch
+      ? truncateWithEllipsis(selectedBranch.name, 40)
+      : undefined
+
+    return baseName ? (
       <>
-        将 <strong>{truncatedName}</strong> 变基到所选分支
+        将 <strong>{currentName}</strong> 变基到 <strong>{baseName}</strong>
+      </>
+    ) : (
+      <>
+        选择 <strong>{currentName}</strong> 的变基目标分支
       </>
     )
   }

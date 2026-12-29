@@ -47,10 +47,17 @@ function setup(
   }))
   const showBranchHistory = mock.fn<Dispatcher['showBranchHistory']>()
   const checkoutBranch = mock.fn<Dispatcher['checkoutBranch']>()
+  const showBranchComparison = mock.fn<Dispatcher['showBranchComparison']>()
+  const startMergeBranchOperation =
+    mock.fn<Dispatcher['startMergeBranchOperation']>()
+  const showRebaseDialog = mock.fn<Dispatcher['showRebaseDialog']>()
   const showPopup = mock.fn<Dispatcher['showPopup']>()
   const dispatcher = {
     showBranchHistory,
     checkoutBranch,
+    showBranchComparison,
+    startMergeBranchOperation,
+    showRebaseDialog,
     showPopup,
   } as unknown as Dispatcher
   const state = cache.get(repository)
@@ -86,6 +93,9 @@ function setup(
     folders,
     showBranchHistory,
     checkoutBranch,
+    showBranchComparison,
+    startMergeBranchOperation,
+    showRebaseDialog,
     showPopup,
   }
 }
@@ -251,6 +261,73 @@ describe('branch sidebar tree', () => {
         'origin/preview-489',
       ])
     )
+  })
+
+  it('groups branch operations and keeps their source and destination clear', () => {
+    render(<ContextMenuHost />)
+    const {
+      ui,
+      startMergeBranchOperation,
+      showRebaseDialog,
+      showBranchComparison,
+    } = setup()
+    const openBranchActions = (name: string) => {
+      fireEvent.contextMenu(ui.getByTitle(name))
+      fireEvent.click(ui.getByText('分支操作'))
+    }
+
+    openBranchActions(local.name)
+    fireEvent.click(ui.getByText('与当前分支比较'))
+    assert.deepEqual(showBranchComparison.mock.calls[0].arguments, [
+      repository,
+      local,
+    ])
+
+    openBranchActions(local.name)
+    fireEvent.click(ui.getByText('将此分支合并到当前分支'))
+    assert.deepEqual(startMergeBranchOperation.mock.calls[0].arguments, [
+      repository,
+      false,
+      local,
+    ])
+
+    openBranchActions(local.name)
+    fireEvent.click(ui.getByText('将此分支压缩合并到当前分支'))
+    assert.deepEqual(startMergeBranchOperation.mock.calls[1].arguments, [
+      repository,
+      true,
+      local,
+    ])
+
+    openBranchActions(local.name)
+    fireEvent.click(ui.getByText('将当前分支变基到此分支'))
+    assert.deepEqual(showRebaseDialog.mock.calls[0].arguments, [
+      repository,
+      local,
+    ])
+
+    openBranchActions(current.name)
+    fireEvent.click(ui.getByText('合并其他分支…'))
+    assert.deepEqual(startMergeBranchOperation.mock.calls[2].arguments, [
+      repository,
+      false,
+      undefined,
+    ])
+
+    openBranchActions(current.name)
+    fireEvent.click(ui.getByText('压缩合并其他分支…'))
+    assert.deepEqual(startMergeBranchOperation.mock.calls[3].arguments, [
+      repository,
+      true,
+      undefined,
+    ])
+
+    openBranchActions(current.name)
+    fireEvent.click(ui.getByText('将当前分支变基到其他分支…'))
+    assert.deepEqual(showRebaseDialog.mock.calls[1].arguments, [
+      repository,
+      undefined,
+    ])
   })
 
   it('previews history on the first click and checks out once on double-click', () => {
