@@ -105,6 +105,18 @@ describe('branch sidebar tree', () => {
     assert.equal(checkoutBranch.mock.callCount(), 0)
   })
 
+  it('only shows disclosure arrows in the local and remote branch trees', () => {
+    const { ui, folders } = setup()
+    assert.equal(ui.container.querySelector('.branch-entry svg'), null)
+    assert.equal(
+      ui.container.querySelector('.branch-tree-directory .folder-icon'),
+      null
+    )
+    for (const group of folders('origin')) {
+      assert.equal(group.querySelectorAll('svg').length, 1)
+    }
+  })
+
   it('reserves the trailing number and highlights matches within it', () => {
     const { ui, filter } = setup()
     filter('preview-48')

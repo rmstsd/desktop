@@ -96,6 +96,7 @@ export function FolderIcon({ expanded }: { readonly expanded: boolean }) {
 interface IFileTreeDirectoryProps {
   readonly row: IFileTreeDirectory
   readonly onToggle: (path: string) => void
+  readonly showFolderIcon?: boolean
   readonly highlight?: ReadonlyArray<number>
   readonly className?: string
   readonly style?: React.CSSProperties
@@ -104,6 +105,7 @@ interface IFileTreeDirectoryProps {
 export function FileTreeDirectory({
   row,
   onToggle,
+  showFolderIcon = true,
   highlight,
   className = 'file-tree-directory',
   style,
@@ -134,7 +136,7 @@ export function FileTreeDirectory({
       <Octicon
         symbol={collapsed ? octicons.chevronRight : octicons.chevronDown}
       />
-      <FolderIcon expanded={!collapsed} />
+      {showFolderIcon && <FolderIcon expanded={!collapsed} />}
       <Typography.Text
         className="folder-name"
         ellipsis={{ tooltip: { title: path, mouseEnterDelay: 0.4 } }}

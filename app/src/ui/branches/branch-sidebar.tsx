@@ -71,8 +71,7 @@ const allExpanded: Readonly<Record<BranchType, ReadonlySet<string>>> = {
   [BranchType.Remote]: new Set(),
 }
 
-// Align the branch icon with a sibling folder, leaving room for long names
-// when the sidebar is narrow or the branch is deeply nested.
+// Reserve the disclosure arrow's width so sibling labels line up.
 function branchIndent(depth: number, leaf: boolean) {
   const start = token.paddingXXS + (leaf ? token.size + token.marginXXS : 0)
   return `calc(${start}px + min(${depth * token.paddingSM}px, ${depth * 6}%, 24%))`
@@ -374,20 +373,13 @@ const SidebarList = React.memo(function SidebarList({
             marginInlineEnd: token.marginXS,
             paddingInlineStart: branchIndent(depth, true),
             paddingInlineEnd: token.paddingXXS,
-            gap: token.marginXXS,
             color: active || viewing ? token.colorPrimary : token.colorText,
             fontWeight: active ? token.fontWeightStrong : undefined,
             background: active || viewing ? token.colorPrimaryBg : undefined,
             borderRadius: token.borderRadius,
           }}
         >
-          <Octicon symbol={octicons.gitBranch} height={token.size} />
           <BranchName name={branch.name} matches={matches} />
-          {active && (
-            <span style={{ marginLeft: 'auto', display: 'flex' }}>
-              <Octicon symbol={octicons.check} />
-            </span>
-          )}
         </div>
       )
     },
@@ -422,6 +414,7 @@ const SidebarList = React.memo(function SidebarList({
           renderDirectory: (row, type) => (
             <FileTreeDirectory
               className="branch-tree-directory"
+              showFolderIcon={false}
               row={row}
               highlight={row.highlight}
               onToggle={path => onToggleDirectory(type, path)}

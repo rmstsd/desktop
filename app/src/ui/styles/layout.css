@@ -2876,14 +2876,10 @@ body.platform-win32 .ahead-behind {
 .branch-sidebar .branch-entry {
   display: flex;
   align-items: center;
-  gap: var(--spacing-half);
   padding: 0 var(--spacing);
   min-width: 0;
   flex: 1;
   height: 100%;
-}
-.branch-sidebar .branch-entry .octicon {
-  flex-shrink: 0;
 }
 .branch-sidebar .branch-entry .branch-name {
   overflow: hidden;
