@@ -1,5 +1,6 @@
 import { editor } from 'monaco-editor/esm/vs/editor/editor.api.js'
 import { showContextualMenu, type IMenuItem } from '../../lib/menu-item'
+import { writeClipboardText } from '../main-process-proxy'
 import {
   DiffSelectionType,
   type DiffSelection,
@@ -67,10 +68,13 @@ export function bindDiffGutter(
 
   // Unified mode renders deletions as view zones on the modified side.
   // They have no modified line number and must never toggle the adjacent line.
-  function deletedLine(target: editor.IMouseTargetViewZone, y: number) {
-    const zone = target.element?.closest(
+  function deletedLine(
+    target: editor.IMouseTargetViewZone,
+    y: number,
+    zone = target.element?.closest(
       '.inline-deleted-margin-view-zone, .line-delete-selectable'
     )
+  ) {
     if (!zone || options.showSideBySideDiff) {
       return undefined
     }
@@ -99,7 +103,8 @@ export function bindDiffGutter(
   function showMenu(
     code: editor.ICodeEditor,
     event: MouseEvent,
-    index?: number
+    index?: number,
+    inlineSelection = false
   ) {
     const items: IMenuItem[] = []
     if (interactive && index !== undefined) {
@@ -141,16 +146,20 @@ export function bindDiffGutter(
     }
     const text = code.getModel()
     const selected = code.getSelection()
-    // Inline deletions can be selected as ordinary DOM text.
-    const domSelection = window.getSelection()
-    const copied =
-      (host.contains(domSelection?.anchorNode) && domSelection.toString()) ||
-      (selected && text?.getValueInRange(selected))
+    const copied = !inlineSelection && selected && text?.getValueInRange(selected)
     items.push(
       {
         label: '复制',
-        enabled: !!copied,
-        action: () => navigator.clipboard.writeText(copied),
+        shortcut: __DARWIN__ ? '⌘C' : 'Ctrl+C',
+        enabled: inlineSelection || !!copied,
+        action: () => {
+          if (inlineSelection) {
+            // Monaco maps the rendered spaces and tabs back to the original text.
+            document.execCommand('copy')
+          } else if (copied) {
+            writeClipboardText(copied)
+          }
+        },
       },
       {
         label: '全选',
@@ -178,6 +187,34 @@ export function bindDiffGutter(
     return target.position
       ? lines.get(target.position.lineNumber)?.patchIndex
       : undefined
+  }
+
+  // Inline deletions use a DOM selection. Opening Monaco's context menu would
+  // focus the modified editor and clear that selection before Copy runs.
+  function onInlineContextMenu(event: MouseEvent) {
+    const zone =
+      event.target instanceof Element
+        ? event.target.closest('.line-delete-selectable')
+        : null
+    const selected = window.getSelection()
+    if (
+      !zone ||
+      !selected ||
+      selected.isCollapsed ||
+      !zone.contains(selected.anchorNode) ||
+      !zone.contains(selected.focusNode)
+    ) {
+      return
+    }
+    event.preventDefault()
+    event.stopPropagation()
+    // Hit testing can return the adjacent modified line's DOM element.
+    const target = modified.getTargetAtClientPoint(event.clientX, event.clientY)
+    const index =
+      target?.type === editor.MouseTargetType.CONTENT_VIEW_ZONE
+        ? deletedLine(target, event.clientY, zone)?.patchIndex
+        : undefined
+    showMenu(modified, event, index, true)
   }
 
   let start: number | undefined
@@ -277,11 +314,13 @@ export function bindDiffGutter(
     }
   }
   host.addEventListener('keydown', onKeyDown, true)
+  host.addEventListener('contextmenu', onInlineContextMenu, true)
   window.addEventListener('mousemove', updateEnd, true)
   window.addEventListener('mouseup', finish, true)
   window.addEventListener('blur', cancel)
   return () => {
     host.removeEventListener('keydown', onKeyDown, true)
+    host.removeEventListener('contextmenu', onInlineContextMenu, true)
     window.removeEventListener('mousemove', updateEnd, true)
     window.removeEventListener('mouseup', finish, true)
     window.removeEventListener('blur', cancel)

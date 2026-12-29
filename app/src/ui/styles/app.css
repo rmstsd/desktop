@@ -38,7 +38,10 @@ body {
   accent-color: var(--ant-color-primary);
 }
 
-:not(input, textarea, button, a, select, summary, [role='button'], label[for]) {
+:not(
+  input, textarea, button, a, select, summary, [role='button'], label[for],
+  .diff-editor-host *
+) {
   cursor: default;
 }
 
