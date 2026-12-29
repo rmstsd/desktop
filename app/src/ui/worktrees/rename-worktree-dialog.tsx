@@ -76,6 +76,7 @@ export class RenameWorktreeDialog extends React.Component<
 
     return (
       <ModalHost
+        className="rename-worktree-dialog"
         id="rename-worktree"
         onDismissed={this.props.onDismissed}
         onSubmit={this.onSubmit}

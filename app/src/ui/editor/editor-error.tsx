@@ -72,7 +72,12 @@ export class EditorError extends React.Component<IEditorErrorProps, {}> {
             borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
           }}
         >
-          <Flex gap={token.marginXS} justify="end" wrap={true}>
+          <Flex
+            className="editor-preferences-actions"
+            gap={token.marginXS}
+            justify="end"
+            wrap={true}
+          >
             <Button
               type="default"
               htmlType="reset"
@@ -99,7 +104,12 @@ export class EditorError extends React.Component<IEditorErrorProps, {}> {
             borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
           }}
         >
-          <Flex gap={token.marginXS} justify="end" wrap={true}>
+          <Flex
+            className="editor-help-actions"
+            gap={token.marginXS}
+            justify="end"
+            wrap={true}
+          >
             <Button
               type="default"
               htmlType="reset"
@@ -125,7 +135,12 @@ export class EditorError extends React.Component<IEditorErrorProps, {}> {
           borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
         }}
       >
-        <Flex gap={token.marginXS} justify="end" wrap={true}>
+        <Flex
+          className="editor-error-actions"
+          gap={token.marginXS}
+          justify="end"
+          wrap={true}
+        >
           <Button type="primary" htmlType="submit">
             关闭
           </Button>
@@ -175,6 +190,7 @@ export class EditorError extends React.Component<IEditorErrorProps, {}> {
             </Flex>
             <Form onFinish={() => submit()} onReset={dismiss} layout="vertical">
               <Flex
+                className="editor-error-body"
                 vertical={true}
                 style={{ flex: '1 1 auto', minWidth: 0, minHeight: 0 }}
               >

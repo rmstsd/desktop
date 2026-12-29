@@ -80,7 +80,7 @@ export class OverwriteStash extends React.Component<
                 <Modal.Body className="dialog-content">
                   <div
                     id="overwrite-stash-warning-message"
-                    className="row-component"
+                    className="row-component stash-overwrite-notice"
                   >
                     当前更改将覆盖此分支上已贮藏的更改。确定要继续吗？
                   </div>

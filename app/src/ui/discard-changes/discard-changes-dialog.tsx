@@ -21,7 +21,7 @@ import { Repository } from '../../models/repository'
 import { Dispatcher } from '../dispatcher'
 import { WorkingDirectoryFileChange } from '../../models/status'
 
-import { PathText } from '../lib/path-text'
+import { DialogPathList } from '../lib/dialog-path-list'
 
 import { TrashNameLabel } from '../lib/context-menu'
 
@@ -195,17 +195,15 @@ export class DiscardChanges extends React.Component<
       )
     } else {
       return (
-        <div id="discard-changes-confirmation-file-list">
+        <div
+          className="discard-changes-confirmation"
+          id="discard-changes-confirmation-file-list"
+        >
           <p>确定要丢弃以下文件的所有更改吗？</p>
-          <div className="file-list">
-            <ul>
-              {this.props.files.map(p => (
-                <li key={p.id}>
-                  <PathText path={p.path} />
-                </li>
-              ))}
-            </ul>
-          </div>
+          <DialogPathList
+            className="discard-changes-file-list"
+            items={this.props.files}
+          />
         </div>
       )
     }

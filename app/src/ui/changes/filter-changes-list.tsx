@@ -456,6 +456,7 @@ export class FilterChangesList extends React.Component<
     )
     return (
       <Flex
+        className="changes-group-header"
         align="center"
         justify="space-between"
         style={{
@@ -572,6 +573,9 @@ export class FilterChangesList extends React.Component<
     return (
       <ChangedFile
         file={file}
+        manualResolution={this.props.conflictState?.manualResolutions.get(
+          file.path
+        )}
         treeDepth={treeDepth}
         include={isPartiallyCommittableSubmodule && include ? null : include}
         key={file.id}
@@ -656,7 +660,7 @@ export class FilterChangesList extends React.Component<
       },
     ]
 
-    showContextualMenu(items)
+    showContextualMenu(items, event)
   }
 
   private getDiscardChangesMenuItem = (
@@ -733,7 +737,7 @@ export class FilterChangesList extends React.Component<
     const { externalEditorLabel } = this.props
 
     const openInExternalEditor = externalEditorLabel
-      ? `Open in ${externalEditorLabel}`
+      ? `在 ${externalEditorLabel} 中打开`
       : DefaultEditorLabel
 
     return {
@@ -788,9 +792,7 @@ export class FilterChangesList extends React.Component<
     if (paths.length === 1) {
       const enabled = Path.basename(path) !== GitIgnoreFileName
       items.push({
-        label: __DARWIN__
-          ? 'Ignore File (Add to .gitignore)'
-          : 'Ignore file (add to .gitignore)',
+        label: '忽略此文件（添加到 .gitignore）',
         action: () => this.props.onIgnoreFile(path),
         enabled,
       })
@@ -810,18 +812,14 @@ export class FilterChangesList extends React.Component<
         })
 
         items.push({
-          label: __DARWIN__
-            ? 'Ignore Folder (Add to .gitignore)'
-            : 'Ignore folder (add to .gitignore)',
+          label: '忽略文件夹（添加到 .gitignore）',
           submenu,
           enabled,
         })
       }
     } else if (paths.length > 1) {
       items.push({
-        label: __DARWIN__
-          ? `Ignore ${paths.length} Selected Files (Add to .gitignore)`
-          : `Ignore ${paths.length} selected files (add to .gitignore)`,
+        label: `忽略选中的 ${paths.length} 个文件（添加到 .gitignore）`,
         action: () => {
           // Filter out any .gitignores that happens to be selected, ignoring
           // those doesn't make sense.
@@ -839,9 +837,7 @@ export class FilterChangesList extends React.Component<
       .slice(0, 5)
       .forEach(extension => {
         items.push({
-          label: __DARWIN__
-            ? `Ignore All ${extension} Files (Add to .gitignore)`
-            : `Ignore all ${extension} files (add to .gitignore)`,
+          label: `忽略所有 ${extension} 文件（添加到 .gitignore）`,
           action: () => this.props.onIgnorePattern(`*${extension}`),
         })
       })
@@ -850,20 +846,12 @@ export class FilterChangesList extends React.Component<
       items.push(
         { type: 'separator' },
         {
-          label: __DARWIN__
-            ? 'Include Selected Files'
-            : 'Include selected files',
-          action: () => {
-            selectedFiles.map(file => this.props.onIncludeChanged(file, true))
-          },
+          label: '勾选所选文件',
+          action: () => this.props.onIncludeChanged(selectedFiles, true),
         },
         {
-          label: __DARWIN__
-            ? 'Exclude Selected Files'
-            : 'Exclude selected files',
-          action: () => {
-            selectedFiles.map(file => this.props.onIncludeChanged(file, false))
-          },
+          label: '取消勾选所选文件',
+          action: () => this.props.onIncludeChanged(selectedFiles, false),
         },
         { type: 'separator' },
         this.getCopySelectedPathsMenuItem(selectedFiles),
@@ -1005,7 +993,7 @@ export class FilterChangesList extends React.Component<
         action: () => this.props.onOpenItemInExternalEditor(path),
       }
     )
-    showContextualMenu(items)
+    showContextualMenu(items, event)
   }
 
   private onItemContextMenu = (
@@ -1025,7 +1013,7 @@ export class FilterChangesList extends React.Component<
         ? this.getDefaultContextMenu(file)
         : this.getRebaseContextMenu(file)
 
-    showContextualMenu(items)
+    showContextualMenu(items, event)
   }
 
   private getPlaceholderMessage(
@@ -1431,7 +1419,7 @@ export class FilterChangesList extends React.Component<
 
     return (
       <div
-        className="checkbox-container"
+        className="checkbox-container changes-bulk-selection"
         onDoubleClick={event => event.stopPropagation()}
       >
         <Checkbox
@@ -1460,7 +1448,7 @@ export class FilterChangesList extends React.Component<
 
     return (
       <div
-        className="filter-box-container"
+        className="filter-box-container changes-filter-controls"
         style={{ gap: token.marginXS, marginBottom: token.marginXS }}
       >
         <span>
@@ -1575,6 +1563,7 @@ export class FilterChangesList extends React.Component<
             )}
             invalidationProps={{
               workingDirectory: workingDirectory,
+              manualResolutions: this.props.conflictState?.manualResolutions,
               isCommitting: isCommitting,
               focusedRow: this.state.focusedRow,
               showChangesFilter: this.props.showChangesFilter,
@@ -1641,10 +1630,15 @@ export class FilterChangesList extends React.Component<
   private renderNoChanges = () => {
     if (this.props.workingDirectory.files.length === 0) {
       return (
-        <Flex vertical={true} style={{ flex: 1, minHeight: 0 }}>
+        <Flex
+          className="empty-changes-list"
+          vertical={true}
+          style={{ flex: 1, minHeight: 0 }}
+        >
           {['已选择提交', '未选择提交'].map(label => (
             <Flex
               key={label}
+              className="empty-changes-group"
               vertical={true}
               style={{
                 flex: 1,

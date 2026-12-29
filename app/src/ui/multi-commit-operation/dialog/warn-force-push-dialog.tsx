@@ -82,6 +82,7 @@ export class WarnForcePushDialog extends React.Component<
             </Flex>
             <Form layout="vertical" onFinish={this.onBegin} onReset={dismiss}>
               <Flex
+                className="force-push-warning-content"
                 vertical={true}
                 gap={token.marginSM}
                 style={{
@@ -102,7 +103,10 @@ export class WarnForcePushDialog extends React.Component<
                   {operationName}完成后，GitHub Desktop
                   将允许你强制推送此分支，以更新上游分支。强制推送会改写远程提交历史，可能影响在此分支上协作的其他人。
                 </Typography.Paragraph>
-                <Flex onDoubleClick={event => event.stopPropagation()}>
+                <Flex
+                  className="force-push-warning-preference"
+                  onDoubleClick={event => event.stopPropagation()}
+                >
                   <Checkbox
                     checked={!this.state.askForConfirmationOnForcePush}
                     onChange={event =>
@@ -116,6 +120,7 @@ export class WarnForcePushDialog extends React.Component<
                 </Flex>
               </Flex>
               <Flex
+                className="force-push-warning-actions"
                 justify="end"
                 gap={token.marginXS}
                 wrap={true}

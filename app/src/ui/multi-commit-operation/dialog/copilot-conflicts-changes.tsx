@@ -1,6 +1,5 @@
-import { Button } from '../../lib/antd-ui/button'
-import { controlAttributes } from '../../lib/aria-types'
-import { Tooltip } from '../../lib/antd-ui/tooltip'
+import { Button, Flex, Tooltip } from 'antd'
+import { desktopToken as token } from '../../lib/antd-theme'
 import * as React from 'react'
 import * as Path from 'path'
 import { AppFileStatusKind, CommittedFileChange } from '../../../models/status'
@@ -270,10 +269,6 @@ export class CopilotConflictsChanges extends React.Component<
     this.setState({ hideWhitespaceInDiff })
   }
 
-  private onDiffOptionsOpened = () => {
-    this.props.dispatcher.incrementMetric('diffOptionsViewedCount')
-  }
-
   private onChangeImageDiffType = (imageDiffType: ImageDiffType) => {
     this.setState({ imageDiffType })
   }
@@ -370,9 +365,15 @@ export class CopilotConflictsChanges extends React.Component<
 
     return (
       <div className="copilot-changes-tab">
-        <div className="copilot-changes-header">
+        <Flex
+          className="copilot-changes-header"
+          align="center"
+          wrap={true}
+          gap={token.marginXS}
+          style={{ flex: 'none', minWidth: 0, padding: token.paddingSM }}
+        >
           <span className="copilot-changes-file-count">
-            {files.length} files changed
+            {files.length} 个文件有更改
           </span>
           <DiffOptions
             isInteractiveDiff={false}
@@ -380,9 +381,8 @@ export class CopilotConflictsChanges extends React.Component<
             onHideWhitespaceChangesChanged={this.onHideWhitespaceInDiffChanged}
             showSideBySideDiff={showSideBySideDiff}
             onShowSideBySideDiffChanged={this.onShowSideBySideDiffChanged}
-            onDiffOptionsOpened={this.onDiffOptionsOpened}
           />
-        </div>
+        </Flex>
         <div className="copilot-changes-content">
           <div className="copilot-changes-file-list">
             <FileList
@@ -410,18 +410,15 @@ export class CopilotConflictsChanges extends React.Component<
                 <div className="copilot-changes-diff-header-actions">
                   {(this.state.isSubheaderOverflowed ||
                     this.state.isSubheaderExpanded) && (
-                    <Tooltip delay={400}>
+                    <Tooltip
+                      mouseEnterDelay={0.4}
+                      title={
+                        this.state.isSubheaderExpanded ? '收起说明' : '展开说明'
+                      }
+                    >
                       <Button
-                        variant="secondary"
-                        className="button-component copilot-changes-diff-subheader-toggle"
+                        className="copilot-changes-diff-subheader-toggle"
                         onClick={this.onToggleSubheaderExpanded}
-                        {...controlAttributes({
-                          expanded: this.state.isSubheaderExpanded,
-                          label: this.state.isSubheaderExpanded
-                            ? 'Collapse description'
-                            : 'Expand description',
-                          controls: 'copilot-changes-diff-description',
-                        })}
                       >
                         <Octicon
                           symbol={
@@ -431,18 +428,11 @@ export class CopilotConflictsChanges extends React.Component<
                           }
                         />
                       </Button>
-                      <Tooltip.Content>
-                        {this.state.isSubheaderExpanded ? 'Collapse' : 'Expand'}
-                      </Tooltip.Content>
                     </Tooltip>
                   )}
                   <Button
-                    variant="secondary"
-                    className="button-component copilot-resolution-dropdown"
+                    className="copilot-resolution-dropdown"
                     onClick={this.onDropdownClick}
-                    {...controlAttributes({
-                      label: 'Change resolution choice',
-                    })}
                   >
                     <Octicon symbol={choiceIcon} />
                     {choiceLabel}
@@ -463,9 +453,6 @@ export class CopilotConflictsChanges extends React.Component<
                 showSideBySideDiff={showSideBySideDiff}
                 showDiffCheckMarks={false}
                 onChangeImageDiffType={this.onChangeImageDiffType}
-                onHideWhitespaceInDiffChanged={
-                  this.onHideWhitespaceInDiffChanged
-                }
               />
             )}
             {selectedFile !== null && noResolution && (

@@ -1,11 +1,11 @@
-import { Surface } from '../lib/antd-ui/surface'
-import { Button } from '../lib/antd-ui/button'
+import { Button, Flex } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
+import { AccessText } from '../lib/access-text'
 import { positionFoldout, dismissFoldout } from '../window/foldout'
 import classNames from 'classnames'
 import { controlAttributes } from '../lib/aria-types'
 import * as React from 'react'
 import { IMenu, ISubmenuItem } from '../../models/app-menu'
-import { MenuListItem } from './menu-list-item'
 import { AppMenu, CloseSource } from './app-menu'
 
 import { Dispatcher } from '../dispatcher'
@@ -180,71 +180,79 @@ export class AppMenuBarButton extends React.Component<
     const item = this.props.menuItem
 
     return (
-      <div
+      <Flex
+        align="center"
+        style={{ minWidth: 0 }}
         className={classNames(
-          'toolbar-dropdown foldout-style',
+          'app-menu-dropdown',
           this.isMenuOpen ? 'open' : 'closed'
         )}
         onKeyDown={this.onKeyDown}
       >
         {this.isMenuOpen && (
-          <div id="foldout-container" ref={positionFoldout}>
+          <div
+            className="app-menu-popup"
+            id="foldout-container"
+            ref={positionFoldout}
+          >
             <div
-              className="overlay"
+              className="overlay app-menu-backdrop"
               tabIndex={-1}
-              onClick={() => this.onDropdownStateChanged('closed', 'pointer')}
+              onClick={() => this.props.onClose(item, 'pointer')}
             />
-            <Surface
-              className="foldout"
+            <Flex
+              vertical
+              className="foldout app-menu-panel"
               style={{ height: 'auto' }}
               tabIndex={-1}
               onKeyDown={event =>
                 dismissFoldout(event, () =>
-                  this.onDropdownStateChanged('closed', 'keyboard')
+                  this.props.onClose(item, 'keyboard')
                 )
               }
             >
               {this.dropDownContentRenderer()}
-            </Surface>
+            </Flex>
           </div>
         )}
-        <div className="toolbar-button">
-          <Button
-            variant="ghost"
-            ref={this.menuButton}
-            onMouseEnter={this.onMouseEnter}
-            onPress={event =>
-              this.onDropdownStateChanged(
-                this.isMenuOpen ? 'closed' : 'open',
-                event.pointerType === 'keyboard' ? 'keyboard' : 'pointer'
-              )
-            }
-            render={props => (
-              <button {...props} role="menuitem" tabIndex={-1} />
-            )}
-            {...controlAttributes({
-              expanded: this.isMenuOpen,
-              haspopup: 'menu',
-            })}
-          >
-            <MenuListItem
-              menuItemId={`app-menu-${item.label}`}
-              item={item}
-              highlightAccessKey={this.props.highlightMenuAccessKey}
-              renderAcceleratorText={false}
-              renderSubMenuArrow={false}
-              selected={false}
-              // Root menu items are wrapped in AppMenuBarButton components which
-              // already have the role="menuitem" attribute.
-              hasNoRole={true}
-            />
-          </Button>
-        </div>
-      </div>
+        <Button
+          ref={this.menuButton}
+          id={`app-menu-${item.label}`}
+          className="app-menu-trigger"
+          type="text"
+          size="small"
+          role="menuitem"
+          tabIndex={-1}
+          autoInsertSpace={false}
+          onMouseEnter={this.onMouseEnter}
+          onClick={this.onTriggerClick}
+          {...controlAttributes({
+            expanded: this.isMenuOpen,
+            haspopup: 'menu',
+          })}
+          style={{
+            minWidth: 0,
+            height: token.controlHeightSM,
+            paddingInline: token.paddingSM / 2,
+            border: 0,
+            borderRadius: token.borderRadiusSM,
+            fontSize: token.fontSizeSM,
+            fontWeight: 'normal',
+            background: this.isMenuOpen ? token.colorPrimaryBg : undefined,
+            outlineOffset: -token.lineWidthBold,
+            transition: 'none',
+          }}
+        >
+          <AccessText
+            text={item.label}
+            highlight={this.props.highlightMenuAccessKey}
+          />
+        </Button>
+      </Flex>
     )
   }
 
-  private onMouseEnter = (event: React.MouseEvent<HTMLButtonElement>) => {
+  private onMouseEnter = () => {
     this.props.onMouseEnter(this.props.menuItem)
   }
 
@@ -273,12 +281,12 @@ export class AppMenuBarButton extends React.Component<
     this.props.onClose(this.props.menuItem, closeSource.type)
   }
 
-  private onDropdownStateChanged = (
-    state: 'closed' | 'open',
-    source: 'keyboard' | 'pointer'
-  ) => {
+  private onTriggerClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     if (this.isMenuOpen) {
-      this.props.onClose(this.props.menuItem, source)
+      this.props.onClose(
+        this.props.menuItem,
+        event.detail === 0 ? 'keyboard' : 'pointer'
+      )
     } else {
       this.props.onOpen(this.props.menuItem, true)
     }

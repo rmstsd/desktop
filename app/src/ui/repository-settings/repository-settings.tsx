@@ -210,6 +210,7 @@ export class RepositorySettings extends React.Component<
 
     return (
       <ModalHost
+        className="repository-settings-dialog"
         id="repository-settings"
         width="min(800px, calc(100vw - 48px))"
         onDismissed={this.props.onDismissed}
@@ -244,7 +245,11 @@ export class RepositorySettings extends React.Component<
                   {this.renderActiveTab()}
                 </SettingsTabs>
                 <Modal.Footer className="dialog-footer">
-                  <Flex gap={token.marginXS} justify="end">
+                  <Flex
+                    className="repository-settings-actions"
+                    gap={token.marginXS}
+                    justify="end"
+                  >
                     <Button htmlType="reset">取消</Button>
                     <Button
                       type="primary"
@@ -426,8 +431,16 @@ export class RepositorySettings extends React.Component<
     ]
 
     return (
-      <Flex vertical={true} gap={token.marginXS}>
-        <Form.Item label="账户" style={{ marginBottom: 0 }}>
+      <Flex
+        className="repository-account-settings"
+        vertical={true}
+        gap={token.marginXS}
+      >
+        <Form.Item
+          className="repository-account-field"
+          label="账户"
+          style={{ marginBottom: 0 }}
+        >
           <Select
             value={
               identity === null

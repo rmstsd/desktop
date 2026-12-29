@@ -17,11 +17,13 @@ export class CloneGenericRepository extends React.Component<ICloneGenericReposit
   public render() {
     return (
       <Flex
+        className="clone-repository-url-panel"
         vertical={true}
         gap={token.marginLG}
         style={{ padding: token.paddingLG }}
       >
         <Form.Item
+          className="clone-repository-url-field"
           label="仓库 URL 或用户名/仓库名"
           extra={
             <>

@@ -1,7 +1,5 @@
-import { Surface } from '../lib/antd-ui/surface'
-import { preserveChildFocus } from '../lib/focus-within'
-
 import * as React from 'react'
+import { Typography } from 'antd'
 import { IAPIWorkflowJobStep } from '../../lib/api'
 import {
   getCheckRunGroupNames,
@@ -9,9 +7,15 @@ import {
   IRefCheck,
   isFailure,
 } from '../../lib/ci-checks/ci-checks'
+import { desktopToken as token } from '../lib/antd-theme'
+import { List } from '../lib/list'
 import { CICheckRunListItem } from './ci-check-run-list-item'
-
-import classNames from 'classnames'
+import { CICheckRunStepListHeader } from './ci-check-run-step-list-header'
+import { CICheckRunNoStepItem } from './ci-check-run-no-steps'
+import {
+  CICheckRunActionsJobStepListItem,
+  jobStepHeight,
+} from './ci-check-run-actions-job-step-item'
 
 interface ICICheckRunListProps {
   /** List of check runs to display */
@@ -45,182 +49,213 @@ interface ICICheckRunListProps {
   readonly onRerunJob?: (checkRun: IRefCheck) => void
 }
 
-interface ICICheckRunListState {
-  readonly checkRunGroups: Map<string, ReadonlyArray<IRefCheck>>
-  readonly checkRunExpanded: string | null
-  readonly hasUserToggledCheckRun: boolean
-}
+type CheckRow =
+  | { readonly kind: 'group'; readonly title: string }
+  | { readonly kind: 'check' | 'summary' | 'empty'; readonly check: IRefCheck }
+  | {
+      readonly kind: 'step'
+      readonly check: IRefCheck
+      readonly step: IAPIWorkflowJobStep
+    }
 
-/** The CI Check list. */
-export class CICheckRunList extends React.PureComponent<
-  ICICheckRunListProps,
-  ICICheckRunListState
-> {
-  public constructor(props: ICICheckRunListProps) {
-    super(props)
-    this.state = this.setupStateAfterCheckRunPropChange(this.props, null)
-  }
+/** Checks and expanded steps share one scroll position in the popover. */
+export function CICheckRunList(props: ICICheckRunListProps) {
+  const { checkRuns, isCondensedView, selectable, notExpandable } = props
+  const [toggled, setToggled] = React.useState<number | null>()
+  const [focused, setFocused] = React.useState<number>()
+  const groups = React.useMemo(
+    () => getCheckRunsGroupedByActionWorkflowNameAndEvent(checkRuns),
+    [checkRuns]
+  )
 
-  public componentDidUpdate(prevProps: ICICheckRunListProps) {
-    const { checkRunExpanded, hasUserToggledCheckRun } =
-      this.setupStateAfterCheckRunPropChange(this.props, this.state)
-
-    let foundDiffStatus = false
-    for (const prevCR of prevProps.checkRuns) {
-      const diffStatus = this.props.checkRuns.find(
-        cr => cr.id === prevCR.id && cr.status !== prevCR.status
-      )
-      if (diffStatus !== undefined) {
-        foundDiffStatus = true
-        break
+  // Only auto-open the first failed job until the user makes a choice.
+  const { rows, expanded, firstFailure } = React.useMemo(() => {
+    const names = getCheckRunGroupNames(groups)
+    const grouped =
+      names.length > 1 || (!isCondensedView && names[0] !== 'Other')
+    // The two-pane dialog initially shows the first failing check in API order.
+    const initialCheck = selectable
+      ? (checkRuns.find(isFailure) ?? checkRuns[0])
+      : undefined
+    const rows: CheckRow[] = []
+    let expanded = -1
+    let firstFailure = -1
+    for (const name of names) {
+      if (grouped) {
+        const title =
+          name === 'Other'
+            ? '其他'
+            : name === 'Code scanning results'
+              ? '代码扫描结果'
+              : name
+        rows.push({ kind: 'group', title })
       }
-    }
 
-    if (foundDiffStatus) {
-      this.setState({
-        checkRunExpanded,
-        hasUserToggledCheckRun,
-        checkRunGroups: getCheckRunsGroupedByActionWorkflowNameAndEvent(
-          this.props.checkRuns
-        ),
-      })
-    } else {
-      this.setState({ checkRunExpanded, hasUserToggledCheckRun })
-    }
-  }
+      const checks = grouped ? (groups.get(name) ?? []) : checkRuns
+      for (const check of checks) {
+        rows.push({ kind: 'check', check })
+        const open =
+          toggled !== undefined
+            ? toggled === check.id
+            : selectable
+              ? initialCheck === check
+              : isFailure(check) && check.actionJobSteps !== undefined
+        if (notExpandable || !open || expanded !== -1) {
+          continue
+        }
 
-  private setupStateAfterCheckRunPropChange(
-    props: ICICheckRunListProps,
-    currentState: ICICheckRunListState | null
-  ): ICICheckRunListState {
-    // If the user has expanded something and then a load occurs, we don't want
-    // to reset their position.
-    if (currentState?.hasUserToggledCheckRun === true) {
-      return currentState
-    }
+        expanded = rows.length - 1
+        if (selectable) {
+          continue
+        }
 
-    const checkRunGroups = getCheckRunsGroupedByActionWorkflowNameAndEvent(
-      props.checkRuns
-    )
-    let checkRunExpanded = null
+        if (check.actionJobSteps === undefined) {
+          rows.push({ kind: 'empty', check })
+          continue
+        }
 
-    if (this.props.notExpandable !== true) {
-      // If there is a failure, we want the first check run with a failure, to
-      // be opened so the user doesn't have to click through to find it.
-      for (const group of checkRunGroups.values()) {
-        const firstFailure = group.find(
-          cr => isFailure(cr) && cr.actionJobSteps !== undefined
-        )
-        if (firstFailure !== undefined) {
-          checkRunExpanded = firstFailure.id.toString()
-          break
+        rows.push({ kind: 'summary', check })
+        for (const step of check.actionJobSteps) {
+          if (firstFailure === -1 && isFailure(step)) {
+            firstFailure = rows.length
+          }
+          rows.push({ kind: 'step', check, step })
         }
       }
     }
+    return { rows, expanded, firstFailure }
+  }, [checkRuns, groups, isCondensedView, notExpandable, selectable, toggled])
 
-    return {
-      checkRunGroups,
-      checkRunExpanded,
-      hasUserToggledCheckRun: currentState?.hasUserToggledCheckRun || false,
+  function height(row: CheckRow) {
+    switch (row.kind) {
+      case 'group':
+        return token.controlHeight
+      case 'check':
+        return isCondensedView
+          ? token.controlHeight
+          : token.controlHeightLG + token.paddingSM
+      case 'step':
+        return jobStepHeight
+      case 'summary':
+        return token.controlHeightLG
+      case 'empty':
+        return token.controlHeight * 5
     }
   }
 
-  private onCheckRunClick = (checkRun: IRefCheck): void => {
-    if (this.props.notExpandable === true) {
-      return
+  function activate(row: CheckRow) {
+    if (row.kind === 'check' && !notExpandable) {
+      const collapse = !selectable && rows[expanded] === row
+      setToggled(collapse ? null : row.check.id)
+      props.onCheckRunClick?.(row.check)
     }
-
-    // If the list is selectable, we don't want to toggle when the selected
-    // item is clicked again.
-    const checkRunExpanded =
-      this.state.checkRunExpanded === checkRun.id.toString() &&
-      !this.props.selectable
-        ? null
-        : checkRun.id.toString()
-
-    this.setState({
-      checkRunExpanded,
-      hasUserToggledCheckRun: true,
-    })
-
-    this.props.onCheckRunClick?.(checkRun)
   }
 
-  private renderListItems = (
-    checkRuns: ReadonlyArray<IRefCheck> | undefined
-  ) => {
-    if (checkRuns === undefined) {
-      // This shouldn't happen as the selection is based off the keys of the map
-      return null
+  function renderRow(index: number) {
+    const row = rows[index]
+    switch (row.kind) {
+      case 'group':
+        return (
+          <Typography.Text
+            className="ci-check-run-list-group-header"
+            strong
+            ellipsis={{ tooltip: row.title }}
+            style={{ width: '100%', backgroundColor: token.colorBgLayout }}
+          >
+            {row.title}
+          </Typography.Text>
+        )
+      case 'check':
+        return (
+          <CICheckRunListItem
+            checkRun={row.check}
+            selectable={selectable}
+            selected={selectable === true && expanded === index}
+            isCheckRunExpanded={!selectable && expanded === index}
+            notExpandable={notExpandable}
+            isCondensedView={isCondensedView}
+            hasStatusTooltip={props.hasStatusTooltip}
+          />
+        )
+      case 'step':
+        return (
+          <CICheckRunActionsJobStepListItem
+            step={row.step}
+            onViewJobStepExternally={step =>
+              props.onViewJobStep?.(row.check, step)
+            }
+          />
+        )
+      case 'summary':
+        return (
+          <div
+            className="ci-job-summary"
+            style={{ width: '100%', paddingInline: token.paddingSM }}
+          >
+            <CICheckRunStepListHeader
+              checkRun={row.check}
+              onRerunJob={props.onRerunJob}
+              onViewCheckExternally={() =>
+                props.onViewCheckDetails?.(row.check)
+              }
+            />
+          </div>
+        )
+      case 'empty':
+        return (
+          <CICheckRunNoStepItem
+            onViewCheckExternally={() => props.onViewCheckDetails?.(row.check)}
+          />
+        )
     }
-
-    const list = checkRuns.map((c, i) => {
-      const checkRunExpanded = this.state.checkRunExpanded === c.id.toString()
-      const selectable = this.props.selectable === true
-
-      return (
-        <CICheckRunListItem
-          checkRun={c}
-          key={i}
-          selectable={selectable}
-          selected={selectable && checkRunExpanded}
-          // Only expand check runs if the list is not selectable
-          isCheckRunExpanded={!selectable && checkRunExpanded}
-          notExpandable={this.props.notExpandable}
-          onCheckRunExpansionToggleClick={this.onCheckRunClick}
-          onViewCheckExternally={this.props.onViewCheckDetails}
-          onViewJobStep={this.props.onViewJobStep}
-          onRerunJob={this.props.onRerunJob}
-          isCondensedView={this.props.isCondensedView}
-          isHeader={false}
-          hasStatusTooltip={this.props.hasStatusTooltip}
-        />
-      )
-    })
-
-    return (
-      <Surface
-        className="focus-container list-focus-container"
-        onMouseDown={preserveChildFocus}
-      >
-        {list}
-      </Surface>
-    )
   }
 
-  private renderList = (): React.JSX.Element | null => {
-    const { checkRunGroups } = this.state
-    const checkRunGroupNames = getCheckRunGroupNames(checkRunGroups)
-    if (
-      checkRunGroupNames.length === 1 &&
-      (checkRunGroupNames[0] === 'Other' || this.props.isCondensedView)
-    ) {
-      return this.renderListItems(this.props.checkRuns)
-    }
+  const selected =
+    !selectable &&
+    focused !== undefined &&
+    focused < rows.length &&
+    rows[focused].kind !== 'group'
+      ? focused
+      : expanded
+  const reveal = firstFailure >= 0 ? firstFailure : expanded
+  const contentHeight = rows.reduce((sum, row) => sum + height(row), 0)
 
-    const groupHeaderClasses = classNames('ci-check-run-list-group-header', {
-      condensed: this.props.isCondensedView,
-    })
-
-    const groups = checkRunGroupNames.map((groupName, i) => {
-      const title =
-        groupName === 'Other'
-          ? '其他'
-          : groupName === 'Code scanning results'
-            ? '代码扫描结果'
-            : groupName
-      return (
-        <div className="ci-check-run-list-group" key={i}>
-          <h2 className={groupHeaderClasses}>{title}</h2>
-          {this.renderListItems(checkRunGroups.get(groupName))}
-        </div>
-      )
-    })
-
-    return <>{groups}</>
-  }
-
-  public render() {
-    return <div className="ci-check-run-list">{this.renderList()}</div>
-  }
+  return (
+    <div
+      className="ci-check-run-list"
+      style={{
+        height: selectable ? '100%' : contentHeight,
+        maxHeight: notExpandable ? token.controlHeight * 9 : '55vh',
+        overflow: 'hidden',
+        minWidth: 0,
+      }}
+    >
+      <List
+        role={selectable ? 'listbox' : 'list'}
+        rowCount={rows.length}
+        rowHeight={({ index }) => height(rows[index])}
+        rowRenderer={renderRow}
+        canSelectRow={index => rows[index].kind !== 'group'}
+        selectedRows={selected < 0 ? [] : [selected]}
+        scrollToRow={reveal < 0 ? undefined : reveal}
+        onRowFocus={setFocused}
+        onSelectedRowChanged={(index, source) => {
+          setFocused(index)
+          if (selectable && source.kind === 'keyboard') {
+            activate(rows[index])
+          }
+        }}
+        onRowClick={(index, source) => {
+          const row = rows[index]
+          if (row.kind === 'step' && source.kind === 'keyboard') {
+            props.onViewJobStep?.(row.check, row.step)
+          } else if (row.kind === 'empty' && source.kind === 'keyboard') {
+            props.onViewCheckDetails?.(row.check)
+          } else {
+            activate(row)
+          }
+        }}
+      />
+    </div>
+  )
 }

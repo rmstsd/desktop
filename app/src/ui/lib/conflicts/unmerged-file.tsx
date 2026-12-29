@@ -1,7 +1,7 @@
-import { Button } from '../antd-ui/button'
-import { controlAttributes } from '../aria-types'
+import { Button, Flex, Tooltip, Typography } from 'antd'
+import { desktopToken as token } from '../antd-theme'
+import { FileIcon } from '../file-status'
 import classNames from 'classnames'
-import { Tooltip } from '../antd-ui/tooltip'
 import * as React from 'react'
 import {
   isConflictWithMarkers,
@@ -36,6 +36,25 @@ import { revealInFileManager } from '../../../lib/app-shell'
 import { DialogPreferredFocusClassName } from '../../window/modal-host'
 
 const defaultConflictsResolvedMessage = 'No conflicts remaining'
+
+function renderFileDetails(path: string, summary: string) {
+  return (
+    <Flex
+      vertical
+      className="column-left conflict-file-details"
+      style={{ minWidth: 0, flex: 1 }}
+    >
+      <PathText path={path} />
+      <Typography.Text
+        className="file-conflicts-status"
+        type="secondary"
+        ellipsis={{ tooltip: summary }}
+      >
+        {summary}
+      </Typography.Text>
+    </Flex>
+  )
+}
 
 /**
  * Renders an unmerged file status and associated buttons for the merge conflicts modal
@@ -150,30 +169,30 @@ function renderResolvedFile(props: {
     props.branch
   )
   return (
-    <li key={props.path} className="unmerged-file-status-resolved">
-      <Octicon symbol={octicons.fileCode} className="file-octicon" />
-      <div className="column-left" id={props.path}>
-        <PathText path={props.path} />
-        <div className="file-conflicts-status">{fileStatusSummary}</div>
-      </div>
+    <Flex
+      key={props.path}
+      className="unmerged-file-status-resolved"
+      align="center"
+      gap={token.marginXS}
+    >
+      <FileIcon
+        status={props.status}
+        manualResolution={props.manualResolution}
+      />
+      {renderFileDetails(props.path, fileStatusSummary)}
       {fileStatusSummary === defaultConflictsResolvedMessage ? null : (
         <Button
-          variant="secondary"
           className="button-component undo-button"
           onClick={makeUndoManualResolutionClickHandler(
             props.path,
             props.repository,
             props.dispatcher
           )}
-          {...controlAttributes({ describedby: props.path })}
         >
           Undo
         </Button>
       )}
-      <div className="green-circle">
-        <Octicon symbol={octicons.check} />
-      </div>
-    </li>
+    </Flex>
   )
 }
 
@@ -228,16 +247,12 @@ function renderManualConflictedFile(props: {
 
   const content = (
     <>
-      <div className="column-left">
-        <PathText path={props.path} />
-        <div className="file-conflicts-status">{conflictTypeString}</div>
-      </div>
-      <div className="action-buttons">
+      {renderFileDetails(props.path, conflictTypeString)}
+      <div className="action-buttons conflict-file-actions">
         <Button
-          variant="secondary"
           className={classNames('button-component', resolveButtonClassName)}
           onClick={onDropdownClick}
-          render={props => <button {...props} onKeyDown={onDropdownKeyDown} />}
+          onKeyDown={onDropdownKeyDown}
         >
           Resolve
           <Octicon symbol={octicons.triangleDown} />
@@ -246,18 +261,24 @@ function renderManualConflictedFile(props: {
     </>
   )
 
-  return renderConflictedFileWrapper(props.path, content)
+  return renderConflictedFileWrapper(props.path, props.status, content)
 }
 
 function renderConflictedFileWrapper(
   path: string,
+  status: ConflictedFileStatus,
   content: React.JSX.Element
 ): React.JSX.Element {
   return (
-    <li key={path} className="unmerged-file-status-conflicts">
-      <Octicon symbol={octicons.fileCode} className="file-octicon" />
+    <Flex
+      key={path}
+      className="unmerged-file-status-conflicts"
+      align="center"
+      gap={token.marginXS}
+    >
+      <FileIcon status={status} />
       {content}
-    </li>
+    </Flex>
   )
 }
 
@@ -311,42 +332,35 @@ function renderConflictedFileWithConflictMarkers(props: {
 
   const content = (
     <>
-      <div className="column-left">
-        <PathText path={props.path} />
-        <div className="file-conflicts-status">{message}</div>
-      </div>
-      <div className="action-buttons">
-        <Tooltip delay={400} isDisabled={!tooltip}>
+      {renderFileDetails(props.path, message)}
+      <Flex
+        className="action-buttons conflict-file-actions"
+        gap={token.marginXXS}
+      >
+        <Tooltip mouseEnterDelay={0.4} title={tooltip}>
           <Button
-            variant="secondary"
             className={classNames(
               'button-component',
               openEditorButtonClassName
             )}
-            isDisabled={disabled}
+            disabled={disabled}
             onClick={props.onOpenEditorClick}
           >
             {editorButtonString(props.resolvedExternalEditor)}
           </Button>
-          <Tooltip.Content>{tooltip}</Tooltip.Content>
         </Tooltip>
         <Button
-          variant="secondary"
           className="button-component small-button button-group-item arrow-menu"
           onClick={onDropdownClick}
-          render={props => <button {...props} onKeyDown={onDropdownKeyDown} />}
-          {...controlAttributes({
-            label: 'File resolution options',
-            haspopup: 'menu',
-            expanded: props.isFileResolutionOptionsMenuOpen,
-          })}
+          onKeyDown={onDropdownKeyDown}
+          title="File resolution options"
         >
           <Octicon symbol={octicons.triangleDown} />
         </Button>
-      </div>
+      </Flex>
     </>
   )
-  return renderConflictedFileWrapper(props.path, content)
+  return renderConflictedFileWrapper(props.path, props.status, content)
 }
 
 /** makes a click handling function for manual conflict resolution options */
@@ -383,6 +397,7 @@ const makeManualConflictDropdownOnKeyDownHandler = (
 ) => {
   return (event: React.KeyboardEvent<HTMLButtonElement>) => {
     if (event.key === 'ArrowDown') {
+      event.stopPropagation()
       return makeManualConflictDropdownClickHandler(
         relativeFilePath,
         status,

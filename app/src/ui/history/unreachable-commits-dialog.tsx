@@ -96,7 +96,7 @@ export class UnreachableCommitsDialog extends React.Component<
   private renderTabs() {
     return (
       <Tabs
-        className="desktop-tabs"
+        className="desktop-tabs unreachable-commits-tabs"
         orientation="horizontal"
         selectedKey={this.state.selectedTab}
         onSelectionChange={key => this.onTabClicked(Number(key))}

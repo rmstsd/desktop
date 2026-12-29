@@ -253,10 +253,10 @@ export class CloneableRepositoryFilterList extends React.PureComponent<ICloneabl
           <Tooltip.Trigger
             role="presentation"
             tabIndex={-1}
-            className="name"
             render={props => (
               <div
                 {...props}
+                className="name clone-repository-item-name"
                 onMouseEnter={whenClipped(props.onMouseEnter)}
                 onPointerEnter={whenClipped(props.onPointerEnter)}
                 onFocus={whenClipped(props.onFocus)}
@@ -266,10 +266,10 @@ export class CloneableRepositoryFilterList extends React.PureComponent<ICloneabl
             <HighlightText text={item.text[0]} highlight={matches.title} />
           </Tooltip.Trigger>
           <Tooltip.Content>
-            <div className="tooltip-content">{item.text[0]}</div>
+            <div className="tooltip-content clone-repository-name-tooltip">{item.text[0]}</div>
           </Tooltip.Content>
         </Tooltip>
-        {item.archived && <div className="archived">已归档</div>}
+        {item.archived && <div className="archived clone-repository-archive-status">已归档</div>}
       </div>
     )
   }
@@ -301,14 +301,14 @@ export class CloneableRepositoryFilterList extends React.PureComponent<ICloneabl
 
     if (loading && (repositories === null || repositories.length === 0)) {
       return (
-        <Surface className="no-items loading">{`正在从 ${account.friendlyEndpoint} 加载仓库…`}</Surface>
+        <Surface className="no-items loading clone-repositories-loading">{`正在从 ${account.friendlyEndpoint} 加载仓库…`}</Surface>
       )
     }
 
     if (this.props.filterText.length !== 0) {
       return (
-        <Surface className="no-items no-results-found">
-          <div>
+        <Surface className="no-items no-results-found clone-repositories-no-results">
+          <div className="clone-repositories-no-results-message">
             找不到与以下内容匹配的仓库： <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{this.props.filterText}</Chip>
           </div>
         </Surface>
@@ -316,8 +316,8 @@ export class CloneableRepositoryFilterList extends React.PureComponent<ICloneabl
     }
 
     return (
-      <Surface className="no-items empty-repository-list">
-        <div>
+      <Surface className="no-items empty-repository-list clone-account-empty-state">
+        <div className="clone-account-empty-message">
           <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{this.props.account.login}</Chip> 在 {account.friendlyEndpoint}{' '}
           上似乎没有仓库。{' '}
           <Button

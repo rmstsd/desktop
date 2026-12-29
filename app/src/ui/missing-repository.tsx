@@ -132,12 +132,12 @@ export class MissingRepository extends React.Component<
 
     if (isPathUnsafe) {
       return (
-        <UiView id="missing-repository-view">
-          <div className="title-container">
+        <UiView className="unsafe-repository-view" id="missing-repository-view">
+          <div className="title-container unsafe-repository-notice">
             <div className="title">
               仓库“{this.props.repository.name}”可能不安全
             </div>
-            <div className="details">
+            <div className="details unsafe-repository-details">
               <p>
                 位于 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{unsafePath}</Chip> 的 Git
                 仓库似乎属于这台计算机上的其他用户。添加不受信任的仓库可能会自动执行其中的文件。
@@ -148,16 +148,16 @@ export class MissingRepository extends React.Component<
             </div>
           </div>
 
-          <div className="row-component">{buttons}</div>
+          <div className="row-component unsafe-repository-actions">{buttons}</div>
         </UiView>
       )
     }
 
     return (
-      <UiView id="missing-repository-view">
-        <div className="title-container">
+      <UiView className="missing-repository-view" id="missing-repository-view">
+        <div className="title-container missing-repository-notice">
           <div className="title">找不到仓库“{this.props.repository.name}”</div>
-          <div className="details">
+          <div className="details missing-repository-details">
             上次所在位置为{' '}
             <span className="path">{this.props.repository.path}</span>。
             <Button
@@ -170,7 +170,7 @@ export class MissingRepository extends React.Component<
           </div>
         </div>
 
-        <div className="row-component">{buttons}</div>
+        <div className="row-component missing-repository-actions">{buttons}</div>
       </UiView>
     )
   }

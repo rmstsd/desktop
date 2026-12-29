@@ -1,13 +1,11 @@
-import { Chip } from '../../lib/antd-ui/chip'
-import { Button } from '../../lib/antd-ui/button'
-import { Tooltip } from '../../lib/antd-ui/tooltip'
+import { Button, Flex, Tag, Tooltip, Typography } from 'antd'
+import { desktopToken as token } from '../../lib/antd-theme'
+import { List } from '../../lib/list'
 import {
   copy as copyIcon,
   check as copiedIcon,
 } from '../../octicons/octicons.generated'
 import { copyText } from '../../lib/copy-text'
-import { controlAttributes } from '../../lib/aria-types'
-import { Link } from '../../lib/antd-ui/link'
 import { openExternalLink } from '../../lib/open-external-link'
 import * as React from 'react'
 
@@ -21,7 +19,6 @@ import { MultiCommitOperationKind } from '../../../models/multi-commit-operation
 
 import { SandboxedMarkdown } from '../../lib/sandboxed-markdown'
 
-
 import { Octicon } from '../../octicons'
 import * as octicons from '../../octicons/octicons.generated'
 
@@ -34,45 +31,38 @@ interface ICopilotConflictsResolutionSummaryProps {
 
 /**
  * Builds the operation subheading — e.g. "Merging Feature-A into
- * Feature-B" — with branch names wrapped in `<Ref>` for consistent
- * styling across the app.
+ * Feature-B" — with branch names displayed as tags.
  */
 function getOperationPhrase(
   kind: MultiCommitOperationKind,
   ourLabel: string,
   theirLabel: string
 ): React.JSX.Element {
+  const ours = <Tag className="ref-component">{ourLabel}</Tag>
+  const theirs = <Tag className="ref-component">{theirLabel}</Tag>
   switch (kind) {
     case MultiCommitOperationKind.Merge:
       return (
         <span>
-          Merging <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{theirLabel}</Chip> into <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{ourLabel}</Chip>
+          Merging {theirs} into {ours}
         </span>
       )
     case MultiCommitOperationKind.Rebase:
       return (
         <span>
-          Rebasing <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{ourLabel}</Chip> onto <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{theirLabel}</Chip>
+          Rebasing {ours} onto {theirs}
         </span>
       )
     case MultiCommitOperationKind.CherryPick:
       return (
         <span>
-          Cherry-picking from <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{theirLabel}</Chip> into <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{ourLabel}</Chip>
+          Cherry-picking from {theirs} into {ours}
         </span>
       )
     case MultiCommitOperationKind.Squash:
-      return (
-        <span>
-          Squashing into <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{ourLabel}</Chip>
-        </span>
-      )
+      return <span>Squashing into {ours}</span>
     case MultiCommitOperationKind.Reorder:
-      return (
-        <span>
-          Reordering <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{ourLabel}</Chip>
-        </span>
-      )
+      return <span>Reordering {ours}</span>
     default:
       return assertNever(kind, `Unknown operation kind: ${kind}`)
   }
@@ -174,19 +164,77 @@ export class CopilotConflictsResolutionSummary extends React.Component<ICopilotC
     return (
       <div className="copilot-conflicts-summary-references">
         <h3 className="copilot-conflicts-summary-references-title">Context</h3>
-        <ul className="copilot-conflicts-summary-reference-list">
-          {references.map((ref, i) => (
-            <li
-              key={`${ref.kind}-${i}`}
-              className="copilot-conflicts-summary-reference-item"
-            >
-              {renderReference(ref, this.props.gitHubRepository)}
-            </li>
-          ))}
-        </ul>
+        <References
+          references={references}
+          repository={this.props.gitHubRepository}
+        />
       </div>
     )
   }
+}
+
+function References({
+  references,
+  repository,
+}: {
+  readonly references: ReadonlyArray<IConflictContextReference>
+  readonly repository: GitHubRepository | null
+}) {
+  const [focused, setFocused] = React.useState<number>()
+  return (
+    <div
+      className="copilot-conflicts-summary-reference-list"
+      style={{
+        height: Math.min(6, references.length) * token.controlHeight,
+        maxHeight: '30vh',
+      }}
+    >
+      <List
+        role="list"
+        rowCount={references.length}
+        rowHeight={token.controlHeight}
+        selectedRows={
+          focused !== undefined && focused < references.length ? [focused] : []
+        }
+        onSelectedRowChanged={setFocused}
+        onRowFocus={setFocused}
+        onRowClick={(_, source) => {
+          if (
+            source.kind === 'keyboard' &&
+            source.event.target === source.event.currentTarget &&
+            source.event.target instanceof HTMLElement
+          ) {
+            source.event.target.querySelector<HTMLElement>('a, button')?.click()
+          }
+        }}
+        rowRenderer={index => {
+          const ref = references[index]
+          return (
+            <Flex
+              key={
+                ref.kind === 'commit' ? ref.commit.sha : ref.pullRequest.number
+              }
+              className="copilot-conflicts-summary-reference-item"
+              align="center"
+              gap={token.marginXXS}
+              style={{
+                width: '100%',
+                minWidth: 0,
+                paddingRight: token.paddingSM,
+              }}
+              onKeyDown={event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.stopPropagation()
+                }
+              }}
+            >
+              {renderReference(ref, repository)}
+            </Flex>
+          )
+        }}
+      />
+    </div>
+  )
 }
 
 function buildPullRequestUrl(
@@ -212,17 +260,24 @@ function buildCommitUrl(
 function renderTitle(text: string, url: string | null): React.JSX.Element {
   if (url === null) {
     return (
-      <span className="copilot-conflicts-summary-reference-title">{text}</span>
+      <Typography.Text
+        ellipsis={{ tooltip: text }}
+        className="copilot-conflicts-summary-reference-title"
+      >
+        {text}
+      </Typography.Text>
     )
   }
   return (
-    <Link
+    <Typography.Link
       href={url}
+      title={text}
+      ellipsis={true}
       className="link-button-component copilot-conflicts-summary-reference-title"
       onClick={openExternalLink}
     >
       {text}
-    </Link>
+    </Typography.Link>
   )
 }
 
@@ -263,26 +318,26 @@ function renderReference(
           )}
           <span className="copilot-conflicts-summary-reference-commit-ref">
             <span className="ref selectable">{ref.commit.shortSha}</span>
-            <Tooltip delay={400}>
+            <Tooltip title="Copy the full SHA" mouseEnterDelay={0.4}>
               <Button
-                variant="ghost"
+                type="text"
+                size="small"
                 className="button-component copy-button"
-                onPress={event => copyText(event.target, ref.commit.sha)}
-                {...controlAttributes({ label: 'Copy the full SHA' })}
+                onClick={event => copyText(event.currentTarget, ref.commit.sha)}
+                title="Copy the full SHA"
               >
                 <Octicon
                   symbol={copyIcon}
                   className="copy-icon"
-                  height={24}
+                  height={token.fontSizeLG}
                 />
                 <Octicon
                   symbol={copiedIcon}
                   className="copied-icon"
-                  height={24}
+                  height={token.fontSizeLG}
                 />
                 <span role="status" className="sr-only" />
               </Button>
-              <Tooltip.Content>{'Copy the full SHA'}</Tooltip.Content>
             </Tooltip>
           </span>
           {!ref.commit.isOnRemote && (

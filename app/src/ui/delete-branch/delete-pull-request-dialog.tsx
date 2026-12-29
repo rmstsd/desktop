@@ -38,7 +38,7 @@ export class DeletePullRequest extends React.Component<IDeleteBranchProps, {}> {
         id="delete-branch"
         onDismissed={this.props.onDismissed}
         onSubmit={this.deleteBranch}
-        className="warning"
+        className="warning delete-pull-request-branch-dialog"
       >
         {({ headingId, dismiss, submit }) => (
           <>

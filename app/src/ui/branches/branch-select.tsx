@@ -123,7 +123,7 @@ export class BranchSelect extends React.Component<
     )
 
     return (
-      <div className="popover-dropdown-component">
+      <div className="popover-dropdown-component target-branch-picker">
         <Popover
           isOpen={this.state.pickerOpen}
           onOpenChange={pickerOpen => this.setState({ pickerOpen })}
@@ -133,7 +133,7 @@ export class BranchSelect extends React.Component<
             id={this.pickerId}
             className="button-component"
           >
-            <div className="button-content">{buttonContent}</div>
+            <div className="button-content target-branch-selection">{buttonContent}</div>
             <Octicon symbol={triangleDown} />
           </Button>
           <Popover.Content
@@ -143,8 +143,8 @@ export class BranchSelect extends React.Component<
           >
             <Popover.Arrow />
             <Popover.Dialog className="popover-content">
-              <div className="popover-dropdown-wrapper">
-                <div className="popover-dropdown-header">
+              <div className="popover-dropdown-wrapper target-branch-popover">
+                <div className="popover-dropdown-header target-branch-popover-header">
                   <Popover.Heading level={3}>选择目标分支</Popover.Heading>
                   <Button
                     slot="close"
@@ -156,7 +156,7 @@ export class BranchSelect extends React.Component<
                     <Octicon symbol={closeIcon} />
                   </Button>
                 </div>
-                <div className="popover-dropdown-content">
+                <div className="popover-dropdown-content target-branch-options">
                   <BranchList
                     repository={this.props.repository}
                     allBranches={allBranches}

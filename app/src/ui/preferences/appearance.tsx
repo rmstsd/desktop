@@ -1,10 +1,6 @@
-import { ListBox } from '../lib/antd-ui/list-box'
-import { Select } from '../lib/antd-ui/select'
-import { Label } from '../lib/antd-ui/label'
-import { Checkbox } from '../lib/antd-ui/checkbox'
-import { Modal } from '../lib/antd-ui/modal'
-import * as React from 'react'
-
+import { Checkbox, Flex, Form, Select, Typography } from 'antd'
+import { useSyncExternalStore } from 'react'
+import { desktopToken as token } from '../lib/antd-theme'
 import { tabSizeDefault } from '../../lib/stores/app-store'
 import {
   DateFormat,
@@ -13,6 +9,7 @@ import {
   dateFormats,
   timeFormats,
   numberFormats,
+  numberFormatFromKey,
   numberFormatToKey,
 } from '../../models/formatting-preferences'
 import { formatNumber } from '../../lib/format-number'
@@ -32,218 +29,158 @@ interface IAppearanceProps {
   readonly onPreferAbsoluteDatesChanged: (value: boolean) => void
 }
 
-export class Appearance extends React.Component<IAppearanceProps> {
-  private onSelectedTabSizeChanged = (value: string) => {
-    this.props.onSelectedTabSizeChanged(parseInt(value))
+const dateOptions = dateFormats.map(({ pattern, example }) => ({
+  value: pattern,
+  label: `${example} （${pattern}）`,
+}))
+const timeOptions = timeFormats.map(({ pattern, example }) => ({
+  value: pattern,
+  label: `${example} （${pattern}）`,
+}))
+const numberOptions = numberFormats.map(format => ({
+  value: numberFormatToKey(format),
+  label: formatNumber(1234567.89, format),
+}))
+const tabSizeOptions = [1, 2, 3, 4, 5, 6, 8, 10, 12].map(value => ({
+  value,
+  label: value === tabSizeDefault ? `${value}（默认）` : String(value),
+}))
+
+const fieldStyle = { flex: '1 1 18em', minWidth: 0, margin: 0 }
+
+function subscribeToResize(onResize: () => void) {
+  window.addEventListener('resize', onResize)
+  return () => window.removeEventListener('resize', onResize)
+}
+
+// 下拉列表可向上或向下展开，预留一行给选择框及浮层边距。
+function getListHeight() {
+  const rows = Math.floor(window.innerHeight / 2 / token.controlHeight) - 1
+  return Math.max(1, Math.min(8, rows)) * token.controlHeight
+}
+
+export function Appearance(props: IAppearanceProps) {
+  const selectProps = {
+    listHeight: useSyncExternalStore(subscribeToResize, getListHeight),
+    virtual: false,
   }
 
-  private onDateFormatChanged = (value: string) => {
-    const match = dateFormats.find(f => f.pattern === value)
-    if (match !== undefined) {
-      this.props.onSelectedDateFormatChanged(match.pattern)
-    }
-  }
-
-  private onTimeFormatChanged = (value: string) => {
-    const match = timeFormats.find(f => f.pattern === value)
-    if (match !== undefined) {
-      this.props.onSelectedTimeFormatChanged(match.pattern)
-    }
-  }
-
-  private onNumberFormatChanged = (value: string) => {
-    const match = numberFormats.find(n => numberFormatToKey(n) === value)
-    if (match) {
-      this.props.onSelectedNumberFormatChanged(match)
-    }
-  }
-
-  private onPreferAbsoluteDatesChanged = (checked: boolean) => {
-    this.props.onPreferAbsoluteDatesChanged(checked)
-  }
-
-  private onAlwaysShowWorktreeListChanged = (checked: boolean) => {
-    this.props.onAlwaysShowWorktreeListChanged(checked)
-  }
-
-  private renderFormatting() {
-    return (
-      <div className="appearance-section formatting-section">
-        <h2 id="formatting-heading">格式</h2>
-
-        <div className="row-component">
-          <Select
-            className="select-component"
-            value={this.props.selectedDateFormat ?? null}
-            onChange={key => {
-              if (key !== null) {
-                this.onDateFormatChanged(String(key))
-              }
-            }}
+  return (
+    <Flex
+      className="dialog-content appearance-settings"
+      vertical={true}
+      gap={token.marginLG}
+      style={{
+        paddingInline: token.paddingLG,
+        paddingTop: token.paddingXS,
+        paddingBottom: token.paddingSM,
+        minWidth: 0,
+      }}
+    >
+      <Flex
+        className="appearance-format-settings"
+        vertical={true}
+        gap={token.marginSM}
+      >
+        <Typography.Title level={5} style={{ margin: 0 }}>
+          格式
+        </Typography.Title>
+        <Flex
+          className="preferences-date-format"
+          wrap={true}
+          gap={token.marginSM}
+        >
+          <Form.Item
+            className="date-format-field"
+            label="日期格式"
+            htmlFor="preferences-date-format"
+            style={fieldStyle}
           >
-            <Label>日期格式</Label>
-            <Select.Trigger>
-              <Select.Value />
-              <Select.Indicator />
-            </Select.Trigger>
-            <Select.Popover>
-              <ListBox>
-                {dateFormats.map(({ pattern, example }) => (
-                  <ListBox.Item
-                    key={pattern}
-                    id={String(pattern)}
-                    textValue={[example, '(', pattern, ')']
-                      .filter(Boolean)
-                      .join('')}
-                  >
-                    {example} ({pattern})
-                    <ListBox.ItemIndicator />
-                  </ListBox.Item>
-                ))}
-              </ListBox>
-            </Select.Popover>
-          </Select>
-
-          <Select
-            className="select-component"
-            value={this.props.selectedTimeFormat ?? null}
-            onChange={key => {
-              if (key !== null) {
-                this.onTimeFormatChanged(String(key))
-              }
-            }}
+            <Select<DateFormat>
+              id="preferences-date-format"
+              {...selectProps}
+              value={props.selectedDateFormat}
+              options={dateOptions}
+              onChange={props.onSelectedDateFormatChanged}
+            />
+          </Form.Item>
+          <Form.Item
+            className="time-format-field"
+            label="时间格式"
+            htmlFor="preferences-time-format"
+            style={fieldStyle}
           >
-            <Label>时间格式</Label>
-            <Select.Trigger>
-              <Select.Value />
-              <Select.Indicator />
-            </Select.Trigger>
-            <Select.Popover>
-              <ListBox>
-                {timeFormats.map(({ pattern, example }) => (
-                  <ListBox.Item
-                    key={pattern}
-                    id={String(pattern)}
-                    textValue={[example, '(', pattern, ')']
-                      .filter(Boolean)
-                      .join('')}
-                  >
-                    {example} ({pattern})
-                    <ListBox.ItemIndicator />
-                  </ListBox.Item>
-                ))}
-              </ListBox>
-            </Select.Popover>
-          </Select>
-        </div>
-
-        <Select
-          className="select-component"
-          value={numberFormatToKey(this.props.selectedNumberFormat) ?? null}
-          onChange={key => {
-            if (key !== null) {
-              this.onNumberFormatChanged(String(key))
+            <Select<TimeFormat>
+              id="preferences-time-format"
+              {...selectProps}
+              value={props.selectedTimeFormat}
+              options={timeOptions}
+              onChange={props.onSelectedTimeFormatChanged}
+            />
+          </Form.Item>
+        </Flex>
+        <Form.Item
+          className="number-format-field"
+          label="数字格式"
+          htmlFor="preferences-number-format"
+          style={{ margin: 0 }}
+        >
+          <Select
+            id="preferences-number-format"
+            {...selectProps}
+            value={numberFormatToKey(props.selectedNumberFormat)}
+            options={numberOptions}
+            onChange={value =>
+              props.onSelectedNumberFormatChanged(numberFormatFromKey(value))
             }
-          }}
-        >
-          <Label>数字格式</Label>
-          <Select.Trigger>
-            <Select.Value />
-            <Select.Indicator />
-          </Select.Trigger>
-          <Select.Popover>
-            <ListBox>
-              {numberFormats.map(format => (
-                <ListBox.Item
-                  key={numberFormatToKey(format)}
-                  id={String(numberFormatToKey(format))}
-                  textValue={String(formatNumber(1234567.89, format))}
-                >
-                  {formatNumber(1234567.89, format)}
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-              ))}
-            </ListBox>
-          </Select.Popover>
-        </Select>
-
+          />
+        </Form.Item>
         <Checkbox
-          className="checkbox-component prefer-absolute-dates"
-          isSelected={this.props.preferAbsoluteDates}
-          onChange={this.onPreferAbsoluteDatesChanged}
-          onDoubleClick={event => event.stopPropagation()}
+          className="prefer-absolute-dates"
+          checked={props.preferAbsoluteDates}
+          onChange={event =>
+            props.onPreferAbsoluteDatesChanged(event.target.checked)
+          }
         >
-          <Checkbox.Content>
-            <Checkbox.Control>
-              <Checkbox.Indicator />
-            </Checkbox.Control>
-            <Label>优先显示绝对日期</Label>
-          </Checkbox.Content>
+          优先显示绝对日期
         </Checkbox>
-      </div>
-    )
-  }
-
-  private renderMiscellaneous() {
-    const availableTabSizes: number[] = [1, 2, 3, 4, 5, 6, 8, 10, 12]
-
-    return (
-      <div className="appearance-section">
-        <h2 id="miscellaneous-heading">其他</h2>
-
-        <Select
-          className="select-component"
-          value={this.props.selectedTabSize.toString() ?? null}
-          onChange={key => {
-            if (key !== null) {
-              this.onSelectedTabSizeChanged(String(key))
-            }
-          }}
+      </Flex>
+      <Flex
+        className="appearance-workspace-settings"
+        vertical={true}
+        gap={token.marginSM}
+        style={{
+          borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
+          paddingTop: token.padding,
+        }}
+      >
+        <Typography.Title level={5} style={{ margin: 0 }}>
+          工作空间
+        </Typography.Title>
+        <Form.Item
+          className="diff-tab-size-field"
+          label="差异视图制表符宽度"
+          htmlFor="preferences-tab-size"
+          style={{ margin: 0 }}
         >
-          <Label>差异视图制表符宽度</Label>
-          <Select.Trigger>
-            <Select.Value />
-            <Select.Indicator />
-          </Select.Trigger>
-          <Select.Popover>
-            <ListBox>
-              {availableTabSizes.map(n => (
-                <ListBox.Item
-                  key={n}
-                  id={String(n)}
-                  textValue={String(n === tabSizeDefault ? `${n}（默认）` : n)}
-                >
-                  {n === tabSizeDefault ? `${n}（默认）` : n}
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-              ))}
-            </ListBox>
-          </Select.Popover>
-        </Select>
-
+          <Select<number>
+            id="preferences-tab-size"
+            {...selectProps}
+            value={props.selectedTabSize}
+            options={tabSizeOptions}
+            onChange={props.onSelectedTabSizeChanged}
+          />
+        </Form.Item>
         <Checkbox
-          className="checkbox-component always-show-worktree-list"
-          isSelected={this.props.alwaysShowWorktreeList}
-          onChange={this.onAlwaysShowWorktreeListChanged}
-          onDoubleClick={event => event.stopPropagation()}
+          className="always-show-worktree-list"
+          checked={props.alwaysShowWorktreeList}
+          onChange={event =>
+            props.onAlwaysShowWorktreeListChanged(event.target.checked)
+          }
         >
-          <Checkbox.Content>
-            <Checkbox.Control>
-              <Checkbox.Indicator />
-            </Checkbox.Control>
-            <Label>始终显示工作树列表</Label>
-          </Checkbox.Content>
+          始终显示工作树列表
         </Checkbox>
-      </div>
-    )
-  }
-
-  public render() {
-    return (
-      <Modal.Body className="dialog-content">
-        {this.renderFormatting()}
-        {this.renderMiscellaneous()}
-      </Modal.Body>
-    )
-  }
+      </Flex>
+    </Flex>
+  )
 }

@@ -29,6 +29,21 @@ import type { Locator, Page } from '@playwright/test'
 // All tests run sequentially in the same Electron session.
 test.describe.configure({ mode: 'serial' })
 
+// Dialogs ignore dismissals until their opening grace period ends.
+async function openDialog(page: Page, trigger: Locator) {
+  await Promise.all([
+    page.evaluate(
+      () =>
+        new Promise<void>(resolve => {
+          document.addEventListener('dialog-appeared', () => resolve(), {
+            once: true,
+          })
+        })
+    ),
+    trigger.click(),
+  ])
+}
+
 async function failIfAppErrorDialogIsVisible(page: Page) {
   const appErrorDialog = page.locator('dialog#app-error')
   const isVisible = await appErrorDialog.isVisible().catch(() => false)
@@ -112,24 +127,24 @@ test.describe('GitHub Desktop - App Launch', () => {
     )
 
     // ── Welcome flow ────────────────────────────────────────────────
-    const skipButton = page.locator('a.skip-button')
+    const skipButton = page.getByRole('button', { name: '跳过此步骤' })
     await skipButton.waitFor({ state: 'visible', timeout: 30000 })
     await skipButton.click()
 
-    const nameInput = page.locator('input[placeholder="你的姓名"]')
+    const nameInput = page.getByLabel('姓名', { exact: true })
     await nameInput.waitFor({ state: 'visible', timeout: 15000 })
     if ((await nameInput.inputValue()) === '') {
       await nameInput.fill('GitHub Desktop E2E')
     }
 
-    const emailInput = page.locator(
-      'input[placeholder="your-email@example.com"]'
-    )
+    const emailInput = page.getByLabel('邮箱', { exact: true })
     if ((await emailInput.inputValue()) === '') {
       await emailInput.fill('desktop-e2e@example.com')
     }
 
-    await page.locator('button:has-text("完成")').click()
+    const author = `${await nameInput.inputValue()} <${await emailInput.inputValue()}>`
+    await expect(page.getByText(author, { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: '完成' }).click()
     await page.waitForSelector('#welcome', { state: 'hidden', timeout: 15000 })
 
     await dismissMoveToApplicationsDialog(page)
@@ -178,7 +193,7 @@ test.describe('GitHub Desktop - App Launch', () => {
         const foldout = menuBar.locator('.foldout')
         const pane = foldout.locator('.menu-pane')
         await expect(pane).toBeVisible()
-        // HeroUI menu styles must not enlarge the desktop menu rows.
+        // Keep the desktop menu compact when the theme changes.
         const rowHeight = await pane.locator('.menu-item').first().evaluate(
           el => el.getBoundingClientRect().height
         )
@@ -195,18 +210,24 @@ test.describe('GitHub Desktop - App Launch', () => {
 
       await test.step('Settings dropdown stays inside the active window', async () => {
         await menuBar.getByRole('menuitem', { name: '文件' }).click()
-        await menuBar.getByText('选项', { exact: true }).click()
-        const settings = page.locator('dialog#preferences[open]')
+        await openDialog(page, menuBar.getByText('选项', { exact: true }))
+        const settings = page.locator('.preferences-dialog')
         await settings.getByRole('tab', { name: '外观' }).click()
-        const trigger = settings.locator('.select__trigger').first()
-        await trigger.click()
-        await expect(settings.getByRole('listbox')).toBeVisible()
+        const date = settings.getByLabel('日期格式', { exact: true })
+        await settings.getByText('日期格式', { exact: true }).click()
+        await expect(date).toBeFocused()
+        await page.keyboard.press('ArrowDown')
+        const dropdown = settings.locator('.ant-select-dropdown:visible')
+        await expect(dropdown).toBeInViewport({ ratio: 1 })
         await page.keyboard.press('Escape')
-        await expect(settings.getByRole('listbox')).toBeHidden()
-        await expect(trigger).toBeFocused()
-        const cancel = settings.getByRole('button', { name: '取消' })
-        await expect(cancel).toHaveClass(/\bbutton--secondary\b/)
-        await cancel.click()
+        await expect(dropdown).toBeHidden()
+        await expect(date).toBeFocused()
+
+        // A popup attached to the modal must also accept pointer events.
+        await settings.getByLabel('差异视图制表符宽度').press('ArrowDown')
+        await dropdown.getByRole('option', { name: '8', exact: true }).click()
+        await expect(settings.locator('.diff-tab-size-field')).toContainText('8')
+        await settings.getByRole('button', { name: '取消' }).click()
         await expect(settings).toBeHidden()
       })
 
@@ -223,18 +244,7 @@ test.describe('GitHub Desktop - App Launch', () => {
 
         for (const action of ['Enter', 'Space', 'Escape', 'click']) {
           await branchMenu.click()
-          // Dialog ignores dismissals until its opening grace period ends.
-          await Promise.all([
-            page.evaluate(
-              () =>
-                new Promise<void>(resolve => {
-                  document.addEventListener('dialog-appeared', () => resolve(), {
-                    once: true,
-                  })
-                })
-            ),
-            discard.click(),
-          ])
+          await openDialog(page, discard)
           await expect(cancel).toBeFocused()
           await expect(cancel).toHaveClass(/\bbutton--secondary\b/)
           if (action === 'click') {
@@ -253,7 +263,10 @@ test.describe('GitHub Desktop - App Launch', () => {
     // ── Diff ────────────────────────────────────────────────────────
     const diffContainer = page.locator('.diff-container')
     await diffContainer.waitFor({ state: 'visible', timeout: 15000 })
-    await expect(diffContainer).toContainText(smokeRepoFileContents, {
+    const modified = diffContainer.locator(
+      '.monaco-diff-editor .modified-in-monaco-diff-editor .view-lines:not(.line-delete)'
+    )
+    await expect(modified).toContainText(smokeRepoFileContents, {
       timeout: 15000,
     })
 
@@ -278,6 +291,9 @@ test.describe('GitHub Desktop - App Launch', () => {
     await expect(currentBranch).toHaveText(initialBranch)
     await expect(
       page.locator('#desktop-app-toolbar .branch-button')
+    ).toHaveCount(0)
+    await expect(
+      page.locator('#desktop-app-toolbar .repository-picker')
     ).toHaveCount(0)
     await page
       .locator('#desktop-app-toolbar')
@@ -306,11 +322,11 @@ test.describe('GitHub Desktop - App Launch', () => {
     // ── Switch back ─────────────────────────────────────────────────
     await dismissMoveToApplicationsDialog(page)
     await expect(currentBranch).toHaveText(smokeBranch)
-    await sidebar
+    const initialBranchRow = sidebar
       .locator('.branch-entry')
       .filter({ has: page.getByText(initialBranch, { exact: true }) })
-      .getByRole('button', { name: '切换到此分支' })
-      .click()
+    await expect(initialBranchRow.getByRole('button')).toHaveCount(0)
+    await initialBranchRow.dblclick()
 
     await expect
       .poll(() => getSmokeRepoCurrentBranch(), { timeout: 15000 })

@@ -3,6 +3,7 @@ import { Link } from './antd-ui/link'
 import { openExternalLink } from './open-external-link'
 import { Tooltip as HeroTooltip } from './antd-ui/tooltip'
 import * as React from 'react'
+import classNames from 'classnames'
 
 import { Repository } from '../../models/repository'
 import { Tokenizer, TokenType, TokenResult } from '../../lib/text-token-parser'
@@ -146,7 +147,13 @@ export class RichText extends React.Component<IRichTextProps, IRichTextState> {
           role="presentation"
           tabIndex={-1}
           className={this.props.className}
-          render={props => <div {...props} ref={this.triggerRef(props.ref)} />}
+          render={props => (
+            <div
+              {...props}
+              className={classNames('rich-text-content', props.className)}
+              ref={this.triggerRef(props.ref)}
+            />
+          )}
         >
           {this.getElements(repository, renderUrlsAsLinks, text)}
         </HeroTooltip.Trigger>

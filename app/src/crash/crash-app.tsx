@@ -195,7 +195,7 @@ export class CrashApp extends React.Component<CrashAppProps, ICrashAppState> {
   }
 
   private renderFooter() {
-    return <div className="footer">{this.renderQuitButton()}</div>
+    return <div className="footer crash-report-actions">{this.renderQuitButton()}</div>
   }
 
   private renderQuitButton() {
@@ -230,7 +230,7 @@ export class CrashApp extends React.Component<CrashAppProps, ICrashAppState> {
 
   public render() {
     return (
-      <div id="crash-app">
+      <div className="crash-report-view" id="crash-app">
         <TitleBar
           showAppIcon={false}
           overlayContent

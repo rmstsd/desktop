@@ -211,17 +211,22 @@ export class Welcome extends React.Component<IWelcomeProps, IWelcomeState> {
   }
 
   public render() {
-    const className = classNames({
+    const className = classNames('welcome-view', {
       exiting: this.state.exiting,
     })
     return (
       <UiView id="welcome" className={className}>
         <div
-          className="welcome-left"
+          className="welcome-left welcome-steps"
           style={{
             flex: 1,
             alignItems: 'safe center',
             justifyContent: 'center',
+            // Keep the scrolling content below the overlay window controls.
+            marginBlockStart: token.controlHeightLG,
+            height: `calc(100vh - ${token.controlHeightLG}px)`,
+            paddingBlockStart: token.paddingSM,
+            paddingBlockEnd: token.controlHeightLG + token.paddingSM,
           }}
         >
           <div className="welcome-content" style={{ maxWidth: '34em' }}>
@@ -230,7 +235,7 @@ export class Welcome extends React.Component<IWelcomeProps, IWelcomeState> {
         </div>
 
         <div
-          className="welcome-right"
+          className="welcome-right welcome-graphic"
           style={{ background: token.colorBgLayout, padding: 0 }}
         >
           <WelcomeGraphic />

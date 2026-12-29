@@ -780,17 +780,12 @@ export class CommitMessage extends React.Component<
     })
   }
 
-  private onAutocompletingInputContextMenu = () => {
-    showContextualMenu(
-      [
-        { role: 'editMenu' },
-        { type: 'separator' },
-        this.getCommitSpellcheckEnabilityMenuItem(
-          this.props.commitSpellcheckEnabled
-        ),
-      ],
-      true
-    )
+  private onAutocompletingInputContextMenu = (event: React.MouseEvent) => {
+    const enabled = this.props.commitSpellcheckEnabled
+    showEditMenu(event, {
+      enabled,
+      toggle: this.getCommitSpellcheckEnabilityMenuItem(enabled),
+    })
   }
 
   private getCommitSpellcheckEnabilityMenuItem(isEnabled: boolean): IMenuItem {
@@ -889,7 +884,7 @@ export class CommitMessage extends React.Component<
       })
     }
 
-    showContextualMenu(items)
+    showContextualMenu(items, e.currentTarget)
   }
 
   private onPushAfterCommitChanged = () => {
@@ -1000,7 +995,12 @@ export class CommitMessage extends React.Component<
           onOpenChange={open => this.setState({ isDescriptionOpen: open })}
           title="提交说明"
           content={
-            <Flex vertical={true} align="end" gap={token.marginXS}>
+            <Flex
+              className="commit-description-editor"
+              vertical={true}
+              align="end"
+              gap={token.marginXS}
+            >
               <Input.TextArea
                 rows={3}
                 value={commitMessage.description ?? ''}
@@ -1022,7 +1022,7 @@ export class CommitMessage extends React.Component<
   }
 
   private renderActionBar() {
-    const className = classNames('action-bar', {
+    const className = classNames('action-bar', 'commit-message-actions', {
       disabled: this.isBusy,
     })
 
@@ -1645,13 +1645,19 @@ export class CommitMessage extends React.Component<
 
         {this.props.wide ? (
           <Flex
+            className="commit-message-footer"
             align="center"
             justify="space-between"
             gap={token.marginXS}
             wrap={true}
             style={{ marginTop: token.marginXS }}
           >
-            <Flex gap={token.marginSM} align="center" wrap={true}>
+            <Flex
+              className="commit-submit-options"
+              gap={token.marginSM}
+              align="center"
+              wrap={true}
+            >
               {(this.props.mostRecentLocalCommit !== null ||
                 this.props.commitToAmend !== null) && (
                 <Checkbox
@@ -1686,9 +1692,15 @@ export class CommitMessage extends React.Component<
                 </Checkbox>
               )}
             </Flex>
-            <Flex align="center" gap={token.marginXS}>
+            <Flex
+              className="commit-submit-actions"
+              align="center"
+              gap={token.marginXS}
+            >
               {this.renderAvatar()}
-              <div>{this.renderSubmitButton()}</div>
+              <div className="commit-submit-button">
+                {this.renderSubmitButton()}
+              </div>
             </Flex>
           </Flex>
         ) : (

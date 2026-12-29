@@ -52,6 +52,7 @@ export class IconPreviewDialog extends React.Component<IIconPreviewDialogProps> 
             </Flex>
             <Form onFinish={() => submit()} onReset={dismiss} layout="vertical">
               <Flex
+                className="icon-preview-body"
                 vertical={true}
                 style={{ flex: '1 1 auto', minWidth: 0, minHeight: 0 }}
               >
@@ -66,7 +67,11 @@ export class IconPreviewDialog extends React.Component<IIconPreviewDialogProps> 
                     overflow: 'auto',
                   }}
                 >
-                  <Flex gap={token.marginSM} wrap={true}>
+                  <Flex
+                    className="icon-preview-gallery"
+                    gap={token.marginSM}
+                    wrap={true}
+                  >
                     {Object.entries(octicons).map(([name, variants]) =>
                       this.renderIconVariants(name, variants)
                     )}
@@ -83,12 +88,13 @@ export class IconPreviewDialog extends React.Component<IIconPreviewDialogProps> 
   private renderIconVariants(name: string, icons: OcticonSymbolVariants) {
     return (
       <Card
+        className="icon-preview-card"
         key={name}
         size="small"
         title={name}
         style={{ flex: '1 1 12em', minWidth: 0 }}
       >
-        <Flex gap={token.marginSM} wrap={true}>
+        <Flex className="icon-size-variants" gap={token.marginSM} wrap={true}>
           {Object.entries(icons).map(([size, icon]) =>
             this.renderIcon(name, size, icon)
           )}
@@ -103,6 +109,7 @@ export class IconPreviewDialog extends React.Component<IIconPreviewDialogProps> 
 
     return (
       <Flex
+        className="icon-size-sample"
         key={`${name}-${sizeText}`}
         vertical={true}
         align="center"

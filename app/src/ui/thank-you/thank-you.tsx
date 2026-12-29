@@ -130,6 +130,7 @@ export class ThankYou extends React.Component<IThankYouProps, IThankYouState> {
             </Flex>
             <Form onFinish={() => submit()} onReset={dismiss} layout="vertical">
               <Flex
+                className="contributor-thanks-body"
                 vertical={true}
                 style={{ flex: '1 1 auto', minWidth: 0, minHeight: 0 }}
               >

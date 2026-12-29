@@ -96,7 +96,7 @@ export class OpenPullRequestDialogHeader extends React.Component<IOpenPullReques
           <span className="sr-only">关闭</span>
           <Octicon symbol={xIcon} />
         </Button>
-        <div className="break"></div>
+        <div className="break pull-request-header-break"></div>
         <div className="base-branch-details">
           Merge {commits} into{' '}
           <BranchSelect

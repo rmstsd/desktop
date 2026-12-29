@@ -17,7 +17,6 @@ export type MenuEvent =
   | 'discard-all-changes'
   | 'stash-all-changes'
   | 'show-preferences'
-  | 'choose-repository'
   | 'open-working-directory'
   | 'update-branch-with-contribution-target-branch'
   | 'compare-to-branch'

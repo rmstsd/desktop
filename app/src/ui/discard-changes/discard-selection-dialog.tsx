@@ -113,11 +113,7 @@ export class DiscardSelection extends React.Component<
                 <Modal.Body className="dialog-content">
                   <p>确定要丢弃以下文件中选定的更改吗？</p>
 
-                  <ul>
-                    <li>
-                      <PathText path={this.props.file.path} />
-                    </li>
-                  </ul>
+                  <PathText path={this.props.file.path} />
 
                   <Checkbox
                     className="checkbox-component"

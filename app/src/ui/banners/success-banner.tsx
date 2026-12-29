@@ -47,6 +47,7 @@ export class SuccessBanner extends React.Component<ISuccessBannerProps, {}> {
           <Octicon symbol={octicons.checkCircleFill} />
         </span>
         <Flex
+          className="success-banner-content"
           align="center"
           gap={token.marginXS}
           wrap={true}

@@ -1,11 +1,13 @@
 import { ModalHost } from '../window/modal-host'
+import { Button, Flex } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
+import { SettingsList } from '../lib/settings-list'
 import { Form } from '../lib/antd-ui/form'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
 import { showEditMenu } from '../lib/edit-menu'
 import { TextField } from '../lib/antd-ui/textfield'
 import { Input } from '../lib/antd-ui/input'
-import { controlAttributes } from '../lib/aria-types'
 import { ListBox } from '../lib/antd-ui/list-box'
 import { Select } from '../lib/antd-ui/select'
 import { Label } from '../lib/antd-ui/label'
@@ -61,67 +63,6 @@ interface IEditCopilotBYOKProviderDialogState {
   readonly requestTimeoutSeconds: string
   readonly models: ReadonlyArray<IBYOKModel>
   readonly errorMessage: string | null
-}
-
-/**
- * Dialog used to add or edit a single BYOK Copilot provider, including its
- * model list and (separately stored) secret.
- */
-interface IModelRowProps {
-  readonly index: number
-  readonly model: IBYOKModel
-  readonly onEdit: (index: number) => void
-  readonly onRemove: (index: number) => void
-}
-
-class ModelRow extends React.Component<IModelRowProps> {
-  public render() {
-    const { model } = this.props
-    const heading =
-      model.name.trim() !== ''
-        ? model.name
-        : model.id !== ''
-          ? model.id
-          : 'Untitled model'
-    const reasoningLabel =
-      model.reasoningEffort !== undefined
-        ? `Reasoning: ${formatReasoningEffort(model.reasoningEffort)}`
-        : null
-    return (
-      <li className="copilot-byok-entry">
-        <div className="copilot-byok-entry-info">
-          <div className="copilot-byok-entry-title">
-            <span>{heading}</span>
-          </div>
-          <span className="copilot-byok-entry-meta">
-            <code>{model.id || '—'}</code>
-            {reasoningLabel !== null ? ` · ${reasoningLabel}` : ''}
-          </span>
-        </div>
-        <div className="copilot-byok-entry-actions">
-          <HeroButton
-            variant="secondary"
-            className="button-component"
-            onClick={this.onEdit}
-            {...controlAttributes({ label: `Edit ${heading}` })}
-          >
-            <Octicon symbol={octicons.pencil} />
-          </HeroButton>
-          <HeroButton
-            variant="secondary"
-            className="button-component"
-            onClick={this.onRemove}
-            {...controlAttributes({ label: `Remove ${heading}` })}
-          >
-            <Octicon symbol={octicons.trash} />
-          </HeroButton>
-        </div>
-      </li>
-    )
-  }
-
-  private onEdit = () => this.props.onEdit(this.props.index)
-  private onRemove = () => this.props.onRemove(this.props.index)
 }
 
 /**
@@ -243,7 +184,7 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
     return (
       <Fieldset className="copilot-byok-fieldset">
         <Fieldset.Legend>Provider</Fieldset.Legend>
-        <div className="row-component">
+        <div className="row-component copilot-provider-name-field">
           <TextField
             className="text-box-component"
             onChange={this.onNameChanged}
@@ -259,7 +200,7 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
             />
           </TextField>
         </div>
-        <div className="row-component">
+        <div className="row-component copilot-provider-type-field">
           <Select
             className="select-component"
             value={this.state.type ?? null}
@@ -295,7 +236,7 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
             </Select.Popover>
           </Select>
         </div>
-        <div className="row-component">
+        <div className="row-component copilot-provider-url-field">
           <TextField
             className="text-box-component"
             onChange={this.onBaseUrlChanged}
@@ -311,7 +252,7 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
           </TextField>
         </div>
         {this.state.type === 'openai' && (
-          <div className="row-component">
+          <div className="row-component copilot-provider-api-field">
             <Select
               className="select-component"
               value={this.state.wireApi ?? null}
@@ -348,7 +289,7 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
           </div>
         )}
         {this.state.type === 'azure' && (
-          <div className="row-component">
+          <div className="row-component copilot-azure-version-field">
             <TextField
               className="text-box-component"
               onChange={this.onAzureApiVersionChanged}
@@ -365,7 +306,7 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
             </TextField>
           </div>
         )}
-        <div className="row-component">
+        <div className="row-component copilot-provider-timeout-field">
           <TextField
             className="text-box-component"
             onChange={this.onRequestTimeoutChanged}
@@ -390,7 +331,7 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
   private renderAuthenticationSection(isEditing: boolean) {
     return (
       <Fieldset className="copilot-byok-fieldset">
-        <div className="row-component">
+        <div className="row-component copilot-provider-auth-field">
           <Select
             className="select-component"
             value={this.state.authKind ?? null}
@@ -424,7 +365,7 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
           </Select>
         </div>
         {this.state.authKind !== 'none' && (
-          <div className="row-component">
+          <div className="row-component copilot-provider-credential-field">
             <TextField
               className="text-box-component"
               type="password"
@@ -459,30 +400,26 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
           Tell Desktop which models this provider offers. Each one will appear
           in the model picker for Copilot features.
         </p>
-        {this.state.models.length === 0 ? (
-          <p className="copilot-byok-empty">
-            No models yet. Add at least one to use this provider.
-          </p>
-        ) : (
-          <ul className="copilot-byok-entry-list">
-            {this.state.models.map((m, i) => (
-              <ModelRow
-                key={i}
-                index={i}
-                model={m}
-                onEdit={this.onEditModel}
-                onRemove={this.onRemoveModel}
-              />
-            ))}
-          </ul>
-        )}
-        <HeroButton
-          variant="secondary"
-          className="button-component"
-          onClick={this.onAddModel}
+        <Flex
+          className="copilot-model-settings"
+          vertical={true}
+          gap={token.marginXS}
         >
-          {__DARWIN__ ? 'Add Model…' : 'Add model…'}
-        </HeroButton>
+          <SettingsList
+            className="copilot-model-list"
+            rowCount={this.state.models.length}
+            maxRows={4}
+            getRow={this.getModelRow}
+            empty={
+              <p className="copilot-byok-empty">
+                No models yet. Add at least one to use this provider.
+              </p>
+            }
+          />
+          <Button onClick={this.onAddModel} style={{ alignSelf: 'start' }}>
+            {__DARWIN__ ? 'Add Model…' : 'Add model…'}
+          </Button>
+        </Flex>
       </Fieldset>
     )
   }
@@ -515,8 +452,32 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
     this.openModelDialog(null)
   }
 
-  private onEditModel = (index: number) => {
-    this.openModelDialog(index)
+  private getModelRow = (index: number) => {
+    const model = this.state.models[index]
+    const title = model.name.trim() || model.id || 'Untitled model'
+    return {
+      key: model.id,
+      title,
+      description: (
+        <>
+          <code>{model.id || '—'}</code>
+          {model.reasoningEffort !== undefined &&
+            ` · Reasoning: ${formatReasoningEffort(model.reasoningEffort)}`}
+        </>
+      ),
+      actions: [
+        {
+          title: `Edit ${title}`,
+          icon: octicons.pencil,
+          onClick: () => this.openModelDialog(index),
+        },
+        {
+          title: `Remove ${title}`,
+          icon: octicons.trash,
+          onClick: () => this.onRemoveModel(index),
+        },
+      ],
+    }
   }
 
   private openModelDialog(index: number | null) {

@@ -1,6 +1,7 @@
 import { Flex, Tag, Tooltip, Typography } from 'antd'
 import { desktopToken as token } from '../lib/antd-theme'
 import * as React from 'react'
+import type { Disposable } from 'event-kit'
 import { Commit } from '../../models/commit'
 import { GitHubRepository } from '../../models/github-repository'
 import { IAvatarUser, getAvatarUsersForCommit } from '../../models/avatar'
@@ -27,8 +28,13 @@ interface ICommitProps {
   readonly commit: Commit
   readonly graph?: React.JSX.Element
   readonly branchNames?: ReadonlyArray<string>
+  readonly isSearchMatch?: boolean
+  readonly compact?: boolean
   readonly selectedCommits: ReadonlyArray<Commit>
-  readonly onRenderCommitDragElement?: (commit: Commit) => void
+  readonly onRenderCommitDragElement?: (
+    commit: Commit,
+    selectedCommits: ReadonlyArray<Commit>
+  ) => void
   readonly onRemoveDragElement?: () => void
   readonly onSquash?: (
     toSquash: ReadonlyArray<Commit>,
@@ -48,6 +54,7 @@ interface ICommitProps {
 
 interface ICommitListItemState {
   readonly avatarUsers: ReadonlyArray<IAvatarUser>
+  readonly isSquashTarget: boolean
 }
 
 /** A component which displays a single commit in a commit list. */
@@ -55,15 +62,22 @@ export class CommitListItem extends React.PureComponent<
   ICommitProps,
   ICommitListItemState
 > {
+  private squashSubscription?: Disposable
+
   public constructor(props: ICommitProps) {
     super(props)
 
     this.state = {
+      isSquashTarget: false,
       avatarUsers: getAvatarUsersForCommit(
         props.gitHubRepository,
         props.commit
       ),
     }
+  }
+
+  public componentWillUnmount() {
+    this.squashSubscription?.dispose()
   }
 
   public componentWillReceiveProps(nextProps: ICommitProps) {
@@ -77,28 +91,32 @@ export class CommitListItem extends React.PureComponent<
     }
   }
 
-  private onMouseUp = () => {
-    const { onSquash, selectedCommits, commit, disableSquashing } = this.props
-    if (
+  private get commitsToSquash() {
+    const { commit, disableSquashing, isDraggable, onSquash } = this.props
+    const { dragData } = dragAndDropManager
+    return isDraggable &&
       disableSquashing !== true &&
-      dragAndDropManager.isDragOfTypeInProgress(DragType.Commit) &&
       onSquash !== undefined &&
-      // don't squash if dragging one commit and dropping onto itself
-      selectedCommits.filter(c => c.sha !== commit.sha).length > 0
-    ) {
-      onSquash(selectedCommits, commit, false)
+      dragAndDropManager.isDragOfTypeInProgress(DragType.Commit) &&
+      dragData !== null &&
+      !dragData.commits.some(c => c.sha === commit.sha)
+      ? dragData.commits
+      : null
+  }
+
+  private onMouseUp = (event: React.MouseEvent) => {
+    const commits = this.commitsToSquash
+    if (event.button === 0 && commits !== null && this.squashSubscription) {
+      this.props.onSquash?.(commits, this.props.commit, false)
     }
   }
 
   private onMouseEnter = () => {
-    const { selectedCommits, commit, disableSquashing } = this.props
-    const isSelected =
-      selectedCommits.find(c => c.sha === commit.sha) !== undefined
-    if (
-      disableSquashing !== true &&
-      dragAndDropManager.isDragOfTypeInProgress(DragType.Commit) &&
-      !isSelected
-    ) {
+    if (!this.squashSubscription && this.commitsToSquash !== null) {
+      this.squashSubscription = dragAndDropManager.onDragEnded(
+        this.onMouseLeave
+      )
+      this.setState({ isSquashTarget: true })
       dragAndDropManager.emitEnterDropTarget({
         type: DropTargetType.Commit,
       })
@@ -106,18 +124,24 @@ export class CommitListItem extends React.PureComponent<
   }
 
   private onMouseLeave = () => {
-    if (dragAndDropManager.isDragOfTypeInProgress(DragType.Commit)) {
+    if (this.squashSubscription) {
+      this.squashSubscription.dispose()
+      this.squashSubscription = undefined
+      this.setState({ isSquashTarget: false })
       dragAndDropManager.emitLeaveDropTarget()
     }
   }
 
   public render() {
-    const { commit, branchNames } = this.props
+    const { commit, branchNames, compact } = this.props
     const {
       author: { date },
     } = commit
+    const timestamp = formatCommitDate(date)
 
     const isDraggable = this.props.isDraggable || false
+    const squashing = this.state.isSquashTarget && this.commitsToSquash !== null
+    const selected = this.props.selectedCommits.some(c => c.sha === commit.sha)
     const hasEmptySummary = commit.summary.length === 0
     const commitSummary = hasEmptySummary ? '空提交信息' : commit.summary
 
@@ -139,20 +163,31 @@ export class CommitListItem extends React.PureComponent<
         ]}
       >
         <div
-          className="commit"
+          className={classNames('commit history-commit-entry', {
+            'commit-squash-target': squashing,
+            'history-search-match': this.props.isSearchMatch,
+          })}
           style={{
-            background: this.props.selectedCommits.some(
-              selected => selected.sha === commit.sha
-            )
-              ? token.colorPrimaryBg
-              : undefined,
+            background: squashing
+              ? token.colorWarningBg
+              : selected
+                ? token.colorPrimaryBg
+                : this.props.isSearchMatch
+                  ? token.colorBgLayout
+                  : undefined,
+            boxShadow: squashing
+              ? `inset 0 0 0 ${token.lineWidthBold}px ${token.colorWarningBorder}`
+              : this.props.isSearchMatch
+                ? `inset ${token.lineWidthBold}px 0 ${token.colorWarning}`
+                : undefined,
           }}
           onMouseEnter={this.onMouseEnter}
+          onMouseMove={this.onMouseEnter}
           onMouseLeave={this.onMouseLeave}
           onMouseUp={this.onMouseUp}
         >
           {this.props.graph}
-          <div className="info">
+          <div className="info history-commit-info">
             <div className="commit-heading">
               <RichText
                 className={summaryClassNames}
@@ -182,15 +217,43 @@ export class CommitListItem extends React.PureComponent<
               {this.renderCommitIndicators()}
             </div>
             <div className="description">
-              <AvatarStack
-                users={this.state.avatarUsers}
-                accounts={this.props.accounts}
-                tooltip={!enableAccessibleListToolTips()}
-              />
-              <div className="byline">
+              {!compact && (
+                <AvatarStack
+                  users={this.state.avatarUsers}
+                  accounts={this.props.accounts}
+                  tooltip={!enableAccessibleListToolTips()}
+                />
+              )}
+              <div
+                className="byline"
+                title={`${commit.author.name} <${commit.author.email}>`}
+              >
                 <CommitAttribution avatarUsers={this.state.avatarUsers} />
               </div>
-              <time className="commit-date">{formatCommitDate(date)}</time>
+              <span
+                className="commit-short-sha"
+                title={commit.sha}
+                style={{
+                  flex: 'none',
+                  marginLeft: 'auto',
+                  paddingInlineStart: token.paddingXXS,
+                  fontFamily: token.fontFamilyCode,
+                  fontSize: token.fontSizeSM,
+                  color: token.colorTextSecondary,
+                  maxWidth: compact ? '9ch' : '14ch',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }}
+              >
+                {compact ? commit.shortSha.slice(0, 7) : commit.shortSha}
+              </span>
+              <time
+                className="commit-date"
+                title={timestamp}
+                style={{ marginLeft: 0 }}
+              >
+                {compact ? timestamp.split(' ')[0] : timestamp}
+              </time>
             </div>
           </div>
         </div>
@@ -258,20 +321,30 @@ export class CommitListItem extends React.PureComponent<
   }
 
   private onDragStart = () => {
-    // Removes active status from commit selection so they do not appear
-    // highlighted in commit list.
+    // Let the drag preview take over from keyboard navigation.
     if (document.activeElement instanceof HTMLElement) {
       document.activeElement.blur()
     }
     dragAndDropManager.setDragData({
       type: DragType.Commit,
-      commits: this.props.selectedCommits,
+      commits: this.draggedCommits,
     })
+  }
+
+  // A quick drag can start before the selection update reaches this row.
+  private get draggedCommits() {
+    const { selectedCommits, commit } = this.props
+    return selectedCommits.some(c => c.sha === commit.sha)
+      ? selectedCommits
+      : [commit]
   }
 
   private onRenderCommitDragElement = () => {
     if (this.props.onRenderCommitDragElement !== undefined) {
-      this.props.onRenderCommitDragElement(this.props.commit)
+      this.props.onRenderCommitDragElement(
+        this.props.commit,
+        this.draggedCommits
+      )
     }
   }
 

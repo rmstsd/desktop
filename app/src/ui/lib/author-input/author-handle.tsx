@@ -143,7 +143,11 @@ export class AuthorHandle extends React.Component<IAuthorHandleProps> {
           tabIndex={this.getTabIndex()}
           onFocus={this.onFocus}
           render={props => (
-            <div {...props} ref={mergeRefs(props.ref, this.containerRef)} />
+            <div
+              {...props}
+              className={classNames('author-handle', props.className)}
+              ref={mergeRefs(props.ref, this.containerRef)}
+            />
           )}
         >
           <span aria-hidden="true">{getDisplayTextForAuthor(author)}</span>

@@ -1,27 +1,20 @@
-import { showEditMenu } from './edit-menu'
-import { TextField } from './antd-ui/textfield'
-import { Input } from './antd-ui/input'
-import { Button } from './antd-ui/button'
-import { Radio } from './antd-ui/radio'
-import { Label } from './antd-ui/label'
-import { ListBox } from './antd-ui/list-box'
-import { Select } from './antd-ui/select'
-import { Form } from './antd-ui/form'
-import { RadioGroup } from './antd-ui/radio-group'
+import { Button, Card, Flex, Form, Input, Radio, Select, Typography } from 'antd'
 import * as React from 'react'
-import { Commit } from '../../models/commit'
 import { lookupPreferredEmail } from '../../lib/email'
-import { setGlobalConfigValue } from '../../lib/git/config'
-import { CommitListItem } from '../history/commit-list-item'
-import { Account, isDotComAccount } from '../../models/account'
-import { CommitIdentity } from '../../models/commit-identity'
-
+import { formatCommitDate } from '../../lib/format-date'
 import {
   isConfigFileLockError,
   parseConfigLockFilePathFromError,
 } from '../../lib/git'
+import { setGlobalConfigValue } from '../../lib/git/config'
+import { Account, isDotComAccount } from '../../models/account'
+import { IAvatarUser } from '../../models/avatar'
+import { Octicon } from '../octicons'
+import { gitCommit } from '../octicons/octicons.generated'
+import { desktopToken as token } from './antd-theme'
+import { Avatar } from './avatar'
 import { ConfigLockFileExists } from './config-lock-file-exists'
-
+import { showEditMenu } from './edit-menu'
 import { GitEmailNotFoundWarning } from './git-email-not-found-warning'
 
 interface IConfigureGitUserProps {
@@ -62,7 +55,7 @@ interface IConfigureGitUserState {
 /**
  * A component which allows the user to configure their Git user.
  *
- * Provide `children` elements which will be rendered below the form.
+ * Additional actions are rendered next to the save button.
  */
 export class ConfigureGitUser extends React.Component<
   IConfigureGitUserProps,
@@ -129,236 +122,196 @@ export class ConfigureGitUser extends React.Component<
     return this.props.accounts[0]
   }
 
-  private dateWithMinuteOffset(date: Date, minuteOffset: number): Date {
-    const copy = new Date(date.getTime())
-    copy.setTime(copy.getTime() + minuteOffset * 60 * 1000)
-    return copy
+  private get author(): IAvatarUser {
+    const { manualName, manualEmail, gitHubName, gitHubEmail } = this.state
+    const account = this.state.useGitHubAuthorInfo ? this.account : null
+    return {
+      name: account ? gitHubName : manualName,
+      email: account ? gitHubEmail : manualEmail,
+      endpoint: account?.endpoint ?? null,
+      avatarURL: account?.avatarURL,
+    }
   }
 
   public render() {
-    const error =
-      this.state.existingLockFilePath !== undefined ? (
-        <ConfigLockFileExists
-          lockFilePath={this.state.existingLockFilePath}
-          onLockFileDeleted={this.onLockFileDeleted}
-          onError={this.onLockFileDeleteError}
-        />
-      ) : null
-
-    return (
-      <div id="configure-git-user">
-        {this.renderAuthorOptions()}
-
-        {error}
-
-        {this.renderConfigForm()}
-
-        {this.renderExampleCommit()}
-      </div>
-    )
-  }
-
-  private renderExampleCommit() {
-    const now = new Date()
-
-    let name = this.state.manualName
-    let email = this.state.manualEmail
-
-    if (this.state.useGitHubAuthorInfo) {
-      name = this.state.gitHubName
-      email = this.state.gitHubEmail
-    }
-
-    // NB: We're using the name as the commit SHA:
-    //  1. `Commit` is referentially transparent wrt the SHA. So in order to get
-    //     it to update when we name changes, we need to change the SHA.
-    //  2. We don't display the SHA so the user won't ever know our secret.
-    const author = new CommitIdentity(
-      name,
-      email,
-      this.dateWithMinuteOffset(now, -30)
-    )
-    const dummyCommit = new Commit(
-      name,
-      name.slice(0, 7),
-      '修复已知问题',
-      '',
-      author,
-      author,
-      [],
-      [],
-      []
-    )
-
-    return (
-      <div id="commit-list" className="commit-list-example">
-        <div className="header">提交示例</div>
-
-        <CommitListItem
-          commit={dummyCommit}
-          gitHubRepository={null}
-          showUnpushedIndicator={false}
-          selectedCommits={[dummyCommit]}
-          accounts={this.props.accounts}
-        />
-      </div>
-    )
-  }
-
-  private renderAuthorOptions() {
+    const { existingLockFilePath, useGitHubAuthorInfo } = this.state
+    const author = this.author
+    const { name, email } = author
     const account = this.account
-
-    if (account === null) {
-      return
-    }
-
-    const accountTypeSuffix = isDotComAccount(account) ? '' : ' Enterprise'
+    const useAccount = account !== null && useGitHubAuthorInfo
 
     return (
-      <RadioGroup
-        value={this.state.useGitHubAuthorInfo ? 'github-account' : 'git-config'}
-        onChange={value =>
-          this.setState({ useGitHubAuthorInfo: value === 'github-account' })
-        }
-      >
-        <Radio
-          className="radio-button-component"
-          value={String('github-account')}
-          autoFocus
-        >
-          <Radio.Content>
-            <Radio.Control>
-              <Radio.Indicator />
-            </Radio.Control>
-            <Label>{`使用我的 GitHub${accountTypeSuffix} 账户中的姓名和邮箱`}</Label>
-          </Radio.Content>
-        </Radio>
-        <Radio className="radio-button-component" value={String('git-config')}>
-          <Radio.Content>
-            <Radio.Control>
-              <Radio.Indicator />
-            </Radio.Control>
-            <Label>手动配置</Label>
-          </Radio.Content>
-        </Radio>
-      </RadioGroup>
-    )
-  }
+      <Form id="configure-git-user" layout="vertical" onFinish={this.save}>
+        <Flex className="git-author-settings" vertical={true} gap={token.margin}>
+          {account && this.renderAuthorOptions(account)}
 
-  private renderGitHubInfo() {
-    if (this.account === null) {
-      return
-    }
+          {existingLockFilePath && (
+            <ConfigLockFileExists
+              lockFilePath={existingLockFilePath}
+              onLockFileDeleted={this.onLockFileDeleted}
+              onError={this.onLockFileDeleteError}
+            />
+          )}
 
-    return (
-      <>
-        <Select
-          className="select-component"
-          value={this.state.gitHubEmail ?? null}
-          onChange={key => {
-            if (key !== null) {
-              this.onSelectedGitHubEmailChange(String(key))
-            }
-          }}
-        >
-          <Label>邮箱</Label>
-          <Select.Trigger>
-            <Select.Value />
-            <Select.Indicator />
-          </Select.Trigger>
-          <Select.Popover>
-            <ListBox>
-              {this.account.emails.map(e => (
-                <ListBox.Item
-                  key={e.email}
-                  id={String(e.email)}
-                  textValue={String(e.email)}
-                >
-                  {e.email}
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-              ))}
-            </ListBox>
-          </Select.Popover>
-        </Select>
-      </>
-    )
-  }
-
-  private renderGitConfigForm() {
-    return (
-      <>
-        <TextField
-          className="text-box-component"
-          type="email"
-          onChange={this.onEmailChange}
-          value={this.state.manualEmail}
-        >
-          <Label>邮箱</Label>
-          <Input
-            placeholder="your-email@example.com"
-            spellCheck={false}
-            onContextMenu={showEditMenu}
-          />
-        </TextField>
-
-        {this.account !== null && (
-          <GitEmailNotFoundWarning
-            accounts={[this.account]}
-            email={this.state.manualEmail}
-          />
-        )}
-      </>
-    )
-  }
-
-  private renderConfigForm() {
-    return (
-      <Form
-        className="form-component sign-in-form"
-        onSubmit={event => {
-          event.preventDefault()
-          this.save()
-        }}
-      >
-        <div className="sign-in-form-inputs">
-          <TextField
-            className="text-box-component"
-            onChange={this.onNameChange}
-            autoFocus
-            isReadOnly={this.state.useGitHubAuthorInfo}
-            value={
-              this.state.useGitHubAuthorInfo
-                ? this.state.gitHubName
-                : this.state.manualName
-            }
+          <Form.Item
+            className="git-author-name-field"
+            label="姓名"
+            htmlFor="git-user-name"
+            style={{ margin: 0 }}
           >
-            <Label>姓名</Label>
             <Input
+              id="git-user-name"
+              autoFocus={account === null}
+              readOnly={useAccount}
+              value={name}
+              onChange={event =>
+                this.setState({ manualName: event.target.value })
+              }
               placeholder="你的姓名"
               spellCheck={false}
               onContextMenu={showEditMenu}
             />
-          </TextField>
+          </Form.Item>
 
-          {this.state.useGitHubAuthorInfo
-            ? this.renderGitHubInfo()
-            : this.renderGitConfigForm()}
-        </div>
-        <div className="row-component">
-          <Button variant="primary" className="button-component" type="submit">
-            {this.props.saveLabel || '保存'}
-          </Button>
-          {this.props.children}
-        </div>
+          <Form.Item
+            className="git-author-email-field"
+            label="邮箱"
+            htmlFor="git-user-email"
+            style={{ margin: 0 }}
+            help={
+              account && !useAccount && email.trim() ? (
+                <GitEmailNotFoundWarning accounts={[account]} email={email} />
+              ) : null
+            }
+          >
+            {useAccount ? (
+              <Select
+                id="git-user-email"
+                value={email}
+                onChange={gitHubEmail => this.setState({ gitHubEmail })}
+                options={account.emails.map(e => ({ value: e.email }))}
+              />
+            ) : (
+              <Input
+                id="git-user-email"
+                type="email"
+                value={email}
+                onChange={event =>
+                  this.setState({ manualEmail: event.target.value })
+                }
+                placeholder="your-email@example.com"
+                spellCheck={false}
+                onContextMenu={showEditMenu}
+              />
+            )}
+          </Form.Item>
+
+          {this.renderExampleCommit(author)}
+
+          <Flex
+            className="git-author-actions"
+            gap={token.marginSM}
+            style={{ marginTop: token.marginXS }}
+          >
+            <Button
+              type="primary"
+              htmlType="submit"
+              size="large"
+              style={{ flex: 2, margin: 0 }}
+            >
+              {this.props.saveLabel || '保存'}
+            </Button>
+            {this.props.children}
+          </Flex>
+        </Flex>
       </Form>
     )
   }
 
-  private onSelectedGitHubEmailChange = (email: string) => {
-    if (email) {
-      this.setState({ gitHubEmail: email })
-    }
+  private renderAuthorOptions(account: Account) {
+    const service = isDotComAccount(account) ? 'GitHub' : 'GitHub Enterprise'
+
+    return (
+      <Radio.Group
+        value={this.state.useGitHubAuthorInfo}
+        onChange={event =>
+          this.setState({ useGitHubAuthorInfo: event.target.value })
+        }
+      >
+        <Flex
+          className="git-author-source-options"
+          vertical={true}
+          gap={token.marginXS}
+        >
+          <Radio value={true} autoFocus={true}>
+            使用我的 {service} 账户中的姓名和邮箱
+          </Radio>
+          <Radio value={false}>手动配置</Radio>
+        </Flex>
+      </Radio.Group>
+    )
+  }
+
+  private renderExampleCommit(author: IAvatarUser) {
+    const { name, email } = author
+
+    return (
+      <Flex className="git-commit-preview" vertical={true} gap={token.marginXS}>
+        <Typography.Text>提交示例</Typography.Text>
+        <Card
+          className="git-commit-preview-card"
+          size="small"
+          style={{ background: token.colorBgLayout }}
+        >
+          <Flex
+            className="git-commit-preview-details"
+            vertical={true}
+            gap={token.marginXS}
+          >
+            <Flex
+              className="git-commit-preview-header"
+              align="center"
+              justify="space-between"
+              gap={token.marginXS}
+              wrap={true}
+            >
+              <Flex
+                className="git-commit-preview-summary"
+                align="center"
+                gap={token.marginXS}
+                style={{ color: token.colorPrimary }}
+              >
+                <Octicon symbol={gitCommit} height={token.sizeMD} />
+                <Typography.Text strong={true}>修复已知问题</Typography.Text>
+              </Flex>
+              <Typography.Text type="secondary">
+                {formatCommitDate(new Date())}
+              </Typography.Text>
+            </Flex>
+            <Flex
+              className="git-commit-preview-author"
+              align="center"
+              gap={token.marginXS}
+            >
+              <Avatar
+                user={email ? author : undefined}
+                accounts={this.props.accounts}
+                size={token.sizeMD}
+                tooltip={false}
+              />
+              <Typography.Text
+                type="secondary"
+                ellipsis={{ tooltip: true }}
+                style={{ minWidth: 0 }}
+              >
+                {name || '你的姓名'}
+                {email && ` <${email}>`}
+              </Typography.Text>
+            </Flex>
+          </Flex>
+        </Card>
+      </Flex>
+    )
   }
 
   private onLockFileDeleted = () => {
@@ -370,25 +323,8 @@ export class ConfigureGitUser extends React.Component<
     this.setState({ existingLockFilePath: undefined })
   }
 
-  private onNameChange = (name: string) => {
-    this.setState({ manualName: name })
-  }
-
-  private onEmailChange = (email: string) => {
-    this.setState({ manualEmail: email })
-  }
-
   private save = async () => {
-    const {
-      manualName,
-      manualEmail,
-      useGitHubAuthorInfo,
-      gitHubName,
-      gitHubEmail,
-    } = this.state
-
-    const name = useGitHubAuthorInfo ? gitHubName : manualName
-    const email = useGitHubAuthorInfo ? gitHubEmail : manualEmail
+    const { name, email } = this.author
 
     try {
       if (name.length > 0 && name !== this.props.globalUserName) {

@@ -89,12 +89,12 @@ export class CreateForkDialog extends React.Component<
         onDismissed={this.props.onDismissed}
         onSubmit={this.state.error ? undefined : this.onSubmit}
         dismissDisabled={this.state.loading}
-        className={this.state.error ? 'error' : 'normal'}
+        className={`create-fork-dialog ${this.state.error ? 'error' : 'normal'}`}
       >
         {({ headingId, dismiss, submit }) => (
           <>
             <Flex
-              className="dialog-header"
+              className="dialog-header create-fork-header"
               align="center"
               gap={token.marginXS}
               style={{
@@ -135,6 +135,7 @@ export class CreateForkDialog extends React.Component<
             </Flex>
             <Form onFinish={() => submit()} onReset={dismiss} layout="vertical">
               <Flex
+                className="create-fork-body"
                 vertical={true}
                 style={{ flex: '1 1 auto', minWidth: 0, minHeight: 0 }}
               >
@@ -167,7 +168,7 @@ function renderCreateForkDialogContent(
   return (
     <>
       <Flex
-        className="dialog-content"
+        className="dialog-content create-fork-confirmation"
         vertical={true}
         gap={token.marginSM}
         style={{
@@ -190,7 +191,7 @@ function renderCreateForkDialogContent(
         </p>
       </Flex>
       <Flex
-        className="dialog-footer"
+        className="dialog-footer create-fork-footer"
         justify="end"
         gap={token.marginXS}
         wrap={true}
@@ -200,7 +201,12 @@ function renderCreateForkDialogContent(
           borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
         }}
       >
-        <Flex gap={token.marginXS} justify="end" wrap={true}>
+        <Flex
+          className="create-fork-confirmation-actions"
+          gap={token.marginXS}
+          justify="end"
+          wrap={true}
+        >
           <Button
             type="default"
             htmlType="submit"
@@ -247,7 +253,7 @@ function renderCreateForkDialogError(
   return (
     <>
       <Flex
-        className="dialog-content"
+        className="dialog-content create-fork-error"
         vertical={true}
         gap={token.marginSM}
         style={{
@@ -257,7 +263,7 @@ function renderCreateForkDialogError(
           overflow: 'auto',
         }}
       >
-        <div>
+        <div className="create-fork-error-message">
           无法在你的账户下创建仓库{' '}
           <strong>
             {`${account.login}/${repository.gitHubRepository.name}`}
@@ -265,6 +271,7 @@ function renderCreateForkDialogError(
           。{suggestion}
         </div>
         <Collapse
+          className="create-fork-error-details"
           size="small"
           items={[
             {
@@ -286,7 +293,7 @@ function renderCreateForkDialogError(
         />
       </Flex>
       <Flex
-        className="dialog-footer"
+        className="dialog-footer create-fork-error-footer"
         justify="end"
         gap={token.marginXS}
         wrap={true}
@@ -296,7 +303,12 @@ function renderCreateForkDialogError(
           borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
         }}
       >
-        <Flex gap={token.marginXS} justify="end" wrap={true}>
+        <Flex
+          className="create-fork-error-actions"
+          gap={token.marginXS}
+          justify="end"
+          wrap={true}
+        >
           <Button type="primary" htmlType="submit">
             关闭
           </Button>

@@ -91,7 +91,7 @@ export class NoRepositoriesView extends React.Component<
 
   public render() {
     return (
-      <UiView id="no-repositories">
+      <UiView className="no-repositories-view" id="no-repositories">
         <section
           style={{
             marginBlock: 'auto',
@@ -99,6 +99,7 @@ export class NoRepositoriesView extends React.Component<
           }}
         >
           <Flex
+            className="no-repositories-intro"
             vertical={true}
             align="center"
             gap={token.marginXS}
@@ -116,7 +117,7 @@ export class NoRepositoriesView extends React.Component<
             </Typography.Text>
           </Flex>
 
-          <div className="content">
+          <div className="content no-repositories-content">
             {this.renderRepositoryList()}
             {this.renderGetStartedActions()}
           </div>
@@ -177,7 +178,7 @@ export class NoRepositoriesView extends React.Component<
 
     return (
       <div
-        className="content-pane repository-list"
+        className="content-pane repository-list no-repositories-account-list"
         style={{
           background: token.colorBgLayout,
           borderRadius: token.borderRadiusLG,
@@ -314,6 +315,7 @@ export class NoRepositoriesView extends React.Component<
         }}
       >
         <Flex
+          className="repository-setup-action-icon"
           align="center"
           justify="center"
           style={{
@@ -384,8 +386,12 @@ export class NoRepositoriesView extends React.Component<
 
   private renderGetStartedActions() {
     return (
-      <div className="content-pane">
-        <Flex vertical={true} gap={token.marginSM}>
+      <div className="content-pane repository-setup-panel">
+        <Flex
+          className="repository-setup-actions"
+          vertical={true}
+          gap={token.marginSM}
+        >
           {this.renderTutorialRepositoryButton()}
           {this.renderCloneButton()}
           {this.renderCreateRepositoryButton()}
@@ -393,7 +399,7 @@ export class NoRepositoriesView extends React.Component<
         </Flex>
 
         <div
-          className="drag-drop-info"
+          className="drag-drop-info repository-drop-hint"
           style={{
             justifyContent: 'center',
             border: `1px dashed ${token.colorBorder}`,

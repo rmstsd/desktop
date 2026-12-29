@@ -17,14 +17,16 @@ export function renderAllResolved() {
       <div className="green-circle">
         <Octicon symbol={octicons.check} />
       </div>
-      <div className="message">All conflicts resolved</div>
+      <div className="message conflict-resolution-status">
+        All conflicts resolved
+      </div>
     </div>
   )
 }
 
 export function renderShellLink(openThisRepositoryInShell: () => void) {
   return (
-    <div>
+    <div className="manual-conflict-resolution-hint">
       <Button
         variant="ghost"
         className="link-button-component"

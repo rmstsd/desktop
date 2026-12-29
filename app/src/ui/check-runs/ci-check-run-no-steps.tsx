@@ -1,4 +1,4 @@
-import { Button } from '../lib/antd-ui/button'
+import { Button } from 'antd'
 import * as React from 'react'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
@@ -20,10 +20,8 @@ export class CICheckRunNoStepItem extends React.PureComponent<ICICheckRunNoStepP
         <p>
           此检查没有可显示的步骤。
           <Button
-            variant="secondary"
             className="button-component button-with-icon"
             onClick={this.props.onViewCheckExternally}
-            render={props => <button {...props} role="link" />}
           >
             查看检查详情
             <Octicon symbol={octicons.linkExternal} />

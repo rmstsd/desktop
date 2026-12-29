@@ -69,7 +69,7 @@ export class DeleteWorktreeDialog extends React.Component<
         onSubmit={this.onSubmit}
         role="alertdialog"
         ariaDescribedBy="delete-worktree-confirmation"
-        className="warning"
+        className="warning delete-worktree-dialog"
       >
         {({ headingId, dismiss, submit }) => (
           <>

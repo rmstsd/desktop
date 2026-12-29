@@ -218,6 +218,7 @@ export class CreateBranch extends React.Component<
 
     return (
       <ModalHost
+        className="create-branch-dialog"
         id="create-branch"
         onDismissed={this.props.onDismissed}
         onSubmit={this.createBranch}
@@ -445,7 +446,7 @@ export class CreateBranch extends React.Component<
   ) {
     if (defaultBranch === null || defaultBranch.name === currentBranchName) {
       return (
-        <div>
+        <div className="create-branch-base-summary">
           新分支将基于当前分支 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{currentBranchName}</Chip> 创建。
           {defaultBranch?.name === currentBranchName && (
             <>当前分支也是此仓库的{defaultBranchLink}。</>
@@ -471,7 +472,7 @@ export class CreateBranch extends React.Component<
           : StartPoint.CurrentBranch
 
       return (
-        <div>
+        <div className="create-branch-base-selection">
           {this.renderOptions(items, selectedValue)}
           {this.renderForkLink()}
         </div>
@@ -506,7 +507,7 @@ export class CreateBranch extends React.Component<
         ? this.state.startPoint
         : StartPoint.CurrentBranch
     return (
-      <div>
+      <div className="create-branch-fork-base-selection">
         {this.renderOptions(items, selectedValue)}
         {this.renderForkLink()}
       </div>
@@ -516,7 +517,7 @@ export class CreateBranch extends React.Component<
   private renderForkLink = () => {
     if (isRepositoryWithForkedGitHubRepository(this.props.repository)) {
       return (
-        <div className="secondary-text">
+        <div className="secondary-text create-branch-fork-settings-hint">
           默认分支的来源取决于
           <Button
             variant="ghost"
@@ -543,7 +544,7 @@ export class CreateBranch extends React.Component<
     }>,
     selectedValue: StartPoint
   ) => (
-    <div className="row-component">
+    <div className="row-component create-branch-start-point-options">
       <Fieldset className="vertical-segmented-control">
         <Fieldset.Legend id="vertical-segment-control-label">
           选择新分支的起点
@@ -576,7 +577,7 @@ export class CreateBranch extends React.Component<
                   <Radio.Indicator />
                 </Radio.Control>
                 <Label>
-                  <div className="title">{item.title}</div>
+                  <div className="title create-branch-start-point-label">{item.title}</div>
                   {'description' in item && item.description && (
                     <p>{item.description}</p>
                   )}

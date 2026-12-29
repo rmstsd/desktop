@@ -344,9 +344,12 @@ export class PathText extends React.PureComponent<
         <Tooltip.Trigger
           role="presentation"
           tabIndex={-1}
-          className="path-text-component"
           render={props => (
-            <div {...props} ref={mergeRefs(props.ref, this.pathElementRef)} />
+            <div
+              {...props}
+              className="path-text-component"
+              ref={mergeRefs(props.ref, this.pathElementRef)}
+            />
           )}
         >
           <span ref={this.onPathInnerElementRef}>

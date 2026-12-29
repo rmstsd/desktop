@@ -232,7 +232,7 @@ export class MergeCallToActionWithConflicts extends React.Component<
                     textValue={item.label}
                   >
                     <Dropdown.ItemIndicator />
-                    <div>
+                    <div className="merge-strategy-description">
                       <Label>{item.label}</Label>
                       <Description>{item.description}</Description>
                     </div>

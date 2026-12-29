@@ -63,7 +63,7 @@ export class SubmoduleDiff extends React.Component<ISubmoduleDiffProps> {
   public render() {
     return (
       <Surface className="changes-interstitial submodule-diff">
-        <div className="content">
+        <div className="content submodule-diff-content">
           <div className="interstitial-header">
             <div className="text">
               <h1>子模块更改</h1>
@@ -201,9 +201,9 @@ export class SubmoduleDiff extends React.Component<ISubmoduleDiffProps> {
     content: React.ReactElement
   ) {
     return (
-      <div className="item">
+      <div className="item submodule-diff-item">
         <Octicon symbol={icon.octicon} className={icon.className} />
-        <div className="content">{content}</div>
+        <div className="content submodule-diff-item-content">{content}</div>
       </div>
     )
   }

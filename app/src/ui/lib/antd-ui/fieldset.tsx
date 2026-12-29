@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { desktopToken as token } from '../antd-theme'
 import type { ReactNode } from 'react'
 
 export function FieldsetLegend({
@@ -14,10 +15,10 @@ export function FieldsetLegend({
       id={id}
       style={{
         padding: 0,
-        marginBottom: 8,
-        fontWeight: 600,
-        fontSize: 12,
-        color: '#59636e',
+        marginBottom: token.marginXS,
+        fontWeight: token.fontWeightStrong,
+        fontSize: token.fontSize,
+        color: token.colorTextSecondary,
       }}
     >
       {children}

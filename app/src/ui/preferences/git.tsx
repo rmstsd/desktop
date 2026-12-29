@@ -199,7 +199,7 @@ export class Git extends React.Component<IGitProps, IGitState> {
 
             <div
               id="git-hooks-cache-description"
-              className="settings-description"
+              className="settings-description git-hooks-cache-hint"
             >
               缓存环境变量可以提高性能。如果钩子依赖经常变化的环境变量，请关闭此选项。
             </div>
@@ -213,7 +213,7 @@ export class Git extends React.Component<IGitProps, IGitState> {
     return (
       <Modal.Body className="dialog-content git-preferences">
         <Tabs
-          className="desktop-tabs"
+          className="desktop-tabs git-preferences-tabs"
           orientation="horizontal"
           selectedKey={this.selectedTabIndex}
           onSelectionChange={key => this.onTabClicked(Number(key))}
@@ -616,7 +616,7 @@ function IdentityNameAndEmail({
           {name.trim().length > 0 ? name : '未设置姓名'}
         </Tooltip.Trigger>
         <Tooltip.Content>
-          <div className="tooltip-content">{name}</div>
+          <div className="tooltip-content git-identity-name-tooltip">{name}</div>
         </Tooltip.Content>
       </Tooltip>
       <Tooltip delay={400} isDisabled={!email}>
@@ -638,7 +638,7 @@ function IdentityNameAndEmail({
           {email.trim().length > 0 ? email : '未设置邮箱'}
         </Tooltip.Trigger>
         <Tooltip.Content>
-          <div className="tooltip-content">{email}</div>
+          <div className="tooltip-content git-identity-email-tooltip">{email}</div>
         </Tooltip.Content>
       </Tooltip>
     </div>

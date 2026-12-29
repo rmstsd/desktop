@@ -1,15 +1,12 @@
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
-import { Link } from '../lib/antd-ui/link'
 import { openExternalLink } from '../lib/open-external-link'
 import { controlAttributes } from '../lib/aria-types'
-import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
 import * as React from 'react'
+import { Button, Flex, Form, Typography } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
+import { List } from '../lib/list'
 
 import { PushProtectionErrorLocation } from './push-protection-error-location'
 import { IAPICreatePushProtectionBypassResponse } from '../../lib/api'
@@ -58,6 +55,7 @@ interface IPushProtectionErrorDialogProps {
 
 interface IPushProtectionErrorDialogState {
   readonly secretsBypassed: Map<string, boolean>
+  readonly expanded: ReadonlySet<string>
 }
 
 /**
@@ -71,6 +69,7 @@ export class PushProtectionErrorDialog extends React.Component<
     super(props)
     this.state = {
       secretsBypassed: new Map(),
+      expanded: new Set(),
     }
   }
 
@@ -85,75 +84,94 @@ export class PushProtectionErrorDialog extends React.Component<
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex
+              className="dialog-header"
+              align="center"
+              gap={token.marginXS}
+              style={{ padding: token.padding }}
+            >
+              <Typography.Title
+                level={4}
+                id={headingId}
+                style={{ margin: 0, flex: 1 }}
+              >
                 {__DARWIN__
                   ? 'Push Blocked: Secret Detected'
                   : 'Push blocked: secret detected'}
-              </Modal.Heading>
+              </Typography.Title>
               <Button
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
+                onClick={dismiss}
               >
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content">
-                  <div id="push-protection-error-dialog-description">
-                    <p>
-                      <Link
-                        href="https://docs.github.com/code-security/secret-scanning/protecting-pushes-with-secret-scanning"
-                        className="link-button-component"
-                        onClick={openExternalLink}
-                      >
-                        Secret Scanning
-                      </Link>{' '}
-                      found secret(s) in the commit(s) you attempted to
-                      push.{' '}
-                    </p>
-                    <p>
-                      Allowing secrets risks exposure. Consider{' '}
-                      <Link
-                        href="https://docs.github.com/code-security/secret-scanning/working-with-secret-scanning-and-push-protection/working-with-push-protection-in-the-github-ui#resolving-a-blocked-commit"
-                        className="link-button-component"
-                        onClick={event => {
-                          openExternalLink(event)
-                          this.props.onRemediationInstructionsLinkClick()
-                        }}
-                      >
-                        removing the secret from your commit and commit history.
-                      </Link>
-                    </p>
-                    Exposing this secret can allow someone to:
-                    <ul>
-                      <li>Verify the identity of the secret(s)</li>
-                      <li>Know which resources the secret(s) can access</li>
-                      <li>Act on behalf of the secret's owner</li>
-                      <li>
-                        Push the secret(s) to this repository without being
-                        blocked
-                      </li>
-                    </ul>
-                    {this.renderSecrets()}
-                  </div>
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group">
-                    <Button
-                      variant="primary"
-                      className="button-component"
-                      type="submit"
+            </Flex>
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
+              <Flex
+                className="dialog-content"
+                vertical={true}
+                style={{
+                  paddingInline: token.padding,
+                  maxHeight: '65vh',
+                  overflow: 'auto',
+                }}
+              >
+                <div
+                  className="push-protection-error-details"
+                  id="push-protection-error-dialog-description"
+                >
+                  <p>
+                    <Typography.Link
+                      href="https://docs.github.com/code-security/secret-scanning/protecting-pushes-with-secret-scanning"
+                      className="link-button-component"
+                      onClick={openExternalLink}
                     >
-                      确定
-                    </Button>
-                  </ButtonGroup>
-                </Modal.Footer>
-              </Fieldset>
+                      Secret Scanning
+                    </Typography.Link>{' '}
+                    found secret(s) in the commit(s) you attempted to push.{' '}
+                  </p>
+                  <p>
+                    Allowing secrets risks exposure. Consider{' '}
+                    <Typography.Link
+                      href="https://docs.github.com/code-security/secret-scanning/working-with-secret-scanning-and-push-protection/working-with-push-protection-in-the-github-ui#resolving-a-blocked-commit"
+                      className="link-button-component"
+                      onClick={event => {
+                        openExternalLink(event)
+                        this.props.onRemediationInstructionsLinkClick()
+                      }}
+                    >
+                      removing the secret from your commit and commit history.
+                    </Typography.Link>
+                  </p>
+                  Exposing this secret can allow someone to:
+                  <ul>
+                    <li>Verify the identity of the secret(s)</li>
+                    <li>Know which resources the secret(s) can access</li>
+                    <li>Act on behalf of the secret's owner</li>
+                    <li>
+                      Push the secret(s) to this repository without being
+                      blocked
+                    </li>
+                  </ul>
+                  {this.renderSecrets()}
+                </div>
+              </Flex>
+              <Flex
+                className="dialog-footer"
+                justify="end"
+                style={{ padding: token.padding }}
+              >
+                <Button
+                  type="primary"
+                  className="button-component"
+                  htmlType="submit"
+                >
+                  确定
+                </Button>
+              </Flex>
             </Form>
           </>
         )}
@@ -185,7 +203,7 @@ export class PushProtectionErrorDialog extends React.Component<
   private renderBypassButton = (secret: ISecretScanResult) => {
     if (secret.requiresApproval) {
       return (
-        <Link
+        <Typography.Link
           href={secret.bypassURL}
           className="link-button-component"
           onClick={event => {
@@ -195,7 +213,7 @@ export class PushProtectionErrorDialog extends React.Component<
           {...controlAttributes({ label: `Bypass ${secret.description}` })}
         >
           Bypass
-        </Link>
+        </Typography.Link>
       )
     }
 
@@ -210,7 +228,7 @@ export class PushProtectionErrorDialog extends React.Component<
 
     return (
       <Button
-        variant="ghost"
+        type="text"
         className="link-button-component"
         onClick={this.bypassSecret(secret)}
         {...controlAttributes({ label: `Bypass ${secret.description}` })}
@@ -220,20 +238,80 @@ export class PushProtectionErrorDialog extends React.Component<
     )
   }
 
+  private toggleLocations = (id: string) => {
+    this.setState(state => {
+      const expanded = new Set(state.expanded)
+      if (expanded.has(id)) {
+        expanded.delete(id)
+      } else {
+        expanded.add(id)
+      }
+      return { expanded }
+    })
+  }
+
   private renderSecrets = () => {
-    const listItems = this.props.secrets.map((secret, index) => (
-      <li key={index} className="secret-list-item">
-        <span className="secret-list-item-header">
-          <span>{this.renderSecretDescription(secret)}</span>
-          {this.renderBypassButton(secret)}
-        </span>
-        <PushProtectionErrorLocation secret={secret} />
-      </li>
-    ))
+    const rows = this.props.secrets.flatMap(secret => {
+      const count = this.state.expanded.has(secret.id)
+        ? secret.locations.length
+        : Math.min(1, secret.locations.length)
+      return Array.from({ length: count + 1 }, (_, index) => ({
+        secret,
+        locationIndex: index - 1,
+      }))
+    })
+    const rowHeight = token.controlHeight
     return (
-      <ul aria-label="Secrets" className="secret-list">
-        {listItems}
-      </ul>
+      <div
+        className="secret-list"
+        style={{
+          height: Math.min(rows.length, 7) * rowHeight,
+          marginTop: token.marginXS,
+        }}
+      >
+        <List
+          role="list"
+          rowCount={rows.length}
+          rowHeight={rowHeight}
+          selectedRows={[]}
+          canSelectRow={() => false}
+          shouldDisableTabFocus={true}
+          rowRenderer={index => {
+            const { secret, locationIndex } = rows[index]
+            if (locationIndex >= 0) {
+              return (
+                <PushProtectionErrorLocation
+                  location={secret.locations[locationIndex]}
+                  expanded={this.state.expanded.has(secret.id)}
+                  onToggle={
+                    locationIndex === 0 && secret.locations.length > 1
+                      ? () => this.toggleLocations(secret.id)
+                      : undefined
+                  }
+                />
+              )
+            }
+            const description = this.renderSecretDescription(secret)
+            return (
+              <Flex
+                className="secret-list-item-header"
+                align="center"
+                gap={token.marginXS}
+                style={{ width: '100%', paddingInline: token.paddingXS }}
+              >
+                <Typography.Text
+                  strong={true}
+                  ellipsis={{ tooltip: description }}
+                  style={{ flex: 1 }}
+                >
+                  {description}
+                </Typography.Text>
+                {this.renderBypassButton(secret)}
+              </Flex>
+            )
+          }}
+        />
+      </div>
     )
   }
 }

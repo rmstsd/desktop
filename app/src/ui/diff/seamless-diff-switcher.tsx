@@ -1,8 +1,9 @@
-import { Spinner } from '../lib/antd-ui/spinner'
+import { Spin } from 'antd'
 import * as React from 'react'
 import classNames from 'classnames'
 
-import { Repository } from '../../models/repository'
+import { getRepositoryStateKey, Repository } from '../../models/repository'
+import { desktopToken as token } from '../lib/antd-theme'
 
 import { Diff } from './index'
 import {
@@ -19,7 +20,6 @@ import {
 } from '../../models/diff'
 
 import { getFileContents, IFileContents } from './syntax-highlighting'
-import { getTextDiffWithBottomDummyHunk } from './text-diff-expansion'
 import { textDiffEquals } from './diff-helpers'
 import noop from 'lodash/noop'
 
@@ -95,9 +95,6 @@ interface ISeamlessDiffSwitcherProps {
     diff: ITextDiff,
     diffSelection: DiffSelection
   ) => void
-
-  /** Called when the user changes the hide whitespace in diffs setting. */
-  readonly onHideWhitespaceInDiffChanged: (checked: boolean) => void
 }
 
 interface ISeamlessDiffSwitcherState {
@@ -128,188 +125,169 @@ interface ISeamlessDiffSwitcherState {
   readonly fileContents: IFileContents | null
 }
 
-function isSameFile(prevFile: ChangedFile, newFile: ChangedFile) {
-  return prevFile === newFile || prevFile.id === newFile.id
-}
-
-function isSameDiff(prevDiff: IDiff, newDiff: IDiff) {
-  return (
-    prevDiff === newDiff ||
-    (isTextDiff(prevDiff) &&
-      isTextDiff(newDiff) &&
-      textDiffEquals(prevDiff, newDiff))
-  )
+function isSameFile(a: ChangedFile, b: ChangedFile) {
+  if (a === b) {
+    return true
+  }
+  if (a.id !== b.id) {
+    return false
+  }
+  // The file id omits revisions and is also shared by working tree changes.
+  if (a instanceof CommittedFileChange || b instanceof CommittedFileChange) {
+    return (
+      a instanceof CommittedFileChange &&
+      b instanceof CommittedFileChange &&
+      a.commitish === b.commitish &&
+      a.parentCommitish === b.parentCommitish
+    )
+  }
+  return true
 }
 
 function isTextDiff(diff: IDiff): diff is ITextDiff | ILargeTextDiff {
   return diff.kind === DiffType.Text || diff.kind === DiffType.LargeText
 }
 
-/**
- * A component which attempts to minimize the need for unmounting
- * and remounting text diff components with the ultimate goal of
- * avoiding flickering when rapidly switching between files.
+function isSameTextRequest(
+  a: ISeamlessDiffSwitcherProps,
+  b: ISeamlessDiffSwitcherProps
+) {
+  return (
+    getRepositoryStateKey(a.repository) ===
+      getRepositoryStateKey(b.repository) &&
+    isSameFile(a.file, b.file) &&
+    a.diff !== null &&
+    b.diff !== null &&
+    isTextDiff(a.diff) &&
+    isTextDiff(b.diff) &&
+    textDiffEquals(a.diff, b.diff)
+  )
+}
+
+/** Keep the last complete file, patch and contents together until the next
+ * set is ready. Monaco can then replace its models in a single update.
  */
 export class SeamlessDiffSwitcher extends React.Component<
   ISeamlessDiffSwitcherProps,
   ISeamlessDiffSwitcherState
 > {
+  public state: ISeamlessDiffSwitcherState = {
+    isLoadingDiff: true,
+    isLoadingSlow: false,
+    propSnapshot: this.props,
+    diff: null,
+    fileContents: null,
+  }
+
   public static getDerivedStateFromProps(
     props: ISeamlessDiffSwitcherProps,
     state: ISeamlessDiffSwitcherState
   ): Partial<ISeamlessDiffSwitcherState> {
-    const sameFile =
-      state.fileContents !== null &&
-      isSameFile(state.fileContents.file, props.file)
-    const fileContents = sameFile ? state.fileContents : null
-    // If it's a text diff, we'll consider it loaded once the contents of the old
-    // and new files have been loaded.
-    const isLoadingDiff =
-      props.diff === null || (isTextDiff(props.diff) && fileContents === null)
-    const beganOrFinishedLoadingDiff = isLoadingDiff !== state.isLoadingDiff
-    // If the props diff is not a text diff, just pass it along to the state.
-    const diff =
-      props.diff !== null && !isTextDiff(props.diff) ? props.diff : state.diff
-
-    return {
-      isLoadingDiff,
-      ...(!isLoadingDiff ? { propSnapshot: props } : undefined),
-      // If we've just begun loading the diff or just finished loading it we
-      // can't say that it's slow in all other cases we leave the
-      // isLoadingSlow state as-is
-      ...(beganOrFinishedLoadingDiff ? { isLoadingSlow: false } : undefined),
-      diff,
-      fileContents,
+    const { diff, externalFileContents } = props
+    if (diff === null) {
+      return { isLoadingDiff: true }
     }
+
+    const ready = {
+      isLoadingDiff: false,
+      isLoadingSlow: false,
+      propSnapshot: props,
+    }
+    if (!isTextDiff(diff)) {
+      return { ...ready, diff, fileContents: null }
+    }
+
+    if (externalFileContents !== undefined) {
+      // Synthetic diffs must never fall back to an unrelated Git revision.
+      if (
+        externalFileContents === null ||
+        !isSameFile(externalFileContents.file, props.file)
+      ) {
+        return { isLoadingDiff: true }
+      }
+      return { ...ready, diff, fileContents: externalFileContents }
+    }
+
+    if (
+      state.fileContents !== null &&
+      state.propSnapshot.externalFileContents === undefined &&
+      isSameTextRequest(state.propSnapshot, props)
+    ) {
+      // Selection and layout changes update the callbacks, but preserve both
+      // model inputs even when an equivalent diff object was recreated.
+      return ready
+    }
+
+    return { isLoadingDiff: true }
   }
 
   private slowLoadingTimeoutId: number | null = null
-
-  /** File whose (old & new files) contents are being loaded. */
-  private loadingState: { file: ChangedFile; diff: IDiff } | null = null
-
-  public constructor(props: ISeamlessDiffSwitcherProps) {
-    super(props)
-
-    // It's loading the diff if (1) there is no diff or (2) we have a diff but
-    // it's a text diff. In that case we need to load the contents of the old
-    // and new files before considering it loaded.
-    const isLoadingDiff = props.diff === null || isTextDiff(props.diff)
-
-    this.state = {
-      isLoadingDiff,
-      isLoadingSlow: false,
-      propSnapshot: props,
-      diff: props.diff,
-      fileContents: null,
-    }
-  }
+  private loadingState: { readonly props: ISeamlessDiffSwitcherProps } | null =
+    null
 
   public componentDidMount() {
     if (this.state.isLoadingDiff) {
       this.scheduleSlowLoadingTimeout()
     }
-    this.loadFileContentsIfNeeded(null)
+    this.loadFileContentsIfNeeded()
   }
 
   public componentWillUnmount() {
+    this.loadingState = null
     this.clearSlowLoadingTimeout()
   }
 
   public componentDidUpdate(
-    prevProps: ISeamlessDiffSwitcherProps,
+    _prevProps: ISeamlessDiffSwitcherProps,
     prevState: ISeamlessDiffSwitcherState
   ) {
-    // Have we transitioned from loading to not loading or vice versa?
     if (this.state.isLoadingDiff !== prevState.isLoadingDiff) {
       if (this.state.isLoadingDiff) {
-        // If we've just begun loading the diff, start the timer
         this.scheduleSlowLoadingTimeout()
       } else {
-        // If we're no longer loading the diff make sure that we're not
-        // still counting down
         this.clearSlowLoadingTimeout()
       }
     }
-
-    this.loadFileContentsIfNeeded(prevProps.diff)
+    this.loadFileContentsIfNeeded()
   }
 
-  private async loadFileContentsIfNeeded(prevDiff: IDiff | null) {
-    const { diff, file: fileToLoad } = this.props
-
-    if (diff === null || !isTextDiff(diff)) {
+  private async loadFileContentsIfNeeded() {
+    const { diff, file, repository, externalFileContents } = this.props
+    if (
+      !this.state.isLoadingDiff ||
+      diff === null ||
+      !isTextDiff(diff) ||
+      externalFileContents !== undefined
+    ) {
+      this.loadingState = null
       return
     }
 
-    // Have we already loaded file contents for this file and is the diff
-    // still the same, if so there's no need to do it again.
-    const currentFileContents = this.state.fileContents
     if (
-      currentFileContents !== null &&
-      isSameFile(currentFileContents.file, fileToLoad) &&
-      prevDiff !== null &&
-      isSameDiff(prevDiff, diff)
+      this.loadingState &&
+      isSameTextRequest(this.loadingState.props, this.props)
     ) {
       return
     }
 
-    // When contents are supplied externally we don't fetch anything from git;
-    // we just apply what the parent gave us (once it corresponds to the file
-    // being displayed).
-    if (this.props.externalFileContents !== undefined) {
-      const fileContents = this.props.externalFileContents
-      if (fileContents === null || !isSameFile(fileContents.file, fileToLoad)) {
-        // Contents aren't ready (or are for a different file) yet.
-        return
+    // Each read gets a distinct identity, even when switching A -> B -> A.
+    const request = { props: this.props }
+    this.loadingState = request
+    const fileContents = await getFileContents(repository, file)
+    if (this.loadingState !== request) {
+      return
+    }
+
+    this.setState((_state, props) => {
+      if (
+        this.loadingState !== request ||
+        props.externalFileContents !== undefined ||
+        !isSameTextRequest(request.props, props)
+      ) {
+        return null
       }
-
-      this.applyFileContents(diff, fileContents)
-      return
-    }
-
-    // Are we currently loading file contents for this file and is the diff
-    // still the same? If so we can wait for that to load
-    if (
-      this.loadingState !== null &&
-      isSameFile(this.loadingState.file, fileToLoad) &&
-      isSameDiff(this.loadingState.diff, diff)
-    ) {
-      return
-    }
-
-    this.loadingState = { file: fileToLoad, diff }
-
-    const fileContents = await getFileContents(
-      this.props.repository,
-      fileToLoad
-    )
-
-    this.loadingState = null
-
-    // Has the file changed while we've been reading it?
-    if (!isSameFile(fileToLoad, this.props.file)) {
-      return
-    }
-
-    this.applyFileContents(diff, fileContents)
-  }
-
-  private applyFileContents(
-    diff: ITextDiff | ILargeTextDiff,
-    fileContents: IFileContents
-  ) {
-    const newDiff =
-      fileContents.canBeExpanded && diff.kind === DiffType.Text
-        ? getTextDiffWithBottomDummyHunk(
-            diff,
-            diff.hunks,
-            fileContents.oldContents.length,
-            fileContents.newContents.length
-          )
-        : null
-
-    this.setState({ diff: newDiff ?? diff, fileContents })
+      return { propSnapshot: props, diff, fileContents }
+    })
   }
 
   private onSlowLoadingTimeout = () => {
@@ -345,7 +323,6 @@ export class SeamlessDiffSwitcher extends React.Component<
       file,
       onOpenSubmodule,
       onChangeImageDiffType,
-      onHideWhitespaceInDiffChanged,
     } = this.state.propSnapshot
 
     const className = classNames('seamless-diff-switcher', {
@@ -354,14 +331,15 @@ export class SeamlessDiffSwitcher extends React.Component<
       'has-diff': diff !== null,
     })
 
-    const loadingIndicator = isLoadingDiff ? (
-      <div className="loading-indicator">
-        <Spinner size="sm" color="current" />
-      </div>
-    ) : null
+    const loadingIndicator =
+      isLoadingDiff && (diff === null || isLoadingSlow) ? (
+        <div className="loading-indicator">
+          <Spin size="small" />
+        </div>
+      ) : null
 
     return (
-      <div className={className}>
+      <div className={className} style={{ minHeight: token.controlHeightSM * 4 }}>
         {diff !== null ? (
           <Diff
             repository={repository}
@@ -378,9 +356,6 @@ export class SeamlessDiffSwitcher extends React.Component<
             onDiscardChanges={isLoadingDiff ? noop : onDiscardChanges}
             onOpenSubmodule={isLoadingDiff ? noop : onOpenSubmodule}
             onChangeImageDiffType={isLoadingDiff ? noop : onChangeImageDiffType}
-            onHideWhitespaceInDiffChanged={
-              isLoadingDiff ? noop : onHideWhitespaceInDiffChanged
-            }
           />
         ) : null}
         {loadingIndicator}

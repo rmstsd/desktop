@@ -43,13 +43,13 @@ export class NoPullRequests extends React.Component<INoPullRequestsProps, {}> {
 
   private renderTitle() {
     if (this.props.isSearch) {
-      return <div className="title">未找到匹配的拉取请求</div>
+      return <div className="title pull-request-search-empty-title">未找到匹配的拉取请求</div>
     } else if (this.props.isLoadingPullRequests) {
-      return <div className="title">请稍候</div>
+      return <div className="title pull-request-loading-title">请稍候</div>
     } else {
       return (
-        <div>
-          <div className="title">暂无拉取请求</div>
+        <div className="pull-request-empty-summary">
+          <div className="title pull-request-empty-title">暂无拉取请求</div>
           <div className="no-prs">
             <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{this.props.repositoryName}</Chip> 当前没有开放的拉取请求。
           </div>
@@ -60,12 +60,12 @@ export class NoPullRequests extends React.Component<INoPullRequestsProps, {}> {
 
   private renderCallToAction() {
     if (this.props.isLoadingPullRequests) {
-      return <div className="call-to-action">正在加载拉取请求…</div>
+      return <div className="call-to-action pull-request-loading-message">正在加载拉取请求…</div>
     }
 
     if (this.props.isOnDefaultBranch) {
       return (
-        <div className="call-to-action">
+        <div className="call-to-action pull-request-create-branch-prompt">
           你可以
           <Button
             variant="ghost"
@@ -79,7 +79,7 @@ export class NoPullRequests extends React.Component<INoPullRequestsProps, {}> {
       )
     } else {
       return (
-        <div className="call-to-action">
+        <div className="call-to-action pull-request-create-prompt">
           要从当前分支
           <Button
             variant="ghost"

@@ -1,5 +1,4 @@
-import { Button } from '../lib/antd-ui/button'
-import { Surface } from '../lib/antd-ui/surface'
+import { Button, Spin } from 'antd'
 import * as React from 'react'
 
 import { assertNever } from '../../lib/fatal-error'
@@ -19,7 +18,6 @@ import {
   IDiff,
   IImageDiff,
   ITextDiff,
-  ILargeTextDiff,
   ImageDiffType,
   ISubmoduleDiff,
 } from '../../models/diff'
@@ -30,11 +28,15 @@ import {
   DeletedImageDiff,
 } from './image-diffs'
 import { BinaryFile } from './binary-file'
-import { SideBySideDiff } from './side-by-side-diff'
 import { IFileContents } from './syntax-highlighting'
 import { SubmoduleDiff } from './submodule-diff'
 import { Octicon } from '../octicons'
 import * as OcticonSymbol from '../octicons/octicons.generated'
+
+const MonacoDiff = React.lazy(async () => {
+  const { MonacoDiff } = await import('./monaco-diff')
+  return { default: MonacoDiff }
+})
 
 // image used when no diff is displayed
 const NoDiffImage = encodePathAsUrl(__dirname, 'static/ufo-alert.svg')
@@ -98,23 +100,29 @@ interface IDiffProps {
     diff: ITextDiff,
     diffSelection: DiffSelection
   ) => void
-
-  /** Called when the user changes the hide whitespace in diffs setting. */
-  readonly onHideWhitespaceInDiffChanged: (checked: boolean) => void
 }
 
 interface IDiffState {
-  readonly forceShowLargeDiff: boolean
+  readonly expandedDiff: ITextDiff | null
 }
 
 /** A component which renders a diff for a file. */
 export class Diff extends React.Component<IDiffProps, IDiffState> {
-  public constructor(props: IDiffProps) {
-    super(props)
+  public state: IDiffState = { expandedDiff: null }
 
-    this.state = {
-      forceShowLargeDiff: false,
+  public static getDerivedStateFromProps(
+    { diff }: IDiffProps,
+    state: IDiffState
+  ) {
+    // Showing a large file is a per-diff choice. Release the previous patch on switch.
+    if (
+      state.expandedDiff &&
+      (diff.kind !== DiffType.LargeText ||
+        diff.hunks !== state.expandedDiff.hunks)
+    ) {
+      return { expandedDiff: null }
     }
+    return null
   }
 
   public render() {
@@ -130,8 +138,8 @@ export class Diff extends React.Component<IDiffProps, IDiffState> {
       case DiffType.Image:
         return this.renderImage(diff)
       case DiffType.LargeText: {
-        return this.state.forceShowLargeDiff
-          ? this.renderLargeText(diff)
+        return this.state.expandedDiff
+          ? this.renderTextDiff(this.state.expandedDiff)
           : this.renderLargeTextDiff()
       }
       case DiffType.Unrenderable:
@@ -173,44 +181,26 @@ export class Diff extends React.Component<IDiffProps, IDiffState> {
 
   private renderLargeTextDiff() {
     return (
-      <Surface className="panel empty large-diff">
+      <div className="content-surface panel empty large-diff large-diff-prompt">
         <img src={NoDiffImage} className="blankslate-image" alt="" />
         <div className="description">
           <p>差异内容过多，默认不显示。</p>
           <p>你可以尝试显示差异，但可能会影响性能。</p>
         </div>
-        <Button
-          variant="secondary"
-          className="button-component"
-          onClick={this.showLargeDiff}
-        >
+        <Button className="button-component" onClick={this.showLargeDiff}>
           显示差异
         </Button>
-      </Surface>
+      </div>
     )
   }
 
   private renderUnrenderableDiff() {
     return (
-      <Surface className="panel empty large-diff">
+      <div className="content-surface panel empty large-diff unrenderable-diff">
         <img src={NoDiffImage} alt="" />
         <p>差异内容过多，无法显示。</p>
-      </Surface>
+      </div>
     )
-  }
-
-  private renderLargeText(diff: ILargeTextDiff) {
-    // guaranteed to be set since this function won't be called if text or hunks are null
-    const textDiff: ITextDiff = {
-      text: diff.text,
-      hunks: diff.hunks,
-      kind: DiffType.Text,
-      lineEndingsChange: diff.lineEndingsChange,
-      maxLineNumber: diff.maxLineNumber,
-      hasHiddenBidiChars: diff.hasHiddenBidiChars,
-    }
-
-    return this.renderTextDiff(textDiff)
   }
 
   private renderText(diff: ITextDiff) {
@@ -219,23 +209,27 @@ export class Diff extends React.Component<IDiffProps, IDiffState> {
         this.props.file.status.kind === AppFileStatusKind.New ||
         this.props.file.status.kind === AppFileStatusKind.Untracked
       ) {
-        return <Surface className="panel empty">此文件为空</Surface>
+        return (
+          <div className="content-surface panel empty empty-file-diff">
+            此文件为空
+          </div>
+        )
       }
 
       if (this.props.file.status.kind === AppFileStatusKind.Renamed) {
         // Check if it was changed too
         if (this.props.file.status.renameIncludesModifications) {
           return (
-            <Surface className="panel renamed">
+            <div className="content-surface panel renamed renamed-file-diff">
               <Octicon symbol={OcticonSymbol.alert} />
               此文件已重命名，内容也有更改。
-            </Surface>
+            </div>
           )
         }
         return (
-          <Surface className="panel renamed">
+          <div className="content-surface panel renamed renamed-file-diff">
             此文件已重命名，内容未更改。
-          </Surface>
+          </div>
         )
       }
 
@@ -244,17 +238,25 @@ export class Diff extends React.Component<IDiffProps, IDiffState> {
         isManualConflict(this.props.file.status)
       ) {
         return (
-          <Surface className="panel empty">
+          <div className="content-surface panel empty manual-conflict-diff">
             此文件存在冲突，请在命令行中解决。
-          </Surface>
+          </div>
         )
       }
 
       if (this.props.hideWhitespaceInDiff) {
-        return <Surface className="panel empty">仅空白字符有更改</Surface>
+        return (
+          <div className="content-surface panel empty whitespace-only-diff">
+            仅空白字符有更改
+          </div>
+        )
       }
 
-      return <Surface className="panel empty">文件内容未更改</Surface>
+      return (
+        <div className="content-surface panel empty unchanged-file-diff">
+          文件内容未更改
+        </div>
+      )
     }
 
     return this.renderTextDiff(diff)
@@ -282,21 +284,26 @@ export class Diff extends React.Component<IDiffProps, IDiffState> {
 
   private renderTextDiff(diff: ITextDiff) {
     return (
-      <SideBySideDiff
-        file={this.props.file}
-        diff={diff}
-        fileContents={this.props.fileContents}
-        hideWhitespaceInDiff={this.props.hideWhitespaceInDiff}
-        showSideBySideDiff={this.props.showSideBySideDiff}
-        onIncludeChanged={this.props.onIncludeChanged}
-        onDiscardChanges={this.props.onDiscardChanges}
-        onHideWhitespaceInDiffChanged={this.props.onHideWhitespaceInDiffChanged}
-        showDiffCheckMarks={this.props.showDiffCheckMarks}
-      />
+      <React.Suspense fallback={<Spin size="small" />}>
+        <MonacoDiff
+          readOnly={this.props.readOnly || this.props.isLoadingDiff}
+          file={this.props.file}
+          diff={diff}
+          fileContents={this.props.fileContents}
+          hideWhitespaceInDiff={this.props.hideWhitespaceInDiff}
+          showSideBySideDiff={this.props.showSideBySideDiff}
+          onIncludeChanged={this.props.onIncludeChanged}
+          onDiscardChanges={this.props.onDiscardChanges}
+          showDiffCheckMarks={this.props.showDiffCheckMarks}
+        />
+      </React.Suspense>
     )
   }
 
   private showLargeDiff = () => {
-    this.setState({ forceShowLargeDiff: true })
+    const { diff } = this.props
+    if (diff.kind === DiffType.LargeText) {
+      this.setState({ expandedDiff: { ...diff, kind: DiffType.Text } })
+    }
   }
 }

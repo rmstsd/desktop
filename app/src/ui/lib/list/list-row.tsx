@@ -1,10 +1,7 @@
-import { Surface } from '../antd-ui/surface'
 import * as React from 'react'
+import { Tooltip } from 'antd'
 import classNames from 'classnames'
-import { mergeProps } from '../merge-utils'
-import { mergeRefs } from '../merge-utils'
 import { RowIndexPath } from './list-row-index-path'
-import { Tooltip } from '../antd-ui/tooltip'
 import { enableAccessibleListToolTips } from '../../../lib/feature-flag'
 
 interface IListRowProps {
@@ -18,9 +15,6 @@ interface IListRowProps {
 
   /** the index of the row in the list */
   readonly rowIndex: RowIndexPath
-
-  /** custom styles to provide to the row */
-  readonly style?: React.CSSProperties
 
   /** set a tab index for this row (if selectable) */
   readonly tabIndex?: number
@@ -152,16 +146,7 @@ export class ListRow extends React.Component<IListRowProps, {}> {
       return null
     }
 
-    if (!this.props.renderRowFocusTooltip) {
-      return null
-    }
-
-    const content = this.props.renderRowFocusTooltip(this.props.rowIndex)
-    if (!content) return null
-
-    return (
-      <Tooltip.Content placement="top start">{content}</Tooltip.Content>
-    )
+    return this.props.renderRowFocusTooltip?.(this.props.rowIndex)
   }
 
   private onRowRef = (elem: HTMLDivElement | null) => {
@@ -185,6 +170,16 @@ export class ListRow extends React.Component<IListRowProps, {}> {
   }
 
   private onRowKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    // Buttons and links inside a row must keep their native activation keys.
+    // Otherwise both the row and the list consume Enter/Space as selection.
+    if (
+      (e.key === 'Enter' || e.key === ' ') &&
+      e.target instanceof Element &&
+      e.target.closest('button, a[href], input, textarea, select')
+    ) {
+      e.stopPropagation()
+      return
+    }
     this.props.onRowKeyDown(this.props.rowIndex, e)
     this.keyboardFocusDetectionState = 'failed'
   }
@@ -219,7 +214,6 @@ export class ListRow extends React.Component<IListRowProps, {}> {
       selectable,
       inKeyboardInsertionMode,
       className,
-      style,
       rowCount,
       id,
       tabIndex,
@@ -229,7 +223,7 @@ export class ListRow extends React.Component<IListRowProps, {}> {
       role,
     } = this.props
     const rowClassName = classNames(
-      'list-item',
+      'content-surface list-item',
       {
         selected,
         'in-keyboard-insertion-mode': inKeyboardInsertionMode,
@@ -238,14 +232,6 @@ export class ListRow extends React.Component<IListRowProps, {}> {
       },
       className
     )
-    // react-virtualized gives us an explicit pixel width for rows, but that
-    // width doesn't take into account whether or not the scroll bar needs
-    // width too, e.g., on macOS when "Show scroll bars" is set to "Always."
-    //
-    // *But* the parent Grid uses `autoContainerWidth` which means its width
-    // *does* reflect any width needed by the scroll bar. So we should just use
-    // that width.
-    const fullWidthStyle = { ...style, width: '100%' }
 
     let ariaSetSize: number | undefined = rowCount
     let ariaPosInSet: number | undefined = rowIndex.row + 1
@@ -260,7 +246,9 @@ export class ListRow extends React.Component<IListRowProps, {}> {
     }
 
     const rowRole =
-      sectionHasHeader && rowIndex.row === 0 ? 'presentation' : (role ?? 'option')
+      sectionHasHeader && rowIndex.row === 0
+        ? 'presentation'
+        : (role ?? 'option')
     const focusTooltip = this.renderFocusTooltip()
     const rowProps = {
       id,
@@ -276,47 +264,29 @@ export class ListRow extends React.Component<IListRowProps, {}> {
       onDoubleClick: this.onRowDoubleClick,
       onKeyDown: this.onRowKeyDown,
       onKeyUp: this.onRowKeyUp,
-      style: fullWidthStyle,
       onFocus: this.onFocus,
       onBlur: this.onBlur,
       onContextMenu: this.onContextMenu,
     }
 
-    const renderRow = (
-      triggerProps: React.JSX.IntrinsicElements['div'] = {}
-    ) => {
-      const { className: triggerClassName, ref: triggerRef, ...rest } =
-        triggerProps
-      return (
-        <Surface
-          {...mergeProps(rest, rowProps)}
-          className={classNames(rowClassName, triggerClassName)}
-          ref={mergeRefs(triggerRef, this.onRowRef)}
+    const row = (
+      <div {...rowProps} className={rowClassName} ref={this.onRowRef}>
+        <div
+          className="list-item-content-wrapper"
+          aria-hidden={this.props.ariaLabel !== undefined}
         >
-          {
-            // HACK: When we have an ariaLabel we need to make sure that the
-            // child elements are not exposed to the screen reader, otherwise
-            // VoiceOver will decide to read the children elements instead of the
-            // ariaLabel.
-            <div
-              className="list-item-content-wrapper"
-              aria-hidden={this.props.ariaLabel !== undefined}
-            >
-              {children}
-            </div>
-          }
-        </Surface>
-      )
-    }
+          {children}
+        </div>
+      </div>
+    )
 
     if (!focusTooltip) {
-      return renderRow()
+      return row
     }
 
     return (
-      <Tooltip isOpen={this.props.hasKeyboardFocus}>
-        <Tooltip.Trigger role={rowRole} tabIndex={tabIndex} render={renderRow} />
-        {focusTooltip}
+      <Tooltip title={focusTooltip} open={this.props.hasKeyboardFocus}>
+        {row}
       </Tooltip>
     )
   }

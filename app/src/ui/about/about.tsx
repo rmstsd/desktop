@@ -71,7 +71,13 @@ interface IUpdateInfoProps {
 class UpdateInfo extends React.Component<IUpdateInfoProps> {
   public render() {
     return (
-      <Flex align="center" justify="center" gap={token.marginXS} wrap={true}>
+      <Flex
+        className="about-update-status"
+        align="center"
+        justify="center"
+        gap={token.marginXS}
+        wrap={true}
+      >
         <AriaLiveContainer message={this.props.message} />
 
         {this.props.loading && <Spin size="small" />}
@@ -103,7 +109,7 @@ export class About extends React.Component<IAboutProps> {
     switch (updateStatus) {
       case UpdateStatus.UpdateReady:
         return (
-          <div className="row-component">
+          <div className="row-component about-install-update">
             <HeroButton type="default" onClick={this.props.onQuitAndInstall}>
               退出并安装更新
             </HeroButton>
@@ -120,7 +126,7 @@ export class About extends React.Component<IAboutProps> {
           ].includes(updateStatus) || isOSNoLongerSupportedByElectron()
 
         return (
-          <div className="row-component">
+          <div className="row-component about-check-updates">
             <HeroButton
               type="default"
               disabled={disabled}
@@ -157,7 +163,11 @@ export class About extends React.Component<IAboutProps> {
           <UpdateInfo
             message="正在下载更新。"
             richMessage={
-              <Flex align="center" gap={token.marginXS}>
+              <Flex
+                className="about-download-progress"
+                align="center"
+                gap={token.marginXS}
+              >
                 <Spin size="small" />
                 <Typography.Text>正在下载更新</Typography.Text>
               </Flex>
@@ -231,7 +241,7 @@ export class About extends React.Component<IAboutProps> {
     }
 
     return (
-      <div>
+      <div className="about-beta-invitation">
         <p>想体验最新功能？</p>
         <p className="no-padding">
           试试{' '}
@@ -274,6 +284,7 @@ export class About extends React.Component<IAboutProps> {
           <>
             <Form onFinish={() => submit()} onReset={dismiss} layout="vertical">
               <Flex
+                className="about-dialog-body"
                 vertical={true}
                 style={{ flex: '1 1 auto', minWidth: 0, minHeight: 0 }}
               >
@@ -289,7 +300,7 @@ export class About extends React.Component<IAboutProps> {
                     overflow: 'auto',
                   }}
                 >
-                  <Flex justify="center">
+                  <Flex className="about-app-logo" justify="center">
                     <img
                       src={DesktopLogo}
                       alt="GitHub Desktop"
@@ -315,7 +326,12 @@ export class About extends React.Component<IAboutProps> {
                   {this.renderUpdateDetails()}
                   {this.renderUpdateButton()}
                   {this.renderBetaLink()}
-                  <Flex justify="center" gap={token.marginXS} wrap={true}>
+                  <Flex
+                    className="about-legal-links"
+                    justify="center"
+                    gap={token.marginXS}
+                    wrap={true}
+                  >
                     <HeroButton
                       type="link"
                       onClick={this.props.onShowTermsAndConditions}
@@ -341,7 +357,12 @@ export class About extends React.Component<IAboutProps> {
                     borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
                   }}
                 >
-                  <Flex gap={token.marginXS} justify="end" wrap={true}>
+                  <Flex
+                    className="about-dialog-actions"
+                    gap={token.marginXS}
+                    justify="end"
+                    wrap={true}
+                  >
                     <HeroButton type="primary" htmlType="submit">
                       关闭
                     </HeroButton>

@@ -297,7 +297,7 @@ function SnapshotUsageItem({
             {usageLabel}
           </Tooltip.Trigger>
           <Tooltip.Content placement="top">
-            <div className="tooltip-content">{usageTooltip}</div>
+            <div className="tooltip-content copilot-snapshot-usage-tooltip">{usageTooltip}</div>
           </Tooltip.Content>
         </Tooltip>
       </div>
@@ -324,17 +324,17 @@ export class SnapshotCard extends React.Component<ISnapshotCardProps> {
             <div className="copilot-snapshot-account-info">
               {isEnterpriseAccount(account) ? (
                 <>
-                  <div className="account-title">
+                  <div className="account-title copilot-snapshot-account-title">
                     {account.name === account.login
                       ? `@${account.login}`
                       : `@${account.login} (${account.name})`}
                   </div>
-                  <div className="endpoint">{getHTMLURL(account.endpoint)}</div>
+                  <div className="endpoint copilot-snapshot-account-endpoint">{getHTMLURL(account.endpoint)}</div>
                 </>
               ) : (
                 <>
-                  <div className="name">{account.name}</div>
-                  <div className="login">@{account.login}</div>
+                  <div className="name copilot-snapshot-account-name">{account.name}</div>
+                  <div className="login copilot-snapshot-account-login">@{account.login}</div>
                 </>
               )}
             </div>

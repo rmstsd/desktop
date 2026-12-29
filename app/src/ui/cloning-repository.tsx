@@ -25,8 +25,8 @@ export class CloningRepositoryView extends React.Component<
     const progressValue = this.props.progress.value || undefined
 
     return (
-      <UiView id="cloning-repository-view">
-        <div className="title-container">
+      <UiView className="clone-progress-view" id="cloning-repository-view">
+        <div className="title-container clone-progress-header">
           <Octicon symbol={octicons.desktopDownload} />
           <div className="title">正在克隆 {this.props.repository.name}</div>
         </div>

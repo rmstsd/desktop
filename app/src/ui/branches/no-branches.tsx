@@ -25,9 +25,9 @@ export class NoBranches extends React.Component<INoBranchesProps> {
         <div className="no-branches">
           <img src={BlankSlateImage} className="blankslate-image" alt="" />
 
-          <div className="title">未找到匹配的分支</div>
+          <div className="title branch-search-empty-title">未找到匹配的分支</div>
 
-          <div className="subtitle">要新建分支吗？</div>
+          <div className="subtitle branch-search-create-prompt">要新建分支吗？</div>
 
           <Button
             variant="primary"
@@ -43,7 +43,7 @@ export class NoBranches extends React.Component<INoBranchesProps> {
             新建分支
           </Button>
 
-          <div className="protip">
+          <div className="protip branch-creation-shortcut-hint">
             在应用中按{' '}
             <KeyboardShortcut
               darwinKeys={['⌘', '⇧', 'N']}

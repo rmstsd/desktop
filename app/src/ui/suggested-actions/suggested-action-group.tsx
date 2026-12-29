@@ -49,7 +49,7 @@ function ActionTransition({
       classNames="replace"
       timeout={{ enter: 750, exit: 500 }}
     >
-      <div ref={nodeRef}>{children}</div>
+      <div className="suggested-action-transition" ref={nodeRef}>{children}</div>
     </CSSTransition>
   )
 }

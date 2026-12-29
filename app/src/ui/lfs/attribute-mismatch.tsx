@@ -56,6 +56,7 @@ export class AttributeMismatch extends React.Component<IAttributeMismatchProps> 
             </Flex>
             <Form onFinish={() => submit()} onReset={dismiss} layout="vertical">
               <Flex
+                className="lfs-attribute-mismatch-body"
                 vertical={true}
                 style={{ flex: '1 1 auto', minWidth: 0, minHeight: 0 }}
               >
@@ -93,7 +94,12 @@ export class AttributeMismatch extends React.Component<IAttributeMismatchProps> 
                     borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
                   }}
                 >
-                  <Flex gap={token.marginXS} justify="end" wrap={true}>
+                  <Flex
+                    className="lfs-attribute-mismatch-actions"
+                    gap={token.marginXS}
+                    justify="end"
+                    wrap={true}
+                  >
                     <Button type="default" htmlType="reset">
                       {'暂不更新'}
                     </Button>

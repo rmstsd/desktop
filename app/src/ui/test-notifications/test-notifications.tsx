@@ -138,9 +138,9 @@ class TestNotificationItemRowContent extends React.Component<{
       this.props
 
     return (
-      <div className="row-content">
+      <div className="row-content notification-option">
         {leftAccessory && <div className="left-accessory">{leftAccessory}</div>}
-        <div className="main-content">{children}</div>
+        <div className="main-content notification-option-content">{children}</div>
         {html_url && (
           <div className="right-accessory">
             <Tooltip delay={400} isDisabled={!linkButtonDescription}>
@@ -502,7 +502,7 @@ export class TestNotifications extends React.Component<
   private renderCurrentStep() {
     if (this.state.selectedFlow === null) {
       return (
-        <div>
+        <div className="notification-type-picker">
           <p>Select the type of notification to display:</p>
           <div className="notification-type-list">
             {this.renderNotificationType(
@@ -549,7 +549,7 @@ export class TestNotifications extends React.Component<
     }
 
     return (
-      <div>
+      <div className="notification-pull-request-picker">
         Pull requests for {this.getTypeFriendlyName()}:
         <SectionList
           rowHeight={40}
@@ -593,7 +593,7 @@ export class TestNotifications extends React.Component<
     }
 
     return (
-      <div>
+      <div className="notification-review-picker">
         Reviews:
         <SectionList
           rowHeight={40}
@@ -643,7 +643,7 @@ export class TestNotifications extends React.Component<
     }
 
     return (
-      <div>
+      <div className="notification-comment-picker">
         Comments:
         <SectionList
           rowHeight={40}

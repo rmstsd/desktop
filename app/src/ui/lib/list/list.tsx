@@ -1,9 +1,9 @@
 import { preserveChildFocus, trackFocusWithin } from '../focus-within'
 
-import { Surface } from '../antd-ui/surface'
+import { desktopToken as token } from '../antd-theme'
+import { dragAndDropManager } from '../../../lib/drag-and-drop-manager'
 import * as React from 'react'
-import { Grid, AutoSizer } from 'react-virtualized'
-import { shallowEquals, arrayEquals } from '../../../lib/equality'
+import { MonacoList } from './monaco-list'
 
 import { ListRow } from './list-row'
 import {
@@ -24,33 +24,9 @@ import {
   ListItemInsertionOverlay,
 } from './list-item-insertion-overlay'
 import { DragData, DragType } from '../../../models/drag-drop'
-import memoizeOne from 'memoize-one'
 import { RowIndexPath } from './list-row-index-path'
 import { sendNonFatalException } from '../../../lib/helpers/non-fatal-exception'
 import classNames from 'classnames'
-
-/**
- * Describe the first argument given to the cellRenderer,
- * See
- *  https://github.com/bvaughn/react-virtualized/issues/386
- *  https://github.com/bvaughn/react-virtualized/blob/8.0.11/source/Grid/defaultCellRangeRenderer.js#L38-L44
- */
-export interface IRowRendererParams {
-  /** Horizontal (column) index of cell */
-  readonly columnIndex: number
-
-  /** The Grid is currently being scrolled */
-  readonly isScrolling: boolean
-
-  /** Unique key within array of cells */
-  readonly key: React.Key
-
-  /** Vertical (row) index of cell */
-  readonly rowIndex: number
-
-  /** Style object to be applied to cell */
-  readonly style: React.CSSProperties
-}
 
 export type ClickSource = IMouseClickSource | IKeyboardSource
 
@@ -262,6 +238,8 @@ interface IListProps {
    * @param data -  The data dropped by the user.
    */
   readonly onDropDataInsertion?: (row: number, data: DragData) => void
+  /** Suppress insertion feedback for drops which would leave the list unchanged. */
+  readonly canDropDataInsertion?: (row: number, data: DragData) => boolean
 
   /**
    * An optional handler called to determine whether a given row is
@@ -271,11 +249,7 @@ interface IListProps {
   readonly canSelectRow?: (row: number) => boolean
   readonly onScroll?: (scrollTop: number, clientHeight: number) => void
 
-  /**
-   * List's underlying implementation acts as a pure component based on the
-   * above props. So if there are any other properties that also determine
-   * whether the list should re-render, List must know about them.
-   */
+  /** Legacy callers can pass row dependencies. Visible rows refresh with the parent. */
   readonly invalidationProps?: any
 
   /** The unique identifier for the outer element of the component (optional, defaults to null) */
@@ -355,12 +329,6 @@ interface IListProps {
 }
 
 interface IListState {
-  /** The available height for the list as determined by ResizeObserver */
-  readonly height?: number
-
-  /** The available width for the list as determined by ResizeObserver */
-  readonly width?: number
-
   readonly rowIdPrefix?: string
 
   /**
@@ -385,7 +353,6 @@ function createSelectionBetween(
 }
 
 export class List extends React.Component<IListProps, IListState> {
-  private fakeScroll: HTMLDivElement | null = null
   private focusRow = -1
 
   private readonly rowRefs = new Map<number, HTMLDivElement>()
@@ -393,79 +360,9 @@ export class List extends React.Component<IListProps, IListState> {
   private readonly keyboardInsertionElementRef =
     React.createRef<HTMLDivElement>()
 
-  /**
-   * The style prop for our child Grid. We keep this here in order
-   * to not create a new object on each render and thus forcing
-   * the Grid to re-render even though nothing has changed.
-   */
-  private gridStyle: React.CSSProperties = { overflowX: 'hidden' }
-
-  /**
-   * On Win32 we use a fake scroll bar. This variable keeps track of
-   * which of the actual scroll container and the fake scroll container
-   * received the scroll event first to avoid bouncing back and forth
-   * causing jerky scroll bars and more importantly making the mouse
-   * wheel scroll speed appear different when scrolling over the
-   * fake scroll bar and the actual one.
-   */
-  private lastScroll: 'grid' | 'fake' | null = null
-
   private list: HTMLDivElement | null = null
-  private grid: Grid | null = null
-  private readonly gridElement = React.createRef<HTMLDivElement>()
-  private readonly resizeObserver: ResizeObserver | null = null
-  private updateSizeTimeoutId: NodeJS.Immediate | null = null
-
-  /**
-   * Get the props for the inner scroll container (called containerProps on the
-   * Grid component). This is memoized to avoid causing the Grid component to
-   * rerender every time the list component rerenders (the Grid component is a
-   * pure component so a complex object like containerProps being instantiated
-   * on each render would cause it to rerender constantly).
-   */
-  private getContainerProps = memoizeOne(
-    (
-      activeDescendant: string | undefined
-    ): React.HTMLProps<HTMLDivElement> => ({
-      onKeyDown: this.onKeyDown,
-      'aria-activedescendant': activeDescendant,
-      'aria-multiselectable':
-        this.props.selectionMode === 'multi' ||
-        this.props.selectionMode === 'range'
-          ? 'true'
-          : undefined,
-    })
-  )
-
-  public constructor(props: IListProps) {
-    super(props)
-
-    this.state = { keyboardInsertionIndexPath: null }
-
-    const ResizeObserverClass: typeof ResizeObserver = (window as any)
-      .ResizeObserver
-
-    if (ResizeObserver || false) {
-      this.resizeObserver = new ResizeObserverClass(entries => {
-        for (const { target, contentRect } of entries) {
-          if (target === this.list && this.list !== null) {
-            // We might end up causing a recursive update by updating the state
-            // when we're reacting to a resize so we'll defer it until after
-            // react is done with this frame.
-            if (this.updateSizeTimeoutId !== null) {
-              clearImmediate(this.updateSizeTimeoutId)
-            }
-
-            this.updateSizeTimeoutId = setImmediate(
-              this.onResized,
-              this.list,
-              contentRect
-            )
-          }
-        }
-      })
-    }
-  }
+  private readonly viewport = React.createRef<MonacoList>()
+  public state: IListState = { keyboardInsertionIndexPath: null }
 
   private getRowId(row: number): string | undefined {
     if (this.props.rowId) {
@@ -475,16 +372,6 @@ export class List extends React.Component<IListProps, IListState> {
     return this.state.rowIdPrefix === undefined
       ? undefined
       : `${this.state.rowIdPrefix}-${row}`
-  }
-
-  private onResized = (target: HTMLElement, contentRect: ClientRect) => {
-    this.updateSizeTimeoutId = null
-
-    const [width, height] = [target.offsetWidth, target.offsetHeight]
-
-    if (this.state.width !== width || this.state.height !== height) {
-      this.setState({ width, height })
-    }
   }
 
   private onSelectAll = (event: Event | React.SyntheticEvent<any>) => {
@@ -528,16 +415,6 @@ export class List extends React.Component<IListProps, IListState> {
       // to electron's default behavior which is to select all selectable
       // text in the renderer.
       element.addEventListener('select-all', this.onSelectAll)
-    }
-
-    if (this.resizeObserver) {
-      this.resizeObserver.disconnect()
-
-      if (element !== null) {
-        this.resizeObserver.observe(element)
-      } else {
-        this.setState({ width: undefined, height: undefined })
-      }
     }
   }
 
@@ -709,7 +586,7 @@ export class List extends React.Component<IListProps, IListState> {
     fromRow: number,
     direction: SelectionDirection
   ) {
-    const { height: listHeight } = this.state
+    const listHeight = this.viewport.current?.renderHeight
     const { rowCount } = this.props
 
     if (listHeight === undefined) {
@@ -789,7 +666,7 @@ export class List extends React.Component<IListProps, IListState> {
   }
 
   private onFocusWithinChanged = (focusWithin: boolean) => {
-    // So the grid lost focus (we manually focus the grid if the focused list
+    // The list lost focus (we manually focus it if the focused list
     // item is unmounted) so we mustn't attempt to refocus the previously
     // focused list item if it scrolls back into view.
     if (!focusWithin) {
@@ -995,86 +872,22 @@ export class List extends React.Component<IListProps, IListState> {
     this.scrollRowToVisible(row)
   }
 
-  private scrollRowToVisible(row: number, moveFocus = true) {
-    if (this.grid !== null) {
-      // Include leading folder rows when the first file and its parents fit.
-      const { rowHeight } = this.props
-      const showParents =
-        row > 0 &&
-        typeof rowHeight === 'number' &&
-        (row + 1) * rowHeight <= (this.state.height ?? 0) &&
-        this.getFirstSelectableRowIndexPath() === row
-      this.grid.scrollToCell({
-        rowIndex: showParents ? 0 : row,
-        columnIndex: 0,
-      })
+  /** Reveal the first results after a filter changes without taking focus. */
+  public scrollToTop() {
+    this.viewport.current?.scrollToTop()
+  }
 
-      if (moveFocus) {
-        this.focusRow = row
-        this.rowRefs.get(row)?.focus({ preventScroll: true })
-      }
-    }
+  private scrollRowToVisible(row: number) {
+    this.viewport.current?.reveal(row)
+    this.focusRow = row
+    this.rowRefs.get(row)?.focus({ preventScroll: true })
   }
 
   public componentDidMount() {
     this.setState({ rowIdPrefix: createUniqueId('ListRow') })
-
-    const { props, grid } = this
-    const { selectedRows, scrollToRow, setScrollTop } = props
-
-    // Prefer scrollTop position over scrollToRow
-    if (grid !== null && setScrollTop === undefined) {
-      if (scrollToRow !== undefined) {
-        grid.scrollToCell({ rowIndex: scrollToRow, columnIndex: 0 })
-      } else if (selectedRows.length > 0) {
-        // If we have a selected row when we're about to mount
-        // we'll scroll to it immediately.
-        grid.scrollToCell({ rowIndex: selectedRows[0], columnIndex: 0 })
-      }
-    }
   }
 
   public componentDidUpdate(prevProps: IListProps, prevState: IListState) {
-    const { scrollToRow, setScrollTop } = this.props
-    if (scrollToRow !== undefined && prevProps.scrollToRow !== scrollToRow) {
-      // Prefer scrollTop position over scrollToRow
-      if (setScrollTop === undefined) {
-        this.scrollRowToVisible(scrollToRow, false)
-      }
-    }
-
-    if (this.grid) {
-      // A non-exhaustive set of checks to see if our current update has already
-      // triggered a re-render of the Grid. In order to do this perfectly we'd
-      // have to do a shallow compare on all the props we pass to Grid but
-      // this should cover the majority of cases.
-      const gridHasUpdatedAlready =
-        this.props.rowCount !== prevProps.rowCount ||
-        this.state.width !== prevState.width ||
-        this.state.height !== prevState.height
-
-      if (!gridHasUpdatedAlready) {
-        const selectedRowChanged = !arrayEquals(
-          prevProps.selectedRows,
-          this.props.selectedRows
-        )
-
-        const invalidationPropsChanged = !shallowEquals(
-          prevProps.invalidationProps,
-          this.props.invalidationProps
-        )
-
-        // Now we need to figure out whether anything changed in such a way that
-        // the Grid has to update regardless of its props. Previously we passed
-        // our selectedRow and invalidationProps down to Grid and figured that
-        // it, being a pure component, would do the right thing but that's not
-        // quite the case since invalidationProps is a complex object.
-        if (selectedRowChanged || invalidationPropsChanged) {
-          this.grid.forceUpdate()
-        }
-      }
-    }
-
     // When the list enters into "keyboard insertion mode", set an initial
     // insertion index path using either the first selected row or the first
     // row of the list.
@@ -1099,15 +912,6 @@ export class List extends React.Component<IListProps, IListState> {
   }
 
   public componentWillUnmount() {
-    if (this.updateSizeTimeoutId !== null) {
-      clearImmediate(this.updateSizeTimeoutId)
-      this.updateSizeTimeoutId = null
-    }
-
-    if (this.resizeObserver) {
-      this.resizeObserver.disconnect()
-    }
-
     if (this.state.rowIdPrefix) {
       releaseUniqueId(this.state.rowIdPrefix)
     }
@@ -1124,10 +928,9 @@ export class List extends React.Component<IListProps, IListState> {
     }
 
     if (indexPath.row === this.focusRow) {
-      // The currently focused row is going being unmounted so we'll move focus
-      // programmatically to the grid so that keyboard navigation still works
+      // Keep keyboard navigation active while Monaco recycles the focused row.
       if (element === null) {
-        this.gridElement.current?.focus({ preventScroll: true })
+        this.viewport.current?.focus()
       } else {
         // A previously focused row is being mounted again, we'll move focus
         // back to it
@@ -1155,11 +958,10 @@ export class List extends React.Component<IListProps, IListState> {
   }
 
   private getRowRenderer = (firstSelectableRowIndex: number | null) => {
-    return (params: IRowRendererParams) => {
+    return (rowIndex: number) => {
       const { selectedRows, keyboardInsertionData, shouldDisableTabFocus } =
         this.props
       const { keyboardInsertionIndexPath } = this.state
-      const rowIndex = params.rowIndex
       const selectable = this.canSelectRow(rowIndex)
       const selected = selectedRows.indexOf(rowIndex) !== -1
       const customClasses = this.getCustomRowClassNames(rowIndex)
@@ -1182,7 +984,10 @@ export class List extends React.Component<IListProps, IListState> {
       if (keyboardInsertionData && keyboardInsertionIndexPath) {
         if (keyboardInsertionIndexPath.row === rowIndex) {
           forcedFeedbackType = InsertionFeedbackType.Top
-        } else if (keyboardInsertionIndexPath.row === rowIndex + 1) {
+        } else if (
+          keyboardInsertionIndexPath.row === this.props.rowCount &&
+          rowIndex === this.props.rowCount - 1
+        ) {
           forcedFeedbackType = InsertionFeedbackType.Bottom
         }
       }
@@ -1190,6 +995,8 @@ export class List extends React.Component<IListProps, IListState> {
       const element =
         this.props.insertionDragType !== undefined ? (
           <ListItemInsertionOverlay
+            isLastRow={rowIndex === this.props.rowCount - 1}
+            canDropDataInsertion={this.props.canDropDataInsertion}
             isKeyboardInsertion={this.inKeyboardInsertionMode}
             onDropDataInsertion={this.onDropDataInsertion}
             itemIndex={{ section: 0, row: rowIndex }}
@@ -1211,7 +1018,6 @@ export class List extends React.Component<IListProps, IListState> {
 
       return (
         <ListRow
-          key={params.key}
           id={id}
           role={this.props.role === 'list' ? 'listitem' : 'option'}
           onRowRef={this.onRowRef}
@@ -1234,7 +1040,6 @@ export class List extends React.Component<IListProps, IListState> {
           onRowKeyboardFocus={this.onRowKeyboardFocus}
           onRowBlur={this.onRowBlur}
           onContextMenu={this.onRowContextMenu}
-          style={params.style}
           tabIndex={tabIndex}
           children={element}
           selectable={selectable}
@@ -1247,28 +1052,15 @@ export class List extends React.Component<IListProps, IListState> {
   }
 
   public render() {
-    let content: React.JSX.Element[] | React.JSX.Element | null
-    if (this.resizeObserver) {
-      content = this.renderContents(
-        this.state.width ?? 0,
-        this.state.height ?? 0
-      )
-    } else {
-      // Legacy in the event that we don't have ResizeObserver
-      content = (
-        <AutoSizer disableWidth disableHeight>
-          {({ width, height }: { width: number; height: number }) =>
-            this.renderContents(width, height)
-          }
-        </AutoSizer>
-      )
-    }
-
     return (
-      <Surface ref={this.onRef} id={this.props.id} className="list">
-        {content}
+      <div
+        ref={this.onRef}
+        id={this.props.id}
+        className="content-surface list virtual-list"
+      >
+        {this.renderList()}
         {this.renderKeyboardInsertionElement()}
-      </Surface>
+      </div>
     )
   }
 
@@ -1289,7 +1081,10 @@ export class List extends React.Component<IListProps, IListState> {
 
     type U = number | string
     const renderOverlay = (top: U, left: U, width: U, height: U) => (
-      <div style={{ top, left, width, height }} className="overlay" />
+      <div
+        style={{ top, left, width, height }}
+        className="overlay keyboard-insertion-mask"
+      />
     )
 
     return (
@@ -1318,7 +1113,10 @@ export class List extends React.Component<IListProps, IListState> {
       return
     }
 
-    const rowElement = this.rowRefs.get(keyboardInsertionIndexPath.row)
+    const atEnd = keyboardInsertionIndexPath.row === this.props.rowCount
+    const rowElement = this.rowRefs.get(
+      atEnd ? this.props.rowCount - 1 : keyboardInsertionIndexPath.row
+    )
 
     if (!rowElement || !this.list) {
       return
@@ -1328,48 +1126,20 @@ export class List extends React.Component<IListProps, IListState> {
     const listRect = this.list.getBoundingClientRect()
 
     const top = Math.min(
-      Math.max(listRect.top, rowRect.top),
-      listRect.top + listRect.height - element.clientHeight
+      Math.max(listRect.top, atEnd ? rowRect.bottom : rowRect.top),
+      listRect.bottom - element.clientHeight - token.marginXS
     )
     element.style.top = `${top}px`
-    element.style.left = `${rowRect.right + 20}px`
-  }
-
-  /**
-   * Renders the react-virtualized Grid component and optionally
-   * a fake scroll bar component if running on Windows.
-   *
-   * @param width - The width of the Grid as given by AutoSizer
-   * @param height - The height of the Grid as given by AutoSizer
-   */
-  private renderContents(width: number, height: number) {
-    if (__WIN32__) {
-      return (
-        <>
-          {this.renderGrid(width, height)}
-          {this.renderFakeScroll(height)}
-        </>
+    element.style.left = `${Math.max(
+      token.margin,
+      Math.min(
+        rowRect.right + token.margin,
+        window.innerWidth - element.clientWidth - token.margin
       )
-    }
-
-    return this.renderGrid(width, height)
+    )}px`
   }
 
-  private onGridRef = (ref: Grid | null) => {
-    this.grid = ref
-  }
-
-  private onFakeScrollRef = (ref: HTMLDivElement | null) => {
-    this.fakeScroll = ref
-  }
-
-  /**
-   * Renders the react-virtualized Grid component
-   *
-   * @param width - The width of the Grid as given by AutoSizer
-   * @param height - The height of the Grid as given by AutoSizer
-   */
-  private renderGrid(width: number, height: number) {
+  private renderList() {
     // It is possible to send an invalid array such as [-1] to this component,
     // if you do, you get weird focus problems. We shouldn't be doing this.. but
     // if we do, send a non fatal exception to tell us about it.
@@ -1392,119 +1162,41 @@ export class List extends React.Component<IListProps, IListState> {
           ? 0
           : -1
 
-    // we select the last item from the selection array for this prop
-    const activeDescendant =
-      this.props.selectedRows.length && this.state.rowIdPrefix
-        ? this.getRowId(
-            this.props.selectedRows[this.props.selectedRows.length - 1]
-          )
-        : undefined
-
-    const containerProps = this.getContainerProps(activeDescendant)
-
+    const first = this.getFirstSelectableRowIndexPath()
     const className = classNames('list-focus-container', {
       'in-keyboard-insertion-mode': this.inKeyboardInsertionMode,
     })
 
     return (
-      <Surface
-        className={classNames('focus-container', className)}
+      <div
+        className={classNames('content-surface focus-container', className)}
+        style={{ height: '100%' }}
         onKeyDown={this.onFocusContainerKeyDown}
         onMouseDown={preserveChildFocus}
         ref={trackFocusWithin(this.onFocusWithinChanged)}
       >
-        <Grid
+        <MonacoList
+          ref={this.viewport}
           id={this.props.accessibleListId}
-          aria-labelledby={this.props.ariaLabelledBy}
-          aria-label={this.props.ariaLabel}
-          role={this.props.role ?? 'listbox'}
-          ref={this.onGridRef}
-          elementRef={this.gridElement}
-          autoContainerWidth
-          containerRole="presentation"
-          containerProps={containerProps}
-          width={width}
-          height={height}
-          columnWidth={width}
-          columnCount={1}
-          aria-multiselectable={
-            this.props.selectionMode !== 'single' ? true : undefined
+          role={this.props.role}
+          label={this.props.ariaLabel}
+          tabIndex={tabIndex}
+          multipleSelection={
+            this.props.selectionMode === 'multi' ||
+            this.props.selectionMode === 'range'
           }
           rowCount={this.props.rowCount}
           rowHeight={this.props.rowHeight}
-          cellRenderer={this.getRowRenderer(
-            this.getFirstSelectableRowIndexPath()
-          )}
+          rowRenderer={this.getRowRenderer(first)}
+          firstSelectable={first}
+          scrollToRow={this.props.scrollToRow}
+          initialSelection={this.props.selectedRows.at(0)}
+          setScrollTop={this.props.setScrollTop}
+          onKeyDown={this.onKeyDown}
           onScroll={this.onScroll}
-          scrollTop={this.props.setScrollTop}
-          overscanRowCount={4}
-          style={this.gridStyle}
-          tabIndex={tabIndex}
         />
-      </Surface>
-    )
-  }
-
-  /**
-   * Renders a fake scroll container which sits on top of the
-   * react-virtualized Grid component in order for us to be
-   * able to have nice looking scrollbars on Windows.
-   *
-   * The fake scroll bar synchronizes its position
-   *
-   * NB: Should only be used on win32 platforms and needs to
-   * be coupled with styling that hides scroll bars on Grid
-   * and accurately positions the fake scroll bar.
-   *
-   * @param height The height of the Grid as given by AutoSizer
-   */
-  private renderFakeScroll(height: number) {
-    let totalHeight: number = 0
-
-    if (typeof this.props.rowHeight === 'number') {
-      totalHeight = this.props.rowHeight * this.props.rowCount
-    } else {
-      for (let i = 0; i < this.props.rowCount; i++) {
-        totalHeight += this.props.rowHeight({ index: i })
-      }
-    }
-
-    return (
-      <div
-        className="fake-scroll"
-        ref={this.onFakeScrollRef}
-        style={{ height }}
-        onScroll={this.onFakeScroll}
-      >
-        <div style={{ height: totalHeight, pointerEvents: 'none' }} />
       </div>
     )
-  }
-
-  // Set the scroll position of the actual Grid to that
-  // of the fake scroll bar. This is for mousewheel/touchpad
-  // scrolling on top of the fake Grid or actual dragging of
-  // the scroll thumb.
-  private onFakeScroll = (e: React.UIEvent<HTMLDivElement>) => {
-    // We're getting this event in reaction to the Grid
-    // having been scrolled and subsequently updating the
-    // fake scrollTop, ignore it
-    if (this.lastScroll === 'grid') {
-      this.lastScroll = null
-      return
-    }
-
-    this.lastScroll = 'fake'
-
-    // Use scrollToPosition instead of directly setting element.scrollTop.
-    // Direct DOM mutation doesn't properly update react-virtualized's internal
-    // state, which can cause rows to not render correctly after keyboard
-    // navigation followed by scrollbar dragging.
-    // See https://github.com/desktop/desktop/issues/21940
-    this.grid?.scrollToPosition({
-      scrollLeft: 0,
-      scrollTop: e.currentTarget.scrollTop,
-    })
   }
 
   private onRowMouseDown = (
@@ -1613,7 +1305,7 @@ export class List extends React.Component<IListProps, IListState> {
     indexPath: RowIndexPath,
     event: React.MouseEvent<any>
   ) => {
-    if (this.inKeyboardInsertionMode) {
+    if (this.inKeyboardInsertionMode || dragAndDropManager.isDragInProgress) {
       return
     }
 
@@ -1721,34 +1413,8 @@ export class List extends React.Component<IListProps, IListState> {
     this.props.onRowDoubleClick(indexPath.row, { kind: 'mouseclick', event })
   }
 
-  private onScroll = ({
-    scrollTop,
-    clientHeight,
-  }: {
-    scrollTop: number
-    clientHeight: number
-  }) => {
-    if (this.props.onScroll) {
-      this.props.onScroll(scrollTop, clientHeight)
-    }
-
-    // Set the scroll position of the fake scroll bar to that
-    // of the actual Grid. This is for mousewheel/touchpad scrolling
-    // on top of the Grid.
-    if (__WIN32__ && this.fakeScroll) {
-      // We're getting this event in reaction to the fake scroll
-      // having been scrolled and subsequently updating the
-      // Grid scrollTop, ignore it.
-      if (this.lastScroll === 'fake') {
-        this.lastScroll = null
-        return
-      }
-
-      this.lastScroll = 'grid'
-
-      this.fakeScroll.scrollTop = scrollTop
-    }
-
+  private onScroll = (scrollTop: number, clientHeight: number) => {
+    this.props.onScroll?.(scrollTop, clientHeight)
     this.updateKeyboardInsertionElementPosition()
   }
 
@@ -1769,7 +1435,7 @@ export class List extends React.Component<IListProps, IListState> {
     if (lastSelectedRow !== undefined && lastSelectedRow < rowCount) {
       this.scrollRowToVisible(lastSelectedRow)
     } else {
-      this.gridElement.current?.focus()
+      this.viewport.current?.focus()
     }
   }
 }

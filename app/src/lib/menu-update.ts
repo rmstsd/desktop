@@ -127,7 +127,6 @@ const allMenuIds: ReadonlyArray<MenuIDs> = [
   'create-branch',
   'show-changes',
   'show-history',
-  'show-repository-list',
   'show-branches-list',
   'open-working-directory',
   'show-repository-settings',
@@ -412,8 +411,7 @@ function getMenuState(state: IAppState): Map<MenuIDs, IMenuItemState> {
   return getAllMenusEnabledBuilder()
     .merge(getRepositoryMenuBuilder(state))
     .merge(getAppMenuBuilder(state))
-    .merge(getInWelcomeFlowBuilder(state.showWelcomeFlow))
-    .merge(getNoRepositoriesBuilder(state)).state
+    .merge(getInWelcomeFlowBuilder(state.showWelcomeFlow)).state
 }
 
 function getAllMenusEnabledBuilder(): MenuStateBuilder {
@@ -442,21 +440,6 @@ function getInWelcomeFlowBuilder(inWelcomeFlow: boolean): MenuStateBuilder {
   } else {
     for (const id of welcomeScopedIds) {
       menuStateBuilder.enable(id)
-    }
-  }
-
-  return menuStateBuilder
-}
-
-function getNoRepositoriesBuilder(state: IAppState): MenuStateBuilder {
-  const noRepositoriesDisabledIds: ReadonlyArray<MenuIDs> = [
-    'show-repository-list',
-  ]
-
-  const menuStateBuilder = new MenuStateBuilder()
-  if (state.repositories.length === 0) {
-    for (const id of noRepositoriesDisabledIds) {
-      menuStateBuilder.disable(id)
     }
   }
 

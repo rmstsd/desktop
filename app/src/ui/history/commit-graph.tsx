@@ -261,7 +261,7 @@ export function CommitGraph({ row, height }: ICommitGraphProps) {
         cx={cx}
         cy={half}
         r={CIRCLE_STROKE_WIDTH}
-        fill="var(--app-bg)"
+        fill="var(--ant-color-bg-container)"
         strokeWidth={CIRCLE_RADIUS}
       />
     )

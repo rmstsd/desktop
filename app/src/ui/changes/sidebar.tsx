@@ -400,7 +400,11 @@ export class ChangesSidebar extends React.Component<IChangesSidebarProps, {}> {
       )
     }
 
-    return <TransitionGroup>{child}</TransitionGroup>
+    return (
+      <TransitionGroup className="undo-commit-transition">
+        {child}
+      </TransitionGroup>
+    )
   }
 
   private renderUndoCommit = (
@@ -448,7 +452,11 @@ export class ChangesSidebar extends React.Component<IChangesSidebarProps, {}> {
     )
 
     return (
-      <div className="panel" role="tabpanel" aria-labelledby="changes-tab">
+      <div
+        className="panel changes-sidebar"
+        role="tabpanel"
+        aria-labelledby="changes-tab"
+      >
         <FilterChangesList
           commitMessageContainer={this.props.commitMessageContainer}
           commitIdentityMode={this.props.commitIdentityMode}

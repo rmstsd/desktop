@@ -12,7 +12,7 @@ interface INewImageDiffProps {
 export class NewImageDiff extends React.Component<INewImageDiffProps, {}> {
   public render() {
     return (
-      <Surface className="panel image" id="diff">
+      <Surface className="panel image new-image-diff" id="diff">
         <div className="image-diff-current">
           <div className="image-diff-header">已新增</div>
           <ImageContainer image={this.props.current} />

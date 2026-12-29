@@ -1,104 +1,67 @@
-import { whenClipped } from '../lib/when-clipped'
-import { Button } from '../lib/antd-ui/button'
-import { controlAttributes } from '../lib/aria-types'
-import { Tooltip } from '../lib/antd-ui/tooltip'
 import * as React from 'react'
-import { Octicon } from '../octicons'
-import * as octicons from '../octicons/octicons.generated'
-import classNames from 'classnames'
-import {
-  getClassNameForCheck,
-  getSymbolForLogStep,
-} from '../branches/ci-status'
+import { Button, Flex, Tooltip, Typography } from 'antd'
 import { IAPIWorkflowJobStep } from '../../lib/api'
 import {
   getCheckRunConclusionAdjective,
   getFormattedCheckRunDuration,
   getFormattedCheckRunLongDuration,
 } from '../../lib/ci-checks/ci-checks'
+import { desktopToken as token } from '../lib/antd-theme'
+import { Octicon } from '../octicons'
+import { linkExternal } from '../octicons/octicons.generated'
+import {
+  getClassNameForCheck,
+  getSymbolForLogStep,
+} from '../branches/ci-status'
 
 interface ICICheckRunActionsJobStepListItemProps {
   readonly step: IAPIWorkflowJobStep
-  readonly firstFailedStep: IAPIWorkflowJobStep | undefined
-
-  /** Callback to open a job steps link on dotcom*/
   readonly onViewJobStepExternally: (step: IAPIWorkflowJobStep) => void
 }
 
-export class CICheckRunActionsJobStepListItem extends React.PureComponent<ICICheckRunActionsJobStepListItemProps> {
-  private onViewJobStepExternally = () => {
-    this.props.onViewJobStepExternally(this.props.step)
-  }
+export const jobStepHeight = token.controlHeight + token.paddingXXS
 
-  private onStepHeaderRef = (step: IAPIWorkflowJobStep) => {
-    return (stepHeaderRef: HTMLLIElement | null) => {
-      if (
-        this.props.firstFailedStep !== undefined &&
-        step.number === this.props.firstFailedStep.number &&
-        stepHeaderRef !== null
-      ) {
-        stepHeaderRef.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      }
-    }
-  }
-
-  public render() {
-    const { step } = this.props
-    return (
-      <li
-        className="ci-check-run-job-step"
-        ref={this.onStepHeaderRef(step)}
-        aria-label={`${step.name}，${getFormattedCheckRunLongDuration(
-          step
-        )}，${getCheckRunConclusionAdjective(step.conclusion)}`}
+export function CICheckRunActionsJobStepListItem({
+  step,
+  onViewJobStepExternally,
+}: ICICheckRunActionsJobStepListItemProps) {
+  const label = `在 GitHub 上查看 ${step.name}`
+  return (
+    <Flex
+      className="ci-check-run-job-step"
+      align="center"
+      gap={token.marginXS}
+      style={{ width: '100%', paddingInline: token.paddingSM }}
+    >
+      <Octicon
+        className={`ci-status ci-status-${getClassNameForCheck(step)}`}
+        symbol={getSymbolForLogStep(step)}
+        title={getCheckRunConclusionAdjective(step.conclusion)}
+      />
+      <Typography.Text
+        className="job-step-name"
+        ellipsis={{ tooltip: step.name }}
+        style={{ minWidth: 0, flex: 1 }}
       >
-        <div className="job-step-status-symbol">
-          <Octicon
-            className={classNames(
-              'ci-status',
-              `ci-status-${getClassNameForCheck(step)}`
-            )}
-            symbol={getSymbolForLogStep(step)}
-          />
-        </div>
-
-        <Tooltip delay={400} isDisabled={!step.name}>
-          <Tooltip.Trigger
-            role="presentation"
-            tabIndex={-1}
-            className="job-step-name"
-            render={props => (
-              <span
-                {...props}
-                onMouseEnter={whenClipped(props.onMouseEnter)}
-                onPointerEnter={whenClipped(props.onPointerEnter)}
-                onFocus={whenClipped(props.onFocus)}
-              />
-            )}
-          >
-            {step.name}
-          </Tooltip.Trigger>
-          <Tooltip.Content placement="top">
-            <div className="tooltip-content">{step.name}</div>
-          </Tooltip.Content>
-        </Tooltip>
-
-        <div className="job-step-duration">
-          {getFormattedCheckRunDuration(step)}
-        </div>
-        <Tooltip delay={400} isDisabled={!`在 GitHub 上查看 ${step.name}`}>
-          <Button
-            variant="secondary"
-            className="button-component view-check-externally"
-            onClick={this.onViewJobStepExternally}
-            render={props => <button {...props} role="link" />}
-            {...controlAttributes({ label: `在 GitHub 上查看 ${step.name}` })}
-          >
-            <Octicon symbol={octicons.linkExternal} />
-          </Button>
-          <Tooltip.Content>{`在 GitHub 上查看 ${step.name}`}</Tooltip.Content>
-        </Tooltip>
-      </li>
-    )
-  }
+        {step.name}
+      </Typography.Text>
+      <Typography.Text
+        type="secondary"
+        className="job-step-duration"
+        title={getFormattedCheckRunLongDuration(step)}
+      >
+        {getFormattedCheckRunDuration(step)}
+      </Typography.Text>
+      <Tooltip title={label}>
+        <Button
+          type="text"
+          size="small"
+          className="view-check-externally"
+          onClick={() => onViewJobStepExternally(step)}
+          icon={<Octicon symbol={linkExternal} />}
+          title={label}
+        />
+      </Tooltip>
+    </Flex>
+  )
 }

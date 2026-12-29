@@ -1,4 +1,4 @@
-import { Button } from '../lib/antd-ui/button'
+import { Button } from 'antd'
 import { controlAttributes } from '../lib/aria-types'
 import * as React from 'react'
 import { WindowState } from '../../lib/window-state'
@@ -99,10 +99,11 @@ export class WindowControls extends React.Component<{}, IWindowControlState> {
 
     return (
       <Button
-        variant="secondary"
-        className={classNames('button-component', className)}
+        type="text"
+        className={className}
+        tabIndex={-1}
+        style={{ maxWidth: '10vw' }}
         onClick={onClick}
-        render={props => <button {...props} tabIndex={-1} />}
         {...controlAttributes({ label: title, hidden: true })}
       >
         <svg aria-hidden="true" version="1.1" width="10" height="10">

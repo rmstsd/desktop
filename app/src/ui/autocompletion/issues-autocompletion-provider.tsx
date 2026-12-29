@@ -98,10 +98,10 @@ function IssueSuggestion({
         <Tooltip.Trigger
           role="presentation"
           tabIndex={-1}
-          className="title"
           render={props => (
             <div
               {...props}
+              className="title issue-suggestion-title"
               ref={mergeRefs(props.ref, title)}
               onMouseEnter={whenClipped(props.onMouseEnter)}
               onPointerEnter={whenClipped(props.onPointerEnter)}

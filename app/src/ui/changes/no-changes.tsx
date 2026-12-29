@@ -610,11 +610,13 @@ export class NoChanges extends React.Component<
           {this.renderViewStashAction() || this.renderRemoteAction()}
         </SuggestedActionGroup>
         <Flex
+          className="clean-worktree-actions"
           vertical={true}
           gap={token.marginXXS}
           style={{ marginTop: token.margin }}
         >
           <Flex
+            className="clean-worktree-actions-header"
             align="center"
             justify="space-between"
             style={{ paddingInline: token.paddingXS }}
@@ -657,13 +659,18 @@ export class NoChanges extends React.Component<
   public render() {
     return (
       <Flex
+        className="clean-worktree-panel"
         vertical={true}
         align="center"
         flex={1}
         style={{ minWidth: 0, overflow: 'auto', padding: token.paddingLG }}
       >
-        <div style={{ width: '100%', maxWidth: '44em', marginBlock: 'auto' }}>
+        <div
+          className="clean-worktree-content"
+          style={{ width: '100%', maxWidth: '44em', marginBlock: 'auto' }}
+        >
           <Flex
+            className="clean-worktree-summary"
             vertical={true}
             align="center"
             gap={token.marginXS}

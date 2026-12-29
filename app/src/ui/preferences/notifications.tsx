@@ -52,7 +52,7 @@ export class Notifications extends React.Component<
   public render() {
     return (
       <Modal.Body className="dialog-content">
-        <div className="advanced-section">
+        <div className="advanced-section preferences-notification-settings">
           <h2>通知</h2>
           <Checkbox
             className="checkbox-component"
@@ -129,7 +129,7 @@ export class Notifications extends React.Component<
 
     if (warnNotificationsDenied) {
       return (
-        <div className="setting-hint-warning">
+        <div className="setting-hint-warning preferences-notification-permission-warning">
           <span className="warning-icon">⚠️</span> GitHub Desktop has no
           permission to display notifications. Please, enable them in the{' '}
           <Link

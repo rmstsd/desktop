@@ -88,11 +88,11 @@ export class ConfirmDiscardStashDialog extends React.Component<
                 <Modal.Body className="dialog-content">
                   <div
                     id="discard-stash-warning-message"
-                    className="row-component"
+                    className="row-component discard-stash-confirmation"
                   >
                     确定要丢弃这些已贮藏的更改吗？
                   </div>
-                  <div className="row-component">
+                  <div className="row-component discard-stash-preference">
                     <Checkbox
                       className="checkbox-component"
                       isSelected={!this.state.confirmDiscardStash}

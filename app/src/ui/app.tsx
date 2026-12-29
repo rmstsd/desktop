@@ -1,12 +1,6 @@
-import { Button, Flex } from 'antd'
+import { Flex } from 'antd'
 import { ActionButton, RepositoryIndicator } from './toolbar/action-button'
 import { desktopToken as token } from './lib/antd-theme'
-import {
-  positionFoldout,
-  dismissFoldout,
-  foldoutFocusOptions,
-} from './window/foldout'
-import { FocusTrap } from 'focus-trap-react'
 import { Octicon } from './octicons'
 import * as React from 'react'
 import * as Path from 'path'
@@ -53,7 +47,6 @@ import { CloningRepository } from '../models/cloning-repository'
 
 import { TitleBar, ZoomInfo, FullScreenInfo } from './window'
 
-import { RepositoriesList } from './repositories-list'
 import { RepositoryTabs } from './repositories-list/repository-tabs'
 import { showAddRepositoryMenu } from './repositories-list/add-repository-menu'
 import { RepositoryView } from './repository'
@@ -177,7 +170,6 @@ import { ConfirmForcePush } from './rebase/confirm-force-push'
 import { PullRequestChecksFailed } from './notifications/pull-request-checks-failed'
 import { CICheckRunRerunDialog } from './check-runs/ci-check-run-rerun-dialog'
 import { WarnForcePushDialog } from './multi-commit-operation/dialog/warn-force-push-dialog'
-import { clamp } from '../lib/clamp'
 import { generateRepositoryListContextMenu } from './repositories-list/repository-list-item-context-menu'
 import * as ipcRenderer from '../lib/ipc-renderer'
 import { DiscardChangesRetryDialog } from './discard-changes/discard-changes-retry-dialog'
@@ -480,8 +472,6 @@ export class App extends React.Component<IAppProps, IAppState> {
         return this.showChanges(true)
       case 'show-history':
         return this.showHistory(true)
-      case 'choose-repository':
-        return this.chooseRepository()
       case 'add-local-repository':
         return this.showAddLocalRepo()
       case 'create-branch':
@@ -927,19 +917,6 @@ export class App extends React.Component<IAppProps, IAppState> {
     if (shouldFocusChanges) {
       this.repositoryViewRef.current?.setFocusChangesNeeded()
     }
-  }
-
-  private chooseRepository() {
-    if (
-      this.state.currentFoldout &&
-      this.state.currentFoldout.type === FoldoutType.Repository
-    ) {
-      return this.props.dispatcher.closeFoldout(FoldoutType.Repository)
-    }
-
-    return this.props.dispatcher.showFoldout({
-      type: FoldoutType.Repository,
-    })
   }
 
   private showBranches() {
@@ -3247,14 +3224,16 @@ export class App extends React.Component<IAppProps, IAppState> {
     const popupContent = this.allPopupContent()
 
     return (
-      <TransitionGroup>
+      <TransitionGroup className="app-popup-layer">
         {popupContent && (
           <CSSTransition
             nodeRef={this.popupRef}
             classNames="modal"
             timeout={dialogTransitionTimeout}
           >
-            <div ref={this.popupRef}>{popupContent}</div>
+            <div className="app-popup-content" ref={this.popupRef}>
+              {popupContent}
+            </div>
           </CSSTransition>
         )}
       </TransitionGroup>
@@ -3262,7 +3241,21 @@ export class App extends React.Component<IAppProps, IAppState> {
   }
 
   private renderDragElement() {
-    return <div id="dragElement">{this.renderCurrentDragElement()}</div>
+    return (
+      <div
+        className="app-drag-preview"
+        id="dragElement"
+        style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          zIndex: token.zIndexPopupBase + 100,
+          pointerEvents: 'none',
+        }}
+      >
+        {this.renderCurrentDragElement()}
+      </div>
+    )
   }
 
   /**
@@ -3275,15 +3268,14 @@ export class App extends React.Component<IAppProps, IAppState> {
       return null
     }
 
-    const { gitHubRepository, commit, selectedCommits } = currentDragElement
+    const { reorderingEnabled, commit, selectedCommits } = currentDragElement
     switch (currentDragElement.type) {
       case DragType.Commit:
         return (
           <CommitDragElement
-            gitHubRepository={gitHubRepository}
+            reorderingEnabled={reorderingEnabled}
             commit={commit}
             selectedCommits={selectedCommits}
-            accounts={this.state.accounts}
           />
         )
       default:
@@ -3325,7 +3317,7 @@ export class App extends React.Component<IAppProps, IAppState> {
     const { currentDragElement } = this.state
     const isCommitBeingDragged =
       currentDragElement !== null && currentDragElement.type === DragType.Commit
-    return classNames({
+    return classNames('desktop-app-contents', {
       'commit-being-dragged': isCommitBeingDragged,
     })
   }
@@ -3342,38 +3334,6 @@ export class App extends React.Component<IAppProps, IAppState> {
         {this.renderPopups()}
         {this.renderDragElement()}
       </div>
-    )
-  }
-
-  private renderRepositoryList = (): React.JSX.Element => {
-    const selectedRepository = this.state.selectedState
-      ? this.state.selectedState.repository
-      : null
-
-    const { useCustomShell, selectedShell } = this.state
-    const filterText = this.state.repositoryFilterText
-    const repositories = this.state.repositories
-    return (
-      <RepositoriesList
-        filterText={filterText}
-        onFilterTextChanged={this.onRepositoryFilterTextChanged}
-        selectedRepository={selectedRepository}
-        onSelectionChanged={this.onSelectionChanged}
-        repositories={repositories}
-        recentRepositories={this.state.recentRepositories}
-        localRepositoryStateLookup={this.state.localRepositoryStateLookup}
-        onRemoveRepository={this.removeRepository}
-        onViewOnGitHub={this.viewOnGitHub}
-        onOpenInShell={this.openInShell}
-        onShowRepository={this.showRepository}
-        onOpenInExternalEditor={this.openInExternalEditor}
-        externalEditorLabel={this.externalEditorLabel}
-        shellLabel={useCustomShell ? undefined : selectedShell}
-        accounts={this.state.accounts}
-        onChangeRepositoryAccount={this.changeRepositoryAccount}
-        onShowRepositorySettings={this.showRepositorySettingsFor}
-        dispatcher={this.props.dispatcher}
-      />
     )
   }
 
@@ -3479,34 +3439,25 @@ export class App extends React.Component<IAppProps, IAppState> {
     shell.showFolderContents(repository.path)
   }
 
-  private onRepositoryDropdownStateChanged = (newState: DropdownState) => {
-    if (newState === 'open') {
-      this.props.dispatcher.showFoldout({ type: FoldoutType.Repository })
-    } else {
-      this.props.dispatcher.closeFoldout(FoldoutType.Repository)
-    }
-  }
-
   private onExitTutorial = () => {
-    if (
-      this.state.repositories.length === 1 &&
-      isValidTutorialStep(this.state.currentOnboardingTutorialStep)
-    ) {
-      // If the only repository present is the tutorial repo,
-      // prompt for confirmation and exit to the BlankSlateView
+    const { repositories, recentRepositories, selectedState } = this.state
+    const previous =
+      repositories.find(r => r.id === recentRepositories[0]) ??
+      repositories.find(r => r.id !== selectedState?.repository.id)
+    if (previous) {
+      this.onSelectRepositoryTab(previous)
+    } else if (isValidTutorialStep(this.state.currentOnboardingTutorialStep)) {
       this.props.dispatcher.showPopup({
         type: PopupType.ConfirmExitTutorial,
       })
-    } else {
-      // Otherwise pop open repositories panel
-      this.onRepositoryDropdownStateChanged('open')
     }
   }
+
   private renderRepositoryTabs() {
-    const { selectedState, currentFoldout, repositories } = this.state
-    const repositoriesOpen = currentFoldout?.type === FoldoutType.Repository
+    const { selectedState, repositories } = this.state
     return (
       <Flex
+        className="repository-tab-bar"
         align="center"
         gap={0}
         style={{
@@ -3529,68 +3480,6 @@ export class App extends React.Component<IAppProps, IAppState> {
     )
   }
 
-  private renderRepositoryPicker() {
-    const repositoriesOpen =
-      this.state.currentFoldout?.type === FoldoutType.Repository
-    return (
-      <div
-        style={{ flex: 'none' }}
-        className={classNames(
-          'toolbar-dropdown foldout-style',
-          repositoriesOpen ? 'open' : 'closed'
-        )}
-      >
-        {repositoriesOpen && (
-          <FocusTrap
-            active={this.state.currentPopup === null}
-            focusTrapOptions={foldoutFocusOptions}
-          >
-            <div id="foldout-container" ref={positionFoldout}>
-              <div
-                className="overlay"
-                tabIndex={-1}
-                onClick={() => this.onRepositoryDropdownStateChanged('closed')}
-              />
-              <div
-                className="foldout"
-                style={{ width: clamp(this.state.sidebarWidth) }}
-                tabIndex={-1}
-                onKeyDown={event =>
-                  dismissFoldout(event, () =>
-                    this.onRepositoryDropdownStateChanged('closed')
-                  )
-                }
-              >
-                {this.renderRepositoryList()}
-              </div>
-            </div>
-          </FocusTrap>
-        )}
-        <Button
-          type="text"
-          icon={<Octicon symbol={octicons.repo} />}
-          onClick={() =>
-            this.onRepositoryDropdownStateChanged(
-              repositoriesOpen ? 'closed' : 'open'
-            )
-          }
-          style={{
-            fontWeight: token.fontWeightStrong,
-            background: repositoriesOpen ? token.colorPrimaryBg : undefined,
-          }}
-        >
-          全部仓库
-          <Octicon
-            height={token.fontSize}
-            symbol={
-              repositoriesOpen ? octicons.chevronUp : octicons.chevronDown
-            }
-          />
-        </Button>
-      </div>
-    )
-  }
-
   private onSelectRepositoryTab = (
     repository: Repository | CloningRepository
   ) => {
@@ -3605,7 +3494,8 @@ export class App extends React.Component<IAppProps, IAppState> {
   }
 
   private onRepositoryTabContextMenu = (
-    repository: Repository | CloningRepository
+    repository: Repository | CloningRepository,
+    event: React.MouseEvent
   ) => {
     const onChangeRepositoryAlias = (repository: Repository) => {
       this.props.dispatcher.showPopup({
@@ -3652,7 +3542,7 @@ export class App extends React.Component<IAppProps, IAppState> {
         : this.state.selectedShell,
     })
 
-    showContextualMenu(items)
+    showContextualMenu(items, event)
   }
 
   private renderRepositoryToolbarActions() {
@@ -3837,15 +3727,17 @@ export class App extends React.Component<IAppProps, IAppState> {
       banner = this.renderUpdateBanner()
     }
     return (
-      <div role="alert" aria-atomic="false">
-        <TransitionGroup>
+      <div className="app-banner-region" role="alert" aria-atomic="false">
+        <TransitionGroup className="app-banner-transitions">
           {banner && (
             <CSSTransition
               nodeRef={this.bannerRef}
               classNames="banner"
               timeout={bannerTransitionTimeout}
             >
-              <div ref={this.bannerRef}>{banner}</div>
+              <div className="app-banner-content" ref={this.bannerRef}>
+                {banner}
+              </div>
             </CSSTransition>
           )}
         </TransitionGroup>
@@ -3889,18 +3781,28 @@ export class App extends React.Component<IAppProps, IAppState> {
       <>
         {selection && (
           <Flex
+            className="desktop-app-toolbar"
             id="desktop-app-toolbar"
             align="center"
+            wrap="wrap"
+            gap={token.marginXS}
             style={{
               height: 'auto',
               flex: 'none',
-              padding: 0,
+              paddingInline: token.paddingXS,
+              paddingBlock: token.paddingXXS,
               position: 'relative',
               background: token.colorBgLayout,
               borderColor: token.colorBorderSecondary,
             }}
           >
-            <Flex align="center" gap={token.marginXXS}>
+            <Flex
+              className="repository-command-bar"
+              align="center"
+              gap={token.marginXXS}
+              flex={1}
+              style={{ minWidth: 'max-content' }}
+            >
               {this.renderRepositoryToolbarActions()}
               <ActionButton
                 label="添加仓库"
@@ -3920,8 +3822,14 @@ export class App extends React.Component<IAppProps, IAppState> {
                 this.props.dispatcher.showFoldout({ type: FoldoutType.Branch })
               }
             />
-            <Flex align="center" style={{ marginLeft: 'auto' }}>
-              {this.renderRepositoryPicker()}
+            <Flex
+              className="repository-toolbar-tools"
+              align="center"
+              justify="end"
+              gap={token.marginXXS}
+              flex={1}
+              style={{ minWidth: 'max-content' }}
+            >
               <RepositoryActions
                 dispatcher={this.props.dispatcher}
                 repository={selection.repository}
@@ -4067,6 +3975,7 @@ export class App extends React.Component<IAppProps, IAppState> {
     }
 
     const className = classNames(
+      'desktop-app-chrome',
       this.state.appIsFocused ? 'focused' : 'blurred',
       {
         'underline-links': this.state.underlineLinks,
@@ -4089,15 +3998,6 @@ export class App extends React.Component<IAppProps, IAppState> {
         {this.renderFullScreenInfo()}
       </div>
     )
-  }
-
-  private onRepositoryFilterTextChanged = (text: string) => {
-    this.props.dispatcher.setRepositoryFilterText(text)
-  }
-
-  private onSelectionChanged = (repository: Repository | CloningRepository) => {
-    this.props.dispatcher.selectRepository(repository)
-    this.props.dispatcher.closeFoldout(FoldoutType.Repository)
   }
 
   private onViewCommitOnGitHub = async (SHA: string, filePath?: string) => {
@@ -4283,7 +4183,12 @@ export class App extends React.Component<IAppProps, IAppState> {
 
 function NoRepositorySelected() {
   return (
-    <Flex align="center" justify="center" flex={1}>
+    <Flex
+      className="repository-selection-empty"
+      align="center"
+      justify="center"
+      flex={1}
+    >
       未选择仓库
     </Flex>
   )

@@ -99,7 +99,7 @@ export class DiscardChangesRetryDialog extends React.Component<
                   }}
                 >
                   <p>无法将更改过的文件移至{TrashNameLabel}。</p>
-                  <div>
+                  <div className="discard-failure-reasons">
                     可能的原因如下
                     <ul>
                       <li>{TrashNameLabel}已设置为立即删除文件。</li>
@@ -120,7 +120,10 @@ export class DiscardChangesRetryDialog extends React.Component<
 
   private renderConfirmDiscardChanges() {
     return (
-      <Flex onDoubleClick={event => event.stopPropagation()}>
+      <Flex
+        className="discard-confirmation-preference"
+        onDoubleClick={event => event.stopPropagation()}
+      >
         <Checkbox
           checked={!this.state.confirmDiscardChanges}
           onChange={event =>
@@ -146,7 +149,12 @@ export class DiscardChangesRetryDialog extends React.Component<
           borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
         }}
       >
-        <Flex gap={token.marginXS} justify="end" wrap={true}>
+        <Flex
+          className="discard-retry-actions"
+          gap={token.marginXS}
+          justify="end"
+          wrap={true}
+        >
           <Button
             type="default"
             htmlType="submit"

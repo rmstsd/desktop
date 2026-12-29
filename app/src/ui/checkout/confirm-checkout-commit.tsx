@@ -88,12 +88,12 @@ export class ConfirmCheckoutCommitDialog extends React.Component<
                 <Modal.Body className="dialog-content">
                   <div
                     id="checking-out-commit-confirmation"
-                    className="row-component"
+                    className="row-component detached-head-warning"
                   >
                     检出此提交后，HEAD
                     将处于游离状态，你将不在任何分支上。确定要继续吗？
                   </div>
-                  <div className="row-component">
+                  <div className="row-component checkout-confirmation-preference">
                     <Checkbox
                       className="checkbox-component"
                       isSelected={!this.state.confirmCheckoutCommit}

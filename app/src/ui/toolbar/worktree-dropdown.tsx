@@ -1,5 +1,4 @@
-import { Surface } from '../lib/antd-ui/surface'
-import { Button } from '../lib/antd-ui/button'
+import { Button } from 'antd'
 import {
   positionFoldout,
   dismissFoldout,
@@ -80,7 +79,7 @@ export class WorktreeDropdown extends React.Component<
       onRemoveWorktree: this.onRemoveWorktree,
     })
 
-    showContextualMenu(items)
+    showContextualMenu(items, event)
   }
 
   private onRenameWorktree = (path: string) => {
@@ -130,7 +129,10 @@ export class WorktreeDropdown extends React.Component<
       action: this.onCreateNewWorktree,
     }
 
-    showContextualMenu([newWorktreeItem, { type: 'separator' }, ...items])
+    showContextualMenu(
+      [newWorktreeItem, { type: 'separator' }, ...items],
+      event
+    )
   }
 
   private onFilterTextChanged = (text: string) => {
@@ -190,14 +192,18 @@ export class WorktreeDropdown extends React.Component<
             active={enableFocusTrap}
             focusTrapOptions={foldoutFocusOptions}
           >
-            <div id="foldout-container" ref={positionFoldout}>
+            <div
+              className="worktree-dropdown-container"
+              id="foldout-container"
+              ref={positionFoldout}
+            >
               <div
-                className="overlay"
+                className="overlay worktree-dropdown-overlay"
                 tabIndex={-1}
                 onClick={() => this.props.onDropDownStateChanged('closed')}
               />
-              <Surface
-                className="foldout"
+              <div
+                className="foldout worktree-dropdown-panel"
                 style={{
                   width: Math.min(
                     window.innerWidth,
@@ -212,24 +218,28 @@ export class WorktreeDropdown extends React.Component<
                 }
               >
                 {this.renderWorktreeFoldout()}
-              </Surface>
+              </div>
             </div>
           </FocusTrap>
         )}
-        <div className="toolbar-button">
+        <div className="toolbar-button worktree-dropdown-trigger">
           <Button
-            variant="ghost"
-            isDisabled={this.props.disabled}
+            type="text"
+            disabled={this.props.disabled}
             onContextMenu={this.onContextMenu}
-            onPress={() =>
+            onClick={() =>
               this.props.onDropDownStateChanged(isOpen ? 'closed' : 'open')
             }
             {...controlAttributes({ expanded: isOpen })}
           >
             <Octicon symbol={octicons.fileDirectory} className="icon" />
-            <div className="text">
-              {description && <div className="description">{description}</div>}
-              <div className="title">{title}</div>
+            <div className="text worktree-selection-summary">
+              {description && (
+                <div className="description worktree-selection-label">
+                  {description}
+                </div>
+              )}
+              <div className="title worktree-selection-name">{title}</div>
             </div>
             <Octicon
               className="dropdownArrow"
@@ -242,6 +252,7 @@ export class WorktreeDropdown extends React.Component<
 
     return (
       <Resizable
+        className="worktree-dropdown-pane"
         width={this.props.worktreeDropdownWidth.value}
         onReset={this.onReset}
         onResize={this.onResize}

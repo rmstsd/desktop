@@ -56,9 +56,9 @@ export class TutorialDone extends React.Component<ITutorialDoneProps, {}> {
 
   public render() {
     return (
-      <div id="tutorial-done">
-        <div className="content">
-          <div className="header">
+      <div className="tutorial-completion-view" id="tutorial-done">
+        <div className="content tutorial-completion-content">
+          <div className="header tutorial-completion-header">
             <div className="text">
               <h1 ref={this.header}>You're done!</h1>
               <p>

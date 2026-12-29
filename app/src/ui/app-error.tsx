@@ -285,7 +285,12 @@ export class AppError extends React.Component<IAppErrorProps, IAppErrorState> {
             borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
           }}
         >
-          <Flex gap={token.marginXS} justify="end" wrap={true}>
+          <Flex
+            className="push-error-actions"
+            gap={token.marginXS}
+            justify="end"
+            wrap={true}
+          >
             <Button
               type="default"
               htmlType="reset"
@@ -321,7 +326,12 @@ export class AppError extends React.Component<IAppErrorProps, IAppErrorState> {
           borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
         }}
       >
-        <Flex gap={token.marginXS} justify="end" wrap={true}>
+        <Flex
+          className="clone-error-actions"
+          gap={token.marginXS}
+          justify="end"
+          wrap={true}
+        >
           <Button
             type="default"
             htmlType="reset"
@@ -354,7 +364,12 @@ export class AppError extends React.Component<IAppErrorProps, IAppErrorState> {
           borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
         }}
       >
-        <Flex gap={token.marginXS} justify="end" wrap={true}>
+        <Flex
+          className="authentication-error-actions"
+          gap={token.marginXS}
+          justify="end"
+          wrap={true}
+        >
           <Button
             type="default"
             htmlType="reset"
@@ -387,7 +402,12 @@ export class AppError extends React.Component<IAppErrorProps, IAppErrorState> {
           borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
         }}
       >
-        <Flex gap={token.marginXS} justify="end" wrap={true}>
+        <Flex
+          className="app-error-actions"
+          gap={token.marginXS}
+          justify="end"
+          wrap={true}
+        >
           <Button
             type="primary"
             htmlType="submit"
@@ -475,7 +495,7 @@ export class AppError extends React.Component<IAppErrorProps, IAppErrorState> {
                     overflow: 'auto',
                   }}
                 >
-                  <div id="app-error-description">
+                  <div className="app-error-description" id="app-error-description">
                     {this.renderErrorMessage(error)}
                     {this.props.showCauses &&
                       getErrorCauses(error)

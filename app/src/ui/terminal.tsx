@@ -73,6 +73,6 @@ export class Terminal extends React.Component<TerminalProps> {
   }
 
   public render() {
-    return <div ref={this.terminalRef}></div>
+    return <div className="terminal-viewport" ref={this.terminalRef}></div>
   }
 }

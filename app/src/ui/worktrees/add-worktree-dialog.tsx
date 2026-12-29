@@ -133,7 +133,7 @@ export class AddWorktreeDialog extends React.Component<
     }
 
     return (
-      <div className="row-component">
+      <div className="row-component add-worktree-branch-status">
         <p className="branch-status-hint">
           {branch.type === BranchType.Remote ? (
             <>
@@ -156,7 +156,7 @@ export class AddWorktreeDialog extends React.Component<
     }
 
     return (
-      <div id="add-worktree-path-msg">
+      <div className="add-worktree-path-preview" id="add-worktree-path-msg">
         将在 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{fullPath}</Chip> 创建工作树。
       </div>
     )
@@ -171,6 +171,7 @@ export class AddWorktreeDialog extends React.Component<
 
     return (
       <ModalHost
+        className="add-worktree-dialog"
         id="add-worktree"
         onDismissed={this.props.onDismissed}
         onSubmit={this.onSubmit}
@@ -207,7 +208,7 @@ export class AddWorktreeDialog extends React.Component<
                     pathPlaceholder="工作树路径"
                   />
 
-                  <div className="row-component">
+                  <div className="row-component add-worktree-branch-name">
                     <RefNameTextBox
                       label="分支名称"
                       placeholder={branchPlaceholder}

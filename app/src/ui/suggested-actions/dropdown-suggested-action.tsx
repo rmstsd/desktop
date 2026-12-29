@@ -146,8 +146,8 @@ export class DropdownSuggestedAction extends React.Component<
 
     return (
       <div className={className}>
-        {image && <div className="image-wrapper">{image}</div>}
-        <div className="text-wrapper">
+        {image && <div className="image-wrapper suggested-action-illustration">{image}</div>}
+        <div className="text-wrapper suggested-action-description">
           <h2>{title}</h2>
           {description && <p className="description">{description}</p>}
           {discoverabilityContent && (
@@ -192,7 +192,7 @@ export class DropdownSuggestedAction extends React.Component<
                     textValue={item.label}
                   >
                     <Dropdown.ItemIndicator />
-                    <div>
+                    <div className="suggested-action-option">
                       <Label>{item.label}</Label>
                     </div>
                   </Dropdown.Item>

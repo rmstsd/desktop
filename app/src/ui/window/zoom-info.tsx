@@ -98,7 +98,7 @@ export class ZoomInfo extends React.Component<IZoomInfoProps, IZoomInfoState> {
         exit={true}
         timeout={transitionDuration}
       >
-        <div ref={this.notificationRef}>
+        <div className="zoom-notification" ref={this.notificationRef}>
           <span>{zoomPercent}</span>
         </div>
       </CSSTransition>
@@ -111,7 +111,7 @@ export class ZoomInfo extends React.Component<IZoomInfoProps, IZoomInfoState> {
     }
 
     return (
-      <TransitionGroup id="window-zoom-info">
+      <TransitionGroup id="window-zoom-info" className="window-zoom-feedback">
         {this.renderZoomInfo()}
       </TransitionGroup>
     )

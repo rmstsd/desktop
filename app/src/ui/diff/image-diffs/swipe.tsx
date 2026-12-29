@@ -74,8 +74,11 @@ export class Swipe extends React.Component<
             <Slider.Thumb />
           </Slider.Track>
         </Slider>
-        <div className="sizing-container" ref={this.props.onContainerRef}>
-          <div className="image-container" style={style}>
+        <div
+          className="sizing-container image-diff-viewport"
+          ref={this.props.onContainerRef}
+        >
+          <div className="image-container image-diff-layers" style={style}>
             <div className="image-diff-previous" style={previousStyle}>
               <ImageContainer
                 image={this.props.previous}

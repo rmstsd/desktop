@@ -85,12 +85,12 @@ export class GenerateCommitMessageOverrideWarning extends React.Component<
                 <Modal.Body className="dialog-content">
                   <div
                     id="generate-commit-message-override-warning-body"
-                    className="row-component"
+                    className="row-component commit-message-overwrite-notice"
                   >
                     生成的提交信息将覆盖你已输入的内容。
                   </div>
                   {this.props.showCopilotInstructionsTip ? (
-                    <div className="row-component">
+                    <div className="row-component commit-message-overwrite-tip">
                       <p id="generate-commit-message-override-warning-tip">
                         你可以使用{' '}
                         <Link
@@ -104,7 +104,7 @@ export class GenerateCommitMessageOverrideWarning extends React.Component<
                       </p>
                     </div>
                   ) : null}
-                  <div className="row-component">
+                  <div className="row-component commit-message-overwrite-preference">
                     <Checkbox
                       className="checkbox-component"
                       isSelected={!this.state.confirmCommitMessageOverride}

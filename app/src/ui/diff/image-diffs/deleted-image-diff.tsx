@@ -15,7 +15,7 @@ export class DeletedImageDiff extends React.Component<
 > {
   public render() {
     return (
-      <Surface className="panel image" id="diff">
+      <Surface className="panel image deleted-image-diff" id="diff">
         <div className="image-diff-previous">
           <div className="image-diff-header">已删除</div>
           <ImageContainer image={this.props.previous} />

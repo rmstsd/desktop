@@ -32,6 +32,7 @@ export class UndoCommit extends React.Component<IUndoCommitProps, {}> {
     const authorDate = this.props.commit.author.date
     return (
       <div
+        className="undo-commit-panel"
         ref={this.props.nodeRef}
         id="undo-commit"
         style={{
@@ -52,7 +53,7 @@ export class UndoCommit extends React.Component<IUndoCommitProps, {}> {
             renderUrlsAsLinks={false}
           />
         </div>
-        <div className="actions">
+        <div className="actions undo-commit-actions">
           <Tooltip title={title}>
             <Button
               size="small"

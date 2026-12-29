@@ -51,7 +51,7 @@ export class ReleaseNotes extends React.Component<IReleaseNotesProps, {}> {
     }
 
     return (
-      <Flex vertical={true} gap={token.marginXS}>
+      <Flex className="release-notes-section" vertical={true} gap={token.marginXS}>
         <Typography.Text strong={true}>{header}</Typography.Text>
         <ul style={{ margin: 0, paddingLeft: token.paddingLG }}>{options}</ul>
       </Flex>
@@ -60,7 +60,7 @@ export class ReleaseNotes extends React.Component<IReleaseNotesProps, {}> {
 
   private drawSingleColumnLayout(release: ReleaseSummary): React.JSX.Element {
     return (
-      <Flex vertical={true} gap={token.marginLG}>
+      <Flex className="release-notes-summary" vertical={true} gap={token.marginLG}>
         {this.renderList(release.bugfixes, '问题修复')}
         {this.renderList(release.enhancements, '功能改进')}
         {this.renderList(release.other, '其他更新')}
@@ -70,8 +70,9 @@ export class ReleaseNotes extends React.Component<IReleaseNotesProps, {}> {
 
   private drawTwoColumnLayout(release: ReleaseSummary): React.JSX.Element {
     return (
-      <Flex gap={token.marginLG} wrap={true}>
+      <Flex className="release-notes-columns" gap={token.marginLG} wrap={true}>
         <Flex
+          className="release-notes-enhancements"
           vertical={true}
           gap={token.marginLG}
           style={{ flex: '1 1 16em', minWidth: 0 }}
@@ -79,7 +80,11 @@ export class ReleaseNotes extends React.Component<IReleaseNotesProps, {}> {
           {this.renderList(release.enhancements, '功能改进')}
           {this.renderList(release.other, '其他更新')}
         </Flex>
-        <Flex vertical={true} style={{ flex: '1 1 16em', minWidth: 0 }}>
+        <Flex
+          className="release-notes-fixes"
+          vertical={true}
+          style={{ flex: '1 1 16em', minWidth: 0 }}
+        >
           {this.renderList(release.bugfixes, '问题修复')}
         </Flex>
       </Flex>
@@ -149,7 +154,12 @@ export class ReleaseNotes extends React.Component<IReleaseNotesProps, {}> {
     }
 
     return (
-      <Flex gap={token.marginXS} justify="end" wrap={true}>
+      <Flex
+        className="release-notes-actions"
+        gap={token.marginXS}
+        justify="end"
+        wrap={true}
+      >
         <HeroButton
           type="default"
           htmlType="submit"
@@ -180,7 +190,7 @@ export class ReleaseNotes extends React.Component<IReleaseNotesProps, {}> {
         : this.drawSingleColumnLayout(release)
 
     const dialogHeader = (
-      <Flex vertical={true} gap={token.marginXXS}>
+      <Flex className="release-version-details" vertical={true} gap={token.marginXXS}>
         <span>版本 {latestVersion}</span>
         <Typography.Text
           type="secondary"
@@ -228,6 +238,7 @@ export class ReleaseNotes extends React.Component<IReleaseNotesProps, {}> {
             </Flex>
             <Form onFinish={() => submit()} onReset={dismiss} layout="vertical">
               <Flex
+                className="release-notes-body"
                 vertical={true}
                 style={{ flex: '1 1 auto', minWidth: 0, minHeight: 0 }}
               >

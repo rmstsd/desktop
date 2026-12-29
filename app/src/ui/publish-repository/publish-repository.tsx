@@ -181,7 +181,7 @@ export class PublishRepository extends React.Component<
   public render() {
     return (
       <Modal.Body className="dialog-content">
-        <div className="row-component">
+        <div className="row-component publish-repository-account">
           <AccountPicker
             accounts={this.props.accounts}
             openButtonClassName="dialog-preferred-focus"
@@ -191,7 +191,7 @@ export class PublishRepository extends React.Component<
           />
         </div>
 
-        <div className="row-component">
+        <div className="row-component publish-repository-name">
           <TextField
             className="text-box-component"
             onChange={this.onNameChange}
@@ -204,7 +204,7 @@ export class PublishRepository extends React.Component<
 
         {this.renderSanitizedName()}
 
-        <div className="row-component">
+        <div className="row-component publish-repository-description">
           <TextField
             className="text-box-component"
             onChange={this.onDescriptionChange}
@@ -215,7 +215,7 @@ export class PublishRepository extends React.Component<
           </TextField>
         </div>
 
-        <div className="row-component">
+        <div className="row-component publish-repository-visibility">
           <Checkbox
             className="checkbox-component"
             isSelected={this.props.settings.private}
@@ -243,7 +243,7 @@ export class PublishRepository extends React.Component<
     }
 
     return (
-      <div className="row-component warning-helper-text">
+      <div className="row-component warning-helper-text publish-repository-name-warning">
         <Octicon symbol={octicons.alert} />
         将以 {sanitizedName} 为名创建仓库
       </div>

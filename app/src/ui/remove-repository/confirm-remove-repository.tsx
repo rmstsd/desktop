@@ -104,7 +104,7 @@ export class ConfirmRemoveRepository extends React.Component<
                     确定要从 GitHub Desktop 中移除仓库“
                     {this.props.repository.name}”吗？
                   </p>
-                  <div className="description">
+                  <div className="description remove-repository-location">
                     <p>仓库的本地路径</p>
                     <p>
                       <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{this.props.repository.path}</Chip>

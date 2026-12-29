@@ -23,7 +23,6 @@ import { addSafeDirectory, getRepositoryType } from '../../lib/git'
 
 import { PopupType } from '../../models/popup'
 
-import { FoldoutType } from '../../lib/app-state'
 
 import untildify from 'untildify'
 import { showOpenDialog } from '../main-process-proxy'
@@ -230,7 +229,7 @@ export class AddExistingRepository extends React.Component<
     }
 
     return (
-      <div className="row-component">
+      <div className="row-component add-repository-path-error">
         <Description
           id="add-existing-repository-path-error"
           className="input-description input-description-error"
@@ -248,6 +247,7 @@ export class AddExistingRepository extends React.Component<
   public render() {
     return (
       <ModalHost
+        className="add-existing-repository-dialog"
         id="add-existing-repository"
         onDismissed={this.props.onDismissed}
         onSubmit={this.addRepository}
@@ -274,7 +274,7 @@ export class AddExistingRepository extends React.Component<
             <Form onSubmit={submit} onReset={dismiss}>
               <Fieldset>
                 <Modal.Body className="dialog-content">
-                  <div className="row-component">
+                  <div className="row-component add-repository-path-picker">
                     <TextField
                       className="text-box-component"
                       onChange={this.onPathChanged}
@@ -370,7 +370,6 @@ export class AddExistingRepository extends React.Component<
     const repositories = await dispatcher.addRepositories([resolvedPath])
 
     if (repositories.length > 0) {
-      dispatcher.closeFoldout(FoldoutType.Repository)
       dispatcher.selectRepository(repositories[0])
       dispatcher.recordAddExistingRepository()
     }

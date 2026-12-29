@@ -80,7 +80,7 @@ export class ConfirmCommitFilteredChanges extends React.Component<
                     </Button>{' '}
                     将会被提交。确定要提交这些更改吗？
                   </p>
-                  <div className="row-component">
+                  <div className="row-component filtered-commit-preference">
                     <Checkbox
                       className="checkbox-component"
                       isSelected={

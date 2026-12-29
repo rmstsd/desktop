@@ -30,21 +30,21 @@ export function renderWorktreeListItemTooltip(
 ): React.JSX.Element {
   return (
     <div className="worktree-list-item-tooltip list-item-tooltip">
-      <div>
-        <div className="label">名称： </div>
-        <div className="value">
+      <div className="worktree-tooltip-name">
+        <div className="label worktree-tooltip-name-label">名称： </div>
+        <div className="value worktree-tooltip-name-value">
           {getWorktreeDisplayName(worktree)}
           {worktree.isPrunable && '（缺失）'}
         </div>
       </div>
-      <div>
-        <div className="label">路径： </div>
-        <div className="value">{worktree.path}</div>
+      <div className="worktree-tooltip-path">
+        <div className="label worktree-tooltip-path-label">路径： </div>
+        <div className="value worktree-tooltip-path-value">{worktree.path}</div>
       </div>
       {(worktree.branch || worktree.head) && (
-        <div>
-          <div className="label">{worktree.branch ? '分支： ' : '提交： '}</div>
-          <div className="value">
+        <div className="worktree-tooltip-ref">
+          <div className="label worktree-tooltip-ref-label">{worktree.branch ? '分支： ' : '提交： '}</div>
+          <div className="value worktree-tooltip-ref-value">
             {worktree.branch ? getWorktreeDescription(worktree) : worktree.head}
           </div>
         </div>
@@ -77,14 +77,14 @@ export class WorktreeListItem extends React.Component<IWorktreeListItemProps> {
           className={className}
         >
           <Octicon className="icon" symbol={icon} />
-          <div className="name">
+          <div className="name worktree-item-name">
             <HighlightText text={name} highlight={matches.title} />
           </div>
-          {isMissing && <div className="missing-indicator">（缺失）</div>}
-          <div className="description">{description}</div>
+          {isMissing && <div className="missing-indicator worktree-missing-indicator">（缺失）</div>}
+          <div className="description worktree-item-description">{description}</div>
         </Tooltip.Trigger>
         <Tooltip.Content>
-          <div className="tooltip-content">
+          <div className="tooltip-content worktree-item-tooltip-content">
             {renderWorktreeListItemTooltip(worktree)}
           </div>
         </Tooltip.Content>

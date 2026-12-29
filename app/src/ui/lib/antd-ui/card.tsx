@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { Card as AntCard } from 'antd'
+import classNames from 'classnames'
 import type { ReactNode } from 'react'
 
 export function Card(props: Record<string, any>) {
@@ -8,7 +9,11 @@ export function Card(props: Record<string, any>) {
     return <>{render({ ...rest, children })}</>
   }
   return (
-    <AntCard {...rest} styles={{ body: { padding: 12 } }}>
+    <AntCard
+      {...rest}
+      className={classNames('content-card', rest.className)}
+      styles={{ body: { padding: 12 } }}
+    >
       {children}
     </AntCard>
   )

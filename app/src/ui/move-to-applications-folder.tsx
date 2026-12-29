@@ -77,7 +77,7 @@ export class MoveToApplicationsFolder extends React.Component<
                     Do you want to move GitHub Desktop to the Applications
                     folder now? This will also restart the app.
                   </p>
-                  <div>
+                  <div className="move-to-applications-preference">
                     <Checkbox
                       className="checkbox-component"
                       isSelected={!this.state.askToMoveToApplicationsFolder}

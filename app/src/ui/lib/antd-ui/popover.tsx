@@ -32,9 +32,15 @@ export function PopoverContent({ children }: { children?: ReactNode; [key: strin
   return <>{children}</>
 }
 
-export function PopoverDialog({ children }: { children?: ReactNode; [key: string]: any }) {
+export function PopoverDialog({
+  children,
+}: {
+  children?: ReactNode
+  [key: string]: any
+}) {
   return (
     <div
+      className="popover-dialog"
       style={{
         display: 'flex',
         flexDirection: 'column',

@@ -84,7 +84,7 @@ export class ConfirmForcePush extends React.Component<
                     working on this branch will need to reset their own local
                     branch to match the history of the remote.
                   </p>
-                  <div>
+                  <div className="force-push-confirmation-preference">
                     <Checkbox
                       className="checkbox-component"
                       isSelected={!this.state.askForConfirmationOnForcePush}

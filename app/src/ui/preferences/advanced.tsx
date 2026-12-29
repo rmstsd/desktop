@@ -87,7 +87,7 @@ export class Advanced extends React.Component<
   public render() {
     return (
       <Modal.Body className="dialog-content">
-        <div className="advanced-section">
+        <div className="advanced-section preferences-background-updates">
           <h2>后台更新</h2>
           <Checkbox
             className="checkbox-component"
@@ -105,7 +105,7 @@ export class Advanced extends React.Component<
               <Label>在仓库列表中显示状态图标</Label>
             </Checkbox.Content>
           </Checkbox>
-          <div id="periodic-fetch-description" className="settings-description">
+          <div id="periodic-fetch-description" className="settings-description preferences-periodic-fetch-hint">
             <p>
               这些图标用于指示仓库是否有本地或远程更改。要显示图标，应用需要定期获取当前未选中的仓库。
             </p>
@@ -114,7 +114,7 @@ export class Advanced extends React.Component<
             </p>
           </div>
         </div>
-        <div className="advanced-section">
+        <div className="advanced-section preferences-usage-reporting">
           <h2>使用情况</h2>
           <Checkbox
             className="checkbox-component"
@@ -132,7 +132,7 @@ export class Advanced extends React.Component<
         </div>
         <h2>网络和凭据</h2>
         {this.renderSSHSettings()}
-        <div className="advanced-section">
+        <div className="advanced-section preferences-credential-helper">
           <Checkbox
             className="checkbox-component"
             isSelected={this.state.useExternalCredentialHelper}
@@ -151,7 +151,7 @@ export class Advanced extends React.Component<
           </Checkbox>
           <div
             id="use-external-credential-helper-description"
-            className="settings-description"
+            className="settings-description preferences-credential-helper-hint"
           >
             <p>
               在 GitHub.com 之外访问私有仓库时使用{' '}
@@ -176,7 +176,7 @@ export class Advanced extends React.Component<
     }
 
     return (
-      <div className="advanced-section">
+      <div className="advanced-section preferences-windows-openssh">
         <Checkbox
           className="checkbox-component"
           isSelected={this.props.useWindowsOpenSSH}

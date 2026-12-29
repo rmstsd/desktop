@@ -350,6 +350,7 @@ export class Preferences extends React.Component<
 
     return (
       <ModalHost
+        className="preferences-dialog"
         id="preferences"
         width="min(840px, calc(100vw - 48px))"
         onDismissed={this.onCancel}
@@ -811,7 +812,11 @@ export class Preferences extends React.Component<
 
     return (
       <Modal.Footer className="dialog-footer">
-        <Flex gap={token.marginXS} justify="end">
+        <Flex
+          className="preferences-dialog-actions"
+          gap={token.marginXS}
+          justify="end"
+        >
           <Button htmlType="reset">取消</Button>
           <Button
             type="primary"

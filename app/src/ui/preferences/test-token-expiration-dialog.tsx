@@ -105,6 +105,7 @@ export class TestTokenExpirationDialog extends React.Component<
     const disabled = busy || expiration?.isRefreshable !== true
     return (
       <ModalHost
+        className="test-token-expiration-dialog"
         id="test-token-expiration"
         onDismissed={this.props.onDismissed}
         onSubmit={this.onApply}
@@ -112,7 +113,7 @@ export class TestTokenExpirationDialog extends React.Component<
         {({ headingId, dismiss }) => (
           <>
             <Flex
-              className="dialog-header"
+              className="dialog-header token-expiration-header"
               align="center"
               gap={token.marginXS}
               style={{
@@ -138,7 +139,7 @@ export class TestTokenExpirationDialog extends React.Component<
             </Flex>
             <Form layout="vertical" onFinish={this.onApply} onReset={dismiss}>
               <Flex
-                className="dialog-content"
+                className="dialog-content token-expiration-settings"
                 vertical={true}
                 gap={token.marginSM}
                 style={{
@@ -147,7 +148,10 @@ export class TestTokenExpirationDialog extends React.Component<
                   overflow: 'auto',
                 }}
               >
-                <Typography.Paragraph style={{ margin: 0 }}>
+                <Typography.Paragraph
+                  className="token-expiration-instructions"
+                  style={{ margin: 0 }}
+                >
                   仅修改 Desktop 本地记录的访问令牌过期时间，不影响 GitHub
                   上令牌的实际有效期。令牌续期或应用重启后，此设置会重置。此对话框不会显示或保存凭据。
                 </Typography.Paragraph>
@@ -162,7 +166,11 @@ export class TestTokenExpirationDialog extends React.Component<
                   />
                 ) : (
                   <>
-                    <Form.Item label="账户" style={{ marginBottom: 0 }}>
+                    <Form.Item
+                      className="token-expiration-account-field"
+                      label="账户"
+                      style={{ marginBottom: 0 }}
+                    >
                       <Select
                         value={accountKey}
                         disabled={busy}
@@ -174,7 +182,11 @@ export class TestTokenExpirationDialog extends React.Component<
                       />
                     </Form.Item>
                     {expiration !== null && (
-                      <Flex vertical={true} gap={token.marginXXS}>
+                      <Flex
+                        className="token-expiration-details"
+                        vertical={true}
+                        gap={token.marginXXS}
+                      >
                         <Typography.Text>
                           当前本地过期时间：
                           {describeExpiration(expiration.expiresAt)}
@@ -196,6 +208,7 @@ export class TestTokenExpirationDialog extends React.Component<
                       </Flex>
                     )}
                     <Form.Item
+                      className="token-expiration-time-field"
                       label="过期时间（本地时间）"
                       htmlFor="test-token-expiration-date-time"
                       style={{ marginBottom: 0 }}
@@ -210,7 +223,11 @@ export class TestTokenExpirationDialog extends React.Component<
                         onChange={this.onDateTimeChanged}
                       />
                     </Form.Item>
-                    <Flex gap={token.marginXS} wrap={true}>
+                    <Flex
+                      className="token-expiration-preset-actions"
+                      gap={token.marginXS}
+                      wrap={true}
+                    >
                       {this.presets.map(preset => (
                         <Button
                           key={preset.label}
@@ -225,7 +242,11 @@ export class TestTokenExpirationDialog extends React.Component<
                       普通请求会在令牌过期前 10
                       分钟内触发刷新。下次需要身份验证的操作请求令牌时，将执行续期。
                     </Typography.Text>
-                    <Flex gap={token.marginXS} wrap={true}>
+                    <Flex
+                      className="token-expiration-reset-actions"
+                      gap={token.marginXS}
+                      wrap={true}
+                    >
                       <Button
                         disabled={busy || expiration?.isOverridden !== true}
                         onClick={this.onReset}
@@ -243,7 +264,7 @@ export class TestTokenExpirationDialog extends React.Component<
                 )}
               </Flex>
               <Flex
-                className="dialog-footer"
+                className="dialog-footer token-expiration-footer"
                 justify="end"
                 gap={token.marginXS}
                 wrap={true}

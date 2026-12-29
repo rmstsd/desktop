@@ -101,12 +101,14 @@ export class CloneGithubRepository extends React.PureComponent<ICloneGithubRepos
   public render() {
     return (
       <Flex
+        className="clone-github-repository-panel"
         vertical={true}
         gap={token.marginLG}
         style={{ padding: token.paddingLG, minHeight: 0 }}
       >
         {this.props.accounts.length > 1 && this.renderAccountPicker()}
         <Flex
+          className="clone-github-repository-list"
           vertical={true}
           style={{
             height: 'clamp(160px, calc(100vh - 420px), 320px)',

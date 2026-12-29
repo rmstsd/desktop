@@ -325,6 +325,32 @@ export class GitStore extends BaseStore {
     return commits.map(c => c.sha)
   }
 
+  /** Load a page from an ordered list of matching Git object IDs. */
+  public async loadSearchBatch(
+    matches: ReadonlyArray<string>,
+    skip: number,
+    signal?: AbortSignal
+  ) {
+    const page = matches.slice(skip, skip + CommitBatchSize)
+    const missing = page.filter(sha => !this.commitLookup.has(sha))
+    if (missing.length) {
+      const commits = await getCommits(
+        this.repository,
+        undefined,
+        undefined,
+        undefined,
+        ['--no-walk=unsorted', '--stdin'],
+        { stdin: missing.join('\n'), signal }
+      )
+      signal?.throwIfAborted()
+      if (commits.length !== missing.length) {
+        throw new Error('提交记录已变化，请重新搜索。')
+      }
+      this.storeCommits(commits)
+    }
+    return page
+  }
+
   public async refreshTags() {
     return withRepositoryGitOperation(this.repository.path, 'read', () =>
       this.refreshTagsReadCore()

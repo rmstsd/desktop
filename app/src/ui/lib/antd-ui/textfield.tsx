@@ -24,6 +24,7 @@ export function TextField({
   return (
     <TextFieldContext.Provider value={context}>
       <div
+        className="text-field-group"
         style={{
           display: 'flex',
           flexDirection: 'column',

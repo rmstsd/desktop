@@ -1,6 +1,5 @@
-import { Button } from '../lib/antd-ui/button'
+import { Button, Tooltip } from 'antd'
 import { controlAttributes } from '../lib/aria-types'
-import { Tooltip } from '../lib/antd-ui/tooltip'
 import * as React from 'react'
 import {
   IFilterListGroup,
@@ -235,7 +234,7 @@ export class PullRequestList extends React.Component<
           : undefined,
     })
 
-    showContextualMenu(items)
+    showContextualMenu(items, event)
   }
 
   private onMouseEnterPullRequest = (
@@ -326,7 +325,7 @@ export class PullRequestList extends React.Component<
 
   private renderListHeader = () => {
     return (
-      <div className="filter-list-group-header">{this.getListAriaLabel()}</div>
+      <div className="filter-list-group-header pull-request-group-heading">{this.getListAriaLabel()}</div>
     )
   }
 
@@ -338,11 +337,10 @@ export class PullRequestList extends React.Component<
     const tooltip = '刷新拉取请求列表'
 
     return (
-      <Tooltip delay={400} isDisabled={!tooltip}>
+      <Tooltip title={tooltip} mouseEnterDelay={0.4}>
         <Button
-          variant="secondary"
           className="button-component"
-          isDisabled={this.props.isLoadingPullRequests}
+          disabled={this.props.isLoadingPullRequests}
           onClick={this.onRefreshPullRequests}
           {...controlAttributes({ label: tooltip })}
         >
@@ -351,7 +349,6 @@ export class PullRequestList extends React.Component<
             className={this.props.isLoadingPullRequests ? 'spin' : undefined}
           />
         </Button>
-        <Tooltip.Content>{tooltip}</Tooltip.Content>
       </Tooltip>
     )
   }

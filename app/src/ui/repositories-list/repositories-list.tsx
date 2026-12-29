@@ -205,18 +205,18 @@ export class RepositoriesList extends React.Component<
 
     return (
       <div className="repository-list-item-tooltip list-item-tooltip">
-        <div>
-          <div className="label">完整名称</div>
+        <div className="repository-tooltip-name">
+          <div className="label repository-tooltip-name-label">完整名称</div>
           {realName}
           {alias && <>（{alias}）</>}
         </div>
-        <div>
-          <div className="label">本地路径</div>
+        <div className="repository-tooltip-path">
+          <div className="label repository-tooltip-path-label">本地路径</div>
           {repository.path}
         </div>
         {aheadBehindTooltip && (
-          <div>
-            <div className="label">
+          <div className="repository-tooltip-sync-status">
+            <div className="label repository-tooltip-sync-label">
               <div className="ahead-behind">
                 {ahead > 0 && <Octicon symbol={octicons.arrowUp} />}
                 {behind > 0 && <Octicon symbol={octicons.arrowDown} />}
@@ -226,8 +226,8 @@ export class RepositoriesList extends React.Component<
           </div>
         )}
         {uncommittedChangesTooltip && (
-          <div>
-            <div className="label">
+          <div className="repository-tooltip-changes">
+            <div className="label repository-tooltip-changes-label">
               <span className="change-indicator-wrapper">
                 <Octicon symbol={octicons.dotFill} />
               </span>
@@ -267,7 +267,7 @@ export class RepositoriesList extends React.Component<
 
     return (
       <Tooltip title={label} key={getGroupKey(group)} mouseEnterDelay={0.5}>
-        <div className="filter-list-group-header">{label}</div>
+        <div className="filter-list-group-header repository-list-group-heading">{label}</div>
       </Tooltip>
     )
   }
@@ -306,7 +306,7 @@ export class RepositoriesList extends React.Component<
       shellLabel: this.props.shellLabel,
     })
 
-    showContextualMenu(items)
+    showContextualMenu(items, event)
   }
 
   private getItemAriaLabel = (item: IRepositoryListItem) => item.repository.name
@@ -396,17 +396,17 @@ export class RepositoriesList extends React.Component<
 
   private renderNoItems = () => {
     return (
-      <div className="no-items no-results-found">
+      <div className="no-items no-results-found repository-search-empty-state">
         <img src={BlankSlateImage} className="blankslate-image" alt="" />
-        <div className="title">未找到匹配的仓库</div>
+        <div className="title repository-search-empty-title">未找到匹配的仓库</div>
 
-        <div className="protip">
+        <div className="protip repository-search-shortcut-hints">
           在应用的任意位置按{' '}
-          <div className="kbd-shortcut">
+          <div className="kbd-shortcut add-repository-shortcut">
             <KeyboardShortcut darwinKeys={['⌘', 'O']} keys={['Ctrl', 'O']} />
           </div>{' '}
           即可添加本地仓库，按{' '}
-          <div className="kbd-shortcut">
+          <div className="kbd-shortcut clone-repository-shortcut">
             <KeyboardShortcut
               darwinKeys={['⇧', '⌘', 'O']}
               keys={['Ctrl', 'Shift', 'O']}

@@ -43,7 +43,7 @@ export class TutorialStepInstructions extends React.Component<ITutorialStepInstr
         >
           {this.renderSummary()}
           <Disclosure.Content>
-            <div className="contents">{this.props.children}</div>
+            <div className="contents tutorial-step-content">{this.props.children}</div>
           </Disclosure.Content>
         </Disclosure>
       </li>

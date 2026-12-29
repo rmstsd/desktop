@@ -1,5 +1,4 @@
-import { Tooltip } from './antd-ui/tooltip'
-import { Avatar as HeroAvatar } from './antd-ui/avatar'
+import { Avatar as AntAvatar, Tooltip } from 'antd'
 import * as React from 'react'
 import { IAvatarUser } from '../../models/avatar'
 import { Octicon, OcticonSymbolVariant } from '../octicons'
@@ -155,10 +154,7 @@ interface IAvatarProps {
    */
   readonly title?: string | React.JSX.Element | null
 
-  /**
-   * The what dimensions of avatar the component should
-   * attempt to request, defaults to 64px.
-   */
+  /** Explicit avatar size. By default request a 64px image for the layout. */
   readonly size?: number
 
   readonly accounts: ReadonlyArray<Account>
@@ -172,7 +168,6 @@ interface IAvatarProps {
 interface IAvatarState {
   readonly user?: IAvatarUser
   readonly candidates: ReadonlyArray<string>
-  readonly imageError: boolean
   readonly avatarToken?: string | Promise<void>
 }
 
@@ -321,10 +316,7 @@ export class Avatar extends React.Component<IAvatarProps, IAvatarState> {
 
     const { user, size, accounts } = props
 
-    this.state = {
-      ...getInitialStateForUser(user, accounts, size),
-      imageError: false,
-    }
+    this.state = getInitialStateForUser(user, accounts, size)
   }
 
   private getTitle() {
@@ -343,11 +335,11 @@ export class Avatar extends React.Component<IAvatarProps, IAvatarState> {
       return (
         <>
           <Avatar title={null} user={user} accounts={accounts} />
-          <div>
-            <div>
+          <div className="avatar-tooltip-identity">
+            <div className="avatar-tooltip-name">
               <strong>{user.name}</strong>
             </div>
-            <div>{user.email}</div>
+            <div className="avatar-tooltip-email">{user.email}</div>
           </div>
         </>
       )
@@ -359,43 +351,27 @@ export class Avatar extends React.Component<IAvatarProps, IAvatarState> {
   private onImageError = (e: React.SyntheticEvent<HTMLImageElement>) => {
     const { src } = e.currentTarget
     const candidates = this.state.candidates.filter(x => x !== src)
-    this.setState({ candidates, imageError: candidates.length === 0 })
-  }
-
-  private onImageLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
-    if (this.state.imageError) {
-      this.setState({ imageError: false })
-    }
+    this.setState({ candidates })
   }
 
   public render() {
-    const title = this.getTitle()
-
-    if (this.props.tooltip === false) {
-      return <div className="avatar-container">{this.renderAvatar()}</div>
+    const avatar = (
+      <span className="avatar-container">{this.renderAvatar()}</span>
+    )
+    const title = this.props.tooltip === false ? null : this.getTitle()
+    if (!title) {
+      return avatar
     }
 
     return (
-      <Tooltip delay={400} isDisabled={!title}>
-        <Tooltip.Trigger
-          role="presentation"
-          tabIndex={-1}
-          className="avatar-container"
-        >
-          {this.renderAvatar()}
-        </Tooltip.Trigger>
-        <Tooltip.Content
-          className={this.props.title ? undefined : 'user-info'}
-          placement="top"
-        >
-          <div className="tooltip-content">{title}</div>
-        </Tooltip.Content>
+      <Tooltip mouseEnterDelay={0.4} title={title}>
+        {avatar}
       </Tooltip>
     )
   }
 
   private renderAvatar = () => {
-    const { imageError, user } = this.state
+    const { user } = this.state
     const alt = user
       ? `Avatar for ${user.name || user.email}`
       : `Avatar for unknown user`
@@ -405,32 +381,30 @@ export class Avatar extends React.Component<IAvatarProps, IAvatarState> {
       return lastFailed === undefined || now - lastFailed > RetryLimit
     })
 
+    const image = src && (
+      <img
+        // Each URL needs its own element for onImageRef's error listener.
+        key={src}
+        ref={this.onImageRef}
+        src={src}
+        alt={this.props['aria-hidden'] ? '' : alt}
+        onError={this.onImageError}
+      />
+    )
+
     return (
-      <HeroAvatar className="desktop-avatar">
-        {(!src || imageError) && (
-          <Octicon symbol={DefaultAvatarSymbol} className="avatar" />
-        )}
-        {src && (
-          <img
-            className="avatar"
-            // This is critical for the functionality of onImageRef, we need a
-            // new Image element for each unique url.
-            key={src}
-            ref={this.onImageRef}
-            src={src}
-            alt={alt}
-            onLoad={this.onImageLoad}
-            onError={this.onImageError}
-            style={{ display: imageError ? 'none' : undefined }}
-            aria-hidden={this.props['aria-hidden']}
-          />
-        )}
-      </HeroAvatar>
+      <AntAvatar
+        className="avatar"
+        size={this.props.size}
+        style={{ flex: 'none', border: 0 }}
+        src={image}
+        icon={<Octicon symbol={DefaultAvatarSymbol} />}
+      />
     )
   }
 
   private onImageRef = (img: HTMLImageElement | null) => {
-    // This is different from the onImageLoad react event handler because we're
+    // This is different from the onImageError React event handler because we're
     // never unsubscribing from this. If we were to use the react event handler
     // we'd miss errors that happen after the Avatar component (or img
     // component) has unmounted. We use a `key` on the img element to ensure

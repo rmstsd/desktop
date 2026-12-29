@@ -21,7 +21,7 @@ export class BinaryFile extends React.Component<IBinaryFileProps, {}> {
 
   public render() {
     return (
-      <Surface className="panel binary" id="diff">
+      <Surface className="panel binary binary-file-diff" id="diff">
         <div className="image-header">此二进制文件已更改。</div>
         <div className="image-header">
           <Button

@@ -33,9 +33,19 @@ function nodeEntry(name: 'main' | 'cli', entry: string): EnvironmentConfig {
 }
 
 function highlighter(): EnvironmentConfig {
+  const worker = source('highlighter', 'highlighter/index.ts')
   return {
     source: {
-      ...source('highlighter', 'highlighter/index.ts'),
+      ...worker,
+      entry: {
+        ...worker.entry,
+        // The renderer opens a file:// page, even when served by Rsbuild.
+        // Both workers must run from the same local origin as the window.
+        'monaco-diff-worker': join(
+          import.meta.dirname,
+          'node_modules/monaco-editor/esm/vs/editor/editor.worker.js'
+        ),
+      },
       tsconfigPath: join(import.meta.dirname, 'src/highlighter/tsconfig.json'),
     },
     output: { target: 'web-worker' },

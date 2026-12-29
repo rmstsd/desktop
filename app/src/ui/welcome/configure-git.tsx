@@ -1,8 +1,11 @@
-import { Button, Typography } from 'antd'
+import { Button, Flex, Typography } from 'antd'
 import * as React from 'react'
 import { WelcomeStep } from './welcome'
 import { Account } from '../../models/account'
+import { desktopToken as token } from '../lib/antd-theme'
 import { ConfigureGitUser } from '../lib/configure-git-user'
+import { Octicon } from '../octicons'
+import { gitBranch } from '../octicons/octicons.generated'
 
 interface IConfigureGitProps {
   readonly accounts: ReadonlyArray<Account>
@@ -16,11 +19,36 @@ interface IConfigureGitProps {
 export class ConfigureGit extends React.Component<IConfigureGitProps, {}> {
   public render() {
     return (
-      <section id="configure-git" aria-label="配置 Git">
-        <Typography.Title level={2}>配置 Git</Typography.Title>
-        <p className="welcome-text">
-          此信息用于标识你创建的提交。发布提交后，任何人都可以看到这些信息。
-        </p>
+      <Flex
+        className="git-setup-step"
+        id="configure-git"
+        vertical={true}
+        gap={token.marginLG}
+      >
+        <Flex className="git-setup-header" vertical={true} gap={token.marginSM}>
+          <Flex className="git-setup-heading" align="center" gap={token.marginSM}>
+            <Flex
+              className="git-setup-icon"
+              align="center"
+              justify="center"
+              style={{
+                width: token.controlHeightLG,
+                height: token.controlHeightLG,
+                background: token.colorPrimaryBg,
+                color: token.colorPrimary,
+                borderRadius: token.borderRadiusLG,
+              }}
+            >
+              <Octicon symbol={gitBranch} height={token.sizeMD} />
+            </Flex>
+            <Typography.Title level={2} style={{ margin: 0 }}>
+              配置 Git
+            </Typography.Title>
+          </Flex>
+          <Typography.Text type="secondary">
+            Git 会记录每次提交的作者。查看提交的人可以看到你的姓名和邮箱。
+          </Typography.Text>
+        </Flex>
 
         <ConfigureGitUser
           accounts={this.props.accounts}
@@ -29,9 +57,15 @@ export class ConfigureGit extends React.Component<IConfigureGitProps, {}> {
           globalUserName={this.props.globalUserName}
           globalUserEmail={this.props.globalUserEmail}
         >
-          <Button onClick={this.cancel}>取消</Button>
+          <Button
+            size="large"
+            onClick={this.cancel}
+            style={{ flex: 1, margin: 0 }}
+          >
+            取消
+          </Button>
         </ConfigureGitUser>
-      </section>
+      </Flex>
     )
   }
 

@@ -137,7 +137,7 @@ export class PullRequestReview extends React.Component<
     const openInBrowserText = __DARWIN__ ? 'Open in Browser' : 'Open in browser'
 
     return (
-      <div className="row-component">
+      <div className="row-component pull-request-review-actions">
         <div className="footer-links">
           <Link
             href={review.html_url}

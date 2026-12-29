@@ -44,9 +44,9 @@ export class StashDiffHeader extends React.Component<
     const { isRestoring, isDiscarding } = this.state
 
     return (
-      <div className="header">
+      <div className="header stashed-changes-header">
         <h3>已贮藏的更改</h3>
-        <div className="row">
+        <div className="row stashed-changes-actions">
           <ButtonGroup className="button-group">
             <Button
               variant="secondary"

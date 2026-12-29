@@ -1,8 +1,6 @@
 import { Tooltip } from 'antd'
 import { desktopToken as token } from '../lib/antd-theme'
 import * as React from 'react'
-import { writeClipboardText } from '../main-process-proxy'
-import * as Path from 'path'
 
 import { Repository } from '../../models/repository'
 import { CommittedFileChange } from '../../models/status'
@@ -10,33 +8,20 @@ import { Commit } from '../../models/commit'
 import { IDiff, ImageDiffType } from '../../models/diff'
 
 import { encodePathAsUrl } from '../../lib/path'
-import { revealInFileManager } from '../../lib/app-shell'
 
-import { openFile } from '../lib/open-file'
-import {
-  CopyFilePathLabel,
-  DefaultEditorLabel,
-  RevealInFileManagerLabel,
-  OpenWithDefaultProgramLabel,
-  CopyRelativeFilePathLabel,
-} from '../lib/context-menu'
-import { getDefaultFileAction } from '../lib/default-file-action'
+import { showCommittedFileMenu } from './committed-file-menu'
 import { ThrottledScheduler } from '../lib/throttled-scheduler'
 
 import { Dispatcher } from '../dispatcher'
 import { Resizable } from '../resizable'
-import { showContextualMenu } from '../../lib/menu-item'
 
 import { FileList } from './file-list'
 import { FileTreeToggle, getTreeView, setTreeView } from '../lib/file-tree'
 
 import { SeamlessDiffSwitcher } from '../diff/seamless-diff-switcher'
-import { getDotComAPIEndpoint } from '../../lib/api'
-import { IMenuItem } from '../../lib/menu-item'
 import { IChangesetData } from '../../lib/git'
 import { IConstrainedValue } from '../../lib/app-state'
 import { clamp } from '../../lib/clamp'
-import { pathExists } from '../../lib/path-exists'
 import { UnreachableCommitsTab } from './unreachable-commits-dialog'
 import { ExpandableCommitSummary } from './expandable-commit-summary'
 import { DiffHeader } from '../diff/diff-header'
@@ -76,9 +61,6 @@ interface ISelectedCommitsProps {
    * to change the diff presentation mode.
    */
   readonly onChangeImageDiffType: (type: ImageDiffType) => void
-
-  /** Called when the user opens the diff options popover */
-  readonly onDiffOptionsOpened: () => void
 
   /** Whether or not to show the drag overlay */
   readonly showDragOverlay: boolean
@@ -133,7 +115,7 @@ export class SelectedCommits extends React.Component<
         this.props.changesetData.files.length === 0 ? '' : '未选择文件'
 
       return (
-        <div className="panel blankslate" id="diff">
+        <div className="panel blankslate history-diff-placeholder" id="diff">
           {message}
         </div>
       )
@@ -141,8 +123,11 @@ export class SelectedCommits extends React.Component<
 
     return (
       <div
-        className="diff-container"
-        style={{ borderLeft: `1px solid ${token.colorBorderSecondary}` }}
+        className="diff-container commit-diff-panel"
+        style={{
+          borderLeft: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
+          overflowY: 'auto',
+        }}
       >
         {this.renderDiffHeader()}
         <SeamlessDiffSwitcher
@@ -155,7 +140,6 @@ export class SelectedCommits extends React.Component<
           showDiffCheckMarks={false}
           showSideBySideDiff={this.props.showSideBySideDiff}
           onChangeImageDiffType={this.props.onChangeImageDiffType}
-          onHideWhitespaceInDiffChanged={this.onHideWhitespaceInDiffChanged}
           onOpenSubmodule={this.props.onOpenSubmodule}
         />
       </div>
@@ -172,6 +156,7 @@ export class SelectedCommits extends React.Component<
 
     return (
       <DiffHeader
+        isInteractiveDiff={false}
         diff={this.props.currentDiff}
         path={path}
         status={status}
@@ -179,7 +164,6 @@ export class SelectedCommits extends React.Component<
         onShowSideBySideDiffChanged={this.onShowSideBySideDiffChanged}
         hideWhitespaceInDiff={this.props.hideWhitespaceInDiff}
         onHideWhitespaceInDiffChanged={this.onHideWhitespaceInDiffChanged}
-        onDiffOptionsOpened={this.props.onDiffOptionsOpened}
       />
     )
   }
@@ -238,7 +222,11 @@ export class SelectedCommits extends React.Component<
   private renderFileList() {
     const files = this.props.changesetData.files
     if (files.length === 0) {
-      return <div className="fill-window">此提交未更改任何文件</div>
+      return (
+        <div className="fill-window commit-files-empty-state">
+          此提交未更改任何文件
+        </div>
+      )
     }
 
     // -1 for right hand side border
@@ -291,16 +279,6 @@ export class SelectedCommits extends React.Component<
     )
   }
 
-  /**
-   * Open file with default application.
-   *
-   * @param path The path of the file relative to the root of the repository
-   */
-  private onOpenItem = (path: string) => {
-    const fullPath = Path.join(this.props.repository.path, path)
-    openFile(fullPath, this.props.dispatcher)
-  }
-
   public render() {
     const { selectedCommits, isContiguous } = this.props
 
@@ -315,10 +293,11 @@ export class SelectedCommits extends React.Component<
     const { commitSummaryWidth } = this.props
 
     return (
-      <div id="history">
+      <div id="history" className="selected-commits-panel">
         {this.renderCommitSummary(selectedCommits)}
         <div className="commit-details">
           <Resizable
+            className="commit-files-pane"
             width={commitSummaryWidth.value}
             minimumWidth={commitSummaryWidth.min}
             maximumWidth={commitSummaryWidth.max}
@@ -340,7 +319,9 @@ export class SelectedCommits extends React.Component<
       return null
     }
 
-    return <div id="drag-overlay-background"></div>
+    return (
+      <div id="drag-overlay-background" className="commit-drag-overlay"></div>
+    )
   }
 
   private renderMultipleCommitsBlankSlate(): React.JSX.Element {
@@ -350,12 +331,17 @@ export class SelectedCommits extends React.Component<
     )
 
     return (
-      <div id="multiple-commits-selected" className="blankslate">
-        <div className="panel blankslate">
+      <div
+        id="multiple-commits-selected"
+        className="blankslate noncontiguous-commit-selection"
+      >
+        <div className="panel blankslate commit-selection-warning">
           <img src={BlankSlateImage} className="blankslate-image" alt="" />
-          <div>
+          <div className="commit-selection-guidance">
             <p>所选的提交不连续，无法显示差异。</p>
-            <div>你可以尝试以下操作。</div>
+            <div className="commit-selection-suggestions-title">
+              你可以尝试以下操作。
+            </div>
             <ul>
               <li>选择单个提交或一组连续的提交来查看差异。</li>
               <li>将提交拖到分支菜单中，拣选到目标分支。</li>
@@ -369,85 +355,30 @@ export class SelectedCommits extends React.Component<
     )
   }
 
-  private onContextMenu = async (
+  private onContextMenu = (
     file: CommittedFileChange,
     event: React.MouseEvent<HTMLDivElement>
   ) => {
-    event.preventDefault()
-
     const {
+      repository,
+      dispatcher,
+      externalEditorLabel,
       selectedCommits,
       localCommitSHAs,
-      repository,
-      externalEditorLabel,
+      onOpenInExternalEditor,
     } = this.props
-
-    const fullPath = Path.join(repository.path, file.path)
-    const fileExistsOnDisk = await pathExists(fullPath)
-    if (!fileExistsOnDisk) {
-      showContextualMenu([
-        {
-          label: '磁盘上不存在此文件',
-          enabled: false,
-        },
-      ])
-      return
-    }
-
-    const canOpenWithDefaultProgram = getDefaultFileAction(fullPath) === 'open'
-    const openInExternalEditor = externalEditorLabel
-      ? `在 ${externalEditorLabel} 中打开`
-      : DefaultEditorLabel
-
-    const items: IMenuItem[] = [
-      {
-        label: RevealInFileManagerLabel,
-        action: () => revealInFileManager(repository, file.path),
-        enabled: fileExistsOnDisk,
-      },
-      {
-        label: openInExternalEditor,
-        action: () => this.props.onOpenInExternalEditor(file.path),
-        enabled: fileExistsOnDisk,
-      },
-      {
-        label: OpenWithDefaultProgramLabel,
-        action: () => this.onOpenItem(file.path),
-        enabled: canOpenWithDefaultProgram && fileExistsOnDisk,
-      },
-      { type: 'separator' },
-      {
-        label: CopyFilePathLabel,
-        action: () => writeClipboardText(fullPath),
-      },
-      {
-        label: CopyRelativeFilePathLabel,
-        action: () => writeClipboardText(Path.normalize(file.path)),
-      },
-      { type: 'separator' },
-    ]
-
-    let viewOnGitHubLabel = '在 GitHub 上查看'
-    const gitHubRepository = repository.gitHubRepository
-
-    if (
-      gitHubRepository &&
-      gitHubRepository.endpoint !== getDotComAPIEndpoint()
-    ) {
-      viewOnGitHubLabel = '在 GitHub Enterprise 上查看'
-    }
-
-    items.push({
-      label: viewOnGitHubLabel,
-      action: () => this.onViewOnGitHub(selectedCommits[0].sha, file),
-      enabled:
+    showCommittedFileMenu(event, {
+      repository,
+      dispatcher,
+      externalEditorLabel,
+      path: file.path,
+      openInEditor: () => onOpenInExternalEditor(file.path),
+      viewOnGitHub:
         selectedCommits.length === 1 &&
-        !localCommitSHAs.includes(selectedCommits[0].sha) &&
-        !!gitHubRepository &&
-        this.props.selectedCommits.length > 0,
+        !localCommitSHAs.includes(selectedCommits[0].sha)
+          ? () => this.onViewOnGitHub(selectedCommits[0].sha, file)
+          : undefined,
     })
-
-    showContextualMenu(items)
   }
 
   private onViewOnGitHub = (sha: string, file: CommittedFileChange) => {
@@ -462,7 +393,7 @@ function NoCommitSelected() {
   )
 
   return (
-    <div className="panel blankslate">
+    <div className="panel blankslate commit-selection-empty-state">
       <img src={BlankSlateImage} className="blankslate-image" alt="" />
       未选择提交
     </div>

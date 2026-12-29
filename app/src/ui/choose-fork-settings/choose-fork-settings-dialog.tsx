@@ -111,7 +111,7 @@ export class ChooseForkSettings extends React.Component<
             <Form onSubmit={submit} onReset={dismiss}>
               <Fieldset>
                 <Modal.Body className="dialog-content">
-                  <div className="row-component">
+                  <div className="row-component fork-contribution-options">
                     <Fieldset className="vertical-segmented-control">
                       <Fieldset.Legend id="vertical-segment-control-label">
                         请选择此仓库的用途
@@ -163,7 +163,7 @@ export class ChooseForkSettings extends React.Component<
                       </RadioGroup>
                     </Fieldset>
                   </div>
-                  <div className="row-component">
+                  <div className="row-component fork-settings-explanation">
                     <ForkSettingsDescription
                       repository={this.props.repository}
                       forkContributionTarget={this.state.forkContributionTarget}

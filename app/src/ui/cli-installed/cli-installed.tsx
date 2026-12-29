@@ -45,7 +45,7 @@ export class CLIInstalled extends React.Component<ICLIInstalledProps, {}> {
             <Form onSubmit={submit} onReset={dismiss}>
               <Fieldset>
                 <Modal.Body className="dialog-content">
-                  <div>
+                  <div className="cli-install-location">
                     The command line tool has been installed at{' '}
                     <strong>{InstalledCLIPath}</strong>.
                   </div>

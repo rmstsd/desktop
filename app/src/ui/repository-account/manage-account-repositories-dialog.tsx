@@ -1,18 +1,17 @@
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
-import { Spinner } from '../lib/antd-ui/spinner'
-
-import { SearchField } from '../lib/antd-ui/search-field'
+import {
+  Alert,
+  Button,
+  Checkbox,
+  Flex,
+  Form,
+  Input,
+  Spin,
+  Typography,
+} from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
+import { List } from '../lib/list'
 import { showEditMenu } from '../lib/edit-menu'
-import { x as clearIcon } from '../octicons/octicons.generated'
-import { Checkbox } from '../lib/antd-ui/checkbox'
-import { Label } from '../lib/antd-ui/label'
-import { controlAttributes } from '../lib/aria-types'
-import { Alert } from '../lib/antd-ui/alert'
-import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button as HeroButton } from '../lib/antd-ui/button'
 import * as React from 'react'
 import memoizeOne from 'memoize-one'
 import {
@@ -51,6 +50,7 @@ interface IManageAccountRepositoriesDialogState {
   /** The repositories that knownRepositoryIds was computed from. */
   readonly knownRepositories: ReadonlyArray<Repository> | null
   readonly filterText: string
+  readonly activeRepositoryId: number | null
   readonly isSubmitting: boolean
   readonly error: string | null
 }
@@ -102,62 +102,15 @@ function getRepositoryAssignment(
   return isSameAccount(account, identity) ? 'this-account' : 'other-account'
 }
 
-interface IAccountRepositoryRowProps {
-  readonly repository: RepositoryWithGitHubRepository
-  readonly association: string
-  readonly assignment: RepositoryAssignment
-  readonly selected: boolean
-  readonly onChange: (
-    repository: RepositoryWithGitHubRepository,
-    selected: boolean
-  ) => void
-}
-
-class AccountRepositoryRow extends React.Component<IAccountRepositoryRowProps> {
-  private onChange = (checked: boolean) => {
-    this.props.onChange(this.props.repository, checked)
-  }
-
-  public render() {
-    const { repository, association, assignment, selected } = this.props
-    const descriptionId = `manage-account-repository-${repository.id}`
-    return (
-      <li className="account-repository">
-        <Checkbox
-          className="checkbox-component"
-          isSelected={selected}
-          onChange={this.onChange}
-          onDoubleClick={event => event.stopPropagation()}
-          {...controlAttributes({ describedby: descriptionId })}
-        >
-          <Checkbox.Content>
-            <Checkbox.Control>
-              <Checkbox.Indicator />
-            </Checkbox.Control>
-            <Label>{repository.alias ?? repository.name}</Label>
-          </Checkbox.Content>
-        </Checkbox>
-        <div id={descriptionId} className="account-repository-details">
-          <span className="account-repository-full-name">
-            {repository.gitHubRepository.fullName}
-          </span>
-          <span className={`account-repository-association ${assignment}`}>
-            {assignment !== 'unassigned' && (
-              <Octicon symbol={octicons.person} />
-            )}
-            {association}
-          </span>
-        </div>
-      </li>
-    )
-  }
-}
+const repositoryRowHeight = token.controlHeightSM * 2
 
 /** Assigns the account to the selected repositories on its host. */
 export class ManageAccountRepositoriesDialog extends React.Component<
   IManageAccountRepositoriesDialogProps,
   IManageAccountRepositoriesDialogState
 > {
+  private readonly list = React.createRef<List>()
+
   public static getDerivedStateFromProps(
     props: IManageAccountRepositoriesDialogProps,
     state: IManageAccountRepositoriesDialogState
@@ -213,6 +166,7 @@ export class ManageAccountRepositoriesDialog extends React.Component<
       knownRepositoryIds: new Set(),
       knownRepositories: null,
       filterText: '',
+      activeRepositoryId: null,
       isSubmitting: false,
       error: null,
     }
@@ -239,8 +193,11 @@ export class ManageAccountRepositoriesDialog extends React.Component<
     )
   }
 
-  private onFilterTextChanged = (filterText: string) => {
-    this.setState({ filterText })
+  private onFilterTextChanged = (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    this.setState({ filterText: event.target.value, activeRepositoryId: null })
+    this.list.current?.scrollToTop()
   }
 
   private setSelected(ids: ReadonlyArray<number>, selected: boolean) {
@@ -291,27 +248,76 @@ export class ManageAccountRepositoriesDialog extends React.Component<
     this.props.onDismissed()
   }
 
-  private onRepositoryChanged = (
-    repository: RepositoryWithGitHubRepository,
-    selected: boolean
-  ) => {
-    this.setSelected([repository.id], selected)
+  private renderRepository = (index: number) => {
+    const repository = this.filteredRepositories[index]
+    const { account, accounts } = this.props
+    const assignment = getRepositoryAssignment(repository, account)
+    const association = describeRepositoryAccount(repository, account, accounts)
+    const name = repository.alias ?? repository.name
+    const fullName = repository.gitHubRepository.fullName
+    return (
+      <Checkbox
+        key={repository.id}
+        className="account-repository-row"
+        checked={this.state.selected.has(repository.id)}
+        tabIndex={-1}
+        onChange={event =>
+          this.setSelected([repository.id], event.target.checked)
+        }
+        styles={{
+          root: {
+            width: '100%',
+            height: '100%',
+            alignItems: 'center',
+            paddingInline: token.paddingXS,
+            background:
+              this.state.activeRepositoryId === repository.id
+                ? token.colorPrimaryBg
+                : undefined,
+          },
+          label: { flex: 1, minWidth: 0 },
+        }}
+      >
+        <Flex
+          component="span"
+          className="account-repository-summary"
+          align="center"
+          gap={token.marginXS}
+        >
+          <Flex
+            component="span"
+            className="account-repository-details"
+            vertical={true}
+            style={{ flex: 1, minWidth: 0 }}
+          >
+            <Typography.Text ellipsis={{ tooltip: name }}>
+              {name}
+            </Typography.Text>
+            <Typography.Text type="secondary" ellipsis={{ tooltip: fullName }}>
+              {fullName}
+            </Typography.Text>
+          </Flex>
+          <Flex
+            component="span"
+            className={`account-repository-association ${assignment}`}
+            align="center"
+            gap={token.marginXXS}
+            style={{ maxWidth: '45%', minWidth: 0 }}
+          >
+            {assignment !== 'unassigned' && (
+              <Octicon symbol={octicons.person} />
+            )}
+            <Typography.Text
+              type="secondary"
+              ellipsis={{ tooltip: association }}
+            >
+              {association}
+            </Typography.Text>
+          </Flex>
+        </Flex>
+      </Checkbox>
+    )
   }
-
-  private renderRepository = (repository: RepositoryWithGitHubRepository) => (
-    <AccountRepositoryRow
-      key={repository.id}
-      repository={repository}
-      association={describeRepositoryAccount(
-        repository,
-        this.props.account,
-        this.props.accounts
-      )}
-      assignment={getRepositoryAssignment(repository, this.props.account)}
-      selected={this.state.selected.has(repository.id)}
-      onChange={this.onRepositoryChanged}
-    />
-  )
 
   private renderEmpty() {
     return (
@@ -326,9 +332,10 @@ export class ManageAccountRepositoriesDialog extends React.Component<
     const { account } = this.props
     const repositories = this.filteredRepositories
     const total = this.hostRepositories.length
-    const selectedCount = this.hostRepositories.filter(r =>
-      this.state.selected.has(r.id)
-    ).length
+    const selectedCount = this.state.selected.size
+    const activeRow = repositories.findIndex(
+      r => r.id === this.state.activeRepositoryId
+    )
     return (
       <>
         <p>
@@ -337,59 +344,76 @@ export class ManageAccountRepositoriesDialog extends React.Component<
           Git 远程仓库配置。如果你在 Git
           设置中为每个账户单独配置了提交者姓名和邮箱，所选仓库也会使用此账户的姓名和邮箱提交更改。
         </p>
-        <SearchField
-          className="text-box-component account-repositories-filter display-clear-button display-prefixed-icon"
+        <Input
+          className="account-repositories-filter"
           onChange={this.onFilterTextChanged}
           value={this.state.filterText}
-          {...controlAttributes({ label: '筛选仓库' })}
-        >
-          <SearchField.Group>
-            <SearchField.SearchIcon className="prefixed-icon" />
-            <SearchField.Input
-              placeholder="筛选仓库"
-              spellCheck={false}
-              onContextMenu={showEditMenu}
-            />
-            <SearchField.ClearButton
-              className="clear-button"
-              {...controlAttributes({ label: '清空' })}
-            />
-          </SearchField.Group>
-        </SearchField>
-        <div className="account-repositories-box">
-          <div className="account-repositories-header">
-            <span className="account-repositories-count">
+          prefix={<Octicon symbol={octicons.search} />}
+          placeholder="筛选仓库"
+          onContextMenu={showEditMenu}
+          spellCheck={false}
+          allowClear={true}
+          onKeyDown={event => {
+            if (event.key === 'ArrowDown' && repositories.length > 0) {
+              event.preventDefault()
+              this.list.current?.focus()
+            }
+          }}
+        />
+        <div className="account-repositories-box" style={{ flex: 'none' }}>
+          <Flex
+            className="account-repositories-header"
+            align="center"
+            gap={token.marginXS}
+            style={{
+              height: token.controlHeight,
+              paddingInline: token.paddingXS,
+            }}
+          >
+            <span className="account-repositories-count" style={{ flex: 1 }}>
               已选择 {selectedCount} 个，共 {total} 个
             </span>
-            <HeroButton
-              variant="secondary"
-              className="button-component small-button"
-              size="sm"
-              onClick={this.onSelectAll}
-            >
+            <Button size="small" onClick={this.onSelectAll}>
               全选
-            </HeroButton>
-            <HeroButton
-              variant="secondary"
-              className="button-component small-button"
-              size="sm"
-              onClick={this.onSelectNone}
-            >
+            </Button>
+            <Button size="small" onClick={this.onSelectNone}>
               全不选
-            </HeroButton>
-          </div>
-          {repositories.length === 0 ? (
-            <p className="account-repositories-no-matches">
-              没有符合筛选条件的仓库。
-            </p>
-          ) : (
-            <ul
-              className="account-repositories-list"
-              aria-label={`${account.friendlyEndpoint} 上的仓库`}
-            >
-              {repositories.map(this.renderRepository)}
-            </ul>
-          )}
+            </Button>
+          </Flex>
+          <Flex
+            className="account-repositories-list"
+            align="center"
+            justify="center"
+            style={{
+              height: repositoryRowHeight * 5,
+              maxHeight: '35vh',
+              overflow: 'hidden',
+            }}
+          >
+            {repositories.length === 0 ? (
+              <Typography.Text type="secondary">
+                没有符合筛选条件的仓库。
+              </Typography.Text>
+            ) : (
+              <List
+                ref={this.list}
+                rowCount={repositories.length}
+                rowHeight={repositoryRowHeight}
+                rowRenderer={this.renderRepository}
+                selectedRows={activeRow < 0 ? [] : [activeRow]}
+                onSelectedRowChanged={index =>
+                  this.setState({ activeRepositoryId: repositories[index].id })
+                }
+                onRowClick={(index, source) => {
+                  // Mouse clicks are handled by the native checkbox label.
+                  if (source.kind === 'keyboard' && !this.state.isSubmitting) {
+                    const id = repositories[index].id
+                    this.setSelected([id], !this.state.selected.has(id))
+                  }
+                }}
+              />
+            )}
+          </Flex>
         </div>
         <p className="account-repositories-note">
           取消勾选已关联 @{account.login}{' '}
@@ -410,75 +434,89 @@ export class ManageAccountRepositoriesDialog extends React.Component<
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading
-                level={1}
+            <Flex
+              className="dialog-header"
+              align="center"
+              gap={token.marginXS}
+              style={{
+                padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                height: 'auto',
+              }}
+            >
+              <Typography.Title
+                level={5}
                 id={headingId}
-              >{`管理 @${this.props.account.login} 的仓库`}</Modal.Heading>
-              {isSubmitting && <Spinner className="icon" size="sm" />}
-              <HeroButton
-                variant="ghost"
-                size="sm"
+                style={{
+                  margin: 0,
+                  flex: 1,
+                  minWidth: 0,
+                }}
+              >{`管理 @${this.props.account.login} 的仓库`}</Typography.Title>
+              {isSubmitting && <Spin size="small" />}
+              <Button
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
+                onClick={dismiss}
+                title="关闭"
               >
-                <span className="sr-only">关闭</span>
-                <Octicon symbol={clearIcon} />
-              </HeroButton>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset
-                render={props => (
-                  <fieldset {...props} disabled={isSubmitting} />
-                )}
+                <Octicon symbol={octicons.x} />
+              </Button>
+            </Flex>
+            <Form
+              layout="vertical"
+              onFinish={() => submit()}
+              onReset={dismiss}
+              disabled={isSubmitting}
+            >
+              {error !== null && (
+                <Alert
+                  type="error"
+                  className="dialog-banner dialog-error"
+                  showIcon={true}
+                  description={error}
+                />
+              )}
+              <Flex
+                className="dialog-content"
+                vertical={true}
+                style={{
+                  padding: token.paddingLG,
+                  paddingTop: token.paddingXS,
+                  minWidth: 0,
+                  overflow: 'auto',
+                }}
               >
-                {error !== null && (
-                  <Alert
-                    status="danger"
-                    className="dialog-banner dialog-error"
-                    role="alert"
-                  >
-                    <Octicon symbol={octicons.stop} />
-                    <Alert.Content>{error}</Alert.Content>
-                  </Alert>
-                )}
-                <Modal.Body className="dialog-content">
-                  {isEmpty ? this.renderEmpty() : this.renderRepositories()}
-                </Modal.Body>
+                {isEmpty ? this.renderEmpty() : this.renderRepositories()}
+              </Flex>
+              <Flex
+                className="dialog-footer"
+                justify="end"
+                gap={token.marginXS}
+                wrap={true}
+                style={{
+                  padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                  background: token.colorBgLayout,
+                  borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
+                }}
+              >
                 {isEmpty ? (
-                  <Modal.Footer className="dialog-footer">
-                    <ButtonGroup className="button-group">
-                      <HeroButton
-                        variant="primary"
-                        className="button-component"
-                        type="submit"
-                      >
-                        关闭
-                      </HeroButton>
-                    </ButtonGroup>
-                  </Modal.Footer>
+                  <Button type="primary" htmlType="submit">
+                    关闭
+                  </Button>
                 ) : (
-                  <Modal.Footer className="dialog-footer">
-                    <ButtonGroup className="button-group">
-                      <HeroButton
-                        variant="secondary"
-                        className="button-component"
-                        type="reset"
-                      >
-                        取消
-                      </HeroButton>
-                      <HeroButton
-                        variant="primary"
-                        className="button-component"
-                        type="submit"
-                        isDisabled={!this.hasChanges}
-                      >
-                        关联所选仓库
-                      </HeroButton>
-                    </ButtonGroup>
-                  </Modal.Footer>
+                  <>
+                    <Button htmlType="reset">取消</Button>
+                    <Button
+                      type="primary"
+                      htmlType="submit"
+                      disabled={!this.hasChanges || isSubmitting}
+                    >
+                      关联所选仓库
+                    </Button>
+                  </>
                 )}
-              </Fieldset>
+              </Flex>
             </Form>
           </>
         )}

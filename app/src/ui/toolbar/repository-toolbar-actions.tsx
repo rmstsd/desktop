@@ -10,8 +10,10 @@ import * as octicons from '../octicons/octicons.generated'
 
 import { IPushPullButtonsProps, PushPullButtons } from './push-pull-button'
 
-interface IRepositoryToolbarActionsProps
-  extends Omit<IPushPullButtonsProps, 'disabled' | 'compact'> {
+interface IRepositoryToolbarActionsProps extends Omit<
+  IPushPullButtonsProps,
+  'disabled' | 'compact'
+> {
   readonly onCreateBranch: () => void
 }
 
@@ -36,7 +38,11 @@ export function RepositoryToolbarActions({
     !hasConflictedFiles(workingDirectory)
 
   return (
-    <Flex align="center" gap={0} className="repository-toolbar-actions">
+    <Flex
+      className="repository-toolbar-actions"
+      align="center"
+      gap={token.marginXXS}
+    >
       <PushPullButtons
         {...props}
         key={repository.id}
@@ -45,7 +51,7 @@ export function RepositoryToolbarActions({
       />
       <Divider
         orientation="vertical"
-        style={{ marginInline: token.marginXXS }}
+        style={{ marginInline: 0, height: token.controlHeightSM }}
       />
       <ActionButton
         label="新建分支"

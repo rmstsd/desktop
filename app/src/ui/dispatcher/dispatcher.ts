@@ -1,4 +1,5 @@
 import { Disposable } from 'event-kit'
+import type { IHistorySearchQuery } from '../../lib/git/history-search'
 
 import {
   IAPIOrganization,
@@ -327,6 +328,14 @@ export class Dispatcher {
     return this.appStore._loadNextCommitBatch(repository)
   }
 
+  public searchHistory(
+    repository: Repository,
+    query: IHistorySearchQuery | undefined,
+    signal: AbortSignal
+  ) {
+    return this.appStore._searchHistory(repository, query, signal)
+  }
+
   /** Load the changed files for the current history selection. */
   public loadChangedFilesForCurrentSelection(
     repository: Repository
@@ -372,11 +381,6 @@ export class Dispatcher {
     file: CommittedFileChange
   ): Promise<void> {
     return this.appStore._changeFileSelection(repository, file)
-  }
-
-  /** Set the repository filter text. */
-  public setRepositoryFilterText(text: string): Promise<void> {
-    return this.appStore._setRepositoryFilterText(text)
   }
 
   /** Select the repository. */

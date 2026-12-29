@@ -1,4 +1,5 @@
 import * as React from 'react'
+import classNames from 'classnames'
 import type { ReactNode } from 'react'
 
 export function ListBoxItem({
@@ -24,6 +25,7 @@ export function ListBoxItem({
         cursor: 'pointer',
       }}
       {...rest}
+      className={classNames('list-box-option', rest.className)}
     >
       {children}
     </div>
@@ -34,8 +36,17 @@ export function ListBoxItemIndicator(props: Record<string, any>) {
   return null
 }
 
-export function ListBoxSection({ children }: { children?: ReactNode; [key: string]: any }) {
-  return <div>{children}</div>
+export function ListBoxSection({
+  children,
+  className,
+}: {
+  children?: ReactNode
+  className?: string
+  [key: string]: any
+}) {
+  return (
+    <div className={classNames('list-box-section', className)}>{children}</div>
+  )
 }
 
 export function ListBox({
@@ -55,6 +66,7 @@ export function ListBox({
         overflow: 'auto',
       }}
       {...rest}
+      className={classNames('list-box', rest.className)}
     >
       {children}
     </div>

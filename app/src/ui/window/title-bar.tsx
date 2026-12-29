@@ -1,6 +1,8 @@
 import * as React from 'react'
+import classNames from 'classnames'
 import memoizeOne from 'memoize-one'
 import { WindowState } from '../../lib/window-state'
+import { desktopToken as token } from '../lib/antd-theme'
 import { WindowControls } from './window-controls'
 import { Octicon } from '../octicons/octicon'
 import * as octicons from '../octicons/octicons.generated'
@@ -14,7 +16,10 @@ import {
 } from '../main-process-proxy'
 
 /** Get the height (in pixels) of the title bar depending on the platform */
-export function getTitleBarHeight() {
+export function getTitleBarHeight(overlayContent = false) {
+  if (__WIN32__ && !overlayContent) {
+    return token.controlHeightSM + token.paddingXXS
+  }
   if (__DARWIN__) {
     if (isMacOSTahoeOrLater()) {
       // Tahoe also has taller title bars, see #21135
@@ -55,16 +60,21 @@ interface ITitleBarProps {
 }
 
 export class TitleBar extends React.Component<ITitleBarProps> {
-  private getStyle = memoizeOne((windowZoomFactor: number | undefined) => {
-    const style: React.CSSProperties = { height: getTitleBarHeight() }
+  private getStyle = memoizeOne(
+    (windowZoomFactor: number | undefined, overlayContent: boolean) => {
+      const style: React.CSSProperties = {
+        height: getTitleBarHeight(overlayContent),
+      }
+      if (__WIN32__) style.alignItems = 'stretch'
 
-    // See windowZoomFactor in ITitleBarProps, this is only applicable on macOS.
-    if (__DARWIN__ && windowZoomFactor !== undefined) {
-      style.zoom = 1 / windowZoomFactor
+      // See windowZoomFactor in ITitleBarProps, this is only applicable on macOS.
+      if (__DARWIN__ && windowZoomFactor !== undefined) {
+        style.zoom = 1 / windowZoomFactor
+      }
+
+      return style
     }
-
-    return style
-  })
+  )
 
   private onTitlebarDoubleClickDarwin = async () => {
     const actionOnDoubleClick = await getAppleActionOnDoubleClick()
@@ -91,6 +101,10 @@ export class TitleBar extends React.Component<ITitleBarProps> {
   public render() {
     const inFullScreen = this.props.windowState === 'full-screen'
     const isMaximized = this.props.windowState === 'maximized'
+    const style = this.getStyle(
+      this.props.windowZoomFactor,
+      this.props.overlayContent
+    )
 
     // No Windows controls when we're in full-screen mode.
     const winControls = __WIN32__ && !inFullScreen ? <WindowControls /> : null
@@ -106,7 +120,9 @@ export class TitleBar extends React.Component<ITitleBarProps> {
 
     // And a 3px wide element on the left hand side.
     const leftResizeHandle =
-      __WIN32__ && !isMaximized ? <div className="resize-handle left" /> : null
+      __WIN32__ && !isMaximized ? (
+        <div className="resize-handle left" style={{ height: style.height }} />
+      ) : null
 
     const appIcon = this.props.showAppIcon ? (
       <Octicon className="app-icon" symbol={octicons.markGithub} />
@@ -118,10 +134,12 @@ export class TitleBar extends React.Component<ITitleBarProps> {
 
     return (
       <div
-        className={this.props.overlayContent ? 'overlay-title-bar' : undefined}
+        className={classNames('desktop-app-title-bar', {
+          'overlay-title-bar': this.props.overlayContent,
+        })}
         id="desktop-app-title-bar"
         onDoubleClick={onTitlebarDoubleClick}
-        style={this.getStyle(this.props.windowZoomFactor)}
+        style={style}
       >
         {topResizeHandle}
         {leftResizeHandle}

@@ -21,7 +21,12 @@ export class OpenThankYouCard extends React.Component<
     return (
       <Banner id="open-thank-you-card" onDismissed={this.props.onDismissed}>
         <Form onFinish={this.props.onOpenCard}>
-          <Flex align="center" gap={token.marginXS} wrap={true}>
+          <Flex
+            className="contributor-thanks-notice"
+            align="center"
+            gap={token.marginXS}
+            wrap={true}
+          >
             <Typography.Text>
               Desktop 团队感谢你为项目作出的贡献。
             </Typography.Text>

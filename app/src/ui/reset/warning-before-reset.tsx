@@ -78,7 +78,7 @@ export class WarningBeforeReset extends React.Component<
                 )}
               >
                 <Modal.Body className="dialog-content">
-                  <div id="reset-warning-message" className="row-component">
+                  <div id="reset-warning-message" className="row-component reset-changes-warning">
                     你有尚未提交的更改。重置到此提交可能会导致部分更改丢失。确定要继续吗？
                   </div>
                 </Modal.Body>

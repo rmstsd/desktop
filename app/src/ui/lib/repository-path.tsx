@@ -193,7 +193,7 @@ export class RepositoryPath extends React.Component<
 
     return (
       <>
-        <div className="row-component">
+        <div className="row-component repository-name-field">
           <TextField
             className="text-box-component"
             onChange={this.onNameChanged}
@@ -213,7 +213,7 @@ export class RepositoryPath extends React.Component<
 
         {this.renderSanitizedName()}
 
-        <div className="row-component">
+        <div className="row-component repository-path-field">
           <TextField
             className="text-box-component"
             onChange={this.onPathChanged}

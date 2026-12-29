@@ -17,6 +17,7 @@ import {
 export class DragAndDropManager {
   private _isDragInProgress: boolean = false
   private _dragData: DragData | null = null
+  private _dropTarget: DropTarget | null = null
 
   protected readonly emitter = new Emitter()
 
@@ -25,19 +26,24 @@ export class DragAndDropManager {
   }
 
   public emitEnterDropTarget(target: DropTarget) {
-    this.emitter.emit('enter-drop-target', target)
+    this._dropTarget = target
+    this.emitter.emit('drop-target-changed')
   }
 
   public emitLeaveDropTarget() {
-    this.emitter.emit('leave-drop-target', {})
+    if (this._dropTarget !== null) {
+      this._dropTarget = null
+      this.emitter.emit('drop-target-changed')
+    }
   }
 
-  public onEnterDropTarget(fn: (target: DropTarget) => void): Disposable {
-    return this.emitter.on('enter-drop-target', fn)
+  /** The preview can mount after the pointer has already entered a target. */
+  public get dropTarget(): DropTarget | null {
+    return this._dropTarget
   }
 
-  public onLeaveDropTarget(fn: () => void): Disposable {
-    return this.emitter.on('leave-drop-target', fn)
+  public onDropTargetChanged(fn: () => void): Disposable {
+    return this.emitter.on('drop-target-changed', fn)
   }
 
   public onDragStarted(fn: () => void): Disposable {
@@ -57,6 +63,8 @@ export class DragAndDropManager {
 
   public dragEnded(dropTargetSelector: DropTargetSelector | undefined) {
     this._isDragInProgress = false
+    this._dragData = null
+    this.emitLeaveDropTarget()
     this.emitter.emit('drag-ended', dropTargetSelector)
   }
 

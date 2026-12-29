@@ -149,8 +149,8 @@ export class GitConfigUserForm extends React.Component<
 
   public render() {
     return (
-      <div>
-        <div className="row-component">
+      <div className="git-identity-fields">
+        <div className="row-component git-identity-name-field">
           <TextField
             className="text-box-component"
             onChange={this.props.onNameChanged}
@@ -188,7 +188,7 @@ export class GitConfigUserForm extends React.Component<
       isDotComAccount(account) ? '(GitHub.com)' : '(GitHub Enterprise)'
 
     return (
-      <div className="row-component">
+      <div className="row-component git-identity-email-picker">
         <Select
           className="select-component"
           value={
@@ -253,7 +253,7 @@ export class GitConfigUserForm extends React.Component<
     const ariaLabel = label ? undefined : '邮箱'
 
     return (
-      <div className="row-component">
+      <div className="row-component git-identity-email-field">
         <TextField
           className="text-box-component"
           type="email"

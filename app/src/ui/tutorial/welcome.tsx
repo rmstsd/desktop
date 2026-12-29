@@ -15,8 +15,8 @@ const CloudServerImage = encodePathAsUrl(
 export class TutorialWelcome extends React.Component {
   public render() {
     return (
-      <div id="tutorial-welcome">
-        <div className="header">
+      <div className="tutorial-start-view" id="tutorial-welcome">
+        <div className="header tutorial-start-header">
           <h1>Welcome to GitHub Desktop</h1>
           <p>
             Use this tutorial to get comfortable with Git, GitHub, and GitHub

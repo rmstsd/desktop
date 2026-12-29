@@ -1,6 +1,4 @@
-import { Flex, Segmented, Select, Typography } from 'antd'
-import { desktopToken as token } from '../lib/antd-theme'
-import { Octicon } from '../octicons'
+import { Segmented, Typography } from 'antd'
 import * as React from 'react'
 
 import { Commit, CommitOneLine, ICommitContext } from '../../models/commit'
@@ -12,12 +10,12 @@ import {
   IDisplayHistory,
 } from '../../lib/app-state'
 import { CommitList } from './commit-list'
+import { HistorySearch } from './history-search'
+import type { IHistorySearchQuery } from '../../lib/git/history-search'
 import { Repository } from '../../models/repository'
-import { Branch, BranchType } from '../../models/branch'
+import { Branch } from '../../models/branch'
 import { defaultErrorHandler, Dispatcher } from '../dispatcher'
 import { ThrottledScheduler } from '../lib/throttled-scheduler'
-
-import * as octicons from '../octicons/octicons.generated'
 
 import { MergeCallToActionWithConflicts } from './merge-call-to-action-with-conflicts'
 import { AheadBehindStore } from '../../lib/stores/ahead-behind-store'
@@ -32,6 +30,7 @@ import { formatNumber } from '../../lib/format-number'
 
 interface ICompareSidebarProps {
   readonly repository: Repository
+  readonly compact: boolean
   readonly isLocalRepository: boolean
   readonly compareState: ICompareState
   readonly commitLookup: Map<string, Commit>
@@ -82,8 +81,8 @@ export class CompareSidebar extends React.Component<
   }
   public componentWillReceiveProps(nextProps: ICompareSidebarProps) {
     if (
-      historyValue(nextProps.compareState.formState) !==
-      historyValue(this.props.compareState.formState)
+      historyKey(nextProps) !== historyKey(this.props) ||
+      nextProps.compareState.search !== this.props.compareState.search
     ) {
       this.setState({ keyboardReorderData: undefined })
       this.loadingMoreCommitsPromise = null
@@ -110,33 +109,54 @@ export class CompareSidebar extends React.Component<
   }
 
   public render() {
-    const { formState } = this.props.compareState
-    const value = historyValue(formState)
-
     return (
-      <div id="compare-view" role="tabpanel" aria-labelledby="history-tab">
-        <Flex
-          vertical={true}
-          gap={token.marginXS}
-          style={{ padding: token.paddingXS, paddingTop: token.paddingXXS }}
-        >
-          <HistoryScopePicker
-            value={value}
-            branches={this.props.historyBranches}
-            currentBranch={this.props.currentBranch}
-            onChange={this.onHistoryScopeChanged}
-          />
-        </Flex>
+      <div
+        id="compare-view"
+        className="history-compare-panel"
+        role="tabpanel"
+        aria-labelledby="history-tab"
+      >
+        <HistorySearch
+          key={historyKey(this.props)}
+          compact={this.props.compact}
+          result={this.props.compareState.search}
+          selectedSHA={this.props.selectedCommitShas[0]}
+          onSearch={this.onSearch}
+          onSelect={this.onSelectMatch}
+        />
 
         {this.renderCommits()}
       </div>
     )
   }
 
-  private onHistoryScopeChanged = (value: string) => {
-    this.props.dispatcher.showBranchHistory(
+  private onSearch = (
+    query: IHistorySearchQuery | undefined,
+    signal: AbortSignal
+  ) => {
+    this.loadChangedFilesScheduler.clear()
+    if (this.state.keyboardReorderData) {
+      this.onCancelKeyboardReorder()
+    }
+    return this.props.dispatcher.searchHistory(
       this.props.repository,
-      value === 'current' || value === 'all' ? value : { ref: value }
+      query,
+      signal
+    )
+  }
+
+  private onSelectMatch = (sha: string) => {
+    const commit = this.props.commitLookup.get(sha)
+    if (commit) {
+      this.onCommitsSelected([commit], true)
+    }
+  }
+
+  private get isFiltered() {
+    const { search } = this.props.compareState
+    return (
+      search !== undefined &&
+      (search.query.allHistory || search.query.onlyMatches)
     )
   }
 
@@ -144,7 +164,8 @@ export class CompareSidebar extends React.Component<
     const formState = this.props.compareState.formState
     return (
       <div className="compare-commit-list">
-        {formState.kind === HistoryTabMode.History
+        {formState.kind === HistoryTabMode.History ||
+        this.props.compareState.search
           ? this.renderCommitList()
           : this.renderTabBar(formState)}
       </div>
@@ -152,12 +173,15 @@ export class CompareSidebar extends React.Component<
   }
 
   private renderCommitList() {
-    const { formState, commitSHAs, defaultBranch } = this.props.compareState
+    const { formState, commitSHAs, defaultBranch, search } =
+      this.props.compareState
     const value = historyValue(formState)
-    const isCurrent = value === 'current'
+    const isCurrent = value === 'current' && !this.isFiltered
 
     let emptyListMessage: string | React.JSX.Element
-    if (formState.kind === HistoryTabMode.History) {
+    if (search) {
+      emptyListMessage = '未找到匹配提交'
+    } else if (formState.kind === HistoryTabMode.History) {
       emptyListMessage = '暂无提交记录'
     } else {
       const currentlyComparedBranchName = formState.comparisonBranch.name
@@ -183,8 +207,10 @@ export class CompareSidebar extends React.Component<
 
     return (
       <CommitList
-        key={value}
+        key={`${historyKey(this.props)}:${search ? 'search' : 'history'}`}
         ref={this.commitListRef}
+        compact={this.props.compact}
+        headSHA={this.props.currentBranch?.tip.sha}
         gitHubRepository={this.props.repository.gitHubRepository}
         isLocalRepository={this.props.isLocalRepository}
         commitLookup={this.props.commitLookup}
@@ -195,7 +221,10 @@ export class CompareSidebar extends React.Component<
             ? (defaultBranch ?? this.props.currentBranch)?.tip.sha
             : undefined
         }
-        isComparison={formState.kind === HistoryTabMode.Compare}
+        isComparison={
+          this.isFiltered || formState.kind === HistoryTabMode.Compare
+        }
+        search={search}
         selectedSHAs={this.props.selectedCommitShas}
         shasToHighlight={this.props.shasToHighlight}
         localCommitSHAs={this.props.localCommitSHAs}
@@ -208,7 +237,8 @@ export class CompareSidebar extends React.Component<
         onResetToCommit={this.onResetToCommit}
         onRevertCommit={
           isCurrent ||
-          (formState.kind === HistoryTabMode.Compare &&
+          (!this.isFiltered &&
+            formState.kind === HistoryTabMode.Compare &&
             formState.comparisonMode === ComparisonMode.Ahead)
             ? this.props.onRevertCommit
             : undefined
@@ -226,8 +256,12 @@ export class CompareSidebar extends React.Component<
         onCancelKeyboardReorder={this.onCancelKeyboardReorder}
         onSquash={this.onSquash}
         emptyListMessage={emptyListMessage}
-        onCompareListScrolled={this.props.onCompareListScrolled}
-        compareListScrollTop={this.props.compareListScrollTop}
+        onCompareListScrolled={
+          search ? undefined : this.props.onCompareListScrolled
+        }
+        compareListScrollTop={
+          search ? undefined : this.props.compareListScrollTop
+        }
         tagsToPush={this.props.tagsToPush ?? []}
         onRenderCommitDragElement={this.onRenderCommitDragElement}
         onRemoveCommitDragElement={this.onRemoveCommitDragElement}
@@ -285,7 +319,9 @@ export class CompareSidebar extends React.Component<
       type: DragType.Commit,
       commit,
       selectedCommits,
-      gitHubRepository: this.props.repository.gitHubRepository,
+      reorderingEnabled:
+        !this.isFiltered &&
+        historyValue(this.props.compareState.formState) === 'current',
     })
   }
 
@@ -347,6 +383,7 @@ export class CompareSidebar extends React.Component<
     return (
       <div className="compare-content">
         <Segmented
+          className="branch-comparison-tabs"
           block={true}
           value={selectedTab}
           onChange={this.onTabClicked}
@@ -387,11 +424,13 @@ export class CompareSidebar extends React.Component<
 
   private onScroll = (start: number, end: number) => {
     const compareState = this.props.compareState
-    const formState = compareState.formState
-
-    if (formState.kind === HistoryTabMode.Compare) {
-      // as the app is currently comparing the current branch to some other
-      // branch, everything needed should be loaded
+    const { formState, search } = compareState
+    if (
+      search
+        ? !search.query.allHistory ||
+          compareState.commitSHAs.length >= search.matches.length
+        : formState.kind === HistoryTabMode.Compare
+    ) {
       return
     }
 
@@ -407,16 +446,21 @@ export class CompareSidebar extends React.Component<
         this.props.repository
       )
       this.loadingMoreCommitsPromise = request
-      request.finally(() => {
-        // deferring unsetting this flag to some time _after_ the commits
-        // have been appended to prevent eagerly adding more commits due
-        // to scroll events (which fire indiscriminately)
-        window.setTimeout(() => {
-          if (this.loadingMoreCommitsPromise === request) {
-            this.loadingMoreCommitsPromise = null
-          }
-        }, 500)
-      })
+      request
+        .catch(error => defaultErrorHandler(error, this.props.dispatcher))
+        .finally(() => {
+          // deferring unsetting this flag to some time _after_ the commits
+          // have been appended to prevent eagerly adding more commits due
+          // to scroll events (which fire indiscriminately)
+          window.setTimeout(
+            () => {
+              if (this.loadingMoreCommitsPromise === request) {
+                this.loadingMoreCommitsPromise = null
+              }
+            },
+            search ? 0 : 500
+          )
+        })
     }
   }
 
@@ -550,47 +594,15 @@ function historyValue(formState: IDisplayHistory | ICompareBranch) {
     : (formState.scope ?? 'current')
 }
 
-interface IHistoryScopePickerProps {
-  readonly value: string
-  readonly currentBranch: Branch | null
-  readonly branches: ReadonlyArray<Branch>
-  readonly onChange: (value: string) => void
-}
-
-/** Also provides branch navigation when the sidebar is collapsed. */
-const HistoryScopePicker = React.memo(function HistoryScopePicker({
-  value,
+function historyKey({
+  repository,
+  compareState,
   currentBranch,
-  branches,
-  onChange,
-}: IHistoryScopePickerProps) {
-  const local = new Array<{ value: string; label: string }>()
-  const remote = new Array<{ value: string; label: string }>()
-  for (const branch of branches) {
-    if (branch.ref === currentBranch?.ref && branch.ref !== value) {
-      continue
-    }
-    const group = branch.type === BranchType.Local ? local : remote
-    group.push({ value: branch.ref, label: branch.name })
-  }
-
-  return (
-    <Select
-      value={value}
-      onChange={onChange}
-      prefix={<Octicon symbol={octicons.gitBranch} height={token.fontSizeLG} />}
-      options={[
-        ...(value === 'compare' ? [{ value, label: '分支比较' }] : []),
-        {
-          value: 'current',
-          label: currentBranch
-            ? `当前分支 · ${currentBranch.name}`
-            : '当前分支',
-        },
-        { value: 'all', label: '所有分支' },
-        ...(local.length ? [{ label: '本地分支', options: local }] : []),
-        ...(remote.length ? [{ label: '远程分支', options: remote }] : []),
-      ]}
-    />
-  )
-})
+}: ICompareSidebarProps) {
+  const { formState } = compareState
+  const scope =
+    formState.kind === HistoryTabMode.Compare
+      ? `compare:${formState.comparisonBranch.ref}:${formState.comparisonMode}`
+      : historyValue(formState)
+  return `${repository.path}:${currentBranch?.ref}:${scope}`
+}

@@ -83,9 +83,9 @@ export class GitConfig extends React.Component<IGitConfigProps> {
 
     return (
       <Modal.Body className="dialog-content">
-        <div className="advanced-section">
+        <div className="advanced-section repository-git-config-settings">
           <h2 id="git-config-heading">此仓库使用的 Git 配置</h2>
-          <div className="row-component">
+          <div className="row-component repository-git-config-options">
             <RadioGroup
               value={String(selectionOption)}
               onChange={value => {

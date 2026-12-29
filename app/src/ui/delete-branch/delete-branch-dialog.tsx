@@ -59,7 +59,7 @@ export class DeleteBranch extends React.Component<
         onSubmit={this.deleteBranch}
         role="alertdialog"
         ariaDescribedBy="delete-branch-confirmation-message delete-branch-confirmation-message-remote"
-        className="warning"
+        className="warning delete-local-branch-dialog"
       >
         {({ headingId, dismiss, submit }) => (
           <>
@@ -85,7 +85,10 @@ export class DeleteBranch extends React.Component<
                 )}
               >
                 <Modal.Body className="dialog-content">
-                  <div id="delete-branch-confirmation-message">
+                  <div
+                    className="delete-local-branch-confirmation"
+                    id="delete-branch-confirmation-message"
+                  >
                     <p>
                       确定要删除本地分支 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{this.props.branch.name}</Chip>{' '}
                       吗？
@@ -126,7 +129,7 @@ export class DeleteBranch extends React.Component<
   private renderDeleteOnRemote() {
     if (this.props.branch.upstreamRemoteName && this.props.existsOnRemote) {
       return (
-        <div>
+        <div className="delete-tracking-branch-option">
           <p id="delete-branch-confirmation-message-remote">
             <strong>
               是否同时删除远程分支 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{this.props.branch.upstream}</Chip>？

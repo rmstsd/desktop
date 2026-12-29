@@ -229,8 +229,8 @@ export class Integrations extends React.Component<
     }
 
     return (
-      <div className="row-component">
-        <div className="no-options-found">
+      <div className="row-component preferences-editor-recommendation">
+        <div className="no-options-found preferences-editor-not-found">
           <span>
             未检测到其他编辑器。
             <Link
@@ -248,7 +248,7 @@ export class Integrations extends React.Component<
 
   private renderCustomExternalEditor() {
     return (
-      <div className="row-component">
+      <div className="row-component preferences-custom-editor">
         <CustomIntegrationForm
           id="custom-editor"
           ref={this.customEditorFormRef}
@@ -332,7 +332,7 @@ export class Integrations extends React.Component<
 
   private renderCustomShell() {
     return (
-      <div className="row-component">
+      <div className="row-component preferences-custom-shell">
         <CustomIntegrationForm
           id="custom-shell"
           ref={this.customShellFormRef}
@@ -374,7 +374,7 @@ export class Integrations extends React.Component<
           <Fieldset.Legend>
             <h2>外部编辑器</h2>
           </Fieldset.Legend>
-          <div className="row-component">{this.renderExternalEditor()}</div>
+          <div className="row-component preferences-editor-picker">{this.renderExternalEditor()}</div>
           {this.state.useCustomEditor && this.renderCustomExternalEditor()}
           {this.renderNoExternalEditorHint()}
         </Fieldset>
@@ -382,7 +382,7 @@ export class Integrations extends React.Component<
           <Fieldset.Legend>
             <h2>终端</h2>
           </Fieldset.Legend>
-          <div className="row-component">{this.renderSelectedShell()}</div>
+          <div className="row-component preferences-shell-picker">{this.renderSelectedShell()}</div>
           {this.state.useCustomShell && this.renderCustomShell()}
         </Fieldset>
       </Modal.Body>

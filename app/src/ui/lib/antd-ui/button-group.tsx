@@ -9,7 +9,12 @@ export function ButtonGroup({
   [key: string]: any
 }) {
   return (
-    <Flex wrap={true} gap={token.marginXS} justify="end">
+    <Flex
+      className="action-button-group"
+      wrap={true}
+      gap={token.marginXS}
+      justify="end"
+    >
       {children}
     </Flex>
   )

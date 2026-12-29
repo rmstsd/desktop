@@ -1,9 +1,7 @@
 import * as React from 'react'
 
 import { CommittedFileChange } from '../../models/status'
-import { fileTreeIndent, FileTreeLabel } from '../lib/file-tree'
-import { PathLabel } from '../lib/path-label'
-import { FileStatus } from '../lib/file-status'
+import { fileTreeIndent, FileListLabel } from '../lib/file-tree'
 
 interface ICommittedFileItemProps {
   readonly availableWidth: number
@@ -14,31 +12,20 @@ interface ICommittedFileItemProps {
 
 export class CommittedFileItem extends React.Component<ICommittedFileItemProps> {
   public render() {
-    const { file, focused, treeDepth } = this.props
-    const { status } = file
-
-    const listItemPadding = 10 * 2
-    const statusWidth = 16
-    const filePathPadding = 5
-    const availablePathWidth =
-      this.props.availableWidth -
-      listItemPadding -
-      filePathPadding -
-      statusWidth
+    const { file, focused, treeDepth, availableWidth } = this.props
 
     return (
-      <div className="file" style={fileTreeIndent(treeDepth)}>
-        {treeDepth !== undefined ? (
-          <FileTreeLabel path={file.path} status={status} />
-        ) : (
-          <PathLabel
-            path={file.path}
-            status={status}
-            availableWidth={availablePathWidth}
-            ariaHidden
-          />
-        )}
-        <FileStatus status={status} focused={focused} />
+      <div
+        className="file committed-file-entry"
+        style={fileTreeIndent(treeDepth)}
+      >
+        <FileListLabel
+          path={file.path}
+          status={file.status}
+          treeView={treeDepth !== undefined}
+          availableWidth={availableWidth}
+          focused={focused}
+        />
       </div>
     )
   }

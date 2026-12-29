@@ -72,6 +72,7 @@ export class BranchesContainer extends React.Component<
     const label = '选择要合并到 ' + currentBranch.name + ' 的分支'
     return (
       <Flex
+        className="branch-merge-action"
         style={{
           padding: token.paddingXS,
           borderTop: token.lineWidth + 'px solid ' + token.colorBorderSecondary,
@@ -158,7 +159,7 @@ export class BranchesContainer extends React.Component<
         onMouseUp={this.onMouseUpNewBranchDrop}
       >
         <Octicon className="icon" symbol={octicons.plus} />
-        <div className="name">{label}</div>
+        <div className="name new-branch-drop-label">{label}</div>
       </div>
     )
   }

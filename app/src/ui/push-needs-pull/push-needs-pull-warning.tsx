@@ -113,7 +113,12 @@ export class PushNeedsPullWarning extends React.Component<
                     borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
                   }}
                 >
-                  <Flex gap={token.marginXS} justify="end" wrap={true}>
+                  <Flex
+                    className="push-needs-pull-actions"
+                    gap={token.marginXS}
+                    justify="end"
+                    wrap={true}
+                  >
                     <Button type="default" htmlType="reset">
                       取消
                     </Button>

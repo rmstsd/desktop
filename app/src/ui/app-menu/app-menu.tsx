@@ -260,6 +260,7 @@ export class AppMenu extends React.Component<IAppMenuProps, {}> {
 
     return (
       <Flex
+        className="application-menu-foldout"
         id="app-menu-foldout"
         style={{
           minHeight: 0,

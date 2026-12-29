@@ -268,8 +268,8 @@ export class CopilotPreferences extends React.Component<ICopilotPreferencesProps
   ): React.JSX.Element {
     return (
       <div className="copilot-access-call-to-action">
-        <div className="row-component call-to-action">
-          <div>{message}</div>
+        <div className="row-component call-to-action copilot-access-actions">
+          <div className="copilot-access-message">{message}</div>
           <Button
             variant="primary"
             className={classNames(

@@ -107,6 +107,17 @@ if (enableImagePreviewsForDDSFiles()) {
 }
 
 /**
+ * A copy needs both paths to compute the patch, but edits to the source
+ * belong to a separate row. With only these two paths Git can also report
+ * a rename if the source was removed and copied to multiple destinations.
+ */
+function copyDiffOptions(file: FileChange) {
+  return file.status.kind === AppFileStatusKind.Copied
+    ? ['-C', '--find-copies-harder', '--diff-filter=CR']
+    : []
+}
+
+/**
  * Render the difference between a file in the given commit and its parent
  *
  * @param commitish A commit SHA or some other identifier that ultimately dereferences
@@ -121,6 +132,7 @@ export async function getCommitDiff(
   const args = [
     'log',
     commitish,
+    ...copyDiffOptions(file),
     ...(hideWhitespaceInDiff ? ['-w'] : []),
     '-m',
     '-1',
@@ -162,6 +174,7 @@ export async function getBranchMergeBaseDiff(
   const args = [
     'diff',
     '--merge-base',
+    ...copyDiffOptions(file),
     ...(hideWhitespaceInDiff ? ['-w'] : []),
     '--no-ext-diff',
     '--patch-with-raw',
@@ -210,6 +223,7 @@ export async function getCommitRangeDiff(
     'diff',
     oldestCommitRef,
     latestCommit,
+    ...copyDiffOptions(file),
     ...(hideWhitespaceInDiff ? ['-w'] : []),
     '--no-ext-diff',
     '--patch-with-raw',
@@ -262,7 +276,6 @@ export async function getBranchMergeBaseChangedFiles(
     'diff',
     '--merge-base',
     '-C',
-    '-M',
     '-z',
     '--raw',
     '--numstat',
@@ -311,7 +324,6 @@ export async function getCommitRangeChangedFiles(
     oldestCommitRef,
     latestCommitRef,
     '-C',
-    '-M',
     '-z',
     '--raw',
     '--numstat',

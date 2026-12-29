@@ -1,3 +1,8 @@
+interface IScrollPosition {
+  scrollTop: number
+  readonly scrollHeight: number
+}
+
 /**
  * The mouse scroller was built in conjunction with the drag functionality.
  * Its purpose is to provide the ability to scroll a scrollable element when
@@ -12,9 +17,16 @@
  * right bounds.
  */
 class MouseScroller {
+  private readonly lists = new WeakMap<Element, IScrollPosition>()
   private scrollTimer: number | undefined
   private defaultScrollEdge = 30
   private scrollSpeed = 5
+
+  /** Monaco moves row containers itself, so native scrollTop stays at zero. */
+  public registerScrollable(element: HTMLElement, list: IScrollPosition) {
+    this.lists.set(element, list)
+    return () => this.lists.delete(element)
+  }
 
   /**
    * If provided element or a parent of that element is scrollable, it starts
@@ -65,17 +77,27 @@ class MouseScroller {
   ): boolean {
     // how far away from the edge of container to invoke scroll
     const { top, bottom } = scrollable.getBoundingClientRect()
+    const position = this.lists.get(scrollable) ?? scrollable
     const distanceFromBottom = bottom - mouseY
     const distanceFromTop = mouseY - top
 
     if (distanceFromBottom > 0 && distanceFromBottom < this.defaultScrollEdge) {
       const scrollDistance = this.getScrollDistance(distanceFromBottom)
-      return this.scrollDown(scrollable, scrollDistance)
+      const limit = Math.max(0, position.scrollHeight - scrollable.clientHeight)
+      if (position.scrollTop >= limit) {
+        return false
+      }
+      position.scrollTop = Math.min(limit, position.scrollTop + scrollDistance)
+      return true
     }
 
     if (distanceFromTop > 0 && distanceFromTop < this.defaultScrollEdge) {
       const scrollDistance = this.getScrollDistance(distanceFromTop)
-      return this.scrollUp(scrollable, scrollDistance)
+      if (position.scrollTop <= 0) {
+        return false
+      }
+      position.scrollTop = Math.max(0, position.scrollTop - scrollDistance)
+      return true
     }
 
     return false
@@ -92,38 +114,6 @@ class MouseScroller {
   }
 
   /**
-   * Scrolls an element up by given scroll distance.
-   * Returns false if already at top limit else true.
-   */
-  private scrollUp(scrollable: Element, scrollDistance: number): boolean {
-    const limit = 0
-    if (scrollable.scrollTop <= limit) {
-      return false
-    }
-
-    const inBounds = scrollable.scrollTop > scrollDistance
-    const scrollTo = inBounds ? scrollable.scrollTop - scrollDistance : limit
-    scrollable.scrollTo({ top: scrollTo })
-    return true
-  }
-
-  /**
-   * Scrolls an element up by given scroll distance.
-   * Returns false if already at bottom limit else true.
-   */
-  private scrollDown(scrollable: Element, scrollDistance: number): boolean {
-    const limit = scrollable.scrollHeight - scrollable.clientHeight
-    if (scrollable.scrollTop >= limit) {
-      return false
-    }
-
-    const inBounds = scrollable.scrollTop + scrollDistance < limit
-    const scrollTo = inBounds ? scrollable.scrollTop + scrollDistance : limit
-    scrollable.scrollTo({ top: scrollTo })
-    return true
-  }
-
-  /**
    * Method to determine if an element is scrollable if not finds the closest
    * parent that is scrollable or returns null.
    */
@@ -134,12 +124,15 @@ class MouseScroller {
       return null
     }
 
-    if (this.isScrollable(element)) {
+    if (this.lists.has(element) || this.isScrollable(element)) {
       return element
     }
 
     let parent: Element | null
     for (parent = element; (parent = parent.parentElement); ) {
+      if (this.lists.has(parent)) {
+        return parent
+      }
       const { position: parentPosition } = getComputedStyle(parent)
 
       // exclude static parents

@@ -32,12 +32,12 @@ export function ForcePushDropdown({
         onClick={onForcePush}
       >
         <Octicon symbol={forcePushIcon} />
-        <div className="text-container">
-          <div className="title">强制推送到 {remoteName}</div>
-          <div className="detail">
+        <div className="text-container force-push-summary">
+          <div className="title force-push-title">强制推送到 {remoteName}</div>
+          <div className="detail force-push-description">
             使用本地更改覆盖 {remoteName} 上的所有更改
             {!askForConfirmationOnForcePush && (
-              <div className="warning">
+              <div className="warning force-push-history-warning">
                 <span className="warning-title">警告：</span>
                 强制推送会重写远程历史记录。协作者需要重置自己的本地分支，使其与远程历史保持一致。
               </div>

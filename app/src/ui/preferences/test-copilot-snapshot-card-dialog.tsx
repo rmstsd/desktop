@@ -175,6 +175,7 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
   public render() {
     return (
       <ModalHost
+        className="test-copilot-snapshot-dialog"
         id="test-copilot-snapshot-card"
         onDismissed={this.props.onDismissed}
         onSubmit={this.props.onDismissed}

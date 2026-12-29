@@ -39,9 +39,6 @@ interface IStashDiffViewerProps {
    */
   readonly onChangeImageDiffType: (type: ImageDiffType) => void
 
-  /** Called when the user changes the hide whitespace in diffs setting. */
-  readonly onHideWhitespaceInDiffChanged: (checked: boolean) => void
-
   /** Called when the user requests to open a submodule. */
   readonly onOpenSubmodule: (fullPath: string) => void
 
@@ -108,9 +105,6 @@ export class StashDiffViewer extends React.PureComponent<IStashDiffViewerProps> 
           showDiffCheckMarks={false}
           showSideBySideDiff={this.props.showSideBySideDiff}
           onChangeImageDiffType={onChangeImageDiffType}
-          onHideWhitespaceInDiffChanged={
-            this.props.onHideWhitespaceInDiffChanged
-          }
           onOpenSubmodule={onOpenSubmodule}
         />
       ) : null
@@ -127,8 +121,9 @@ export class StashDiffViewer extends React.PureComponent<IStashDiffViewerProps> 
             this.props.askForConfirmationOnDiscardStash
           }
         />
-        <div className="commit-details">
+        <div className="commit-details stashed-changes-comparison">
           <Resizable
+            className="stashed-files-sidebar"
             width={fileListWidth.value}
             minimumWidth={fileListWidth.min}
             maximumWidth={fileListWidth.max}

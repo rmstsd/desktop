@@ -78,6 +78,7 @@ export class UntrustedCertificate extends React.Component<
             </Flex>
             <Form onFinish={() => submit()} onReset={dismiss} layout="vertical">
               <Flex
+                className="untrusted-certificate-body"
                 vertical={true}
                 style={{ flex: '1 1 auto', minWidth: 0, minHeight: 0 }}
               >
@@ -115,7 +116,12 @@ export class UntrustedCertificate extends React.Component<
                     borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
                   }}
                 >
-                  <Flex gap={token.marginXS} justify="end" wrap={true}>
+                  <Flex
+                    className="untrusted-certificate-actions"
+                    gap={token.marginXS}
+                    justify="end"
+                    wrap={true}
+                  >
                     <Button
                       type="default"
                       htmlType="submit"

@@ -46,7 +46,7 @@ export class ProgressDialog extends React.Component<IProgressDialogProps> {
             <Form onSubmit={submit} onReset={dismiss}>
               <Fieldset>
                 <Modal.Body className="dialog-content">
-                  <div>
+                  <div className="multi-commit-progress-content">
                     <ProgressBar
                       value={progressValue}
                       maxValue={1}
@@ -57,7 +57,7 @@ export class ProgressDialog extends React.Component<IProgressDialogProps> {
                       </ProgressBar.Track>
                     </ProgressBar>
 
-                    <div className="details">
+                    <div className="details multi-commit-progress-details">
                       <div className="green-circle">
                         <Octicon symbol={octicons.check} />
                       </div>

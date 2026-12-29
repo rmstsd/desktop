@@ -227,7 +227,7 @@ export class OpenPullRequestDialog extends React.Component<IOpenPullRequestDialo
     )
     return (
       <div className="open-pull-request-message">
-        <div>
+        <div className="pull-request-no-changes">
           <Octicon symbol={octicons.gitPullRequest} />
           <h3>There are no changes.</h3>
           {message}
@@ -245,7 +245,7 @@ export class OpenPullRequestDialog extends React.Component<IOpenPullRequestDialo
 
     return (
       <div className="open-pull-request-message">
-        <div>
+        <div className="pull-request-missing-default-branch">
           <Octicon symbol={octicons.gitPullRequest} />
           <h3>Could not find a default branch to compare against.</h3>
           Select a base branch above.

@@ -1,6 +1,5 @@
 import { IMenuItemState } from './menu-update'
 import { MenuIDs } from '../models/menu-ids'
-import { ISerializableMenuItem } from './menu-item'
 import { MenuLabelsEvent } from '../models/menu-labels'
 import { MenuEvent } from '../main-process/menu'
 import { LogLevel } from './logging/log-level'
@@ -17,6 +16,19 @@ import { NotificationCallback } from 'desktop-notifications'
 import { DesktopAliveEvent } from './stores/alive-store'
 import { CLIAction } from './cli-action'
 
+export interface ISpellingSuggestions {
+  readonly x: number
+  readonly y: number
+  readonly word: string
+  readonly suggestions: ReadonlyArray<string>
+  readonly languageLabel?: string
+}
+
+export type SpellingAction =
+  | { type: 'replace'; suggestion: string }
+  | { type: 'add'; word: string }
+  | { type: 'switch-language' }
+
 /**
  * Defines the simplex IPC channel names we use from the renderer
  * process along with their signatures. This type is used from both
@@ -25,6 +37,9 @@ import { CLIAction } from './cli-action'
  */
 export type RequestChannels = {
   'select-all-window-contents': () => void
+  'paste-into-selection': () => void
+  'spelling-suggestions': (data: ISpellingSuggestions) => void
+  'apply-spelling-action': (action: SpellingAction) => void
   'dialog-did-open': () => void
   'update-menu-state': (
     state: Array<{ id: MenuIDs; state: IMenuItemState }>
@@ -109,10 +124,6 @@ export type RequestResponseChannels = {
   'show-item-in-folder': (path: string) => Promise<void>
   'write-clipboard-text': (text: string) => Promise<void>
   'confirm-reveal-directory': () => Promise<boolean>
-  'show-contextual-menu': (
-    items: ReadonlyArray<ISerializableMenuItem>,
-    addSpellCheckMenu: boolean
-  ) => Promise<ReadonlyArray<number> | null>
   'is-window-focused': () => Promise<boolean>
   'open-external': (path: string) => Promise<boolean>
   'is-in-application-folder': () => Promise<boolean | null>

@@ -301,7 +301,7 @@ export class CommitMessageAvatar extends React.Component<
         <>
           <p>提交邮箱为 {this.props.email}</p>
           {this.renderManagedIdentityInfo()}
-          <div className="row-component button-row">
+          <div className="row-component button-row managed-identity-controls">
             <ButtonGroup className="button-group managed-identity-actions">
               <HeroButton
                 variant="secondary"
@@ -352,7 +352,7 @@ export class CommitMessageAvatar extends React.Component<
             中为此仓库单独设置邮箱。
           </p>
         )}
-        <div className="row-component button-row">
+        <div className="row-component button-row commit-identity-actions">
           <ButtonGroup className="button-group">
             <HeroButton
               variant="secondary"
@@ -393,7 +393,7 @@ export class CommitMessageAvatar extends React.Component<
     const sharedFooter = (
       <>
         {hasEmails && (
-          <div className="row-component">
+          <div className="row-component commit-account-email-picker">
             <Select
               className="select-component"
               value={this.state.accountEmail ?? null}
@@ -424,7 +424,7 @@ export class CommitMessageAvatar extends React.Component<
         {this.props.managedAccount !== undefined ? (
           this.renderManagedIdentityInfo()
         ) : (
-          <div className="row-component">
+          <div className="row-component commit-email-settings">
             <div className="secondary-text">
               你{hasEmails && '也'}可以在
               <HeroButton
@@ -438,7 +438,7 @@ export class CommitMessageAvatar extends React.Component<
             </div>
           </div>
         )}
-        <div className="row-component button-row">
+        <div className="row-component button-row commit-email-warning-actions">
           <HeroButton
             variant="secondary"
             className="button-component"
@@ -472,8 +472,8 @@ export class CommitMessageAvatar extends React.Component<
 
       return (
         <>
-          <div className="row-component">
-            <div>
+          <div className="row-component commit-email-mismatch">
+            <div className="commit-email-mismatch-message">
               {sharedHeader}与你的 GitHub{accountTypeSuffix} 账户
               {userName && `（${userName}）`}不匹配。
               <Link

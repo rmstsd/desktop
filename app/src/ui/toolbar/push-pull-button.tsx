@@ -1,4 +1,4 @@
-import { Badge, Button, Progress, Spin } from 'antd'
+import { Button, Flex, Progress, Spin } from 'antd'
 import { ActionButton } from './action-button'
 import { desktopToken as token } from '../lib/antd-theme'
 import {
@@ -11,7 +11,7 @@ import { Octicon, OcticonSymbol } from '../octicons'
 import classNames from 'classnames'
 import * as React from 'react'
 import { IRepositoryState } from '../../lib/app-state'
-import { formatCompactNumber } from '../../lib/format-number'
+import { formatCompactNumber, formatNumber } from '../../lib/format-number'
 import {
   ForcePushBranchState,
   getCurrentBranchForcePushState,
@@ -43,15 +43,7 @@ export interface IPushPullButtonsProps {
 const actionLabels = { fetch: '获取', pull: '拉取', push: '推送' }
 type NetworkAction = keyof typeof actionLabels
 
-function renderCount(count: number) {
-  return count > 0 ? (
-    <Badge
-      size="small"
-      color={token.colorPrimary}
-      count={formatCompactNumber(count)}
-    />
-  ) : null
-}
+const pushOptionsWidth = token.size + token.lineWidthBold
 
 export function PushPullButtons({
   repository,
@@ -115,6 +107,9 @@ export function PushPullButtons({
     }
   }, [isDropdownOpen, showForcePush, onDropdownStateChanged])
 
+  const syncButtonWidth =
+    token.controlHeightLG + (compact ? token.paddingXS : token.paddingSM)
+
   function networkButton(
     name: NetworkAction,
     icon: OcticonSymbol,
@@ -123,26 +118,56 @@ export function PushPullButtons({
     count = 0
   ) {
     const running = progress !== null && (active ?? 'fetch') === name
+    const label = actionLabels[name]
     return (
       <ActionButton
-        label={actionLabels[name]}
+        label={label}
         compact={compact}
         disabled={disabled}
-        title={compact ? actionLabels[name] : undefined}
+        title={count > 0 ? `${label} ${formatNumber(count)}` : undefined}
         onClick={onClick}
-        icon={
-          running ? (
-            <Spin size="small" />
-          ) : (
-            <Octicon symbol={icon} height={token.fontSizeLG} />
-          )
+        style={
+          name === 'fetch'
+            ? undefined
+            : { flex: 'none', width: syncButtonWidth, paddingInline: 0 }
         }
-        className={classNames({
+        icon={
+          <Flex
+            className="toolbar-network-icon"
+            align="center"
+            justify="center"
+            gap={token.lineWidthBold}
+            style={{
+              height: token.fontSizeLG,
+              color: count > 0 && !disabled ? token.colorPrimary : undefined,
+              pointerEvents: 'none',
+            }}
+          >
+            {running ? (
+              <Spin size="small" />
+            ) : (
+              <Octicon symbol={icon} height={token.fontSizeLG} />
+            )}
+            {count > 0 && (
+              <span
+                className="toolbar-network-count"
+                style={{
+                  fontSize: token.fontSizeSM,
+                  fontWeight: token.fontWeightStrong,
+                  fontVariantNumeric: 'tabular-nums',
+                  lineHeight: 1,
+                }}
+              >
+                {formatCompactNumber(count)}
+              </span>
+            )}
+          </Flex>
+        }
+        className={classNames(`toolbar-${name}-action`, {
           'nudge-arrow nudge-arrow-up':
             name === 'push' && shouldNudge && !upstream,
         })}
       >
-        {renderCount(count)}
         {running && progress.value !== undefined && (
           <Progress
             style={{
@@ -207,48 +232,60 @@ export function PushPullButtons({
         busy || !upstream || remote === null,
         aheadBehind?.behind
       )}
-      {showForcePush ? (
-        <div
-          className={classNames(
-            'toolbar-dropdown multi-option-style',
-            isDropdownOpen ? 'open' : 'closed'
-          )}
-        >
-          {isDropdownOpen && (
-            <FocusTrap
-              active={enableFocusTrap}
-              focusTrapOptions={foldoutFocusOptions}
+      {/* Keep the divider and neighbouring actions still when the branch diverges. */}
+      <Flex
+        align="center"
+        className={classNames(
+          'toolbar-dropdown multi-option-style push-pull-toolbar-menu',
+          isDropdownOpen ? 'open' : 'closed'
+        )}
+        style={{ width: syncButtonWidth + pushOptionsWidth }}
+      >
+        {showForcePush && isDropdownOpen && (
+          <FocusTrap
+            active={enableFocusTrap}
+            focusTrapOptions={foldoutFocusOptions}
+          >
+            <div
+              className="push-pull-dropdown-container"
+              id="foldout-container"
+              ref={positionFoldout}
             >
-              <div id="foldout-container" ref={positionFoldout}>
-                <div
-                  className="overlay"
-                  tabIndex={-1}
-                  onClick={() => onDropdownStateChanged('closed')}
-                />
-                <div
-                  className="foldout"
-                  style={{
-                    width: 'min(280px,55vw)',
-                    height: 'auto',
-                    maxHeight: '100%',
-                  }}
-                  tabIndex={-1}
-                  onKeyDown={event =>
-                    dismissFoldout(event, () =>
-                      onDropdownStateChanged('closed')
-                    )
-                  }
-                >
-                  {renderForcePush()}
-                </div>
+              <div
+                className="overlay push-pull-dropdown-overlay"
+                tabIndex={-1}
+                onClick={() => onDropdownStateChanged('closed')}
+              />
+              <div
+                className="foldout push-pull-dropdown-panel"
+                style={{
+                  width: 'min(280px,55vw)',
+                  height: 'auto',
+                  maxHeight: '100%',
+                }}
+                tabIndex={-1}
+                onKeyDown={event =>
+                  dismissFoldout(event, () => onDropdownStateChanged('closed'))
+                }
+              >
+                {renderForcePush()}
               </div>
-            </FocusTrap>
-          )}
-          {pushButton}
+            </div>
+          </FocusTrap>
+        )}
+        {pushButton}
+        {showForcePush && (
           <Button
+            className="toolbar-push-options"
+            title="推送选项"
             type="text"
             size="small"
-            style={{ paddingInline: token.paddingXXS }}
+            style={{
+              paddingInline: 0,
+              width: pushOptionsWidth,
+              height: 'auto',
+              alignSelf: 'stretch',
+            }}
             onClick={() =>
               onDropdownStateChanged(isDropdownOpen ? 'closed' : 'open')
             }
@@ -256,15 +293,14 @@ export function PushPullButtons({
             <span className="sr-only">推送选项</span>
             <Octicon
               className="dropdownArrow"
+              height={token.fontSize}
               symbol={
                 isDropdownOpen ? octicons.triangleUp : octicons.triangleDown
               }
             />
           </Button>
-        </div>
-      ) : (
-        pushButton
-      )}
+        )}
+      </Flex>
       <AriaLiveContainer message={message} />
     </>
   )

@@ -138,7 +138,11 @@ export class ChangesListFilterOptions extends React.Component<
 
     const filters = this.props.fileListFilter
     return (
-      <Flex vertical={true} gap={token.marginXS}>
+      <Flex
+        className="changes-filter-options"
+        vertical={true}
+        gap={token.marginXS}
+      >
         <Checkbox
           checked={filters.isIncludedInCommit}
           onChange={this.onFilterToIncludedInCommit}
@@ -178,7 +182,11 @@ export class ChangesListFilterOptions extends React.Component<
     return (
       <Popover
         title={
-          <Flex align="center" justify="space-between">
+          <Flex
+            className="changes-filter-options-header"
+            align="center"
+            justify="space-between"
+          >
             筛选选项
             <Button
               type="text"

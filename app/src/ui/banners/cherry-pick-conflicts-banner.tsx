@@ -38,6 +38,7 @@ export class CherryPickConflictsBanner extends React.Component<
       >
         <Octicon className="alert-icon" symbol={octicons.alert} />
         <Flex
+          className="cherry-pick-conflict-notice"
           align="center"
           gap={token.marginXS}
           wrap={true}

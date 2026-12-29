@@ -7,6 +7,7 @@ import {
   registerWindowStateChangedEvents,
 } from '../lib/window-state'
 import { MenuEvent } from './menu'
+import { getSpellingSuggestions } from './menu/build-spell-check-menu'
 import { URLActionType } from '../lib/parse-app-url'
 import { ILaunchStats } from '../lib/stats'
 import { menuFromElectronMenu } from '../models/app-menu'
@@ -76,6 +77,18 @@ export class AppWindow {
 
     this.window = new BrowserWindow(windowOptions)
     addTrustedIPCSender(this.window.webContents)
+
+    // Chromium supplies spelling data after the DOM contextmenu event.
+    this.window.webContents.on('context-menu', (event, params) => {
+      event.preventDefault()
+      if (params.isEditable && params.misspelledWord) {
+        ipcWebContents.send(
+          this.webContents,
+          'spelling-suggestions',
+          getSpellingSuggestions(this.webContents, params)
+        )
+      }
+    })
 
     this.window.webContents.on('before-input-event', (event, input) => {
       if (

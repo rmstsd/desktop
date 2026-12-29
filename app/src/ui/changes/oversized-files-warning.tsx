@@ -11,7 +11,7 @@ import { openExternalLink } from '../lib/open-external-link'
 import { cancelOnSubmit, confirmAction } from '../dialog/form-actions'
 import * as React from 'react'
 
-import { PathText } from '../lib/path-text'
+import { DialogPathList } from '../lib/dialog-path-list'
 import { Dispatcher } from '../dispatcher'
 import { Repository } from '../../models/repository'
 import { ICommitContext } from '../../models/commit'
@@ -73,6 +73,7 @@ export class OversizedFiles extends React.Component<IOversizedFilesProps> {
             </Flex>
             <Form onFinish={() => submit()} onReset={dismiss} layout="vertical">
               <Flex
+                className="oversized-files-warning"
                 vertical={true}
                 style={{ flex: '1 1 auto', minWidth: 0, minHeight: 0 }}
               >
@@ -93,7 +94,10 @@ export class OversizedFiles extends React.Component<IOversizedFilesProps> {
                       如果提交这些文件，你将无法再向 GitHub.com 推送此仓库。
                     </strong>
                   </p>
-                  {this.renderFileList()}
+                  <DialogPathList
+                    className="oversized-files-list"
+                    items={this.props.oversizedFiles}
+                  />
                   <p className="recommendation">
                     建议不要提交这些文件，或使用{' '}
                     <Typography.Link
@@ -118,7 +122,12 @@ export class OversizedFiles extends React.Component<IOversizedFilesProps> {
                     borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
                   }}
                 >
-                  <Flex gap={token.marginXS} justify="end" wrap={true}>
+                  <Flex
+                    className="oversized-files-actions"
+                    gap={token.marginXS}
+                    justify="end"
+                    wrap={true}
+                  >
                     <Button
                       type="default"
                       htmlType="submit"
@@ -140,20 +149,6 @@ export class OversizedFiles extends React.Component<IOversizedFilesProps> {
           </>
         )}
       </ModalHost>
-    )
-  }
-
-  private renderFileList() {
-    return (
-      <div className="files-list">
-        <ul>
-          {this.props.oversizedFiles.map(fileName => (
-            <li key={fileName}>
-              <PathText path={fileName} />
-            </li>
-          ))}
-        </ul>
-      </div>
     )
   }
 

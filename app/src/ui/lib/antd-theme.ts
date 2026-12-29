@@ -1,87 +1,177 @@
 import { theme, type ConfigProviderProps, type ThemeConfig } from 'antd'
+import zhCN from 'antd/locale/zh_CN'
 
 const fontFamily = "system-ui, 'Segoe UI', 'Microsoft YaHei UI', sans-serif"
+const ink = '#242c30'
+const muted = '#556266'
+const accent = '#10645f'
+const accentHover = '#16746d'
+const accentPressed = '#0b4e4b'
+const selection = '#dceeea'
+const hover = '#eaeeee'
+const pressed = '#dce2e2'
+const border = '#c5cdce'
+const borderHover = '#879598'
+const paper = '#ffffff'
+const panel = '#f5f6f6'
 
-/**
- * 桌面端浅色主题。所有控件外观来自 antd token，桌面窗口的全局基础规则见
- * `app/src/ui/styles/app.css`。
- */
-export const getPopupContainer: NonNullable<
-  ConfigProviderProps['getPopupContainer']
-> = triggerNode => triggerNode?.closest('.ant-modal') ?? document.body
+// 桌面窗口与挂在 body 上的浮层共用 ConfigProvider 生成的主题。
+export const desktopThemeClass = 'desktop-theme'
 
 export const antdTheme: ThemeConfig = {
   hashed: false,
+  cssVar: { key: desktopThemeClass },
   token: {
-    colorPrimary: '#0969da',
+    colorPrimary: accent,
+    colorPrimaryHover: accentHover,
+    colorPrimaryActive: accentPressed,
+    colorPrimaryText: accent,
+    colorPrimaryTextHover: accentHover,
+    colorPrimaryTextActive: accentPressed,
+    colorPrimaryBorder: '#34817b',
+    colorPrimaryBorderHover: accentHover,
+    colorPrimaryBg: selection,
+    colorPrimaryBgHover: '#cde6e1',
+    colorLink: accent,
+    colorLinkHover: accentHover,
+    colorLinkActive: accentPressed,
+    colorInfo: '#346c98',
+
+    // Git 差异的行底色和行内高亮需要与选中态区分开。
     colorSuccess: '#1a7f37',
     colorSuccessBg: '#e4f7ec',
     colorSuccessBorder: '#91d6ac',
-    colorWarning: '#9a6700',
-    colorError: '#cf222e',
-    colorInfo: '#0969da',
+    colorWarning: '#915c05',
+    colorError: '#bd303c',
+    colorErrorBg: '#fff0ef',
+    colorErrorBorder: '#f4a3a4',
 
-    colorText: '#1c2738',
-    colorTextSecondary: '#55657b',
-    colorTextTertiary: '#6e7781',
-    colorTextQuaternary: '#8795a9',
-    colorTextPlaceholder: '#6e7781',
-    colorTextDescription: '#59636e',
+    colorTextBase: ink,
+    colorText: ink,
+    colorTextSecondary: muted,
+    colorTextTertiary: '#697579',
+    colorTextQuaternary: '#96a1a3',
+    colorTextPlaceholder: '#697579',
+    colorTextDescription: muted,
+    colorTextDisabled: '#879194',
 
-    colorBgLayout: '#f4f7fb',
-    colorBgContainer: '#ffffff',
-    colorBgElevated: '#ffffff',
-    colorBgSpotlight: '#1f2328',
-
-    colorBorder: '#d1d9e0',
-    colorBorderSecondary: '#e1e7ef',
-    colorFillSecondary: '#e4eaf2',
-    colorFillTertiary: '#edf1f7',
-    colorTextDisabled: '#8996a8',
-    colorBgContainerDisabled: '#edf1f6',
-    colorPrimaryBg: '#e6f0ff',
-    colorPrimaryBgHover: '#d7e8ff',
-    colorBgMask: 'rgba(20, 34, 55, 0.32)',
+    colorBgLayout: panel,
+    colorBgContainer: paper,
+    colorBgElevated: paper,
+    colorBgSpotlight: ink,
+    colorBgContainerDisabled: '#eff1f1',
+    colorBgMask: 'rgba(23, 32, 34, 0.26)',
+    colorBorder: border,
+    colorBorderSecondary: '#dde2e2',
+    colorBorderDisabled: '#d8dede',
+    colorFill: pressed,
+    colorFillSecondary: '#e0e6e6',
+    colorFillTertiary: hover,
+    colorFillQuaternary: panel,
+    colorBgTextHover: hover,
+    colorBgTextActive: pressed,
 
     fontSize: 12,
     fontFamily,
-    borderRadius: 7,
-    borderRadiusLG: 12,
     fontSizeSM: 12,
+    borderRadius: 4,
+    borderRadiusSM: 3,
+    borderRadiusXS: 2,
+    borderRadiusLG: 6,
+    lineWidthFocus: 2,
+    controlOutlineWidth: 1,
+    controlInteractiveSize: 14,
+    // 保持虚拟列表、工具栏和 Monaco 行高的测量基准不变。
     controlHeight: 30,
     controlHeightSM: 24,
     controlHeightLG: 36,
-    wireframe: false,
+
+    motion: false,
+    boxShadow:
+      '0 10px 32px rgba(23, 32, 34, 0.16), 0 2px 6px rgba(23, 32, 34, 0.08)',
+    boxShadowSecondary:
+      '0 4px 14px rgba(23, 32, 34, 0.12), 0 1px 3px rgba(23, 32, 34, 0.08)',
+    boxShadowTertiary: 'none',
   },
   components: {
     Button: {
       fontWeight: 500,
-      defaultShadow: '0 1px 2px rgba(28, 39, 56, 0.04)',
-      primaryShadow: '0 2px 4px rgba(9, 105, 218, 0.16)',
+      defaultShadow: 'none',
+      primaryShadow: 'none',
       dangerShadow: 'none',
-      contentFontSizeSM: 12,
+      defaultHoverBg: panel,
+      defaultHoverColor: ink,
+      defaultHoverBorderColor: borderHover,
+      defaultActiveBg: pressed,
+      defaultActiveColor: ink,
+      defaultActiveBorderColor: borderHover,
+      textHoverBg: hover,
+      paddingInline: 12,
+      paddingInlineSM: 7,
+      iconGap: 6,
     },
     Segmented: {
-      motionDurationFast: '0s',
-      motionDurationMid: '0s',
-      motionDurationSlow: '0s',
-      trackBg: '#eaf0f7',
-      itemSelectedColor: '#095fc3',
-      itemSelectedBg: '#ffffff',
+      trackPadding: 0,
+      trackBg: hover,
+      itemHoverBg: pressed,
+      itemSelectedColor: paper,
+      itemSelectedBg: '#3f5053',
     },
     Input: {
       paddingInline: 8,
+      hoverBorderColor: borderHover,
+      activeBorderColor: accent,
+      activeShadow: 'none',
+      errorActiveShadow: 'none',
+      warningActiveShadow: 'none',
     },
     Select: {
-      optionFontSize: 12,
+      hoverBorderColor: borderHover,
+      activeBorderColor: accent,
+      activeOutlineColor: 'transparent',
+      optionSelectedColor: accentPressed,
+      optionSelectedBg: selection,
+      optionActiveBg: hover,
+    },
+    Checkbox: {
+      borderRadiusSM: 2,
+      colorBorder: borderHover,
+    },
+    Radio: {
+      colorBorder: borderHover,
+    },
+    Tabs: {
+      itemColor: muted,
+      itemHoverColor: ink,
+      itemSelectedColor: accent,
+      verticalItemPadding: '7px 14px',
+      verticalItemMargin: '4px 0 0',
+      horizontalItemGutter: 20,
+      horizontalItemPadding: '8px 0',
+    },
+    Form: {
+      itemMarginBottom: 14,
+      verticalLabelPadding: '0 0 4px',
     },
     Modal: {
       titleFontSize: 14,
     },
     Tooltip: {
-      fontSize: 12,
+      borderRadius: 3,
+      controlHeight: 24,
     },
   },
+}
+
+export const desktopConfigProviderProps: ConfigProviderProps = {
+  theme: antdTheme,
+  locale: zhCN,
+  button: { autoInsertSpace: false },
+  wave: { disabled: true },
+  // 浮层挂在弹窗外壳上以避开内容区裁剪，不能继承其默认的 pointer-events: none。
+  modal: { style: { pointerEvents: 'auto' } },
+  getPopupContainer: triggerNode =>
+    triggerNode?.closest('.ant-modal') ?? document.body,
 }
 
 // 类组件使用与根 ConfigProvider 相同的浅色主题。

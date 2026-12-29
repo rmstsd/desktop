@@ -14,8 +14,12 @@ export function LocalPathField({
   onChooseDirectory,
 }: ILocalPathFieldProps) {
   return (
-    <Form.Item label="本地路径" style={{ marginBottom: 0 }}>
-      <Space.Compact block={true}>
+    <Form.Item
+      className="clone-local-path-field"
+      label="本地路径"
+      style={{ marginBottom: 0 }}
+    >
+      <Space.Compact className="clone-local-path-picker" block={true}>
         <Input
           value={path}
           placeholder="仓库路径"

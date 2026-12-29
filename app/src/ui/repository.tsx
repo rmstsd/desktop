@@ -154,8 +154,6 @@ interface IRepositoryViewState {
   readonly customListWidth?: number
   readonly workspace: WorkspaceSection
   readonly commitMessageContainer: HTMLElement | null
-  readonly changesListScrollTop: number
-  readonly compareListScrollTop: number
 }
 
 export class RepositoryView extends React.Component<
@@ -223,6 +221,7 @@ export class RepositoryView extends React.Component<
     ]
     return (
       <Flex
+        className="workspace-navigation"
         vertical={!compact}
         wrap={compact}
         gap={token.marginXXS}
@@ -271,8 +270,11 @@ export class RepositoryView extends React.Component<
   private previousSection: RepositorySectionTab =
     this.props.state.selectedSection
 
-  // Flag to force the app to use the scroll position in the state the next time
-  // the Compare list is rendered.
+  // Remember positions for tab changes without rendering the whole repository
+  // for every native scroll event.
+  private changesListScrollTop = 0
+  private compareListScrollTop = 0
+  private historyBeforeSearch?: ReadonlyArray<string>
   private forceCompareListScrollTop: boolean = false
 
   private readonly changesSidebarRef = React.createRef<ChangesSidebar>()
@@ -290,8 +292,6 @@ export class RepositoryView extends React.Component<
           ? 'changes'
           : 'history',
       commitMessageContainer: null,
-      changesListScrollTop: 0,
-      compareListScrollTop: 0,
     }
   }
 
@@ -305,18 +305,16 @@ export class RepositoryView extends React.Component<
 
   public scrollCompareListToTop(): void {
     this.forceCompareListScrollTop = true
-
-    this.setState({
-      compareListScrollTop: 0,
-    })
+    this.compareListScrollTop = 0
+    this.forceUpdate()
   }
 
   private onChangesListScrolled = (scrollTop: number) => {
-    this.setState({ changesListScrollTop: scrollTop })
+    this.changesListScrollTop = scrollTop
   }
 
   private onCompareListScrolled = (scrollTop: number) => {
-    this.setState({ compareListScrollTop: scrollTop })
+    this.compareListScrollTop = scrollTop
   }
 
   private onShowCommitProgress = () => {
@@ -349,12 +347,11 @@ export class RepositoryView extends React.Component<
         ? this.props.state.commitLookup.get(mostRecentLocalCommitSHA)
         : null) || null
 
-    // -1 Because of right hand side border
-    const availableWidth = this.workspaceListWidth - 1
+    const availableWidth = this.workspaceListWidth - token.lineWidth
 
     const scrollTop =
       this.previousSection === RepositorySectionTab.History
-        ? this.state.changesListScrollTop
+        ? this.changesListScrollTop
         : undefined
     this.previousSection = RepositorySectionTab.Changes
 
@@ -433,15 +430,21 @@ export class RepositoryView extends React.Component<
     const currentBranch = tip.kind === TipState.Valid ? tip.branch : null
     const scrollTop =
       this.forceCompareListScrollTop ||
+      this.historyBeforeSearch === compareState.commitSHAs ||
       this.previousSection === RepositorySectionTab.Changes
-        ? this.state.compareListScrollTop
+        ? this.compareListScrollTop
         : undefined
+    this.historyBeforeSearch = compareState.search?.originalCommitSHAs
     this.previousSection = RepositorySectionTab.History
     this.forceCompareListScrollTop = false
 
     return (
       <CompareSidebar
         ref={this.compareSidebarRef}
+        compact={
+          Math.min(this.workspaceListWidth, this.props.sidebarWidth.max) <
+          token.fontSize * 24
+        }
         repository={repository}
         isLocalRepository={remote === null}
         compareState={compareState}
@@ -502,18 +505,19 @@ export class RepositoryView extends React.Component<
   private renderSidebar(): React.JSX.Element {
     return (
       <div
-        className="focus-container"
+        className="focus-container repository-sidebar-focus"
         style={{
           display: 'flex',
           minHeight: 0,
           flex: 'none',
           background: token.colorBgContainer,
-          borderColor: token.colorBorderSecondary,
+          borderRight: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
         }}
         onMouseDown={preserveChildFocus}
         ref={trackFocusWithin(this.onSidebarFocusWithinChanged)}
       >
         <Resizable
+          className="repository-workspace-sidebar"
           id="repository-sidebar"
           width={this.workspaceListWidth}
           maximumWidth={this.props.sidebarWidth.max}
@@ -563,20 +567,12 @@ export class RepositoryView extends React.Component<
           showSideBySideDiff={this.props.showSideBySideDiff}
           onOpenSubmodule={this.onOpenSubmodule}
           onChangeImageDiffType={this.onChangeImageDiffType}
-          onHideWhitespaceInDiffChanged={this.onHideWhitespaceInDiffChanged}
           onOpenInExternalEditor={this.props.onOpenInExternalEditor}
         />
       )
     }
 
     return null
-  }
-
-  private onHideWhitespaceInDiffChanged = (hideWhitespaceInDiff: boolean) => {
-    return this.props.dispatcher.onHideWhitespaceInChangesDiffChanged(
-      hideWhitespaceInDiff,
-      this.props.repository
-    )
   }
 
   private renderContentForHistory(): React.JSX.Element {
@@ -616,15 +612,10 @@ export class RepositoryView extends React.Component<
         showSideBySideDiff={this.props.showSideBySideDiff}
         onOpenSubmodule={this.onOpenSubmodule}
         onChangeImageDiffType={this.onChangeImageDiffType}
-        onDiffOptionsOpened={this.onDiffOptionsOpened}
         showDragOverlay={showDragOverlay}
         accounts={this.props.accounts}
       />
     )
-  }
-
-  private onDiffOptionsOpened = () => {
-    this.props.dispatcher.incrementMetric('diffOptionsViewedCount')
   }
 
   private onTutorialCompletionAnnounced = () => {
@@ -697,6 +688,9 @@ export class RepositoryView extends React.Component<
           repository={this.props.repository}
           dispatcher={this.props.dispatcher}
           file={selectedFile}
+          manualResolution={changesState.conflictState?.manualResolutions.get(
+            selectedFile.path
+          )}
           diff={diff}
           isCommitting={
             this.props.state.isCommitting ||
@@ -714,7 +708,6 @@ export class RepositoryView extends React.Component<
           askForConfirmationOnDiscardChanges={
             this.props.askForConfirmationOnDiscardChanges
           }
-          onDiffOptionsOpened={this.onDiffOptionsOpened}
         />
       )
     }
@@ -743,10 +736,17 @@ export class RepositoryView extends React.Component<
     const workspace = this.state.workspace
     const compact = this.props.branchSidebarWidth.max === 0
     return (
-      <UiView id="repository">
-        <Flex vertical={true} style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
+      <UiView className="repository-view" id="repository">
+        <Flex
+          className="repository-workspace"
+          vertical={true}
+          style={{ flex: 1, minWidth: 0, minHeight: 0 }}
+        >
           {compact && this.renderWorkspaceNavigation()}
-          <Flex style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
+          <Flex
+            className="workspace-panes"
+            style={{ flex: 1, minWidth: 0, minHeight: 0 }}
+          >
             <BranchSidebar
               repository={this.props.repository}
               repositoryState={this.props.state}
@@ -759,6 +759,10 @@ export class RepositoryView extends React.Component<
               <RepositoryFiles
                 key={this.props.repository.path}
                 repository={this.props.repository}
+                files={this.props.state.changesState.workingDirectory.files}
+                manualResolutions={
+                  this.props.state.changesState.conflictState?.manualResolutions
+                }
                 dispatcher={this.props.dispatcher}
                 width={this.workspaceListWidth}
               />
@@ -766,14 +770,28 @@ export class RepositoryView extends React.Component<
               <>
                 {this.renderSidebar()}
                 <Flex
+                  className="workspace-main-panel"
                   vertical={true}
-                  style={{ flex: 1, minWidth: 0, minHeight: 0 }}
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    minHeight: 0,
+                    overflowY: 'auto',
+                  }}
                 >
-                  <Flex style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
+                  <Flex
+                    className="workspace-content"
+                    style={{
+                      flex: 1,
+                      minWidth: 0,
+                      minHeight: workspace === 'changes' ? 'min-content' : 0,
+                    }}
+                  >
                     {this.renderContent()}
                   </Flex>
                   {workspace === 'changes' && (
                     <div
+                      className="workspace-commit-editor"
                       ref={this.onCommitMessageContainer}
                       style={{ flex: 'none' }}
                     />

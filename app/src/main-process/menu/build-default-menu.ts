@@ -166,12 +166,6 @@ export function buildDefaultMenuTemplate({
         click: emit('show-history'),
       },
       {
-        label: '仓库列表',
-        id: 'show-repository-list',
-        accelerator: 'CmdOrCtrl+T',
-        click: emit('choose-repository'),
-      },
-      {
         label: '分支列表',
         id: 'show-branches-list',
         accelerator: 'CmdOrCtrl+B',

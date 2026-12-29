@@ -52,7 +52,7 @@ export class DeleteRemoteBranch extends React.Component<
         onSubmit={this.deleteBranch}
         role="alertdialog"
         ariaDescribedBy="delete-branch-confirmation-message"
-        className="warning"
+        className="warning delete-remote-branch-dialog"
       >
         {({ headingId, dismiss, submit }) => (
           <>
@@ -78,7 +78,10 @@ export class DeleteRemoteBranch extends React.Component<
                 )}
               >
                 <Modal.Body className="dialog-content">
-                  <div id="delete-branch-confirmation-message">
+                  <div
+                    className="delete-remote-branch-confirmation"
+                    id="delete-branch-confirmation-message"
+                  >
                     <p>
                       确定要删除远程分支 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{this.props.branch.name}</Chip>{' '}
                       吗？

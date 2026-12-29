@@ -406,7 +406,7 @@ export class CopilotModelPicker extends React.Component<
 
     return (
       <div className="copilot-model-list-item">
-        <div className="info">
+        <div className="info copilot-model-details">
           <div className="title">{getCopilotModelTitle(item)}</div>
           {subtitle === null ? null : (
             <div className="subtitle">{subtitle}</div>
@@ -488,7 +488,7 @@ export class CopilotModelPicker extends React.Component<
               haspopup: 'dialog',
             })}
           >
-            <div className="button-content">
+            <div className="button-content copilot-model-selection">
               {this.renderButtonContent(buttonItem)}
             </div>
             <Octicon symbol={triangleDown} />

@@ -1,0 +1,220 @@
+import assert from 'node:assert/strict'
+import { beforeEach, describe, it, mock, type TestContext } from 'node:test'
+import '../helpers/ui/setup'
+import { fireEvent, render, waitFor } from '@testing-library/react'
+import { ipcRenderer } from 'electron'
+import { TestStatsStore } from '../helpers/test-stats-store'
+import { RepositoryStateCache } from '../../src/lib/stores/repository-state-cache'
+import { Branch, BranchType } from '../../src/models/branch'
+import { Repository } from '../../src/models/repository'
+import { TipState } from '../../src/models/tip'
+import { ContextMenuHost } from '../../src/ui/lib/context-menu-host'
+import { BranchSidebar } from '../../src/ui/branches/branch-sidebar'
+import type { Dispatcher } from '../../src/ui/dispatcher'
+
+function branch(name: string, type = BranchType.Local) {
+  const prefix = type === BranchType.Local ? 'refs/heads/' : 'refs/remotes/'
+  return new Branch(name, null, { sha: 'abc' }, type, prefix + name)
+}
+
+const current = branch('main')
+const local = branch('feature/ui/login')
+const remote = branch('origin/feature/ui/login', BranchType.Remote)
+const repository = new Repository('/tree', 1, null, false)
+
+function setup(isCommitting = false) {
+  const cache = new RepositoryStateCache(new TestStatsStore())
+  cache.updateBranchesState(repository, () => ({
+    tip: { kind: TipState.Valid, branch: current },
+    allBranches: [current, local, remote],
+    historyBranches: [
+      local,
+      branch('feature/api/login'),
+      branch('origin/preview-489'),
+      remote,
+      branch('github-desktop-fork/hidden', BranchType.Remote),
+    ],
+  }))
+  const showBranchHistory = mock.fn<Dispatcher['showBranchHistory']>()
+  const checkoutBranch = mock.fn<Dispatcher['checkoutBranch']>()
+  const dispatcher = {
+    showBranchHistory,
+    checkoutBranch,
+  } as unknown as Dispatcher
+  const ui = render(
+    <BranchSidebar
+      repository={repository}
+      repositoryState={{ ...cache.get(repository), isCommitting }}
+      dispatcher={dispatcher}
+      width={{ min: 146, value: 226, max: 440 }}
+    />
+  )
+  const input = ui.getByPlaceholderText('筛选分支')
+  const filter = (value: string) =>
+    fireEvent.change(input, { target: { value } })
+  const folders = (name: string) =>
+    ui.getAllByText(name).map(el => el.closest('button')!)
+  return { ui, filter, input, folders, showBranchHistory, checkoutBranch }
+}
+
+describe('branch sidebar tree', () => {
+  beforeEach((t: TestContext) => {
+    t.mock.getter(HTMLElement.prototype, 'offsetWidth', () => 226)
+    t.mock.getter(HTMLElement.prototype, 'offsetHeight', () => 600)
+  })
+
+  it('groups each location by path and keeps identical folder names independent', () => {
+    const { ui, folders, showBranchHistory, checkoutBranch } = setup()
+    assert.equal(ui.container.querySelectorAll('.monaco-list').length, 1)
+    const labels = ui.container.querySelectorAll(
+      '.branch-sidebar-group-heading, .branch-tree-directory .folder-name, .branch-name'
+    )
+    assert.deepEqual(
+      Array.from(labels, el => el.textContent),
+      [
+        '本地分支',
+        'feature',
+        'api',
+        'login',
+        'ui',
+        'login',
+        'origin',
+        'preview-489',
+        'main',
+        '远程分支',
+        'origin',
+        'feature',
+        'ui',
+        'login',
+      ]
+    )
+    assert.ok(ui.getByTitle('main').closest('.branch-entry.current'))
+    assert.equal(
+      folders('feature')[0].querySelector('.folder-count')?.textContent,
+      '2'
+    )
+    fireEvent.click(folders('origin')[0])
+    assert.equal(ui.queryByTitle('origin/preview-489'), null)
+    assert.ok(ui.getByTitle(remote.name))
+    fireEvent.keyDown(folders('origin')[1], { key: 'ArrowLeft' })
+    assert.equal(ui.queryByTitle(remote.name), null)
+    fireEvent.keyDown(folders('origin')[1], { key: 'ArrowRight' })
+    assert.ok(ui.getByTitle(remote.name))
+    assert.equal(ui.queryByTitle('origin/preview-489'), null)
+    assert.equal(showBranchHistory.mock.callCount(), 0)
+    assert.equal(checkoutBranch.mock.callCount(), 0)
+  })
+
+  it('reserves the trailing number and highlights matches within it', () => {
+    const { ui, filter } = setup()
+    filter('preview-48')
+    const name = ui.getByTitle('origin/preview-489')
+    assert.equal(name.textContent, 'preview-489')
+    assert.equal(name.querySelector('.branch-name-number')?.textContent, '489')
+    assert.equal(
+      name.querySelector('.branch-name-number mark')?.textContent,
+      '48'
+    )
+  })
+
+  it('matches full paths, reveals folded results and restores the unfiltered tree', () => {
+    const { ui, folders, filter, input, showBranchHistory } = setup()
+    fireEvent.click(folders('origin')[1])
+    filter('origin/feature/ui/log')
+    assert.equal(ui.queryByText('本地分支'), null)
+    assert.deepEqual(
+      Array.from(
+        ui.container.querySelectorAll('.folder-name mark'),
+        el => el.textContent
+      ),
+      ['origin', 'feature', 'ui']
+    )
+    assert.equal(
+      ui.getByTitle(remote.name).querySelector('mark')?.textContent,
+      'log'
+    )
+    fireEvent.keyDown(input, { key: 'Enter' })
+    assert.deepEqual(showBranchHistory.mock.calls[0].arguments, [
+      repository,
+      { ref: remote.ref },
+    ])
+    fireEvent.click(folders('feature')[0])
+    assert.equal(ui.queryByTitle(remote.name), null)
+    filter('origin/feature/ui/login')
+    assert.ok(ui.getByTitle(remote.name))
+    filter('')
+    assert.equal(ui.queryByTitle(remote.name), null)
+    assert.ok(ui.getByTitle(local.name))
+    filter('no-such-branch')
+    assert.ok(ui.getByText('未找到匹配的分支'))
+  })
+
+  it('copies full local and remote names from the context menu of each login leaf', async t => {
+    render(<ContextMenuHost />)
+    const copied: string[] = []
+    t.mock.method(
+      ipcRenderer,
+      'invoke',
+      async (channel: string, value: unknown) => {
+        if (channel === 'write-clipboard-text' && typeof value === 'string') {
+          copied.push(value)
+        }
+        return null
+      }
+    )
+    const { ui, filter } = setup()
+    filter('login')
+    for (const item of [local, remote]) {
+      const leaf = ui.getByTitle(item.name)
+      assert.equal(leaf.textContent, 'login')
+      fireEvent.contextMenu(leaf)
+      fireEvent.click(ui.getByText('复制分支名称'))
+    }
+    await waitFor(() => assert.deepEqual(copied, [local.name, remote.name]))
+  })
+
+  it('previews history on the first click and checks out once on double-click', () => {
+    const { ui, showBranchHistory, checkoutBranch } = setup()
+    assert.equal(ui.container.querySelector('.branch-entry button'), null)
+    const name = ui.getByTitle(local.name)
+    fireEvent.click(name, { detail: 1 })
+    assert.deepEqual(showBranchHistory.mock.calls[0].arguments, [
+      repository,
+      { ref: local.ref },
+    ])
+    assert.equal(checkoutBranch.mock.callCount(), 0)
+    fireEvent.click(name, { detail: 2 })
+    fireEvent.doubleClick(name)
+    assert.equal(showBranchHistory.mock.callCount(), 1)
+    assert.equal(checkoutBranch.mock.callCount(), 1)
+    assert.deepEqual(checkoutBranch.mock.calls[0].arguments, [repository, local])
+  })
+
+  it('checks out the correct remote from a filtered row and ignores repeat requests', () => {
+    const { ui, filter, checkoutBranch } = setup()
+    filter('origin/feature/ui/log')
+    const row = ui.getByTitle(remote.name).closest('.branch-entry')!
+    fireEvent.doubleClick(row)
+    fireEvent.doubleClick(row)
+    assert.equal(checkoutBranch.mock.callCount(), 1)
+    assert.deepEqual(checkoutBranch.mock.calls[0].arguments, [repository, remote])
+  })
+
+  it('ignores folders, the current branch, unavailable refs and secondary clicks', () => {
+    const { ui, folders, checkoutBranch } = setup()
+    fireEvent.doubleClick(folders('feature')[0])
+    fireEvent.doubleClick(ui.getByTitle(current.name))
+    fireEvent.doubleClick(ui.getByTitle('feature/api/login'))
+    fireEvent.doubleClick(ui.getByTitle(local.name), { button: 2 })
+    assert.equal(checkoutBranch.mock.callCount(), 0)
+  })
+
+  it('keeps history available while checkout is locked', () => {
+    const { ui, showBranchHistory, checkoutBranch } = setup(true)
+    const name = ui.getByTitle(local.name)
+    fireEvent.click(name)
+    fireEvent.doubleClick(name)
+    assert.equal(showBranchHistory.mock.callCount(), 1)
+    assert.equal(checkoutBranch.mock.callCount(), 0)
+  })
+})

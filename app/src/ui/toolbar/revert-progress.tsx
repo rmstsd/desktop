@@ -48,6 +48,7 @@ export class RevertProgress extends React.Component<IRevertProgressProps, {}> {
 
     return (
       <Resizable
+        className="revert-progress-pane"
         width={this.props.width.value}
         onReset={this.onReset}
         onResize={this.onResize}
@@ -73,9 +74,9 @@ export class RevertProgress extends React.Component<IRevertProgressProps, {}> {
               </ProgressBar>
             )}
             <Spinner size="sm" color="current" className="icon" />
-            <div className="text">
-              <div className="title">正在还原更改…</div>
-              <div className="description">{title}</div>
+            <div className="text revert-progress-summary">
+              <div className="title revert-progress-title">正在还原更改…</div>
+              <div className="description revert-progress-description">{title}</div>
             </div>
           </Button>
         </div>

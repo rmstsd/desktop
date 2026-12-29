@@ -1,53 +1,55 @@
 import * as React from 'react'
 import { IAPIWorkflowJobStep } from '../../lib/api'
 import { isFailure } from '../../lib/ci-checks/ci-checks'
-import { CICheckRunActionsJobStepListItem } from './ci-check-run-actions-job-step-item'
+import { List } from '../lib/list'
+import {
+  CICheckRunActionsJobStepListItem,
+  jobStepHeight,
+} from './ci-check-run-actions-job-step-item'
 
 interface ICICheckRunActionsJobStepListsProps {
-  /** The action jobs steps of a check run **/
   readonly steps: ReadonlyArray<IAPIWorkflowJobStep>
-
-  /** Callback to open a job steps link on dotcom*/
   readonly onViewJobStep: (step: IAPIWorkflowJobStep) => void
 }
 
-interface ICICheckRunActionsJobStepListsState {
-  readonly firstFailedStep: IAPIWorkflowJobStep | undefined
-}
+/** Standalone job steps in the pull request's failed checks dialog. */
+export function CICheckRunActionsJobStepList({
+  steps,
+  onViewJobStep,
+}: ICICheckRunActionsJobStepListsProps) {
+  const firstFailure = steps.findIndex(isFailure)
+  const [focused, setFocused] = React.useState<number>()
+  const selected =
+    focused !== undefined && focused < steps.length ? focused : firstFailure
 
-/** The CI check list item. */
-export class CICheckRunActionsJobStepList extends React.PureComponent<
-  ICICheckRunActionsJobStepListsProps,
-  ICICheckRunActionsJobStepListsState
-> {
-  public constructor(props: ICICheckRunActionsJobStepListsProps) {
-    super(props)
-
-    this.state = {
-      firstFailedStep: this.props.steps.find(isFailure),
-    }
-  }
-
-  public componentDidUpdate() {
-    this.setState({
-      firstFailedStep: this.props.steps.find(isFailure),
-    })
-  }
-
-  public render() {
-    const { steps } = this.props
-
-    const jobSteps = steps.map((step, i) => {
-      return (
-        <CICheckRunActionsJobStepListItem
-          key={i}
-          step={step}
-          firstFailedStep={this.state.firstFailedStep}
-          onViewJobStepExternally={this.props.onViewJobStep}
-        />
-      )
-    })
-
-    return <ul className="ci-check-run-job-steps-list">{jobSteps}</ul>
-  }
+  return (
+    <div
+      className="ci-check-run-job-steps-list"
+      style={{
+        height: Math.min(steps.length, 6) * jobStepHeight,
+        overflow: 'hidden',
+      }}
+    >
+      <List
+        role="list"
+        rowCount={steps.length}
+        rowHeight={jobStepHeight}
+        selectedRows={selected < 0 ? [] : [selected]}
+        scrollToRow={Math.max(0, firstFailure)}
+        onSelectedRowChanged={setFocused}
+        onRowFocus={setFocused}
+        onRowClick={(index, source) => {
+          if (source.kind === 'keyboard') {
+            onViewJobStep(steps[index])
+          }
+        }}
+        rowRenderer={index => (
+          <CICheckRunActionsJobStepListItem
+            step={steps[index]}
+            onViewJobStepExternally={onViewJobStep}
+          />
+        )}
+      />
+    </div>
+  )
 }

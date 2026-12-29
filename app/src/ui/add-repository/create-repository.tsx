@@ -44,7 +44,6 @@ import { enableReadmeOverwriteWarning } from '../../lib/feature-flag'
 
 import { mkdir } from 'fs/promises'
 import { directoryExists } from '../../lib/directory-exists'
-import { FoldoutType } from '../../lib/app-state'
 import { join } from 'path'
 import { isTopMostDialog } from '../dialog/is-top-most'
 
@@ -287,7 +286,6 @@ export class CreateRepository extends React.Component<
       )
       if (repository !== undefined) {
         this.updateDefaultDirectory(initialState.path)
-        this.props.dispatcher.closeFoldout(FoldoutType.Repository)
         await this.props.dispatcher.selectRepository(repository)
         this.props.dispatcher.recordCreateRepository()
         if (this.mounted) {
@@ -482,7 +480,7 @@ export class CreateRepository extends React.Component<
     }
 
     return (
-      <div className="row-component">
+      <div className="row-component create-repository-account-picker">
         <AccountPicker
           accounts={this.props.accounts}
           selectedAccount={this.getSelectedAccount()}
@@ -524,7 +522,7 @@ export class CreateRepository extends React.Component<
     }
 
     return (
-      <div className="row-component">
+      <div className="row-component create-repository-existing-path-error">
         <>
           {' '}
           <Description
@@ -561,7 +559,7 @@ export class CreateRepository extends React.Component<
     }
 
     return (
-      <div className="row-component">
+      <div className="row-component create-repository-nested-path-warning">
         <>
           {' '}
           <Description
@@ -602,7 +600,7 @@ export class CreateRepository extends React.Component<
     }
 
     return (
-      <div className="row-component">
+      <div className="row-component create-repository-readme-warning">
         <>
           {' '}
           <Description
@@ -631,7 +629,7 @@ export class CreateRepository extends React.Component<
     }
 
     return (
-      <div id="create-repo-path-msg">
+      <div className="create-repository-path-preview" id="create-repo-path-msg">
         仓库将创建在 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{fullPath}</Chip>。
       </div>
     )
@@ -667,6 +665,7 @@ export class CreateRepository extends React.Component<
 
     return (
       <ModalHost
+        className="create-repository-dialog"
         id="create-repository"
         onDismissed={this.props.onDismissed}
         onSubmit={this.createRepository}
@@ -725,7 +724,7 @@ export class CreateRepository extends React.Component<
                     pathAriaDescribedBy="existing-repository-path-error path-is-subfolder-of-repository"
                   />
 
-                  <div className="row-component">
+                  <div className="row-component create-repository-description">
                     <TextField
                       className="text-box-component"
                       onChange={this.onDescriptionChanged}
@@ -741,7 +740,7 @@ export class CreateRepository extends React.Component<
                   {this.renderGitRepositoryError()}
                   {this.renderGitRepositorySubFolderMessage()}
 
-                  <div className="row-component">
+                  <div className="row-component create-repository-readme-option">
                     <Checkbox
                       className="checkbox-component"
                       isSelected={this.state.createWithReadme}

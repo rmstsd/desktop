@@ -87,7 +87,7 @@ export class CopilotUserSettings extends React.Component<ICopilotUserSettingsPro
       <div className="copilot-tab-content">
         <div className="copilot-settings-scroll">
           {this.renderUsage()}
-          <div className="copilot-section">{content}</div>
+          <div className="copilot-section copilot-model-settings">{content}</div>
         </div>
       </div>
     )
@@ -119,7 +119,7 @@ export class CopilotUserSettings extends React.Component<ICopilotUserSettingsPro
             .
           </p>
         </div>
-        <div className="copilot-section">
+        <div className="copilot-section copilot-commit-message-settings">
           {this.renderFeatureModelPicker(
             copilotModels,
             'commit-message-generation',
@@ -140,7 +140,7 @@ export class CopilotUserSettings extends React.Component<ICopilotUserSettingsPro
           </p>
         </div>
         {enableCopilotAssistedCommit(this.props.account) && (
-          <div className="copilot-section">
+          <div className="copilot-section copilot-assisted-commit-settings">
             {this.renderFeatureModelPicker(
               copilotModels,
               'assisted-commit',
@@ -150,7 +150,7 @@ export class CopilotUserSettings extends React.Component<ICopilotUserSettingsPro
             )}
           </div>
         )}
-        <div className="copilot-section">
+        <div className="copilot-section copilot-conflict-resolution-settings">
           {this.renderFeatureModelPicker(
             copilotModels,
             'conflict-resolution',

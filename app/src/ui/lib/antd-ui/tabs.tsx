@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { Tabs as AntTabs } from 'antd'
+import classNames from 'classnames'
 import type { ReactNode } from 'react'
 import { findElements } from './util'
 
@@ -38,6 +39,7 @@ export function Tabs(props: Record<string, any>) {
   return (
     <AntTabs
       {...rest}
+      className={classNames('tabbed-content', rest.className)}
       activeKey={selectedKey !== undefined ? String(selectedKey) : undefined}
       onChange={key => onSelectionChange?.(key)}
       items={items}

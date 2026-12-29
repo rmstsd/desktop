@@ -19,8 +19,8 @@ export class DifferenceBlend extends React.Component<
 
     return (
       <div className="image-diff-difference" ref={this.props.onContainerRef}>
-        <div className="sizing-container">
-          <div className="image-container" style={style}>
+        <div className="sizing-container image-diff-viewport">
+          <div className="image-container image-diff-layers" style={style}>
             <div className="image-diff-previous">
               <ImageContainer
                 image={this.props.previous}

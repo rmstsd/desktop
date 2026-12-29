@@ -1,95 +1,49 @@
-import { app, BrowserWindow, MenuItem } from 'electron'
+import { app } from 'electron'
+import type { ISpellingSuggestions, SpellingAction } from '../../lib/ipc-shared'
 
-export async function buildSpellCheckMenu(
-  window: BrowserWindow | undefined
-): Promise<ReadonlyArray<MenuItem> | undefined> {
-  if (window === undefined) {
-    return
-  }
-
-  /*
-    When a user right clicks on a misspelled word in an input, we get event from
-    electron. That event comes after the context menu event that we get from the
-    dom.
-  */
-  return new Promise(resolve => {
-    /** This is to make sure the context menu invocation doesn't just hang
-     * waiting to find out if it needs spell checker menu items if electron
-     * never emits it's context menu event. This is known to happen with the
-     * Shift + F10 key on macOS */
-    const timer = setTimeout(() => {
-      resolve(undefined)
-      log.error(
-        `Unable to get spell check menu items  - no electron context-menu event`
+function getLanguageOption(session: Electron.Session) {
+  // macOS manages spell-checking languages through the system settings.
+  return __DARWIN__
+    ? null
+    : getSpellCheckLanguageMenuItemOptions(
+        app.getLocale(),
+        session.getSpellCheckerLanguages(),
+        session.availableSpellCheckerLanguages
       )
-    }, 100)
-
-    window.webContents.once('context-menu', (event, params) => {
-      clearTimeout(timer)
-      resolve(getSpellCheckMenuItems(event, params, window.webContents))
-    })
-  })
 }
 
-function getSpellCheckMenuItems(
-  event: Electron.Event,
-  params: Electron.ContextMenuParams,
-  webContents: Electron.WebContents
-): ReadonlyArray<MenuItem> | undefined {
-  const { misspelledWord, dictionarySuggestions } = params
-  if (!misspelledWord && dictionarySuggestions.length === 0) {
-    return
+export function getSpellingSuggestions(
+  contents: Electron.WebContents,
+  params: Electron.ContextMenuParams
+): ISpellingSuggestions {
+  // Electron reports DIP coordinates, whereas the DOM uses CSS pixels.
+  const zoom = contents.getZoomFactor()
+  return {
+    x: params.x / zoom,
+    y: params.y / zoom,
+    word: params.misspelledWord,
+    suggestions: params.dictionarySuggestions,
+    languageLabel: getLanguageOption(contents.session)?.label,
   }
+}
 
-  const items = new Array<MenuItem>()
-
-  items.push(
-    new MenuItem({
-      type: 'separator',
-    })
-  )
-
-  for (const suggestion of dictionarySuggestions) {
-    items.push(
-      new MenuItem({
-        label: suggestion,
-        click: () => webContents.replaceMisspelling(suggestion),
-      })
-    )
-  }
-
-  if (misspelledWord) {
-    items.push(
-      new MenuItem({
-        label: __DARWIN__ ? 'Add to Dictionary' : 'Add to dictionary',
-        click: () =>
-          webContents.session.addWordToSpellCheckerDictionary(misspelledWord),
-      })
-    )
-  }
-
-  if (!__DARWIN__) {
-    // NOTE: "On macOS as we use the native APIs there is no way to set the
-    // language that the spellchecker uses" -- electron docs Therefore, we are
-    // only allowing setting to English for non-mac machines.
-    const { session } = webContents
-    const spellCheckLanguageItem = getSpellCheckLanguageMenuItemOptions(
-      app.getLocale(),
-      session.getSpellCheckerLanguages(),
-      session.availableSpellCheckerLanguages
-    )
-    if (spellCheckLanguageItem !== null) {
-      items.push(
-        new MenuItem({
-          label: spellCheckLanguageItem.label,
-          click: () =>
-            session.setSpellCheckerLanguages(spellCheckLanguageItem.languages),
-        })
-      )
+export function applySpellingAction(
+  contents: Electron.WebContents,
+  action: SpellingAction
+) {
+  switch (action.type) {
+    case 'replace':
+      contents.replaceMisspelling(action.suggestion)
+      break
+    case 'add':
+      contents.session.addWordToSpellCheckerDictionary(action.word)
+      break
+    case 'switch-language': {
+      const option = getLanguageOption(contents.session)
+      if (option) contents.session.setSpellCheckerLanguages(option.languages)
+      break
     }
   }
-
-  return items
 }
 
 interface ISpellCheckMenuItemOption {
@@ -104,8 +58,8 @@ interface ISpellCheckMenuItemOption {
   readonly languages: string[]
 }
 
-export const SpellcheckEnglishLabel = 'Set spellcheck to English'
-export const SpellcheckSystemLabel = 'Set spellcheck to system language'
+export const SpellcheckEnglishLabel = '使用英语检查拼写'
+export const SpellcheckSystemLabel = '使用系统语言检查拼写'
 
 /**
  * Method to get a menu item options to give user the choice to use English or

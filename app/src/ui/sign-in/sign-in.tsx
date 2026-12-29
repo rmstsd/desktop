@@ -169,7 +169,7 @@ export class SignIn extends React.Component<ISignInProps, ISignInState> {
   private renderEndpointEntryStep(state: IEndpointEntryState) {
     return (
       <Modal.Body className="dialog-content">
-        <div className="row-component">
+        <div className="row-component enterprise-endpoint-field">
           <TextField
             className="text-box-component"
             onChange={this.onEndpointChanged}

@@ -111,7 +111,7 @@ export class WorktreeList extends React.Component<IWorktreeListProps> {
 
   private renderGroupHeader = (identifier: WorktreeGroupIdentifier) => {
     return (
-      <div className="filter-list-group-header">
+      <div className="filter-list-group-header worktree-list-group-heading">
         {this.getGroupLabel(identifier)}
       </div>
     )
@@ -133,7 +133,7 @@ export class WorktreeList extends React.Component<IWorktreeListProps> {
   }
 
   private onRenderNoItems = () => {
-    return <Surface className="no-items-found">未找到工作树</Surface>
+    return <Surface className="no-items-found worktree-search-empty-state">未找到工作树</Surface>
   }
 
   private onItemClick = (item: IWorktreeListItem, source: ClickSource) => {

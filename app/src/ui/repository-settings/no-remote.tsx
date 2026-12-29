@@ -14,7 +14,7 @@ interface INoRemoteProps {
 export class NoRemote extends React.Component<INoRemoteProps, {}> {
   public render() {
     return (
-      <div className="row-component call-to-action">
+      <div className="row-component call-to-action repository-remote-publish-prompt">
         <div className="no-remote-publish-message">
           将此仓库发布到 GitHub。需要帮助？
           <Link

@@ -1,4 +1,4 @@
-import { Surface } from '../lib/antd-ui/surface'
+import { Flex } from 'antd'
 import * as React from 'react'
 import { DiffHeader } from '../diff/diff-header'
 import {
@@ -8,6 +8,7 @@ import {
   ITextDiff,
 } from '../../models/diff'
 import { WorkingDirectoryFileChange } from '../../models/status'
+import type { ManualConflictResolution } from '../../models/manual-conflict-resolution'
 import { Repository } from '../../models/repository'
 import { Dispatcher } from '../dispatcher'
 import { SeamlessDiffSwitcher } from '../diff/seamless-diff-switcher'
@@ -16,6 +17,7 @@ import { PopupType } from '../../models/popup'
 interface IChangesProps {
   readonly repository: Repository
   readonly file: WorkingDirectoryFileChange
+  readonly manualResolution?: ManualConflictResolution
   readonly diff: IDiff | null
   readonly dispatcher: Dispatcher
   readonly imageDiffType: ImageDiffType
@@ -46,9 +48,6 @@ interface IChangesProps {
 
   /** Whether or not to show the diff check marks indicating inclusion in a commit */
   readonly showDiffCheckMarks: boolean
-
-  /** Called when the user opens the diff options popover */
-  readonly onDiffOptionsOpened: () => void
 }
 
 export class Changes extends React.Component<IChangesProps, {}> {
@@ -96,16 +95,17 @@ export class Changes extends React.Component<IChangesProps, {}> {
 
   public render() {
     return (
-      <Surface className="diff-container">
+      <Flex className="diff-container working-tree-diff" vertical={true}>
         <DiffHeader
+          isInteractiveDiff={true}
           path={this.props.file.path}
           status={this.props.file.status}
+          manualResolution={this.props.manualResolution}
           diff={this.props.diff}
           showSideBySideDiff={this.props.showSideBySideDiff}
           onShowSideBySideDiffChanged={this.onShowSideBySideDiffChanged}
           hideWhitespaceInDiff={this.props.hideWhitespaceInDiff}
           onHideWhitespaceInDiffChanged={this.onHideWhitespaceInDiffChanged}
-          onDiffOptionsOpened={this.props.onDiffOptionsOpened}
         />
 
         <SeamlessDiffSwitcher
@@ -121,9 +121,8 @@ export class Changes extends React.Component<IChangesProps, {}> {
           showDiffCheckMarks={this.props.showDiffCheckMarks}
           onOpenSubmodule={this.props.onOpenSubmodule}
           onChangeImageDiffType={this.props.onChangeImageDiffType}
-          onHideWhitespaceInDiffChanged={this.onHideWhitespaceInDiffChanged}
         />
-      </Surface>
+      </Flex>
     )
   }
 

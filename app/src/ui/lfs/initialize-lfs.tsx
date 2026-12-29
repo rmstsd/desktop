@@ -13,7 +13,7 @@ import { interceptFormClick } from '../dialog/form-actions'
 import * as React from 'react'
 import { Repository } from '../../models/repository'
 
-import { PathText } from '../lib/path-text'
+import { DialogPathList } from '../lib/dialog-path-list'
 
 const LFSURL = 'https://git-lfs.github.com/'
 
@@ -125,7 +125,7 @@ export class InitializeLFS extends React.Component<IInitializeLFSProps, {}> {
         : 'This repository uses'
       const pluralizedUse = plural ? 'them' : 'it'
       return (
-        <div>
+        <div className="lfs-initialization-summary">
           <p>
             {pluralizedRepositories}{' '}
             <Link
@@ -138,13 +138,10 @@ export class InitializeLFS extends React.Component<IInitializeLFSProps, {}> {
             . To contribute to {pluralizedUse}, Git LFS must first be
             initialized. Would you like to do so now?
           </p>
-          <ul>
-            {this.props.repositories.map(r => (
-              <li key={r.id}>
-                <PathText path={r.path} />
-              </li>
-            ))}
-          </ul>
+          <DialogPathList
+            className="lfs-repository-list"
+            items={this.props.repositories}
+          />
         </div>
       )
     }

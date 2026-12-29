@@ -1,28 +1,16 @@
 import * as React from 'react'
-import * as Path from 'path'
+import { Flex } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import { IDiff, ImageDiffType } from '../../models/diff'
 import { Repository } from '../../models/repository'
 import { CommittedFileChange } from '../../models/status'
 import { SeamlessDiffSwitcher } from '../diff/seamless-diff-switcher'
 import { Dispatcher } from '../dispatcher'
-import { openFile } from '../lib/open-file'
 import { Resizable } from '../resizable'
 import { FileList } from '../history/file-list'
-import { IMenuItem, showContextualMenu } from '../../lib/menu-item'
-import { pathExists } from '../../lib/path-exists'
-import {
-  CopyFilePathLabel,
-  CopyRelativeFilePathLabel,
-  DefaultEditorLabel,
-  OpenWithDefaultProgramLabel,
-  RevealInFileManagerLabel,
-} from '../lib/context-menu'
-import { getDefaultFileAction } from '../lib/default-file-action'
-import { revealInFileManager } from '../../lib/app-shell'
-import { writeClipboardText } from '../main-process-proxy'
+import { showCommittedFileMenu } from '../history/committed-file-menu'
 import { IConstrainedValue } from '../../lib/app-state'
 import { clamp } from '../../lib/clamp'
-import { getDotComAPIEndpoint } from '../../lib/api'
 import { createCommitURL } from '../../lib/commit-url'
 import { DiffOptions } from '../diff/diff-options'
 
@@ -83,11 +71,6 @@ export class PullRequestFilesChanged extends React.Component<
     this.state = { showSideBySideDiff: props.showSideBySideDiff }
   }
 
-  private onOpenFile = (path: string) => {
-    const fullPath = Path.join(this.props.repository.path, path)
-    openFile(fullPath, this.props.dispatcher)
-  }
-
   /** Called when the user changes the hide whitespace in diffs setting. */
   private onHideWhitespaceInDiffChanged = (hideWhitespaceInDiff: boolean) => {
     const { selectedFile } = this.props
@@ -100,10 +83,6 @@ export class PullRequestFilesChanged extends React.Component<
 
   private onShowSideBySideDiffChanged = (showSideBySideDiff: boolean) => {
     this.setState({ showSideBySideDiff })
-  }
-
-  private onDiffOptionsOpened = () => {
-    this.props.dispatcher.incrementMetric('diffOptionsViewedCount')
   }
 
   /**
@@ -143,76 +122,23 @@ export class PullRequestFilesChanged extends React.Component<
     dispatcher.openInBrowser(commitURL)
   }
 
-  private onFileContextMenu = async (
+  private onFileContextMenu = (
     file: CommittedFileChange,
     event: React.MouseEvent<HTMLDivElement>
   ) => {
-    event.preventDefault()
-
-    const { repository } = this.props
-
-    const fullPath = Path.join(repository.path, file.path)
-    const fileExistsOnDisk = await pathExists(fullPath)
-    if (!fileExistsOnDisk) {
-      showContextualMenu([
-        {
-          label: __DARWIN__
-            ? 'File Does Not Exist on Disk'
-            : 'File does not exist on disk',
-          enabled: false,
-        },
-      ])
-      return
-    }
-
-    const { externalEditorLabel, dispatcher } = this.props
-
-    const canOpenWithDefaultProgram = getDefaultFileAction(fullPath) === 'open'
-    const openInExternalEditor =
-      externalEditorLabel !== undefined
-        ? `Open in ${externalEditorLabel}`
-        : DefaultEditorLabel
-
-    const items: IMenuItem[] = [
-      {
-        label: RevealInFileManagerLabel,
-        action: () => revealInFileManager(repository, file.path),
-        enabled: fileExistsOnDisk,
-      },
-      {
-        label: openInExternalEditor,
-        action: () => dispatcher.openInExternalEditor(fullPath),
-        enabled: fileExistsOnDisk,
-      },
-      {
-        label: OpenWithDefaultProgramLabel,
-        action: () => this.onOpenFile(file.path),
-        enabled: canOpenWithDefaultProgram && fileExistsOnDisk,
-      },
-      { type: 'separator' },
-      {
-        label: CopyFilePathLabel,
-        action: () => writeClipboardText(fullPath),
-      },
-      {
-        label: CopyRelativeFilePathLabel,
-        action: () => writeClipboardText(Path.normalize(file.path)),
-      },
-      { type: 'separator' },
-    ]
-
-    const { nonLocalCommitSHA } = this.props
-    const { gitHubRepository } = repository
-    const isEnterprise =
-      gitHubRepository && gitHubRepository.endpoint !== getDotComAPIEndpoint()
-
-    items.push({
-      label: `View on GitHub${isEnterprise ? ' Enterprise' : ''}`,
-      action: () => this.onViewOnGitHub(file),
-      enabled: nonLocalCommitSHA !== null && gitHubRepository !== null,
+    const { repository, dispatcher, externalEditorLabel, nonLocalCommitSHA } =
+      this.props
+    showCommittedFileMenu(event, {
+      repository,
+      dispatcher,
+      externalEditorLabel,
+      path: file.path,
+      openInEditor: fullPath => dispatcher.openInExternalEditor(fullPath),
+      viewOnGitHub:
+        nonLocalCommitSHA !== null
+          ? () => this.onViewOnGitHub(file)
+          : undefined,
     })
-
-    showContextualMenu(items)
   }
 
   private onFileSelected = (file: CommittedFileChange) => {
@@ -233,19 +159,22 @@ export class PullRequestFilesChanged extends React.Component<
     const { hideWhitespaceInDiff } = this.props
     const { showSideBySideDiff } = this.state
     return (
-      <div className="files-changed-header">
-        <div className="commits-displayed">
-          Showing changes from all commits
-        </div>
+      <Flex
+        className="files-changed-header"
+        align="center"
+        wrap={true}
+        gap={token.marginXS}
+        style={{ flex: 'none', minWidth: 0, padding: token.paddingSM }}
+      >
+        <div className="commits-displayed">显示所有提交的更改</div>
         <DiffOptions
           isInteractiveDiff={false}
           hideWhitespaceChanges={hideWhitespaceInDiff}
           onHideWhitespaceChangesChanged={this.onHideWhitespaceInDiffChanged}
           showSideBySideDiff={showSideBySideDiff}
           onShowSideBySideDiffChanged={this.onShowSideBySideDiffChanged}
-          onDiffOptionsOpened={this.onDiffOptionsOpened}
         />
-      </div>
+      </Flex>
     )
   }
 
@@ -254,6 +183,7 @@ export class PullRequestFilesChanged extends React.Component<
 
     return (
       <Resizable
+        className="pull-request-file-list-pane"
         width={fileListWidth.value}
         minimumWidth={fileListWidth.min}
         maximumWidth={fileListWidth.max}
@@ -295,7 +225,6 @@ export class PullRequestFilesChanged extends React.Component<
         showSideBySideDiff={showSideBySideDiff}
         showDiffCheckMarks={false}
         onChangeImageDiffType={this.onChangeImageDiffType}
-        onHideWhitespaceInDiffChanged={this.onHideWhitespaceInDiffChanged}
       />
     )
   }

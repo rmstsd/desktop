@@ -71,9 +71,10 @@ export function RepositoryActions({
 
   return (
     <Flex
+      className="repository-tool-shortcuts"
       align="center"
       gap={token.marginXXS}
-      style={{ marginLeft: 'auto', flex: 'none' }}
+      flex="none"
     >
       {actions.map(({ label, icon, onClick }) => (
         <ActionButton

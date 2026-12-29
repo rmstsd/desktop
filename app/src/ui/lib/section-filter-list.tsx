@@ -1,5 +1,5 @@
 import { showEditMenu } from './edit-menu'
-import { Input, type InputRef } from 'antd'
+import { Flex, Input, type InputRef } from 'antd'
 import { desktopToken as token } from './antd-theme'
 import { Octicon } from '../octicons'
 import * as React from 'react'
@@ -8,11 +8,13 @@ import classnames from 'classnames'
 import { SectionList, ClickSource } from '../lib/list/section-list'
 import {
   findNextSelectableRow,
+  IMouseClickSource,
   SelectionDirection,
 } from '../lib/list/section-list-selection'
 import { isUpKeyEvent, isDownKeyEvent } from '../lib/list/selection'
 
 import { match, IMatch, IMatches } from '../../lib/fuzzy-find'
+import { getFileTreeRows, IFileTreeDirectory } from '../../lib/file-tree'
 import { AriaLiveContainer } from '../accessibility/aria-live-container'
 import {
   InvalidRowIndexPath,
@@ -34,8 +36,13 @@ interface IFlattenedGroup<T> {
 interface IFlattenedItem<T extends IFilterListItem> {
   readonly kind: 'item'
   readonly item: T
+  readonly depth?: number
   /** Array of indexes in `item.text` that should be highlighted */
   readonly matches: IMatches
+}
+
+interface IFlattenedDirectory extends IFileTreeDirectory {
+  readonly highlight?: ReadonlyArray<number>
 }
 
 /**
@@ -44,6 +51,7 @@ interface IFlattenedItem<T extends IFilterListItem> {
  */
 type IFilterListRow<T extends IFilterListItem, GroupIdentifier> =
   | IFlattenedGroup<GroupIdentifier>
+  | IFlattenedDirectory
   | IFlattenedItem<T>
 
 interface ISectionFilterListRowHeightInfo<T extends IFilterListItem> {
@@ -67,7 +75,21 @@ interface ISectionFilterListProps<T extends IFilterListItem, GroupIdentifier> {
   readonly selectedItem: T | null
 
   /** Called to render each visible item. */
-  readonly renderItem: (item: T, matches: IMatches) => React.JSX.Element | null
+  readonly renderItem: (
+    item: T,
+    matches: IMatches,
+    depth?: number
+  ) => React.JSX.Element | null
+
+  /** Build a separate path tree for each group after matching the full items. */
+  readonly tree?: {
+    readonly getPath: (item: T) => string
+    readonly getCollapsed: (identifier: GroupIdentifier) => ReadonlySet<string>
+    readonly renderDirectory: (
+      row: IFlattenedDirectory,
+      identifier: GroupIdentifier
+    ) => React.JSX.Element
+  }
 
   /**
    * Optional render function for the keyboard focus tooltip
@@ -103,6 +125,9 @@ interface ISectionFilterListProps<T extends IFilterListItem, GroupIdentifier> {
    * when this event is subscribed to the list will automatically call it.
    */
   readonly onItemClick?: (item: T, source: ClickSource) => void
+
+  /** Double-clicking a selectable item also fires its first click immediately. */
+  readonly onItemDoubleClick?: (item: T) => void
 
   /**
    * This function will be called when the selection changes as a result of a
@@ -238,6 +263,10 @@ export class SectionFilterList<
     prevProps: ISectionFilterListProps<T, GroupIdentifier>,
     prevState: IFilterListState<T, GroupIdentifier>
   ) {
+    if (prevState.filterValue !== this.state.filterValue) {
+      this.list?.scrollToTop()
+    }
+
     if (this.props.onSelectionChanged) {
       const oldSelectedItemId = getItemIdFromRowIndex(
         prevState.rows,
@@ -291,7 +320,6 @@ export class SectionFilterList<
             style={{
               display: 'flex',
               color: token.colorTextTertiary,
-              marginRight: token.marginXXS,
             }}
           >
             <Octicon symbol={octicons.search} height={token.fontSizeLG} />
@@ -336,11 +364,16 @@ export class SectionFilterList<
     }
 
     return (
-      <div className="row-component filter-field-row">
+      <Flex
+        className="row-component filter-field-row"
+        align="center"
+        gap={token.marginXXS}
+        style={{ marginBlock: token.marginXXS }}
+      >
         {this.props.renderPreFilter?.()}
         {this.props.filterTextBox === undefined ? this.renderTextBox() : null}
         {this.props.renderPostFilter?.()}
-      </div>
+      </Flex>
     )
   }
 
@@ -413,7 +446,11 @@ export class SectionFilterList<
           sectionHasHeader={this.sectionHasHeader}
           getRowAriaLabel={this.getRowAriaLabel}
           getSectionAriaLabel={this.getSectionAriaLabel}
-          rowHeight={this.getRowHeight}
+          rowHeight={
+            typeof this.props.rowHeight === 'number'
+              ? this.props.rowHeight
+              : this.getRowHeight
+          }
           selectedRows={
             rowIndexPathEquals(this.state.selectedRow, InvalidRowIndexPath)
               ? []
@@ -421,6 +458,7 @@ export class SectionFilterList<
           }
           onSelectedRowChanged={this.onSelectedRowChanged}
           onRowClick={this.onRowClick}
+          onRowDoubleClick={this.onRowDoubleClick}
           onRowKeyDown={this.onRowKeyDown}
           onRowContextMenu={this.onRowContextMenu}
           canSelectRow={this.canSelectRow}
@@ -484,7 +522,10 @@ export class SectionFilterList<
   private renderRow = (index: RowIndexPath) => {
     const row = this.state.rows[index.section][index.row]
     if (row.kind === 'item') {
-      return this.props.renderItem(row.item, row.matches)
+      return this.props.renderItem(row.item, row.matches, row.depth)
+    } else if (row.kind === 'directory') {
+      const group = this.props.groups[this.state.groups[index.section]]
+      return this.props.tree?.renderDirectory(row, group.identifier) ?? null
     } else if (this.props.renderGroupHeader) {
       return this.props.renderGroupHeader(row.identifier)
     } else {
@@ -551,12 +592,28 @@ export class SectionFilterList<
   }
 
   private onRowClick = (index: RowIndexPath, source: ClickSource) => {
-    if (this.props.onItemClick) {
-      const row = this.state.rows[index.section][index.row]
+    // The second click precedes dblclick. Don't repeat the single-click action.
+    if (
+      this.props.onItemDoubleClick &&
+      source.kind === 'mouseclick' &&
+      source.event.detail > 1
+    ) {
+      return
+    }
 
-      if (row.kind === 'item') {
-        this.props.onItemClick(row.item, source)
-      }
+    const row = this.state.rows[index.section][index.row]
+    if (row.kind === 'item') {
+      this.props.onItemClick?.(row.item, source)
+    }
+  }
+
+  private onRowDoubleClick = (index: RowIndexPath, source: IMouseClickSource) => {
+    if (source.event.button !== 0 || this.props.disabled) {
+      return
+    }
+    const row = this.state.rows[index.section]?.[index.row]
+    if (row?.kind === 'item') {
+      this.props.onItemDoubleClick?.(row.item)
     }
   }
 
@@ -718,6 +775,31 @@ function getFirstVisibleRow<T extends IFilterListItem, GroupIdentifier>(
   return InvalidRowIndexPath
 }
 
+/** Use the best matching descendant for each shared path prefix. */
+function getDirectoryHighlights<T>(
+  items: ReadonlyArray<IMatch<T>>,
+  getPath: (item: T) => string
+) {
+  const highlights = new Map<string, ReadonlyArray<number>>()
+  for (const { item, matches } of items) {
+    const path = getPath(item)
+    let end = path.lastIndexOf('/')
+    while (end > 0) {
+      const prefix = path.slice(0, end)
+      if (highlights.has(prefix)) {
+        break
+      }
+      const start = prefix.lastIndexOf('/') + 1
+      highlights.set(
+        prefix,
+        matches.title.filter(i => i >= start && i < end).map(i => i - start)
+      )
+      end = start - 1
+    }
+  }
+  return highlights
+}
+
 function createStateUpdate<T extends IFilterListItem, GroupIdentifier>(
   props: ISectionFilterListProps<T, GroupIdentifier>,
   state: IFilterListState<T, GroupIdentifier> | null
@@ -749,7 +831,7 @@ function createStateUpdate<T extends IFilterListItem, GroupIdentifier>(
       groupRows.push({ kind: 'group', identifier: group.identifier })
     }
 
-    for (const { item, matches } of items) {
+    const appendItem = ({ item, matches }: IMatch<T>, depth?: number) => {
       if (selectedItem && item.id === selectedItem.id) {
         selectedRow = {
           section,
@@ -757,7 +839,31 @@ function createStateUpdate<T extends IFilterListItem, GroupIdentifier>(
         }
       }
 
-      groupRows.push({ kind: 'item', item, matches })
+      groupRows.push({ kind: 'item', item, matches, depth })
+    }
+
+    const { tree } = props
+    if (tree) {
+      const highlights = filter
+        ? getDirectoryHighlights(items, tree.getPath)
+        : null
+      const entries = getFileTreeRows(
+        items,
+        match => tree.getPath(match.item),
+        tree.getCollapsed(group.identifier)
+      )
+      for (const entry of entries) {
+        if (entry.kind === 'directory') {
+          const highlight = highlights?.get(entry.path)
+          groupRows.push(highlight?.length ? { ...entry, highlight } : entry)
+        } else {
+          appendItem(entry.item, entry.depth)
+        }
+      }
+    } else {
+      for (const item of items) {
+        appendItem(item)
+      }
     }
 
     rows.push(groupRows)

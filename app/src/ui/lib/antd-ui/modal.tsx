@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { Typography } from 'antd'
+import classNames from 'classnames'
 import { desktopToken as token } from '../antd-theme'
 import type { ReactNode } from 'react'
 
@@ -38,7 +39,11 @@ function ModalHeader({
   [key: string]: any
 }) {
   return (
-    <div {...rest} style={{ ...headerStyle, ...rest.style }}>
+    <div
+      {...rest}
+      className={classNames('modal-header', rest.className)}
+      style={{ ...headerStyle, ...rest.style }}
+    >
       {children}
     </div>
   )
@@ -77,7 +82,11 @@ function ModalBody({
   [key: string]: any
 }) {
   return (
-    <div {...rest} style={{ ...bodyStyle, ...rest.style }}>
+    <div
+      {...rest}
+      className={classNames('modal-body', rest.className)}
+      style={{ ...bodyStyle, ...rest.style }}
+    >
       {children}
     </div>
   )
@@ -91,7 +100,11 @@ function ModalFooter({
   [key: string]: any
 }) {
   return (
-    <div {...rest} style={{ ...footerStyle, ...rest.style }}>
+    <div
+      {...rest}
+      className={classNames('modal-footer', rest.className)}
+      style={{ ...footerStyle, ...rest.style }}
+    >
       {children}
     </div>
   )

@@ -178,7 +178,9 @@ export class ExpandableCommitSummary extends React.Component<IExpandableCommitSu
         {authors.map((user, i) => (
           <div className="author selectable" key={i}>
             <Avatar accounts={accounts} user={user} title={null} />
-            <div>{this.renderAuthor(user)}</div>
+            <div className="commit-summary-author-identity">
+              {this.renderAuthor(user)}
+            </div>
           </div>
         ))}
       </div>
@@ -363,6 +365,7 @@ export class ExpandableCommitSummary extends React.Component<IExpandableCommitSu
     return (
       <div
         id="expandable-commit-summary"
+        className="expandable-commit-summary"
         style={{
           padding: `${token.paddingXS}px ${token.paddingSM}px`,
           display: 'flex',
@@ -392,8 +395,18 @@ export class ExpandableCommitSummary extends React.Component<IExpandableCommitSu
     return (
       <div className="ecs-meta-item lines-added-deleted">
         <Octicon symbol={octicons.diff} />
-        <div style={{ color: token.colorSuccess }}>新增 {linesAdded} 行</div>
-        <div style={{ color: token.colorError }}>删除 {linesDeleted} 行</div>
+        <div
+          className="commit-lines-added"
+          style={{ color: token.colorSuccess }}
+        >
+          新增 {linesAdded} 行
+        </div>
+        <div
+          className="commit-lines-deleted"
+          style={{ color: token.colorError }}
+        >
+          删除 {linesDeleted} 行
+        </div>
       </div>
     )
   }

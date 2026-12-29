@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { Flex } from 'antd'
 import {
   IMenu,
   ISubmenuItem,
@@ -162,14 +163,16 @@ export class AppMenuBar extends React.Component<
 
   public render() {
     return (
-      <div
-        id="app-menu-bar"
+      <Flex
+        className="app-menu-bar"
+        id={appMenuId}
         ref={this.onMenuBarRef}
+        align="stretch"
+        style={{ alignSelf: 'stretch', minWidth: 0 }}
         role="menubar"
-        aria-label="Application menu"
       >
         {this.state.menuItems.map(this.renderMenuItem, this)}
-      </div>
+      </Flex>
     )
   }
 

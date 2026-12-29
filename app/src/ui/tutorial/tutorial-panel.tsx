@@ -93,7 +93,7 @@ export class TutorialPanel extends React.Component<
   public render() {
     return (
       <div className="tutorial-panel-component panel">
-        <div className="titleArea">
+        <div className="titleArea tutorial-panel-heading">
           <h3>Get started</h3>
           <img src={TutorialPanelImage} alt="Partially checked check list" />
         </div>
@@ -140,7 +140,7 @@ export class TutorialPanel extends React.Component<
                   </Tooltip>
                   , but feel free to use any.
                 </p>
-                <div className="action">
+                <div className="action tutorial-step-actions">
                   <Button
                     variant="ghost"
                     className="link-button-component"
@@ -178,7 +178,7 @@ export class TutorialPanel extends React.Component<
                 branch by going into the branch menu in the top bar and
               clicking "${__DARWIN__ ? 'New Branch' : 'New branch'}".`}
             </p>
-            <div className="action">
+            <div className="action tutorial-step-actions">
               <KeyboardShortcut
                 darwinKeys={['⌘', '⇧', 'N']}
                 keys={['Ctrl', 'Shift', 'N']}
@@ -208,7 +208,7 @@ export class TutorialPanel extends React.Component<
               file, save it, and come back.
             </p>
             {this.props.resolvedExternalEditor && (
-              <div className="action">
+              <div className="action tutorial-step-actions">
                 <Button
                   variant="secondary"
                   className="button-component"
@@ -251,12 +251,12 @@ export class TutorialPanel extends React.Component<
               your repository on GitHub. Publish using the third button in the
               top bar.
             </p>
-            <div className="action">
+            <div className="action tutorial-step-actions">
               <KeyboardShortcut darwinKeys={['⌘', 'P']} keys={['Ctrl', 'P']} />
             </div>
           </TutorialStepInstructions>
         </ol>
-        <div className="footer">
+        <div className="footer tutorial-panel-footer">
           <Button
             variant="secondary"
             className="button-component"

@@ -149,7 +149,7 @@ export class PullRequestListItem extends React.Component<
         onMouseLeave={this.onMouseLeave}
         onMouseUp={this.onMouseUp}
       >
-        <div>
+        <div className="pull-request-item-icon">
           <Octicon
             className="icon"
             symbol={
@@ -159,15 +159,15 @@ export class PullRequestListItem extends React.Component<
             }
           />
         </div>
-        <div className="info">
+        <div className="info pull-request-item-details">
           <Tooltip delay={400} isDisabled={!title}>
             <Tooltip.Trigger
               role="presentation"
               tabIndex={-1}
-              className="title"
               render={props => (
                 <div
                   {...props}
+                  className="title pull-request-item-title"
                   onMouseEnter={whenClipped(props.onMouseEnter)}
                   onPointerEnter={whenClipped(props.onPointerEnter)}
                   onFocus={whenClipped(props.onFocus)}
@@ -177,17 +177,17 @@ export class PullRequestListItem extends React.Component<
               <HighlightText text={title || ''} highlight={matches.title} />
             </Tooltip.Trigger>
             <Tooltip.Content>
-              <div className="tooltip-content">{title}</div>
+              <div className="tooltip-content pull-request-title-tooltip">{title}</div>
             </Tooltip.Content>
           </Tooltip>
           <Tooltip delay={400} isDisabled={!subtitle}>
             <Tooltip.Trigger
               role="presentation"
               tabIndex={-1}
-              className="subtitle"
               render={props => (
                 <div
                   {...props}
+                  className="subtitle pull-request-item-subtitle"
                   onMouseEnter={whenClipped(props.onMouseEnter)}
                   onPointerEnter={whenClipped(props.onPointerEnter)}
                   onFocus={whenClipped(props.onFocus)}
@@ -200,7 +200,7 @@ export class PullRequestListItem extends React.Component<
               />
             </Tooltip.Trigger>
             <Tooltip.Content>
-              <div className="tooltip-content">{subtitle}</div>
+              <div className="tooltip-content pull-request-subtitle-tooltip">{subtitle}</div>
             </Tooltip.Content>
           </Tooltip>
         </div>

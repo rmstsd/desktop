@@ -13,6 +13,7 @@ import { ComputedAction } from '../../../src/models/computed-action'
 import { Branch, BranchType } from '../../../src/models/branch'
 import { TipState } from '../../../src/models/tip'
 import { setupEmptyRepository } from '../../helpers/repositories'
+import { makeCommit } from '../../helpers/repository-scaffolding'
 
 describe('AppStore history', () => {
   let appStore: AppStore
@@ -154,6 +155,128 @@ describe('AppStore history', () => {
 
     return { repository, cache, gitStore, show, getScope }
   }
+
+  const query = {
+    field: 'message',
+    text: 'example',
+    allHistory: true,
+    onlyMatches: true,
+  } as const
+
+  it('loads uncached matches and restores the original history after multiple searches', async t => {
+    const { repository, gitStore, cache } = await setupScopedHistory(t)
+    await makeCommit(repository, {
+      entries: [{ path: 'a', contents: 'old' }],
+      commitMessage: 'Older example',
+    })
+    await makeCommit(repository, {
+      entries: [{ path: 'a', contents: 'new' }],
+      commitMessage: 'Recent example',
+    })
+    const state = () => cache.get(repository)
+    cache.update(repository, () => ({ commitLookup: gitStore.commitLookup }))
+    const before = state().compareState.commitSHAs
+    const { signal } = new AbortController()
+    await appStore._searchHistory(repository, query, signal)
+    const results = state().compareState.commitSHAs
+    assert.deepStrictEqual(
+      results.map(sha => state().commitLookup.get(sha)?.summary),
+      ['Recent example', 'Older example']
+    )
+    assert.deepStrictEqual(state().commitSelection.shas, [results[0]])
+    await appStore._searchHistory(
+      repository,
+      { ...query, text: 'older' },
+      signal
+    )
+    assert.deepStrictEqual(state().compareState.commitSHAs, [results[1]])
+    assert.deepStrictEqual(state().commitSelection.shas, [results[1]])
+    await appStore._searchHistory(repository, undefined, signal)
+    assert.strictEqual(state().compareState.search, undefined)
+    assert.strictEqual(state().compareState.commitSHAs, before)
+    assert.deepStrictEqual(state().commitSelection.shas, ['initial'])
+  })
+
+  it('keeps unmatched context on refresh, and selecting the current branch exits search', async t => {
+    const { repository, cache, gitStore } = await setupScopedHistory(t)
+    const state = () => cache.get(repository)
+    const original = state().compareState.commitSHAs
+    t.mock.method(gitStore, 'loadLocalCommits', async () => [])
+    const load = t.mock.method(gitStore, 'loadCommitBatch', async () => [])
+    await appStore._searchHistory(
+      repository,
+      { ...query, allHistory: false, onlyMatches: false },
+      new AbortController().signal
+    )
+    await appStore._loadNextCommitBatch(repository)
+    await appStore._changeRepositorySection(
+      repository,
+      RepositorySectionTab.History
+    )
+    assert.strictEqual(state().compareState.commitSHAs, original)
+    assert.deepStrictEqual(state().compareState.search?.matches, [])
+    assert.deepStrictEqual(state().commitSelection.shas, [])
+    await appStore._showHistory(repository, {
+      kind: HistoryTabMode.History,
+      scope: 'current',
+    })
+    assert.strictEqual(state().compareState.search, undefined)
+    assert.deepStrictEqual(state().commitSelection.shas, ['initial'])
+    assert.strictEqual(load.mock.callCount(), 0)
+  })
+
+  it('pages only through search results and rejects a late page after clearing', async t => {
+    const { repository, cache, gitStore } = await setupScopedHistory(t)
+    const original = cache.get(repository).compareState.commitSHAs
+    const matches = ['first', 'second', 'third']
+    cache.updateCompareState(repository, () => ({
+      search: {
+        query,
+        matches,
+        originalCommitSHAs: original,
+        originalSelection: { shas: ['initial'], isContiguous: true },
+      },
+      commitSHAs: ['first'],
+    }))
+    const load = t.mock.method(gitStore, 'loadSearchBatch', async () => [
+      'second',
+    ])
+    await appStore._loadNextCommitBatch(repository)
+    assert.deepStrictEqual(load.mock.calls[0].arguments, [matches, 1])
+    assert.deepStrictEqual(cache.get(repository).compareState.commitSHAs, [
+      'first',
+      'second',
+    ])
+    load.mock.mockImplementationOnce(async () => {
+      await appStore._searchHistory(
+        repository,
+        undefined,
+        new AbortController().signal
+      )
+      return ['third']
+    })
+    await appStore._loadNextCommitBatch(repository)
+    assert.strictEqual(cache.get(repository).compareState.commitSHAs, original)
+    assert.strictEqual(cache.get(repository).compareState.search, undefined)
+  })
+
+  it('discards search hits when the branch changes during loading', async t => {
+    const { repository, cache, gitStore, show } = await setupScopedHistory(t)
+    t.mock.method(gitStore, 'loadCommitBatch', async () => ['remote'])
+    t.mock.method(gitStore, 'loadSearchBatch', async () => {
+      await show({ ref: remoteTopic.ref })
+      return ['stale']
+    })
+    await appStore._searchHistory(
+      repository,
+      query,
+      new AbortController().signal
+    )
+    const { compareState, commitSelection } = cache.get(repository)
+    assert.strictEqual(compareState.search, undefined)
+    assert.deepStrictEqual(compareState.commitSHAs, ['remote'])
+    assert.deepStrictEqual(commitSelection.shas, ['remote'])
+  })
 
   it('keeps the latest preview when comparing another branch before the first preview finishes', async t => {
     const { repository, cache, gitStore } = await setupScopedHistory(t)

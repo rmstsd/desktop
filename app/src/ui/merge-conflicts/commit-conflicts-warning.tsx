@@ -12,7 +12,7 @@ import { Dispatcher } from '../dispatcher'
 import { Repository } from '../../models/repository'
 import { ICommitContext } from '../../models/commit'
 import { WorkingDirectoryFileChange } from '../../models/status'
-import { PathText } from '../lib/path-text'
+import { DialogPathList } from '../lib/dialog-path-list'
 import { DefaultCommitMessage } from '../../models/commit-message'
 
 interface ICommitConflictsWarningProps {
@@ -47,20 +47,6 @@ export class CommitConflictsWarning extends React.Component<
     this.props.dispatcher.setCommitMessage(
       this.props.repository,
       DefaultCommitMessage
-    )
-  }
-
-  private renderFiles(files: ReadonlyArray<WorkingDirectoryFileChange>) {
-    return (
-      <div className="conflicted-files-text">
-        <ul>
-          {files.map(f => (
-            <li key={f.path}>
-              <PathText path={f.path} />
-            </li>
-          ))}
-        </ul>
-      </div>
     )
   }
 
@@ -103,6 +89,7 @@ export class CommitConflictsWarning extends React.Component<
             </Flex>
             <Form onFinish={() => submit()} onReset={dismiss} layout="vertical">
               <Flex
+                className="commit-conflicts-warning-body"
                 vertical={true}
                 style={{ flex: '1 1 auto', minWidth: 0, minHeight: 0 }}
               >
@@ -118,7 +105,10 @@ export class CommitConflictsWarning extends React.Component<
                   }}
                 >
                   <p>如果继续提交，以下仍有冲突的文件将被提交到仓库：</p>
-                  {this.renderFiles(this.props.files)}
+                  <DialogPathList
+                    className="commit-conflicts-file-list"
+                    items={this.props.files}
+                  />
                   <p>确定要提交这些有冲突的文件吗？</p>
                 </Flex>
                 <Flex
@@ -132,7 +122,12 @@ export class CommitConflictsWarning extends React.Component<
                     borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
                   }}
                 >
-                  <Flex gap={token.marginXS} justify="end" wrap={true}>
+                  <Flex
+                    className="commit-conflicts-warning-actions"
+                    gap={token.marginXS}
+                    justify="end"
+                    wrap={true}
+                  >
                     <Button
                       type="default"
                       htmlType="submit"

@@ -132,7 +132,7 @@ export class PullRequestComment extends React.Component<
     const openInBrowserText = __DARWIN__ ? 'Open in Browser' : 'Open in browser'
 
     return (
-      <div className="row-component">
+      <div className="row-component pull-request-comment-actions">
         <div className="footer-links">
           <Link
             href={comment.html_url}

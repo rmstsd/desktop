@@ -1,6 +1,28 @@
 import 'fake-indexeddb/auto'
 import 'global-jsdom/register'
+import { registerHooks } from 'node:module'
 import { mock } from 'node:test'
+
+// Run Monaco's real widgets in jsdom. Node doesn't load their bundled styles
+// and global-jsdom doesn't expose the window event methods on globalThis.
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (
+      context.parentURL?.includes('/monaco-editor/') &&
+      specifier.endsWith('.css')
+    ) {
+      return {
+        url: new URL('./empty-style.mjs', import.meta.url).href,
+        shortCircuit: true,
+      }
+    }
+    return nextResolve(specifier, context)
+  },
+})
+Object.assign(globalThis, {
+  addEventListener: window.addEventListener.bind(window),
+  removeEventListener: window.removeEventListener.bind(window),
+})
 
 // React Aria chooses its input event listeners when modules are loaded.
 // jsdom lacks PointerEvent in this version.

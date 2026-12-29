@@ -75,6 +75,7 @@ export class SuggestedAction extends React.Component<ISuggestedActionProps> {
     } = this.props
     return (
       <Flex
+        className="workspace-suggested-action"
         align="center"
         wrap={true}
         gap={token.marginSM}
@@ -87,6 +88,7 @@ export class SuggestedAction extends React.Component<ISuggestedActionProps> {
       >
         {image}
         <Flex
+          className="suggested-action-description"
           vertical={true}
           gap={token.marginXXS}
           style={{ flex: '1 1 22em', minWidth: 0 }}

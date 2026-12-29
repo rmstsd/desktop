@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { Typography } from 'antd'
+import classNames from 'classnames'
 import type { ReactNode } from 'react'
 import { findElements } from './util'
 
@@ -75,10 +76,12 @@ export function Disclosure(props: Record<string, any>) {
   )
 
   return (
-    <div className={rest.className}>
+    <div className={classNames('disclosure-panel', rest.className)}>
       {trigger}
       {expanded && React.isValidElement(contentElement) ? (
-        <div>{contentElementAsAny.props.children}</div>
+        <div className="disclosure-content">
+          {contentElementAsAny.props.children}
+        </div>
       ) : null}
     </div>
   )

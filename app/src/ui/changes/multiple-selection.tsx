@@ -18,9 +18,12 @@ export class MultipleSelection extends React.Component<
 > {
   public render() {
     return (
-      <Surface className="panel blankslate" id="no-changes">
+      <Surface
+        className="panel blankslate selected-files-overview"
+        id="no-changes"
+      >
         <img src={BlankSlateImage} className="blankslate-image" alt="" />
-        <div>已选择 {this.props.count} 个文件</div>
+        <div className="selected-files-count">已选择 {this.props.count} 个文件</div>
       </Surface>
     )
   }

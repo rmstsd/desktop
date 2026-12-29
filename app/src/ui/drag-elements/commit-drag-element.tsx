@@ -1,187 +1,122 @@
+import { Badge, Flex, Typography } from 'antd'
 import classNames from 'classnames'
-import { Disposable } from 'event-kit'
 import * as React from 'react'
 import { dragAndDropManager } from '../../lib/drag-and-drop-manager'
-import { assertNever } from '../../lib/fatal-error'
 import { Commit } from '../../models/commit'
-import { DragType, DropTarget, DropTargetType } from '../../models/drag-drop'
-import { GitHubRepository } from '../../models/github-repository'
-import { CommitListItem } from '../history/commit-list-item'
+import { DropTarget, DropTargetType } from '../../models/drag-drop'
+import { desktopToken as token } from '../lib/antd-theme'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
-import { Account } from '../../models/account'
 
 interface ICommitDragElementProps {
   readonly commit: Commit
   readonly selectedCommits: ReadonlyArray<Commit>
-  readonly gitHubRepository: GitHubRepository | null
-  /**
-   * Whether or not this is shown for a keyboard-based insertion (like reordering
-   * commits). Optional. Default: false
-   */
   readonly isKeyboardInsertion?: boolean
-  readonly accounts: ReadonlyArray<Account>
+  readonly reorderingEnabled?: boolean
 }
 
-interface ICommitDragElementState {
-  readonly showTooltip: boolean
-  readonly currentDropTarget: DropTarget | null
+function subscribeToDropTarget(onChange: () => void) {
+  const subscription = dragAndDropManager.onDropTargetChanged(onChange)
+  return () => subscription.dispose()
 }
 
-export class CommitDragElement extends React.Component<
-  ICommitDragElementProps,
-  ICommitDragElementState
-> {
-  private timeoutId: number | null = null
-  private onEnterDropTarget: Disposable | null = null
-  private onLeaveDropTargetDisposable: Disposable | null = null
-
-  public constructor(props: ICommitDragElementProps) {
-    super(props)
-    this.state = {
-      showTooltip: false,
-      currentDropTarget: null,
-    }
+function getDragInstructions(
+  target: DropTarget | null,
+  count: number,
+  keyboard: boolean,
+  reorderingEnabled: boolean
+) {
+  if (keyboard) {
+    return '按 ↑ ↓ 选择位置，回车确认'
   }
 
-  private clearTimeout() {
-    if (this.timeoutId !== null) {
-      window.clearTimeout(this.timeoutId)
-    }
+  switch (target?.type) {
+    case DropTargetType.Branch:
+      return `拣选到 ${target.branchName}`
+    case DropTargetType.Commit:
+      return `将 ${count + 1} 个提交压缩为一个`
+    case DropTargetType.ListInsertionPoint:
+      return `将 ${count} 个提交移到此处`
+    default:
+      return reorderingEnabled ? '拖到提交之间调整顺序' : '拖到分支以拣选'
   }
+}
 
-  private setToolTipTimer(time: number) {
-    if (__DARWIN__) {
-      // For macOs, we styled the copy to message to look like a native tool tip
-      // that appears when hovering over a element with the title attribute. We
-      // also are implementing this timeout to have similar hover-to-see feel.
-      this.setState({ showTooltip: false })
+/** A compact preview shared by pointer and keyboard reordering. */
+export function CommitDragElement({
+  commit,
+  selectedCommits,
+  isKeyboardInsertion = false,
+  reorderingEnabled = false,
+}: ICommitDragElementProps) {
+  const target = React.useSyncExternalStore(
+    subscribeToDropTarget,
+    () => dragAndDropManager.dropTarget
+  )
+  const count = selectedCommits.length
+  const squashing = target?.type === DropTargetType.Commit
+  const accent = squashing ? token.colorWarning : token.colorPrimary
+  const instructions = getDragInstructions(
+    target,
+    count,
+    isKeyboardInsertion,
+    reorderingEnabled
+  )
 
-      this.clearTimeout()
-
-      this.timeoutId = window.setTimeout(
-        () => this.setState({ showTooltip: true }),
-        time
-      )
-    } else {
-      this.setState({ showTooltip: true })
-    }
-  }
-
-  private renderDragToolTip() {
-    const { showTooltip, currentDropTarget } = this.state
-    if (!showTooltip || currentDropTarget === null) {
-      return
-    }
-
-    let toolTipContents
-    switch (currentDropTarget.type) {
-      case DropTargetType.Branch:
-        const copyToPlus = __DARWIN__ ? null : (
-          <Octicon className="copy-to-icon" symbol={octicons.plus} />
-        )
-        toolTipContents = (
-          <>
-            {copyToPlus}
-            <span>
-              <span className="copy-to">拣选到</span>
-              <span className="branch-name">
-                {currentDropTarget.branchName}
-              </span>
-            </span>
-          </>
-        )
-        break
-      case DropTargetType.Commit:
-        // Selected commits (being dragged) + the one commit it is squashed (dropped) on.
-        const commitsBeingSquashedCount = this.props.selectedCommits.length + 1
-        toolTipContents = (
-          <span>将 {commitsBeingSquashedCount} 个提交压缩为一个</span>
-        )
-        break
-      case DropTargetType.ListInsertionPoint:
-        if (currentDropTarget.data.type !== DragType.Commit) {
-          toolTipContents = <span>插入到此处</span>
-          break
-        }
-
-        toolTipContents = (
-          <span>将 {currentDropTarget.data.commits.length} 个提交移到此处</span>
-        )
-        break
-      default:
-        assertNever(
-          currentDropTarget,
-          `Unknown drop target type: ${currentDropTarget}`
-        )
-    }
-
-    return (
-      <div className="tool-tip-contents">
-        <div>{toolTipContents}</div>
-      </div>
-    )
-  }
-
-  public componentDidMount() {
-    this.onEnterDropTarget = dragAndDropManager.onEnterDropTarget(
-      dropTarget => {
-        this.setState({ currentDropTarget: dropTarget })
-        switch (dropTarget.type) {
-          case DropTargetType.Branch:
-          case DropTargetType.Commit:
-          case DropTargetType.ListInsertionPoint:
-            this.setToolTipTimer(1500)
-            break
-          default:
-            assertNever(dropTarget, `Unknown drop target type: ${dropTarget}`)
-        }
-      }
-    )
-
-    this.onLeaveDropTargetDisposable = dragAndDropManager.onLeaveDropTarget(
-      () => {
-        this.setState({ currentDropTarget: null, showTooltip: false })
-      }
-    )
-  }
-
-  public componentWillUnmount() {
-    this.clearTimeout()
-
-    if (this.onEnterDropTarget !== null) {
-      this.onEnterDropTarget.dispose()
-      this.onEnterDropTarget = null
-    }
-
-    if (this.onLeaveDropTargetDisposable !== null) {
-      this.onLeaveDropTargetDisposable.dispose()
-      this.onLeaveDropTargetDisposable = null
-    }
-  }
-
-  public render() {
-    const { commit, gitHubRepository, selectedCommits } = this.props
-    const count = selectedCommits.length
-
-    const className = classNames({
-      'multiple-selected': count > 1,
-      'in-keyboard-insertion-mode': this.props.isKeyboardInsertion ?? false,
-    })
-    return (
-      <div id="commit-drag-element" className={className}>
-        <div className="commit-box">
-          <div className="count">{count}</div>
-          <CommitListItem
-            gitHubRepository={gitHubRepository}
-            commit={commit}
-            selectedCommits={selectedCommits}
-            showUnpushedIndicator={false}
-            accounts={this.props.accounts}
-          />
-        </div>
-        {this.renderDragToolTip()}
-      </div>
-    )
-  }
+  return (
+    <Flex
+      id="commit-drag-element"
+      className={classNames('commit-drag-preview', {
+        'multiple-selected': count > 1,
+        'in-keyboard-insertion-mode': isKeyboardInsertion,
+      })}
+      vertical={true}
+      gap={token.marginXXS}
+      style={{
+        width: token.controlHeight * 9,
+        maxWidth: `calc(100vw - ${token.margin * 2}px)`,
+        padding: `${token.paddingXS}px ${token.paddingSM}px`,
+        border: `${token.lineWidth}px solid ${squashing ? token.colorWarningBorder : token.colorPrimaryBorder}`,
+        borderRadius: token.borderRadiusLG,
+        background: token.colorBgElevated,
+        boxShadow: token.boxShadowSecondary,
+        pointerEvents: 'none',
+        userSelect: 'none',
+      }}
+    >
+      <Flex
+        className="commit-drag-summary"
+        align="center"
+        gap={token.marginXS}
+        style={{ minWidth: 0, color: accent }}
+      >
+        <Octicon symbol={octicons.gitCommit} height={token.fontSizeLG} />
+        <Typography.Text strong={true} ellipsis={true} style={{ flex: 1 }}>
+          {commit.summary || '空提交信息'}
+        </Typography.Text>
+        {count > 1 && (
+          <Badge color={accent} count={count} overflowCount={count} />
+        )}
+      </Flex>
+      <Flex
+        className="commit-drag-instructions"
+        align="center"
+        justify="space-between"
+        gap={token.marginXS}
+      >
+        <Typography.Text
+          ellipsis={true}
+          style={{
+            color:
+              target || isKeyboardInsertion ? accent : token.colorTextSecondary,
+          }}
+        >
+          {instructions}
+        </Typography.Text>
+        <Typography.Text type="secondary" style={{ flex: 'none' }}>
+          Esc 取消
+        </Typography.Text>
+      </Flex>
+    </Flex>
+  )
 }

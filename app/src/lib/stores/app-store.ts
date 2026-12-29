@@ -194,6 +194,7 @@ import {
   ConflictState,
   IConstrainedValue,
   ICompareState,
+  IHistorySearchResult,
   CommitOptions,
 } from '../app-state'
 import {
@@ -205,6 +206,7 @@ import {
 import { assertNever, fatalError, forceUnwrap } from '../fatal-error'
 
 import { formatCommitMessage } from '../format-commit-message'
+import { searchHistory, type IHistorySearchQuery } from '../git/history-search'
 import {
   getAccountForCopilot,
   getAccountForRepository,
@@ -737,9 +739,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
 
   /** The user's preferred shell. */
   private selectedShell: Shell = DefaultShell
-
-  /** The current repository filter text */
-  private repositoryFilterText: string = ''
 
   /** A slower log request must not replace a newer branch selection. */
   private readonly pendingComparisons = new WeakMap<GitStore, CompareAction>()
@@ -1444,7 +1443,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
       hideWhitespaceInPullRequestDiff: this.hideWhitespaceInPullRequestDiff,
       showSideBySideDiff: this.showSideBySideDiff,
       selectedShell: this.selectedShell,
-      repositoryFilterText: this.repositoryFilterText,
       resolvedExternalEditor: this.resolvedExternalEditor,
       selectedCloneRepositoryTab: this.selectedCloneRepositoryTab,
       selectedCloneAccount: this.selectedCloneAccount,
@@ -1869,7 +1867,11 @@ export class AppStore extends TypedBaseStore<IAppState> {
       }
     }
 
-    if (selectedSHA === null && commitSHAs.length > 0) {
+    if (
+      selectedSHA === null &&
+      commitSHAs.length > 0 &&
+      state.compareState.search?.matches.length !== 0
+    ) {
       this._changeCommitSelection(repository, [commitSHAs[0]], true)
       await this.assistedCommits.readers.loadHistory(repository)
     }
@@ -1945,12 +1947,21 @@ export class AppStore extends TypedBaseStore<IAppState> {
     }
     const history = this._executeCompare(repository, action)
     if (selectedSection === RepositorySectionTab.History) {
-      return history
+      await history
+    } else {
+      await Promise.all([
+        history,
+        this._changeRepositorySection(repository, RepositorySectionTab.History),
+      ])
     }
-    await Promise.all([
-      history,
-      this._changeRepositorySection(repository, RepositorySectionTab.History),
-    ])
+    // Explicitly selecting the current branch also leaves its search results.
+    const { search } = compareState
+    if (
+      search &&
+      this.repositoryStateCache.get(repository).compareState.search === search
+    ) {
+      await this.restoreHistory(repository, search)
+    }
   }
 
   /** This shouldn't be called directly. See `Dispatcher`. */
@@ -1995,7 +2006,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
         !scopeChanged &&
         tip !== null &&
         tip === compareState.tip &&
-        commitSHAs.length > 0
+        (commitSHAs.length > 0 || compareState.search !== undefined)
       ) {
         return
       }
@@ -2016,6 +2027,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
         tip,
         formState: { kind: HistoryTabMode.History, scope },
         commitSHAs: commits,
+        search: undefined,
         shasToHighlight: [],
         mergeStatus: null,
         filterText: '',
@@ -2080,6 +2092,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
       formState: newState,
       filterText: comparisonBranch.name,
       commitSHAs,
+      search: undefined,
       mergeStatus: base ? { kind: ComputedAction.Loading } : null,
     }))
 
@@ -2138,6 +2151,82 @@ export class AppStore extends TypedBaseStore<IAppState> {
     this.emitUpdate()
   }
 
+  private async restoreHistory(
+    repository: Repository,
+    search: IHistorySearchResult
+  ) {
+    const { shas, isContiguous } = search.originalSelection
+    this.repositoryStateCache.updateCompareState(repository, () => ({
+      commitSHAs: search.originalCommitSHAs,
+      search: undefined,
+      shasToHighlight: [],
+    }))
+    this._changeCommitSelection(repository, shas, isContiguous)
+    this.emitUpdate()
+    if (shas.length) {
+      await this.assistedCommits.readers.loadHistory(repository)
+    }
+  }
+
+  /** Keep the unfiltered page and selection intact across consecutive searches. */
+  public async _searchHistory(
+    repository: Repository,
+    query: IHistorySearchQuery | undefined,
+    signal: AbortSignal
+  ) {
+    const { compareState, commitSelection, commitLookup } =
+      this.repositoryStateCache.get(repository)
+    const { search, formState } = compareState
+    if (!query?.text.trim()) {
+      if (search && !signal.aborted) {
+        await this.restoreHistory(repository, search)
+      }
+      return
+    }
+
+    const originalCommitSHAs =
+      search?.originalCommitSHAs ?? compareState.commitSHAs
+    const { shas, isContiguous } = search?.originalSelection ?? commitSelection
+    const matches = await searchHistory(
+      repository,
+      query,
+      originalCommitSHAs,
+      commitLookup,
+      signal
+    )
+    const gitStore = this.gitStoreCache.get(repository)
+    const commitSHAs = query.allHistory
+      ? await gitStore.loadSearchBatch(matches, 0, signal)
+      : query.onlyMatches
+        ? matches
+        : originalCommitSHAs
+    const current = this.repositoryStateCache.get(repository).compareState
+    if (
+      signal.aborted ||
+      current.formState !== formState ||
+      current.search !== search
+    ) {
+      return
+    }
+
+    this.repositoryStateCache.updateCompareState(repository, () => ({
+      search: {
+        query,
+        matches,
+        originalCommitSHAs: search?.originalCommitSHAs ?? current.commitSHAs,
+        originalSelection: { shas, isContiguous },
+      },
+      commitSHAs,
+      shasToHighlight: [],
+    }))
+    const first = matches[0]
+    this._changeCommitSelection(repository, first ? [first] : [], true)
+    this.emitUpdate()
+    if (first) {
+      await this.assistedCommits.readers.loadHistory(repository)
+    }
+  }
+
   /** This shouldn't be called directly. See `Dispatcher`. */
   public async _loadNextCommitBatch(repository: Repository): Promise<void> {
     return withRepositoryGitOperation(repository.path, 'read', () =>
@@ -2151,7 +2240,27 @@ export class AppStore extends TypedBaseStore<IAppState> {
     const gitStore = this.gitStoreCache.get(repository)
 
     const state = this.repositoryStateCache.get(repository)
-    const { formState } = state.compareState
+    const { formState, search, commitSHAs } = state.compareState
+    if (search) {
+      if (
+        !search.query.allHistory ||
+        commitSHAs.length >= search.matches.length
+      ) {
+        return
+      }
+      const page = await gitStore.loadSearchBatch(
+        search.matches,
+        commitSHAs.length
+      )
+      const latest = this.repositoryStateCache.get(repository).compareState
+      if (latest.search === search && latest.commitSHAs === commitSHAs) {
+        this.repositoryStateCache.updateCompareState(repository, () => ({
+          commitSHAs: commitSHAs.concat(page),
+        }))
+        this.emitUpdate()
+      }
+      return
+    }
     if (formState.kind === HistoryTabMode.History) {
       const commits = state.compareState.commitSHAs
       const revision = getHistoryRevision(formState.scope)
@@ -2187,7 +2296,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
 
       // History may have been refreshed while this batch was loading.
       const { compareState } = this.repositoryStateCache.get(repository)
-      if (compareState.commitSHAs !== commits) {
+      if (compareState.search || compareState.commitSHAs !== commits) {
         return
       }
 
@@ -2260,12 +2369,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
     if (firstFileOrDefault !== null) {
       await this._changeFileSelection(repository, firstFileOrDefault)
     }
-  }
-
-  /** This shouldn't be called directly. See `Dispatcher`. */
-  public async _setRepositoryFilterText(text: string): Promise<void> {
-    this.repositoryFilterText = text
-    this.emitUpdate()
   }
 
   /** This shouldn't be called directly. See `Dispatcher`. */
@@ -4918,17 +5021,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
     }
 
     this.emitUpdate()
-
-    // If the user is opening the repository list and we haven't yet
-    // started to refresh the repository indicators let's do so.
-    if (
-      foldout.type === FoldoutType.Repository &&
-      this.repositoryIndicatorsEnabled
-    ) {
-      // N.B: RepositoryIndicatorUpdater.prototype.start is
-      // idempotent.
-      this.repositoryIndicatorUpdater.start()
-    }
   }
 
   /** This shouldn't be called directly. See `Dispatcher`. */
@@ -10192,14 +10284,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
       }
     } catch (err) {
       this.emitError(err)
-      return
-    }
-
-    const allRepositories = await this.repositoriesStore.getAll()
-    if (allRepositories.length === 0) {
-      this._closeFoldout(FoldoutType.Repository)
-    } else {
-      this._showFoldout({ type: FoldoutType.Repository })
     }
   }
 

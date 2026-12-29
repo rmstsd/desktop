@@ -60,7 +60,7 @@ export class ContinueRebase extends React.Component<IContinueRebaseProps, {}> {
     ) : undefined
 
     return (
-      <div id="continue-rebase">
+      <div id="continue-rebase" className="continue-rebase-actions">
         <Tooltip delay={400} isDisabled={!tooltip}>
           <Button
             variant="primary"

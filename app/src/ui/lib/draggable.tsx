@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { dragAndDropManager } from '../../lib/drag-and-drop-manager'
 import { mouseScroller } from '../../lib/mouse-scroller'
-import { sleep } from '../../lib/promise'
+import { desktopToken as token } from './antd-theme'
 import { DropTargetSelector } from '../../models/drag-drop'
 
 interface IDraggableProps {
@@ -39,18 +39,16 @@ interface IDraggableProps {
 }
 
 export class Draggable extends React.Component<IDraggableProps> {
-  private hasDragStarted: boolean = false
-  private hasDragEnded: boolean = false
+  private origin: { x: number; y: number } | null = null
+  private hasDragStarted = false
   private dragElement: HTMLElement | null = null
-  private elemBelow: Element | null = null
-  // Default offset to place the cursor slightly above the top left corner of
-  // the drag element. Note: if placed at (0,0) or cursor is inside the
-  // dragElement then elemBelow will always return the dragElement and cannot
-  // detect drop targets or scroll elements.
-  private verticalOffset: number = __DARWIN__ ? 32 : 15
 
-  public componentDidMount() {
-    this.dragElement = document.getElementById('dragElement')
+  public componentWillUnmount() {
+    // Scrolling a virtual list can unmount the source row mid-drag. Its
+    // document listeners must keep tracking the drag until release or cancel.
+    if (!this.hasDragStarted) {
+      this.cancelDrag()
+    }
   }
 
   /**
@@ -81,123 +79,115 @@ export class Draggable extends React.Component<IDraggableProps> {
     return !isSpecialClick && this.props.isEnabled
   }
 
-  private initializeDrag(): void {
-    this.hasDragStarted = false
-    this.elemBelow = null
-  }
-
-  /**
-   * Invokes the drag event.
-   *
-   * - clears variables from last drag
-   * - sets up mouse move and mouse up listeners
-   */
-  private onMouseDown = async (event: React.MouseEvent<HTMLDivElement>) => {
+  private onMouseDown = (event: React.MouseEvent<HTMLDivElement>) => {
     if (!this.canDragCommit(event)) {
       return
     }
-    this.hasDragEnded = false
-    document.onmouseup = this.handleDragEndEvent
-    await sleep(100)
-    if (this.hasDragEnded) {
-      return
-    }
 
-    this.initializeDrag()
-    document.addEventListener('mousemove', this.onMouseMove)
+    this.origin = { x: event.clientX, y: event.clientY }
+    document.addEventListener('mousemove', this.onMouseMove, true)
+    document.addEventListener('mouseup', this.onMouseUp)
+    window.addEventListener('keydown', this.onKeyDown, true)
+    window.addEventListener('blur', this.cancelDrag)
   }
 
-  /**
-   * During drag event
-   *
-   * Note: A drag is not started until a user moves their mouse. This is
-   * important or the drag will start and drag element will render for a user
-   * just clicking a draggable element.
-   */
-  private onMouseMove = (moveEvent: MouseEvent) => {
-    if (this.hasDragEnded) {
-      this.onDragEnd()
+  private onMouseMove = (event: MouseEvent) => {
+    if (this.origin === null) {
+      return
+    }
+    if ((event.buttons & 1) === 0) {
+      this.cancelDrag()
       return
     }
 
-    // Clear any selection made during the drag delay and stop it growing.
-    moveEvent.preventDefault()
+    const { clientX: x, clientY: y } = event
     if (!this.hasDragStarted) {
-      document.getSelection()?.removeAllRanges()
-      this.props.onRenderDragElement()
-      this.props.onDragStart()
-      dragAndDropManager.dragStarted()
+      // Ignore click jitter without missing a quick drag between rows.
+      if (Math.hypot(x - this.origin.x, y - this.origin.y) < 4) {
+        return
+      }
+      if (!this.props.isEnabled) {
+        this.cancelDrag()
+        return
+      }
       this.hasDragStarted = true
-      window.addEventListener('keyup', this.onKeyUp)
+      document.getSelection()?.removeAllRanges()
+      this.dragElement = document.getElementById('dragElement')
+      this.props.onDragStart()
+      this.props.onRenderDragElement()
+      dragAndDropManager.dragStarted()
     }
 
-    // move drag element where mouse is
+    event.preventDefault()
     if (this.dragElement !== null) {
-      this.dragElement.style.left = moveEvent.pageX + 0 + 'px'
-      this.dragElement.style.top = moveEvent.pageY + this.verticalOffset + 'px'
+      // Percentages in translate refer to the preview itself, including when
+      // it mounts a frame after the first move. Keep it inside the window.
+      const gap = token.margin
+      const left = `clamp(${gap}px, ${x + gap}px, 100vw - 100% - ${gap}px)`
+      const top =
+        window.innerHeight - y < token.controlHeight * 3
+          ? `max(${gap}px, ${y - gap}px - 100%)`
+          : `${y + gap}px`
+      this.dragElement.style.transform = `translate(${left}, ${top})`
     }
 
-    // inspect element mouse is is hovering over
-    this.elemBelow = document.elementFromPoint(
-      moveEvent.clientX,
-      moveEvent.clientY
-    )
-
-    if (this.elemBelow === null) {
+    const target = document.elementFromPoint(x, y)
+    if (target === null) {
       mouseScroller.clearScrollTimer()
-      return
+    } else {
+      mouseScroller.setupMouseScroll(target, y)
     }
-
-    mouseScroller.setupMouseScroll(this.elemBelow, moveEvent.clientY)
   }
 
-  /**
-   * End a drag event
-   */
-  private handleDragEndEvent = () => {
-    this.hasDragEnded = true
+  private onMouseUp = (event: MouseEvent) => {
+    if (event.button !== 0) {
+      return
+    }
+    const target = event.target
+    this.endDrag(
+      this.hasDragStarted && target instanceof Element
+        ? this.props.dropTargetSelectors.find(selector =>
+            target.closest(selector)
+          )
+        : undefined
+    )
+  }
+
+  private onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'Escape') {
+      this.cancelDrag()
+    }
+  }
+
+  private cancelDrag = () => this.endDrag(undefined)
+
+  private endDrag(target: DropTargetSelector | undefined) {
+    if (this.origin === null) {
+      return
+    }
+    this.origin = null
+    document.removeEventListener('mousemove', this.onMouseMove, true)
+    document.removeEventListener('mouseup', this.onMouseUp)
+    window.removeEventListener('keydown', this.onKeyDown, true)
+    window.removeEventListener('blur', this.cancelDrag)
+
     if (this.hasDragStarted) {
-      this.onDragEnd()
+      this.hasDragStarted = false
+      this.dragElement = null
+      mouseScroller.clearScrollTimer()
+      this.props.onRemoveDragElement()
+      this.props.onDragEnd?.(target)
+      dragAndDropManager.dragEnded(target)
     }
-    document.onmouseup = null
-    window.removeEventListener('keyup', this.onKeyUp)
-  }
-
-  private onKeyUp = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape') {
-      return
-    }
-    this.handleDragEndEvent()
-  }
-
-  private onDragEnd(): void {
-    document.removeEventListener('mousemove', this.onMouseMove)
-    mouseScroller.clearScrollTimer()
-    this.props.onRemoveDragElement()
-    if (this.props.onDragEnd !== undefined) {
-      this.props.onDragEnd(this.getLastElemBelowDropTarget())
-    }
-    dragAndDropManager.dragEnded(this.getLastElemBelowDropTarget())
-  }
-
-  /**
-   * Compares the last element that the mouse was over during a drag with the
-   * css selectors provided in dropTargetSelectors to determine if the drag
-   * ended on target or not.
-   */
-  private getLastElemBelowDropTarget = (): DropTargetSelector | undefined => {
-    if (this.elemBelow === null) {
-      return
-    }
-
-    return this.props.dropTargetSelectors.find(dts => {
-      return this.elemBelow !== null && this.elemBelow.closest(dts) !== null
-    })
   }
 
   public render() {
     return (
-      <div className="draggable" onMouseDown={this.onMouseDown}>
+      <div
+        className="draggable"
+        onMouseDown={this.onMouseDown}
+        style={{ userSelect: this.props.isEnabled ? 'none' : undefined }}
+      >
         {this.props.children}
       </div>
     )

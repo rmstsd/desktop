@@ -129,7 +129,7 @@ export function renderBranchNameRuleError(
 
   if (currentError.isWarning) {
     return (
-      <div className="row-component">
+      <div className="row-component branch-name-rule-warning">
         <Description
           id={errorsId}
           className="input-description input-description-warning"
@@ -144,7 +144,7 @@ export function renderBranchNameRuleError(
   }
 
   return (
-    <div className="row-component">
+    <div className="row-component branch-name-rule-error">
       <Description
         id={errorsId}
         className="input-description input-description-error"

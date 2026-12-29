@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { desktopToken as token } from '../antd-theme'
 import type { ReactNode } from 'react'
 
 export function Label({
@@ -17,7 +18,7 @@ export function Label({
       htmlFor={htmlFor}
       id={id}
       {...rest}
-      style={{ fontWeight: 500, color: '#1f2328', ...rest.style }}
+      style={{ fontWeight: 500, color: token.colorText, ...rest.style }}
     >
       {children}
     </label>

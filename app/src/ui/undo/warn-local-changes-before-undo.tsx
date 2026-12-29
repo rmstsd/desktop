@@ -122,10 +122,10 @@ export class WarnLocalChangesBeforeUndo extends React.Component<
     }
     return (
       <Modal.Body className="dialog-content">
-        <div id="undo-warning-message" className="row-component">
+        <div id="undo-warning-message" className="row-component undo-local-changes-warning">
           你有尚未提交的更改。撤销此提交可能会丢失部分更改。确定要继续吗？
         </div>
-        <div className="row-component">
+        <div className="row-component undo-warning-preference">
           <Checkbox
             className="checkbox-component"
             isSelected={!this.state.confirmUndoCommit}

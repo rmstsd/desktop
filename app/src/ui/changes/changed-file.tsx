@@ -1,11 +1,10 @@
 import { Checkbox, Tooltip } from 'antd'
 import * as React from 'react'
 
-import { PathLabel } from '../lib/path-label'
-import { fileTreeIndent, FileTreeLabel } from '../lib/file-tree'
-import { FileStatus } from '../lib/file-status'
+import { fileTreeIndent, FileListLabel } from '../lib/file-tree'
 
 import { mapStatus } from '../../lib/status'
+import type { ManualConflictResolution } from '../../models/manual-conflict-resolution'
 import { WorkingDirectoryFileChange } from '../../models/status'
 
 import { AriaLiveContainer } from '../accessibility/aria-live-container'
@@ -13,6 +12,7 @@ import { IMatches } from '../../lib/fuzzy-find'
 
 interface IChangedFileProps {
   readonly file: WorkingDirectoryFileChange
+  readonly manualResolution?: ManualConflictResolution
   readonly treeDepth?: number
   readonly include: boolean | null
   readonly availableWidth: number
@@ -48,17 +48,7 @@ export class ChangedFile extends React.Component<IChangedFileProps, {}> {
     } = this.props
     const { status, path } = file
 
-    const listItemPadding = 10 * 2
     const checkboxWidth = 20
-    const statusWidth = 16
-    const filePadding = 5
-
-    const availablePathWidth =
-      availableWidth -
-      listItemPadding -
-      checkboxWidth -
-      filePadding -
-      statusWidth
 
     const includedText =
       this.props.include === true
@@ -72,7 +62,10 @@ export class ChangedFile extends React.Component<IChangedFileProps, {}> {
     )} ${includedText}`
 
     return (
-      <div className="file" style={fileTreeIndent(treeDepth)}>
+      <div
+        className="file working-tree-file-entry"
+        style={fileTreeIndent(treeDepth)}
+      >
         <Tooltip
           title={checkboxTooltip}
           mouseEnterDelay={0.4}
@@ -95,20 +88,17 @@ export class ChangedFile extends React.Component<IChangedFileProps, {}> {
           </span>
         </Tooltip>
 
-        {treeDepth !== undefined ? (
-          <FileTreeLabel path={path} status={status} matches={matches} />
-        ) : (
-          <PathLabel
-            path={path}
-            status={status}
-            availableWidth={availablePathWidth}
-            ariaHidden
-            matches={matches}
-          />
-        )}
+        <FileListLabel
+          path={path}
+          status={status}
+          manualResolution={this.props.manualResolution}
+          treeView={treeDepth !== undefined}
+          availableWidth={availableWidth - checkboxWidth}
+          focused={focused}
+          matches={matches}
+        />
 
         <AriaLiveContainer message={pathScreenReaderMessage} />
-        <FileStatus status={status} focused={focused} />
       </div>
     )
   }

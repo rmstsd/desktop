@@ -1,5 +1,3 @@
-import { invokeContextualMenu } from '../ui/main-process-proxy'
-
 export interface IMenuItem {
   /** The user-facing label. */
   readonly label?: string
@@ -16,25 +14,13 @@ export interface IMenuItem {
   /** Is the menu item enabled? Defaults to true. */
   readonly enabled?: boolean
 
-  /**
-   * The predefined behavior of the menu item.
-   *
-   * When specified the click property will be ignored.
-   * See https://electronjs.org/docs/api/menu-item#roles
-   */
-  readonly role?: Electron.MenuItemConstructorOptions['role']
+  /** Text shown next to a command with a keyboard shortcut. */
+  readonly shortcut?: string
 
   /**
    * Submenu that will appear when hovering this menu item.
    */
   readonly submenu?: ReadonlyArray<this>
-}
-
-/**
- * A menu item data structure that can be serialized and sent via IPC.
- */
-export interface ISerializableMenuItem extends IMenuItem {
-  readonly action: undefined
 }
 
 /**
@@ -78,57 +64,89 @@ export function getPlatformSpecificNameOrSymbolForModifier(
   return modifier
 }
 
-/** Show the given menu items in a contextual menu. */
-export async function showContextualMenu(
+export interface IContextMenu {
+  readonly id: number
+  readonly items: ReadonlyArray<IMenuItem>
+  readonly anchor: Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>
+  readonly close: () => void
+}
+
+let nextId = 0
+let activeMenu: IContextMenu | null = null
+const listeners = new Set<() => void>()
+
+export function subscribeToContextMenu(listener: () => void) {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+export function getContextMenu() {
+  return activeMenu
+}
+
+function setContextMenu(menu: IContextMenu | null) {
+  activeMenu = menu
+  listeners.forEach(listener => listener())
+}
+
+type ContextMenuTrigger =
+  | Pick<MouseEvent, 'clientX' | 'clientY' | 'target'>
+  | Element
+
+function getAnchor(trigger?: ContextMenuTrigger): IContextMenu['anchor'] {
+  if (trigger instanceof Element) {
+    return trigger.getBoundingClientRect()
+  }
+  if (trigger && (trigger.clientX || trigger.clientY)) {
+    return {
+      left: trigger.clientX,
+      right: trigger.clientX,
+      top: trigger.clientY,
+      bottom: trigger.clientY,
+    }
+  }
+
+  // Keyboard context-menu events can have no mouse coordinates.
+  const target =
+    trigger?.target instanceof Element ? trigger.target : document.activeElement
+  return (
+    target?.closest('button') ??
+    target ??
+    document.body
+  ).getBoundingClientRect()
+}
+
+/** Keep actions local and resolve the caller's promise on selection or dismissal. */
+export function showContextualMenu(
   items: ReadonlyArray<IMenuItem>,
-  addSpellCheckMenu = false
-) {
-  const indices = await invokeContextualMenu(
-    serializeMenuItems(items),
-    addSpellCheckMenu
-  )
+  trigger?: ContextMenuTrigger,
+  update?: Promise<ReadonlyArray<IMenuItem> | undefined>
+): Promise<void> {
+  activeMenu?.close()
+  if (!items.length) return Promise.resolve()
 
-  if (indices !== null) {
-    const menuItem = findSubmenuItem(items, indices)
-
-    if (menuItem !== undefined && menuItem.action !== undefined) {
-      menuItem.action()
+  return new Promise(resolve => {
+    const menu: IContextMenu = {
+      id: ++nextId,
+      items,
+      anchor: getAnchor(trigger),
+      close: () => {
+        if (activeMenu?.id === menu.id) {
+          setContextMenu(null)
+          resolve()
+        }
+      },
     }
-  }
-}
+    setContextMenu(menu)
 
-/**
- * Remove the menu items properties that can't be serializable in
- * order to pass them via IPC.
- */
-function serializeMenuItems(
-  items: ReadonlyArray<IMenuItem>
-): ReadonlyArray<ISerializableMenuItem> {
-  return items.map(item => ({
-    ...item,
-    action: undefined,
-    submenu: item.submenu ? serializeMenuItems(item.submenu) : undefined,
-  }))
-}
-
-/**
- * Traverse the submenus of the context menu until we find the appropriate index.
- */
-function findSubmenuItem(
-  currentContextualMenuItems: ReadonlyArray<IMenuItem>,
-  indices: ReadonlyArray<number>
-): IMenuItem | undefined {
-  let foundMenuItem: IMenuItem | undefined = {
-    submenu: currentContextualMenuItems,
-  }
-
-  for (const index of indices) {
-    if (foundMenuItem === undefined || foundMenuItem.submenu === undefined) {
-      return undefined
-    }
-
-    foundMenuItem = foundMenuItem.submenu[index]
-  }
-
-  return foundMenuItem
+    // A slow disk check or spelling response must never replace a newer menu.
+    update?.then(
+      updated => {
+        if (activeMenu === menu && updated) {
+          setContextMenu({ ...menu, items: updated })
+        }
+      },
+      error => log.warn('Unable to update context menu', error)
+    )
+  })
 }

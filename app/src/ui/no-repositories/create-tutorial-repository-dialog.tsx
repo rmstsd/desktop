@@ -66,12 +66,12 @@ export class CreateTutorialRepositoryDialog extends React.Component<ICreateTutor
     }
 
     const description = progress.description ? (
-      <div className="description">{progress.description}</div>
+      <div className="description tutorial-repository-progress-description">{progress.description}</div>
     ) : null
 
     return (
-      <div className="progress-container">
-        <div>{progress.title}</div>
+      <div className="progress-container tutorial-repository-progress">
+        <div className="tutorial-repository-progress-title">{progress.title}</div>
         <ProgressBar
           value={progress.value}
           maxValue={1}
@@ -92,6 +92,7 @@ export class CreateTutorialRepositoryDialog extends React.Component<ICreateTutor
 
     return (
       <ModalHost
+        className="tutorial-repository-dialog"
         id="create-tutorial-repository-dialog"
         onDismissed={this.props.onDismissed}
         onSubmit={this.onSubmit}
@@ -121,7 +122,7 @@ export class CreateTutorialRepositoryDialog extends React.Component<ICreateTutor
                 render={props => <fieldset {...props} disabled={loading} />}
               >
                 <Modal.Body className="dialog-content">
-                  <div>
+                  <div className="tutorial-repository-creation-summary">
                     这会在本机创建一个仓库，并将其推送到账户{' '}
                     <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>@{this.props.account.login}</Chip>（
                     <Link

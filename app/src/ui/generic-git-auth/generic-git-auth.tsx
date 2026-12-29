@@ -112,6 +112,7 @@ export class GenericGitAuthentication extends React.Component<
                 </Typography.Paragraph>
                 {this.props.username === undefined && (
                   <Form.Item
+                    className="git-auth-username-field"
                     label="用户名"
                     htmlFor="generic-git-auth-username"
                     style={{ marginBottom: 0 }}
@@ -130,6 +131,7 @@ export class GenericGitAuthentication extends React.Component<
                   </Form.Item>
                 )}
                 <Form.Item
+                  className="git-auth-password-field"
                   label="密码或个人访问令牌"
                   htmlFor="generic-git-auth-password"
                   style={{ marginBottom: 0 }}

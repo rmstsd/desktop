@@ -26,6 +26,7 @@ export class Banner extends React.Component<IBannerProps, {}> {
   public render() {
     return (
       <div
+        className="notification-banner"
         id={this.props.id}
         ref={this.banner}
         style={{ flex: 'none', minWidth: 0 }}
@@ -40,6 +41,7 @@ export class Banner extends React.Component<IBannerProps, {}> {
           }
           title={
             <Flex
+              className="notification-banner-content"
               align="center"
               gap={token.marginXS}
               wrap={true}

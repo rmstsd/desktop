@@ -1,7 +1,5 @@
-import { Popover } from '../lib/antd-ui/popover'
-import { Input } from '../lib/antd-ui/input'
-import { TextArea } from '../lib/antd-ui/textarea'
-import { Label } from '../lib/antd-ui/label'
+import { Input, Popover, type InputRef } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import * as React from 'react'
 import {
   List,
@@ -13,7 +11,7 @@ import { IAutocompletionProvider } from './index'
 import { fatalError } from '../../lib/fatal-error'
 import classNames from 'classnames'
 import getCaretCoordinates from 'textarea-caret'
-import { showContextualMenu } from '../../lib/menu-item'
+import { showEditMenu } from '../lib/edit-menu'
 import { AriaLiveContainer } from '../accessibility/aria-live-container'
 import { createUniqueId, releaseUniqueId } from '../lib/id-pool'
 
@@ -175,7 +173,6 @@ export abstract class AutocompletingTextInput<
   IAutocompletingTextInputState<AutocompleteItemType>
 > {
   private element: ElementType | null = null
-  private invisibleCaretRef = React.createRef<HTMLDivElement>()
 
   /** The identifier for each autocompletion request. */
   private autocompletionRequestID = 0
@@ -295,46 +292,58 @@ export abstract class AutocompletingTextInput<
     // rendering.
     const searchText = state.rangeText
 
-    const className = classNames('autocompletion-popup', state.provider.kind)
-
-    return (
-      <Popover.Content
-        isOpen
-        triggerRef={{
-          current:
-            this.props.anchorToCaret === false
-              ? this.element
-              : this.invisibleCaretRef.current,
+    const caret =
+      this.props.anchorToCaret === false ? null : this.state.caretCoordinates
+    const content = (
+      <div
+        className={classNames('autocompletion-popup', state.provider.kind)}
+        style={{
+          height: Math.min(DefaultPopupHeight, noOverflowItemHeight),
+          minHeight,
         }}
-        placement="bottom start"
-        containerPadding={10}
-        offset={this.props.anchorOffset}
-        maxHeight={Math.min(DefaultPopupHeight, noOverflowItemHeight)}
-        style={{ height: noOverflowItemHeight, minHeight }}
-        isNonModal
-        className={classNames('popover popover-component', className)}
       >
-        <div className="popover-content">
-          <List
-            accessibleListId={this.state.autocompleteContainerId}
-            ref={this.onAutocompletionListRef}
-            rowCount={items.length}
-            rowHeight={RowHeight}
-            rowId={this.getRowId}
-            selectedRows={selectedRows}
-            rowRenderer={this.renderItem}
-            getRowAriaLabel={this.getItemAriaLabel}
-            scrollToRow={selectedRows.at(0)}
-            onRowMouseDown={this.onRowMouseDown}
-            onRowClick={this.insertCompletionOnClick}
-            onSelectedRowChanged={this.onSelectedRowChanged}
-            invalidationProps={searchText}
-            // Disable tab focus so that the user can't tab to the list of autocompletions
-            // Focus belongs to the input field.
-            shouldDisableTabFocus
-          />
-        </div>
-      </Popover.Content>
+        <List
+          accessibleListId={this.state.autocompleteContainerId}
+          ref={this.onAutocompletionListRef}
+          rowCount={items.length}
+          rowHeight={RowHeight}
+          rowId={this.getRowId}
+          selectedRows={selectedRows}
+          rowRenderer={this.renderItem}
+          getRowAriaLabel={this.getItemAriaLabel}
+          scrollToRow={selectedRows.at(0)}
+          onRowMouseDown={this.onRowMouseDown}
+          onRowClick={this.insertCompletionOnClick}
+          onSelectedRowChanged={this.onSelectedRowChanged}
+          invalidationProps={searchText}
+          // Disable tab focus so that the user can't tab to the list of autocompletions
+          // Focus belongs to the input field.
+          shouldDisableTabFocus
+        />
+      </div>
+    )
+    return (
+      <Popover
+        open
+        trigger={[]}
+        arrow={false}
+        placement="bottomLeft"
+        align={{ offset: [0, this.props.anchorOffset ?? token.marginXXS] }}
+        styles={{ container: { padding: 0 } }}
+        content={content}
+      >
+        <span
+          className="autocomplete-caret-anchor"
+          style={{
+            position: 'absolute',
+            pointerEvents: 'none',
+            left: caret?.left ?? 0,
+            top: caret?.top ?? 0,
+            width: token.lineWidthBold,
+            height: caret?.height ?? '100%',
+          }}
+        />
+      </Popover>
     )
   }
 
@@ -412,8 +421,7 @@ export abstract class AutocompletingTextInput<
     if (this.props.onContextMenu) {
       this.props.onContextMenu(event)
     } else {
-      event.preventDefault()
-      showContextualMenu([{ role: 'editMenu' }])
+      showEditMenu(event)
     }
   }
 
@@ -448,12 +456,10 @@ export abstract class AutocompletingTextInput<
       autocompletionState.items.length > 0
 
     const props = {
-      type: 'text',
       id: this.elementId,
       role: 'combobox',
       placeholder: this.props.placeholder,
       value: this.props.value,
-      ref: this.onRef,
       onChange: this.onChange,
       onScroll: this.onScroll,
       onKeyDown: this.onKeyDown,
@@ -475,10 +481,15 @@ export abstract class AutocompletingTextInput<
     }
 
     // Subclasses pair the tag with ElementType, including the matching ref.
-    const Field = this.getElementTagName() === 'input' ? Input : TextArea
+    const input = this.getElementTagName() === 'input'
+    const Field = input ? Input : Input.TextArea
     return React.createElement<React.HTMLAttributes<ElementType>>(
       Field as React.ComponentType<React.HTMLAttributes<ElementType>>,
-      props
+      {
+        ...props,
+        ref: this.onRef,
+        ...(input ? {} : { rows: 3 }),
+      } as React.HTMLAttributes<ElementType>
     )
   }
 
@@ -511,32 +522,6 @@ export abstract class AutocompletingTextInput<
     })
   }
 
-  private renderInvisibleCaret = () => {
-    const { caretCoordinates } = this.state
-    if (!caretCoordinates) {
-      return null
-    }
-
-    if (this.props.anchorToCaret === false) {
-      return null
-    }
-
-    return (
-      <div
-        style={{
-          backgroundColor: 'transparent',
-          width: 2,
-          position: 'absolute',
-          left: caretCoordinates.left,
-          top: caretCoordinates.top,
-        }}
-        ref={this.invisibleCaretRef}
-      >
-        &nbsp;
-      </div>
-    )
-  }
-
   private onBlur = (e: React.FocusEvent<ElementType>) => {
     this.close()
 
@@ -555,14 +540,18 @@ export abstract class AutocompletingTextInput<
     this.props.onFocus?.(e)
   }
 
-  private onRef = (ref: ElementType | null) => {
+  private onRef = (
+    instance: InputRef | React.ComponentRef<typeof Input.TextArea> | null
+  ) => {
+    // Ant Design exposes a handle. Selection and caret tracking need the native field.
+    const ref = (instance &&
+      ('input' in instance
+        ? instance.input
+        : instance.resizableTextArea?.textArea)) as ElementType | null
+    if (!ref || ref === this.element) return
     this.element = ref
-    if (ref !== null) {
-      this.updateCaretCoordinates()
-    }
-    if (this.props.onElementRef) {
-      this.props.onElementRef(ref)
-    }
+    this.updateCaretCoordinates()
+    this.props.onElementRef?.(ref)
   }
 
   public focus() {
@@ -598,13 +587,12 @@ export abstract class AutocompletingTextInput<
       <div className={className}>
         {this.renderAutocompletions()}
         {screenReaderLabel && label === undefined && (
-          <Label className="sr-only" htmlFor={this.elementId}>
+          <label className="sr-only" htmlFor={this.elementId}>
             {screenReaderLabel}
-          </Label>
+          </label>
         )}
-        {label && <Label htmlFor={this.elementId}>{label}</Label>}
+        {label && <label htmlFor={this.elementId}>{label}</label>}
         {this.renderTextInput()}
-        {this.renderInvisibleCaret()}
         <AriaLiveContainer
           message={autoCompleteItems.length > 0 ? suggestionsMessage : null}
           trackedUserInput={this.state.autocompletionState?.rangeText}

@@ -160,7 +160,7 @@ export class OpenWithExternalEditor extends React.Component<
     }
 
     return (
-      <div className="row-component">
+      <div className="row-component custom-editor-settings">
         <CustomIntegrationForm
           id="custom-editor-open-with"
           path={this.state.customEditor.path ?? ''}
@@ -203,7 +203,7 @@ export class OpenWithExternalEditor extends React.Component<
             <Form onSubmit={submit} onReset={dismiss}>
               <Fieldset>
                 <Modal.Body className="dialog-content">
-                  <div className="row-component">
+                  <div className="row-component external-editor-selection">
                     {this.renderEditorSelect()}
                   </div>
                   {this.renderCustomEditor()}

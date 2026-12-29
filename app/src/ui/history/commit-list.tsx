@@ -4,11 +4,13 @@ import * as React from 'react'
 import memoize from 'memoize-one'
 import { GitHubRepository } from '../../models/github-repository'
 import { Branch } from '../../models/branch'
+import type { IHistorySearchResult } from '../../lib/app-state'
 import { Commit, CommitOneLine, getCommitMessage } from '../../models/commit'
 import { CommitListItem } from './commit-list-item'
 import { CommitGraph, layoutCommitGraph } from './commit-graph'
 import { KeyboardInsertionData, List } from '../lib/list'
 import { arrayEquals } from '../../lib/equality'
+import { getCommitReorderTarget } from '../../lib/commit-reorder'
 import { DragData, DragType } from '../../models/drag-drop'
 import classNames from 'classnames'
 import memoizeOne from 'memoize-one'
@@ -39,6 +41,9 @@ interface ICommitListProps {
   /** Reserve the first lane for this branch in combined history. */
   readonly mainTip?: string
   readonly isComparison?: boolean
+  readonly search?: IHistorySearchResult
+  readonly compact?: boolean
+  readonly headSHA?: string
 
   /** The commits loaded, keyed by their full SHA. */
   readonly commitLookup: Map<string, Commit>
@@ -200,6 +205,11 @@ export class CommitList extends React.Component<
 > {
   private commitsHash = memoize(makeCommitsHash, arrayEquals)
   private commitGraph = memoizeOne(layoutCommitGraph)
+  private contextMatches = memoizeOne((search?: IHistorySearchResult) =>
+    search && !search.query.allHistory && !search.query.onlyMatches
+      ? new Set(search.matches)
+      : undefined
+  )
   private branchTips = memoizeOne((branches?: ReadonlyArray<Branch>) => {
     const tips = new Map<string, string[]>()
     for (const branch of branches ?? []) {
@@ -262,6 +272,10 @@ export class CommitList extends React.Component<
   }
 
   public componentDidUpdate(prevProps: ICommitListProps) {
+    const { search } = this.props
+    if (search && search !== prevProps.search && !this.contextMatches(search)) {
+      this.listRef.current?.scrollToTop()
+    }
     if (this.props.keyboardReorderData !== prevProps.keyboardReorderData) {
       this.updateKeyboardReorderingMessage(null)
     }
@@ -320,6 +334,8 @@ export class CommitList extends React.Component<
           unpushedTags.length
         )}
         commit={commit}
+        compact={this.props.compact}
+        isSearchMatch={this.contextMatches(this.props.search)?.has(sha)}
         isDraggable={
           this.props.isMultiCommitOperationInProgress === false &&
           this.props.isAssistedCommitRepositoryLocked !== true &&
@@ -327,7 +343,7 @@ export class CommitList extends React.Component<
         }
         onSquash={this.onSquash}
         selectedCommits={this.selectedCommits}
-        onRenderCommitDragElement={this.onRenderCommitDragElement}
+        onRenderCommitDragElement={this.props.onRenderCommitDragElement}
         onRemoveDragElement={this.props.onRemoveCommitDragElement}
         disableSquashing={this.props.disableSquashing}
         accounts={this.props.accounts}
@@ -365,10 +381,6 @@ export class CommitList extends React.Component<
     )
   }
 
-  private onRenderCommitDragElement = (commit: Commit) => {
-    this.props.onRenderCommitDragElement?.(commit, this.selectedCommits)
-  }
-
   private getUnpushedIndicatorTitle(
     isLocalCommit: boolean,
     numUnpushedTags: number
@@ -399,26 +411,25 @@ export class CommitList extends React.Component<
     this.props.onCommitsSelected?.(selectedCommits, this.isContiguous(rows))
   }
 
-  /**
-   * Accepts a sorted array of numbers in descending order. If the numbers ar
-   * contiguous order, 4, 3, 2 not 5, 3, 1, returns true.
-   *
-   * Defined an array of 0 and 1 are considered contiguous.
-   */
+  /** In filtered history adjacent rows can hide intervening commits. */
   private isContiguous(indexes: ReadonlyArray<number>) {
     if (indexes.length <= 1) {
       return true
     }
 
-    const sorted = indexes.toSorted((a, b) => b - a)
-
-    for (let i = 0; i < sorted.length; i++) {
-      const current = sorted[i]
-      if (i + 1 === sorted.length) {
-        continue
+    const { search, commitSHAs, commitLookup } = this.props
+    const filtered = search && !this.contextMatches(search)
+    const sorted = indexes.toSorted((a, b) => a - b)
+    for (let i = 1; i < sorted.length; i++) {
+      const newer = sorted[i - 1]
+      const older = sorted[i]
+      if (newer + 1 !== older) {
+        return false
       }
-
-      if (current - 1 !== sorted[i + 1]) {
+      if (
+        filtered &&
+        commitLookup.get(commitSHAs[newer])?.parentSHAs[0] !== commitSHAs[older]
+      ) {
         return false
       }
     }
@@ -503,6 +514,7 @@ export class CommitList extends React.Component<
     if (commitSHAs.length === 0) {
       return (
         <Flex
+          className="commit-list-empty-state"
           align="center"
           justify="center"
           style={{ padding: token.padding }}
@@ -512,7 +524,7 @@ export class CommitList extends React.Component<
       )
     }
 
-    const classes = classNames({
+    const classes = classNames('history-commit-list', {
       'has-highlighted-commits':
         shasToHighlight !== undefined && shasToHighlight.length > 0,
     })
@@ -531,7 +543,11 @@ export class CommitList extends React.Component<
           rowCount={commitSHAs.length}
           rowHeight={RowHeight}
           selectedRows={selectedRows}
+          scrollToRow={
+            this.contextMatches(this.props.search) ? selectedRows[0] : undefined
+          }
           rowRenderer={this.renderCommit}
+          canDropDataInsertion={this.canDropDataInsertion}
           onDropDataInsertion={this.onDropDataInsertion}
           onSelectionChanged={this.onSelectionChanged}
           onSelectedRowChanged={this.onSelectedRowChanged}
@@ -561,6 +577,8 @@ export class CommitList extends React.Component<
             commitLookupHash: this.commitsHash(this.getVisibleCommits()),
             tagsToPush: this.props.tagsToPush,
             shasToHighlight: this.props.shasToHighlight,
+            search: this.props.search,
+            compact: this.props.compact,
             isAssistedCommitRepositoryLocked,
           }}
           setScrollTop={this.props.compareListScrollTop}
@@ -578,6 +596,7 @@ export class CommitList extends React.Component<
 
     return (
       <Flex
+        className="commit-reorder-hint"
         vertical={true}
         gap={token.marginXS}
         style={{ padding: token.paddingSM }}
@@ -598,7 +617,6 @@ export class CommitList extends React.Component<
   private renderKeyboardInsertionElement = (
     data: KeyboardInsertionData
   ): React.JSX.Element | null => {
-    const { gitHubRepository } = this.props
     const { commits } = data
 
     if (commits.length === 0) {
@@ -609,11 +627,9 @@ export class CommitList extends React.Component<
       case DragType.Commit:
         return (
           <CommitDragElement
-            gitHubRepository={gitHubRepository}
             commit={commits[0]}
             selectedCommits={commits}
-            isKeyboardInsertion
-            accounts={this.props.accounts}
+            isKeyboardInsertion={true}
           />
         )
       default:
@@ -649,7 +665,7 @@ export class CommitList extends React.Component<
       items = this.getContextMenuForSingleCommit(row, commit)
     }
 
-    showContextualMenu(items)
+    showContextualMenu(items, event)
   }
 
   private getContextMenuForSingleCommit(
@@ -668,7 +684,10 @@ export class CommitList extends React.Component<
       row > 0 && row <= this.props.localCommitSHAs.length
     const canBeResetTo =
       this.props.canResetToCommits === true && isResettableCommit
-    const canBeCheckedOut = row > 0 //Cannot checkout the current commit
+    // The first search result may be an older commit or on another branch.
+    const canBeCheckedOut = this.props.headSHA
+      ? this.props.headSHA !== commit.sha
+      : row > 0
 
     let viewOnGitHubLabel = '在 GitHub 上查看'
     const gitHubRepository = this.props.gitHubRepository
@@ -890,77 +909,53 @@ export class CommitList extends React.Component<
     this.onDropDataInsertion(indexPath.row, data)
   }
 
-  private onDropDataInsertion = (row: number, data: DragData) => {
+  private getReorderTarget(row: number, data: DragData) {
+    const { commitSHAs, commitLookup } = this.props
     if (
       this.props.onDropCommitInsertion === undefined ||
+      this.props.reorderingEnabled !== true ||
+      this.props.disableReordering === true ||
+      this.props.isMultiCommitOperationInProgress !== false ||
+      this.props.isAssistedCommitRepositoryLocked === true ||
       data.type !== DragType.Commit
     ) {
-      return
+      return null
     }
 
-    // The base commit index will be in row - 1, because row is the position
-    // where the new item should be inserted, and commits have a reverse order
-    // (newer commits are in lower row values) in the list.
-    const baseCommitIndex = row === 0 ? null : row - 1
-
-    if (
-      this.props.commitSHAs.length === 0 ||
-      (baseCommitIndex !== null &&
-        baseCommitIndex > this.props.commitSHAs.length)
-    ) {
-      return
-    }
-
-    const baseCommitSHA =
-      baseCommitIndex === null ? null : this.props.commitSHAs[baseCommitIndex]
-    const baseCommit =
-      baseCommitSHA !== null ? this.props.commitLookup.get(baseCommitSHA) : null
-
-    const commitIndexes = data.commits
-      .filter((v): v is Commit => v !== null && v !== undefined)
-      .map(v => this.props.commitSHAs.findIndex(sha => sha === v.sha))
-      .sort() // Required to check if they're contiguous
-
-    // Check if values in commit indexes are contiguous
-    const commitsAreContiguous = commitIndexes.every((value, i, array) => {
-      return i === array.length - 1 || value === array[i + 1] - 1
-    })
-
-    // If commits are contiguous and they are dropped in a position contained
-    // among those indexes, ignore the drop.
-    if (commitsAreContiguous) {
-      const firstDroppedCommitIndex = commitIndexes[0]
-
-      // Commits are dropped right above themselves if
-      // 1. The base commit index is null (meaning, it was dropped at the top
-      //    of the commit list) and the index of the first dropped commit is 0.
-      // 2. The base commit index is the index right above the first dropped.
-      const commitsDroppedRightAboveThemselves =
-        (baseCommitIndex === null && firstDroppedCommitIndex === 0) ||
-        baseCommitIndex === firstDroppedCommitIndex - 1
-
-      // Commits are dropped within themselves if there is a base commit index
-      // and it's in the list of commit indexes.
-      const commitsDroppedWithinThemselves =
-        baseCommitIndex !== null &&
-        commitIndexes.indexOf(baseCommitIndex) !== -1
-
-      if (
-        commitsDroppedRightAboveThemselves ||
-        commitsDroppedWithinThemselves
-      ) {
-        return
-      }
-    }
-
-    const allIndexes = commitIndexes.concat(
-      baseCommitIndex !== null ? [baseCommitIndex] : []
-    )
-
-    this.props.onDropCommitInsertion(
-      baseCommit ?? null,
+    const target = getCommitReorderTarget(
+      commitSHAs,
       data.commits,
-      this.getLastRetainedCommitRef(allIndexes)
+      row,
+      this.commitIndexBySha(commitSHAs)
+    )
+    if (target === null) {
+      return null
+    }
+
+    const { baseCommitSHA, lastRetainedCommitRef } = target
+    const baseCommit =
+      baseCommitSHA === null ? null : commitLookup.get(baseCommitSHA)
+    return baseCommit === undefined
+      ? null
+      : { baseCommit, lastRetainedCommitRef }
+  }
+
+  private canDropDataInsertion = (row: number, data: DragData) =>
+    this.getReorderTarget(row, data) !== null
+
+  private onDropDataInsertion = (row: number, data: DragData) => {
+    const target = this.getReorderTarget(row, data)
+    if (target === null) {
+      if (this.inKeyboardReorderMode) {
+        this.props.onCancelKeyboardReorder?.()
+      }
+      return
+    }
+
+    this.props.onDropCommitInsertion?.(
+      target.baseCommit,
+      data.commits,
+      target.lastRetainedCommitRef
     )
   }
 }

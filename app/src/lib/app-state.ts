@@ -19,6 +19,7 @@ import { Repository, ILocalRepositoryState } from '../models/repository'
 import { Branch, IAheadBehind } from '../models/branch'
 import { Tip } from '../models/tip'
 import { Commit } from '../models/commit'
+import type { IHistorySearchQuery } from './git/history-search'
 import { CommittedFileChange, WorkingDirectoryStatus } from '../models/status'
 import { WorktreeEntry } from '../models/worktree'
 import { CloningRepository } from '../models/cloning-repository'
@@ -304,9 +305,6 @@ export interface IAppState {
   /** The user's preferred shell. */
   readonly selectedShell: Shell
 
-  /** The current repository filter text. */
-  readonly repositoryFilterText: string
-
   /** The currently selected tab for Clone Repository. */
   readonly selectedCloneRepositoryTab: CloneRepositoryTab
 
@@ -440,7 +438,6 @@ export interface IAppState {
 }
 
 export enum FoldoutType {
-  Repository,
   Branch,
   AppMenu,
   AddMenu,
@@ -464,7 +461,6 @@ export type BranchFoldout = {
 }
 
 export type Foldout =
-  | { type: FoldoutType.Repository }
   | { type: FoldoutType.AddMenu }
   | BranchFoldout
   | AppMenuFoldout
@@ -938,6 +934,13 @@ export interface ICompareBranch {
   readonly aheadBehind: IAheadBehind
 }
 
+export interface IHistorySearchResult {
+  readonly query: IHistorySearchQuery
+  readonly matches: ReadonlyArray<string>
+  readonly originalCommitSHAs: ReadonlyArray<string>
+  readonly originalSelection: Pick<ICommitSelection, 'shas' | 'isContiguous'>
+}
+
 export interface ICompareState {
   /** The current state of the compare form, based on user input */
   readonly formState: IDisplayHistory | ICompareBranch
@@ -956,6 +959,9 @@ export interface ICompareState {
 
   /** The SHAs of commits to render in the compare list */
   readonly commitSHAs: ReadonlyArray<string>
+
+  /** Search keeps the unfiltered history available to restore on clear. */
+  readonly search?: IHistorySearchResult
 
   /** The SHAs of commits to highlight in the compare list */
   readonly shasToHighlight: ReadonlyArray<string>

@@ -2,16 +2,15 @@ import '../lib/logging/renderer/install'
 import './styles/app.css'
 import './styles/layout.css'
 import './styles/theme.css'
-import 'react-virtualized/styles.css'
 import '@xterm/xterm/css/xterm.css'
 
 import { ConfigProvider } from 'antd'
-import zhCN from 'antd/locale/zh_CN'
 import { createRoot } from 'react-dom/client'
 import * as Path from 'path'
-import { antdTheme, getPopupContainer } from './lib/antd-theme'
+import { desktopConfigProviderProps, desktopThemeClass } from './lib/antd-theme'
 import { setCommitIdentityProvider } from '../lib/managed-commit-identity'
 import { App } from './app'
+import { ContextMenuHost } from './lib/context-menu-host'
 import { API } from '../lib/api'
 import { installAuthenticatedImageTokenHandler } from '../lib/authenticated-image-token-handler'
 import {
@@ -80,7 +79,6 @@ import { NotificationsStore } from '../lib/stores/notifications-store'
 import * as ipcRenderer from '../lib/ipc-renderer'
 import { migrateRendererGUID } from '../lib/get-renderer-guid'
 import { initializeRendererNotificationHandler } from '../lib/notifications/notification-handler'
-import { Grid } from 'react-virtualized'
 import { NotificationsDebugStore } from '../lib/stores/notifications-debug-store'
 import { trampolineServer } from '../lib/trampoline/trampoline-server'
 import { TrampolineCommandIdentifier } from '../lib/trampoline/trampoline-command'
@@ -352,7 +350,7 @@ dispatcher.registerErrorHandler(refusedWorkflowUpdate)
 dispatcher.registerErrorHandler(discardChangesHandler)
 dispatcher.registerErrorHandler(secretScanningPushProtectionErrorHandler)
 
-document.body.classList.add(`platform-${process.platform}`)
+document.body.classList.add(`platform-${process.platform}`, desktopThemeClass)
 
 dispatcher.initializeAppFocusState()
 
@@ -396,39 +394,12 @@ ipcRenderer.on('cli-action', (_, action) =>
     .catch(e => log.error(`CLI action ${action.kind} failed`, e))
 )
 
-// react-virtualized will use the literal string "grid" as the 'aria-label'
-// attribute unless we override it. This is a problem because aria-label should
-// not be set unless there's a compelling reason for it[1].
-//
-// Similarly the default props call for the 'aria-readonly' attribute to be set
-// to true which according to MDN doesn't fit our use case[2]:
-//
-// > This indicates to the user that an interactive element that would normally
-// > be focusable and copyable has been placed in a read-only (not disabled)
-// > state.
-//
-// 1. https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-label
-// 2. https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-readonly
-;(function (
-  defaults: Record<string, unknown> | undefined,
-  types: Record<string, unknown> | undefined
-) {
-  ;['aria-label', 'aria-readonly'].forEach(k => {
-    delete defaults?.[k]
-    delete types?.[k]
-  })
-})(Grid.defaultProps, Grid.propTypes)
-
 const root = createRoot(document.getElementById('desktop-app-container')!, {
   onUncaughtError: onUncaughtException,
 })
 root.render(
-  <ConfigProvider
-    theme={antdTheme}
-    button={{ autoInsertSpace: false }}
-    locale={zhCN}
-    getPopupContainer={getPopupContainer}
-  >
+  <ConfigProvider {...desktopConfigProviderProps}>
+    <ContextMenuHost />
     <App
       dispatcher={dispatcher}
       appStore={appStore}

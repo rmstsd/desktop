@@ -33,7 +33,6 @@ import {
 } from '../lib/source-map-support'
 import { now } from './now'
 import { showUncaughtException } from './show-uncaught-exception'
-import { buildContextMenu } from './menu/build-context-menu'
 import { OrderedWebRequest } from './ordered-webrequest'
 import { installAuthenticatedImageFilter } from './authenticated-image-filter'
 import { createAuthenticatedImageTokenResolver } from './authenticated-image-token-resolver'
@@ -44,7 +43,7 @@ import {
   getArchitecture,
   isAppRunningUnderARM64Translation,
 } from '../lib/get-architecture'
-import { buildSpellCheckMenu } from './menu/build-spell-check-menu'
+import { applySpellingAction } from './menu/build-spell-check-menu'
 import { getMainGUID, saveGUIDFile } from '../lib/get-main-guid'
 import {
   getNotificationsPermission,
@@ -511,31 +510,10 @@ app.on('ready', () => {
     }
   })
 
-  /**
-   * Handle the action to show a contextual menu.
-   *
-   * It responds an array of indices that maps to the path to reach
-   * the menu (or submenu) item that was clicked or null if the menu was closed
-   * without clicking on any item or the item click was handled by the main
-   * process as opposed to the renderer.
-   */
-  ipcMain.handle('show-contextual-menu', (event, items, addSpellCheckMenu) => {
-    return new Promise(async resolve => {
-      const window = BrowserWindow.fromWebContents(event.sender) || undefined
-
-      const spellCheckMenuItems = addSpellCheckMenu
-        ? await buildSpellCheckMenu(window)
-        : undefined
-
-      const menu = buildContextMenu(
-        items,
-        indices => resolve(indices),
-        spellCheckMenuItems
-      )
-
-      menu.popup({ window, callback: () => resolve(null) })
-    })
-  })
+  ipcMain.on('paste-into-selection', event => event.sender.paste())
+  ipcMain.on('apply-spelling-action', (event, action) =>
+    applySpellingAction(event.sender, action)
+  )
 
   ipcMain.handle('write-clipboard-text', async (_, text) =>
     clipboard.writeText(text)

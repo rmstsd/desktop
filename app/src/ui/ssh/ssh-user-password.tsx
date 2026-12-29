@@ -73,7 +73,7 @@ export class SSHUserPassword extends React.Component<
             <Form onSubmit={submit} onReset={dismiss}>
               <Fieldset>
                 <Modal.Body className="dialog-content">
-                  <div className="row-component">
+                  <div className="row-component ssh-password-field">
                     <div className="password-text-box">
                       <TextField
                         className="text-box-component"
@@ -110,7 +110,7 @@ export class SSHUserPassword extends React.Component<
                       </Tooltip>
                     </div>
                   </div>
-                  <div className="row-component">
+                  <div className="row-component ssh-password-preference">
                     <Checkbox
                       className="checkbox-component"
                       isSelected={this.state.rememberPassword}

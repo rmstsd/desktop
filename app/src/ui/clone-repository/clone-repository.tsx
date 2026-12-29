@@ -16,7 +16,6 @@ import {
   isEnterpriseAccount,
   isSameAccount,
 } from '../../models/account'
-import { FoldoutType } from '../../lib/app-state'
 import {
   IRepositoryIdentifier,
   parseRepositoryIdentifier,
@@ -323,6 +322,7 @@ export class CloneRepository extends React.Component<
                 style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
               >
                 <Tabs
+                  className="clone-repository-source-tabs"
                   activeKey={String(this.props.selectedTab)}
                   onChange={key => this.onTabClicked(Number(key))}
                   styles={{
@@ -392,7 +392,11 @@ export class CloneRepository extends React.Component<
 
     return (
       <Modal.Footer className="dialog-footer">
-        <Flex gap={token.marginXS} justify="end">
+        <Flex
+          className="clone-repository-actions"
+          gap={token.marginXS}
+          justify="end"
+        >
           <Button htmlType="reset">取消</Button>
           <Button
             type="primary"
@@ -598,17 +602,18 @@ export class CloneRepository extends React.Component<
     return (
       <>
         <Flex
+          className="clone-github-sign-in"
           gap={token.marginSM}
           align="center"
           justify="space-between"
           wrap={true}
         >
-          <div>登录 GitHub.com 以查看你的仓库。</div>
+          <div className="clone-github-sign-in-prompt">登录 GitHub.com 以查看你的仓库。</div>
           <Button type="primary" onClick={this.signInDotCom}>
             登录
           </Button>
         </Flex>
-        <Flex justify="center">
+        <Flex className="clone-enterprise-sign-in" justify="center">
           <Button type="link" onClick={this.signInEnterprise}>
             登录 GitHub Enterprise
           </Button>
@@ -899,7 +904,6 @@ export class CloneRepository extends React.Component<
       this.setSelectedTabState({ error: currentPathError })
       return
     }
-    this.props.dispatcher.closeFoldout(FoldoutType.Repository)
     try {
       this.cloneImpl(request, url.trim(), path, defaultBranch)
     } catch (e) {

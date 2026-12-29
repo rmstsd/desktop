@@ -1,4 +1,4 @@
-import { git } from './core'
+import { git, type IGitExecutionOptions } from './core'
 import {
   CommittedFileChange,
   AppFileStatusKind,
@@ -122,7 +122,8 @@ export async function getCommits(
   revisionRange?: string,
   limit?: number,
   skip?: number,
-  additionalArgs: ReadonlyArray<string> = []
+  additionalArgs: ReadonlyArray<string> = [],
+  options?: Pick<IGitExecutionOptions, 'stdin' | 'signal'>
 ): Promise<ReadonlyArray<Commit>> {
   const { formatArgs, parse } = createLogParser({
     sha: '%H', // SHA
@@ -170,6 +171,7 @@ export async function getCommits(
 
   args.push('--')
   const result = await git(args, repository.path, 'getCommits', {
+    ...options,
     successExitCodes: new Set([0, 128]),
     encoding: 'buffer',
   })
@@ -228,14 +230,11 @@ export async function getChangedFiles(
   repository: Repository,
   sha: string
 ): Promise<IChangesetData> {
-  // opt-in for rename detection (-M) and copies detection (-C)
-  // this is equivalent to the user configuring 'diff.renames' to 'copies'
-  // NOTE: order here matters - doing -M before -C means copies aren't detected
+  // -C includes rename detection. A subsequent -M would disable copies.
   const args = [
     'log',
     sha,
     '-C',
-    '-M',
     '-m',
     '-1',
     '--no-show-signature',

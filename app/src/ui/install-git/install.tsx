@@ -84,6 +84,7 @@ export class InstallGit extends React.Component<IInstallGitProps, {}> {
             </Flex>
             <Form onFinish={() => submit()} onReset={dismiss} layout="vertical">
               <Flex
+                className="git-install-dialog-body"
                 vertical={true}
                 style={{ flex: '1 1 auto', minWidth: 0, minHeight: 0 }}
               >
@@ -115,7 +116,12 @@ export class InstallGit extends React.Component<IInstallGitProps, {}> {
                     borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
                   }}
                 >
-                  <Flex gap={token.marginXS} justify="end" wrap={true}>
+                  <Flex
+                    className="git-install-actions"
+                    gap={token.marginXS}
+                    justify="end"
+                    wrap={true}
+                  >
                     <Button
                       type="default"
                       htmlType="reset"

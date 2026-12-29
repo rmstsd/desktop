@@ -213,6 +213,7 @@ export class ChooseTargetBranchDialog extends React.Component<
             </Flex>
             <Form layout="vertical" onFinish={this.onSubmit} onReset={dismiss}>
               <Flex
+                className="cherry-pick-target-branches"
                 vertical={true}
                 style={{
                   padding: token.paddingLG,
@@ -238,6 +239,7 @@ export class ChooseTargetBranchDialog extends React.Component<
                 />
               </Flex>
               <Flex
+                className="cherry-pick-target-actions"
                 justify="end"
                 gap={token.marginXS}
                 style={{

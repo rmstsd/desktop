@@ -2,6 +2,8 @@ import { Button, Flex, Grid, type ButtonProps } from 'antd'
 import * as React from 'react'
 import { desktopToken as token } from '../lib/antd-theme'
 
+const toolbarActionHeight = token.controlHeightLG + token.paddingXS
+
 interface IActionButtonProps extends Omit<ButtonProps, 'icon'> {
   readonly label: string
   readonly icon: React.ReactNode
@@ -14,26 +16,31 @@ export function ActionButton({
   icon,
   compact: compactProp,
   children,
+  title,
   style,
   ...props
 }: IActionButtonProps) {
   const screens = Grid.useBreakpoint()
   const compact = compactProp ?? !screens.lg
+  const iconWidth = screens.sm ? token.controlHeight : token.controlHeightSM
   return (
     <Button
       {...props}
       type="text"
-      title={compact ? label : undefined}
+      title={title ?? (compact ? label : undefined)}
       style={{
-        height: compact
-          ? token.controlHeightSM
-          : token.controlHeightLG + token.paddingXS,
-        padding: token.paddingXXS,
-        minWidth: token.controlHeightSM,
+        height: compact ? token.controlHeight : toolbarActionHeight,
+        paddingBlock: 0,
+        paddingInline: compact ? 0 : token.paddingXXS,
+        minWidth: compact
+          ? iconWidth
+          : token.controlHeightLG + token.paddingXXS,
+        gap: token.marginXXS,
         ...style,
       }}
     >
       <Flex
+        className="toolbar-action-label"
         vertical={!compact}
         align="center"
         justify="center"
@@ -67,44 +74,53 @@ export function RepositoryIndicator({
 }) {
   const screens = Grid.useBreakpoint()
   if (!screens.md) return null
+  const compact = !screens.lg
+  const labelStyle: React.CSSProperties = {
+    minWidth: 0,
+    maxWidth: '100%',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  }
   return (
     <Button
+      className="toolbar-repository-button"
       type="text"
       onClick={onClick}
+      title={`${name} · ${branch}`}
       style={{
-        position: 'absolute',
-        left: '50%',
-        transform: 'translateX(-50%)',
         width: 'min(20em, 24vw)',
-        height: token.controlHeightLG + token.paddingXS,
-        padding: token.paddingXXS,
+        minWidth: 0,
+        height: compact ? token.controlHeight : toolbarActionHeight,
+        paddingInline: token.paddingXS,
+        paddingBlock: 0,
         background: token.colorBgContainer,
         border: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
       }}
     >
       <Flex
-        vertical={true}
+        className="toolbar-repository-indicator"
+        vertical={!compact}
         align="center"
+        justify="center"
+        gap={compact ? token.marginXS : 0}
         style={{ minWidth: 0, width: '100%' }}
       >
         <span
           style={{
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-            maxWidth: '100%',
+            ...labelStyle,
+            flex: 'none',
+            maxWidth: compact ? '45%' : '100%',
           }}
         >
           {name}
         </span>
+        {compact && <span style={{ color: token.colorTextTertiary }}>·</span>}
         <span
           style={{
+            ...labelStyle,
             color: token.colorTextSecondary,
             fontSize: token.fontSizeSM,
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-            maxWidth: '100%',
           }}
         >
           {branch}

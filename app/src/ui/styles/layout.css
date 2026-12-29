@@ -14,7 +14,6 @@
   --button-height: 30px;
   --border-radius: 6px;
   --outlined-border-radius: 3px;
-  --win32-title-bar-height: 32px;
   --darwin-title-bar-height: 22px;
   --win32-scroll-bar-size: 10px;
   --linux-scroll-bar-size: 10px;
@@ -294,9 +293,6 @@ body.platform-linux ::-webkit-scrollbar {
 body.platform-darwin #desktop-app-title-bar {
   height: var(--darwin-title-bar-height);
 }
-body.platform-win32 #desktop-app-title-bar {
-  height: var(--win32-title-bar-height);
-}
 body.platform-win32 #desktop-app-title-bar .app-icon {
   margin: 0 var(--spacing);
   align-self: center;
@@ -313,7 +309,6 @@ body.platform-win32 #desktop-app-title-bar .app-icon {
 }
 #desktop-app-title-bar .resize-handle.left {
   width: 3px;
-  height: var(--win32-title-bar-height);
 }
 #desktop-app-title-bar .window-controls {
   display: flex;
@@ -341,19 +336,12 @@ body.platform-win32 #desktop-app-title-bar .app-icon {
   z-index: 1;
 }
 
-#app-menu-bar {
-  display: flex;
-}
-#app-menu-bar .toolbar-button > button {
-  padding: 0 var(--spacing);
-}
 #app-menu-bar #foldout-container {
   -webkit-app-region: no-drag;
 }
 #app-menu-bar #foldout-container .foldout {
   display: flex;
   flex-direction: column;
-  margin-top: 3px;
   max-height: calc(100% - 10px);
   overflow: hidden;
 }
@@ -515,9 +503,6 @@ button.toggletip {
 .file-list .file-tree-label .old-name {
   max-width: 40%;
 }
-.file-list.changes-list-container .file-tree-icon {
-  display: none;
-}
 .file-list .file {
   display: flex;
   align-items: center;
@@ -530,8 +515,7 @@ button.toggletip {
   flex-shrink: 0;
   width: 20px;
 }
-.file-list .file input,
-.file-list .file .status {
+.file-list .file input {
   flex-shrink: 0;
 }
 .file-list .file .octicon {
@@ -559,25 +543,6 @@ svg.octicon {
   z-index: var(--drag-overlay-z-index);
 }
 
-body.platform-win32 .list {
-  position: relative;
-}
-body.platform-win32 .list .ReactVirtualized__Grid::-webkit-scrollbar {
-  display: none;
-}
-body.platform-win32 .list .fake-scroll {
-  display: none;
-}
-body.platform-win32 .list:hover .fake-scroll {
-  display: block;
-  position: absolute;
-  top: 0px;
-  right: 1px;
-  width: 12px;
-  overflow-y: auto;
-  overflow-x: hidden;
-}
-
 .list-focus-container:focus-within .list-item.selected:not(.in-keyboard-insertion-mode) {
   --text-color: var(--box-selected-active-text-color);
   --text-secondary-color: var(--box-selected-active-text-color);
@@ -600,54 +565,6 @@ body.platform-win32 .list:hover .fake-scroll {
   align-items: center;
   width: 100%;
   height: 100%;
-}
-
-.list-item-insertion-overlay {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-
-.list-insertion-point {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 15px;
-}
-.list-insertion-point.top {
-  top: 0;
-}
-.list-insertion-point.bottom {
-  bottom: 0;
-}
-
-.list-item-insertion-indicator {
-  pointer-events: none;
-  position: absolute;
-  z-index: 1;
-}
-.list-item-insertion-indicator.darwin-line {
-  left: 10px;
-  right: 0;
-  height: 2px;
-}
-.list-item-insertion-indicator.darwin-line.top {
-  top: -1px;
-}
-.list-item-insertion-indicator.darwin-line.bottom {
-  bottom: -1px;
-}
-.list-item-insertion-indicator.darwin-circle {
-  left: 0;
-  width: 10px;
-  height: 10px;
-}
-.list-item-insertion-indicator.darwin-circle.top {
-  top: -5px;
-}
-.list-item-insertion-indicator.darwin-circle.bottom {
-  bottom: -5px;
 }
 
 /**
@@ -1952,11 +1869,6 @@ body.platform-win32 .repository-list-item-tooltip .ahead-behind {
 .seamless-diff-switcher.loading.has-diff.slow > .loading-indicator {
   display: block;
 }
-.seamless-diff-switcher:has(.ReactVirtualized__Grid:focus-visible) {
-  margin-right: 2px;
-  margin-bottom: 2px;
-}
-
 .diff-container {
   display: flex;
   flex-direction: column;
@@ -1974,10 +1886,6 @@ body.platform-win32 .repository-list-item-tooltip .ahead-behind {
   flex-grow: 0;
   align-items: center;
   padding: var(--spacing-half) var(--spacing);
-}
-.diff-container .header .diff-options-component {
-  margin-right: var(--spacing-half);
-  flex-shrink: 0;
 }
 .diff-container .header .octicon.status {
   flex-shrink: 0;
@@ -2151,7 +2059,6 @@ body.platform-win32 .repository-list-item-tooltip .ahead-behind {
   margin-bottom: 0;
 }
 
-#commit-drag-element .commit,
 #commit-list .commit {
   display: flex;
   flex-direction: row;
@@ -2159,7 +2066,6 @@ body.platform-win32 .repository-list-item-tooltip .ahead-behind {
   padding-right: calc(var(--spacing) + var(--spacing-half));
   padding-left: var(--spacing);
 }
-#commit-drag-element .commit .info,
 #commit-list .commit .info {
   display: flex;
   flex: 1 1 auto;
@@ -2168,43 +2074,34 @@ body.platform-win32 .repository-list-item-tooltip .ahead-behind {
   overflow: hidden;
   min-width: 0;
 }
-#commit-drag-element .commit .info .commit-heading,
-#commit-drag-element .commit .info .description,
 #commit-list .commit .info .commit-heading,
 #commit-list .commit .info .description {
   display: flex;
   align-items: center;
 }
-#commit-drag-element .commit .info .description,
 #commit-list .commit .info .description {
   margin-top: 3px;
 }
 @container (max-width: 144px) {
-  #commit-drag-element .commit .info .description .AvatarStack,
   #commit-list .commit .info .description .AvatarStack {
     display: none;
   }
 }
-#commit-drag-element .commit .info .commit-date,
 #commit-list .commit .info .commit-date {
   flex: none;
   margin-left: auto;
   padding-left: var(--spacing-half);
   white-space: nowrap;
 }
-#commit-drag-element .commit .info .summary,
 #commit-list .commit .info .summary {
   flex: 1;
 }
-#commit-drag-element .commit .info .summary,
-#commit-drag-element .commit .info .byline,
 #commit-list .commit .info .summary,
 #commit-list .commit .info .byline {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#commit-drag-element .commit .branch-tip,
 #commit-list .commit .branch-tip {
   display: flex;
   flex: 0 1 auto;
@@ -2215,18 +2112,15 @@ body.platform-win32 .repository-list-item-tooltip .ahead-behind {
   padding-left: var(--spacing-half);
   gap: var(--spacing-third);
 }
-#commit-drag-element .commit .branch-tip .octicon,
 #commit-list .commit .branch-tip .octicon {
   height: 12px;
   flex: none;
 }
-#commit-drag-element .commit .branch-tip .branch-tip-name,
 #commit-list .commit .branch-tip .branch-tip-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#commit-drag-element .commit .commit-indicators,
 #commit-list .commit .commit-indicators {
   display: flex;
   flex-flow: nowrap row;
@@ -2237,14 +2131,12 @@ body.platform-win32 .repository-list-item-tooltip .ahead-behind {
   height: 16px;
   max-width: 50%;
 }
-#commit-drag-element .commit .commit-indicators .tag-indicator,
 #commit-list .commit .commit-indicators .tag-indicator {
   display: flex;
   flex: 0 1 auto;
   height: 100%;
   min-width: 0;
 }
-#commit-drag-element .commit .commit-indicators .tag-indicator .tag-name,
 #commit-list .commit .commit-indicators .tag-indicator .tag-name {
   flex: 1 1 auto;
   padding: 0 var(--spacing-half);
@@ -2253,20 +2145,17 @@ body.platform-win32 .repository-list-item-tooltip .ahead-behind {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#commit-drag-element .commit .commit-indicators .tag-indicator .tag-indicator-more,
 #commit-list .commit .commit-indicators .tag-indicator .tag-indicator-more {
   flex: 0 0 auto;
   width: var(--spacing);
   margin-left: -5px;
 }
-#commit-drag-element .commit .commit-indicators .unpushed-indicator,
 #commit-list .commit .commit-indicators .unpushed-indicator {
   flex: 0 0 auto;
   height: 100%;
   padding: 0 var(--spacing-half);
   margin-left: var(--spacing-half);
 }
-#commit-drag-element .commit .tool-tip-contents,
 #commit-list .commit .tool-tip-contents {
   display: none;
 }
@@ -2996,11 +2885,6 @@ body.platform-win32 .ahead-behind {
 .branch-sidebar .branch-entry .octicon {
   flex-shrink: 0;
 }
-.branch-sidebar .branch-entry .checkout-branch {
-  display: flex;
-  flex: none;
-  padding: var(--spacing-third);
-}
 .branch-sidebar .branch-entry .branch-name {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3446,29 +3330,9 @@ body.platform-win32 .pull-request-tab .count {
   --welcome-font-size-xxl: calc(38px * var(--welcome-scale));
   --welcome-item-height: calc(36px * var(--welcome-scale));
   --welcome-content-width: calc(520px * var(--welcome-scale));
-  --avatar-size: calc(16px * var(--welcome-scale));
   align-items: stretch;
   justify-content: center;
   flex-direction: row;
-}
-#welcome input[type=radio] {
-  width: calc(13px * var(--welcome-scale));
-  height: calc(13px * var(--welcome-scale));
-}
-#welcome #configure-git {
-  flex-grow: 1;
-  justify-content: center;
-}
-#welcome #configure-git #configure-git-user {
-  padding-bottom: var(--spacing);
-}
-#welcome #configure-git #configure-git-user #commit-list.commit-list-example .avatar {
-  width: var(--avatar-size);
-  height: var(--avatar-size);
-}
-#welcome #configure-git #configure-git-user #commit-list.commit-list-example .AvatarStack.AvatarStack--small {
-  width: calc(var(--avatar-size) + 5px);
-  height: var(--avatar-size);
 }
 #welcome .actions {
   display: flex;
@@ -3502,13 +3366,10 @@ body.platform-win32 .pull-request-tab .count {
 #welcome #sign-in-enterprise hr {
   margin: var(--spacing-double) 0;
 }
-#welcome #configure-git-user .form-component div:last-child {
-  margin-top: var(--spacing);
-}
 #welcome #usage-opt-out .welcome-title {
   margin: 0;
 }
-#welcome input {
+#sign-in-enterprise input {
   padding: var(--spacing-half);
 }
 #welcome select {
@@ -3571,9 +3432,8 @@ body.platform-win32 .pull-request-tab .count {
   align-items: center;
   width: 60%;
   min-width: 0;
-  padding: 48px clamp(30px, 6vw, 88px);
+  padding-inline: clamp(30px, 6vw, 88px);
   position: relative;
-  height: 100vh;
   overflow-y: auto;
 }
 .welcome-left .welcome-content {
@@ -3807,13 +3667,6 @@ body.platform-win32 .pull-request-tab .count {
 }
 #preferences .tab-bar .icon {
   width: 16px;
-}
-#preferences .appearance-section + .appearance-section {
-  margin-top: var(--spacing-double);
-  padding-top: var(--spacing-double);
-}
-#preferences .appearance-section .checkbox-component {
-  margin-top: 10px;
 }
 #preferences .accounts-tab .accounts-header {
   display: flex;
@@ -4455,30 +4308,6 @@ body.platform-win32 .pull-request-tab .count {
   margin: 0 var(--spacing-half);
 }
 
-#configure-git-user .form-component {
-  margin: var(--spacing-double) 0;
-}
-#configure-git-user .form-component .sign-in-form-inputs {
-  min-height: 150px;
-}
-#configure-git-user .form-component .text-box-component {
-  flex: unset;
-}
-#configure-git-user .config-lock-file-exists-component {
-  padding: var(--spacing-half);
-}
-#configure-git-user .commit-list-example {
-  position: relative;
-}
-#configure-git-user .commit-list-example .header {
-  padding: var(--spacing-half) var(--spacing);
-}
-#configure-git-user .commit-list-example .commit {
-  padding: var(--spacing-half) var(--spacing);
-  width: 100%;
-  max-width: 280px;
-}
-
 .form-component {
   display: flex;
   flex-direction: column;
@@ -4759,10 +4588,6 @@ dialog#conflicts-dialog ul li.unmerged-file-status-conflicts {
   display: flex;
   flex-flow: row nowrap;
 }
-dialog#conflicts-dialog ul li.unmerged-file-status-resolved .file-octicon,
-dialog#conflicts-dialog ul li.unmerged-file-status-conflicts .file-octicon {
-  margin-right: var(--spacing);
-}
 dialog#conflicts-dialog ul li.unmerged-file-status-resolved .column-left,
 dialog#conflicts-dialog ul li.unmerged-file-status-conflicts .column-left {
   display: flex;
@@ -4791,13 +4616,6 @@ dialog#conflicts-dialog ul li.unmerged-file-status-conflicts .undo-button {
   align-self: center;
   margin-right: var(--spacing-half);
   flex: 0 0 auto;
-}
-dialog#conflicts-dialog ul li.unmerged-file-status-resolved .green-circle:last-child,
-dialog#conflicts-dialog ul li.unmerged-file-status-conflicts .green-circle:last-child {
-  margin-left: auto;
-  flex-shrink: 0;
-  flex: 0 0 auto;
-  align-self: center;
 }
 dialog#conflicts-dialog .all-conflicts-resolved {
   display: flex;
@@ -5632,80 +5450,6 @@ dialog.push-protection-error-dialog .dialog-content ul li {
   margin: 0;
   padding: 0;
 }
-dialog.push-protection-error-dialog .dialog-content ul.secret-list {
-  padding: 0;
-  margin: 0;
-  margin-top: var(--spacing);
-  max-height: 200px;
-  overflow-y: auto;
-}
-dialog.push-protection-error-dialog .dialog-content ul.secret-list li.secret-list-item {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  padding: var(--spacing) var(--spacing);
-}
-dialog.push-protection-error-dialog .dialog-content ul.secret-list li.secret-list-item.selected {
-  --text-color: var(--box-selected-text-color);
-  --text-secondary-color: var(--box-selected-text-color);
-}
-dialog.push-protection-error-dialog .dialog-content ul.secret-list li.secret-list-item .secret-list-item-header {
-  display: flex;
-  flex-direction: row;
-  margin-bottom: var(--spacing-half);
-}
-dialog.push-protection-error-dialog .dialog-content ul.secret-list li.secret-list-item .secret-list-item-header span:first-child {
-  flex-grow: 1;
-}
-dialog.push-protection-error-dialog .dialog-content ul.secret-list li.secret-list-item .secret-list-item-header .bypass-success {
-  display: flex;
-}
-dialog.push-protection-error-dialog .dialog-content ul.secret-list li.secret-list-item .secret-list-item-header .bypass-success .octicon {
-  margin-left: var(--spacing-half);
-}
-dialog.push-protection-error-dialog .dialog-content ul.secret-list li.secret-list-item .secret-location {
-  display: flex;
-  flex-direction: column;
-}
-dialog.push-protection-error-dialog .dialog-content ul.secret-list li.secret-list-item .secret-location .first-location,
-dialog.push-protection-error-dialog .dialog-content ul.secret-list li.secret-list-item .secret-location .secret-location-details {
-  display: flex;
-  flex-direction: row;
-  flex-grow: 1;
-}
-dialog.push-protection-error-dialog .dialog-content ul.secret-list li.secret-list-item .secret-location .first-location button,
-dialog.push-protection-error-dialog .dialog-content ul.secret-list li.secret-list-item .secret-location .secret-location-details button {
-  padding: 0 var(--spacing-half);
-  height: auto;
-}
-dialog.push-protection-error-dialog .dialog-content ul.secret-list li.secret-list-item .secret-location .ref {
-  flex-grow: 1;
-  display: flex;
-}
-dialog.push-protection-error-dialog .dialog-content ul.secret-list li.secret-list-item .secret-location .secret-path {
-  display: flex;
-  align-items: center;
-}
-dialog.push-protection-error-dialog .dialog-content ul.secret-list li.secret-list-item .secret-location .secret-path .path-text-component {
-  display: inline-block;
-  margin-right: var(--spacing-half);
-}
-dialog.push-protection-error-dialog .dialog-content ul.secret-list li.secret-list-item .secret-location .commit-sha {
-  display: flex;
-  margin-right: var(--spacing);
-  align-items: center;
-  min-width: 95px;
-}
-dialog.push-protection-error-dialog .dialog-content ul.secret-list li.secret-list-item .secret-location .commit-sha .ref {
-  padding-left: var(--spacing-half);
-}
-dialog.push-protection-error-dialog .dialog-content ul.secret-list li.secret-list-item .secret-location .commit-sha .copy-button {
-  margin-left: var(--spacing-half);
-  padding: 0;
-  height: auto;
-  min-width: 16px;
-}
-
 #hook-failed-dialog {
   max-width: 800px;
 }
@@ -7548,279 +7292,6 @@ dialog#rebase .dialog-footer {
   margin-bottom: 0;
 }
 
-.side-by-side-diff-container {
-  --width-line-number: 55px;
-  --hunk-handle-width-with-check-all: 16px;
-  --hunk-handle-width: 4px;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  overflow: hidden;
-  flex-grow: 1;
-  position: relative;
-}
-.side-by-side-diff-container,
-.side-by-side-diff-container * {
-  user-select: text;
-}
-.side-by-side-diff-container .input.sr-only {
-  min-height: 0;
-  min-width: 0;
-  padding: 0;
-}
-.side-by-side-diff-container .sr-only {
-  user-select: none;
-}
-.side-by-side-diff-container:not(:focus-within) .content,
-.side-by-side-diff-container:not(:focus-within) .content *, .side-by-side-diff-container.selecting-before .after,
-.side-by-side-diff-container.selecting-before .after *, .side-by-side-diff-container.selecting-after .before,
-.side-by-side-diff-container.selecting-after .before * {
-  user-select: none;
-}
-.side-by-side-diff-container.editable .row .before {
-  flex-direction: row-reverse;
-}
-.side-by-side-diff-container.editable .row.has-check-all-control .hunk-expansion-handle {
-  padding-left: calc(var(--hunk-handle-width-with-check-all) / 2);
-  padding-right: calc(var(--hunk-handle-width-with-check-all) / 2);
-}
-.side-by-side-diff-container.editable .row .hunk-expansion-handle {
-  padding-left: calc(var(--hunk-handle-width) / 2);
-  padding-right: calc(var(--hunk-handle-width) / 2);
-}
-.side-by-side-diff-container .side-by-side-diff {
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
-  width: 100%;
-}
-.side-by-side-diff-container .row {
-  display: flex;
-  flex-direction: row;
-  position: relative;
-  height: 100%;
-}
-.side-by-side-diff-container .row .line-number .octicon,
-.side-by-side-diff-container .row .hunk-handle .octicon {
-  pointer-events: none;
-}
-.side-by-side-diff-container .row.hunk-info {
-  align-items: center;
-}
-.side-by-side-diff-container .row .before,
-.side-by-side-diff-container .row .after {
-  width: 50%;
-  display: flex;
-  flex-direction: row;
-  position: relative;
-}
-.side-by-side-diff-container .row .hunk-handle-place-holder,
-.side-by-side-diff-container .row .hunk-handle {
-  width: var(--hunk-handle-width);
-  height: 100%;
-}
-.side-by-side-diff-container .row .hunk-handle {
-  position: absolute;
-  display: flex;
-  left: calc(50% - var(--hunk-handle-width) / 2);
-  padding-top: 3px;
-  user-select: none;
-}
-.side-by-side-diff-container .row .hunk-handle * {
-  user-select: none;
-}
-.side-by-side-diff-container .row .hunk-handle .focus-handle {
-  height: calc(100% + 4px);
-  width: 100%;
-  margin-top: -4px;
-  padding-top: 3px;
-}
-.side-by-side-diff-container .row .hunk-handle .octicon {
-  height: 12px;
-}
-.side-by-side-diff-container .row.has-check-all-control .hunk-handle-place-holder,
-.side-by-side-diff-container .row.has-check-all-control .hunk-handle {
-  width: var(--hunk-handle-width-with-check-all);
-}
-.side-by-side-diff-container .row.has-check-all-control .hunk-handle {
-  left: calc(50% - var(--hunk-handle-width-with-check-all) / 2);
-}
-.side-by-side-diff-container .row .hunk-handle {
-  z-index: 1;
-}
-.side-by-side-diff-container .row .hunk-handle .increased-hover-surface {
-  position: absolute;
-  margin-left: -5px;
-  width: 15px;
-  z-index: 1;
-}
-.side-by-side-diff-container .row.modified .increased-hover-surface {
-  width: 20px;
-  margin-left: -8px;
-}
-.side-by-side-diff-container .row .hunk-expansion-handle button {
-  overflow: inherit;
-  text-overflow: inherit;
-  white-space: inherit;
-  height: inherit;
-  width: calc(100% - 2px);
-  height: calc(100% - var(--spacing));
-  padding: 0px;
-  padding-top: 4px;
-  padding-bottom: 1px;
-  margin: 1px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.side-by-side-diff-container .row .hunk-expansion-handle {
-  width: var(--width-line-number);
-  flex-shrink: 0;
-  display: flex;
-  box-sizing: content-box;
-}
-.side-by-side-diff-container .row .line-number {
-  width: var(--width-line-number);
-  flex-shrink: 0;
-  display: flex;
-  box-sizing: content-box;
-  position: relative;
-}
-.side-by-side-diff-container .row .line-number input {
-  user-select: none;
-}
-.side-by-side-diff-container .row .line-number label {
-  width: 100%;
-  display: flex;
-}
-.side-by-side-diff-container .row .line-number label .line-number-check {
-  display: flex;
-  justify-content: center;
-  width: 20px;
-  flex-shrink: 0;
-  padding-top: 3.5px;
-}
-.side-by-side-diff-container .row .line-number label .line-number-check .octicon {
-  height: 12px;
-}
-.side-by-side-diff-container .row .line-number label span {
-  flex: 1;
-  user-select: none;
-  padding: 0 var(--spacing-half);
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.side-by-side-diff-container .row .content {
-  display: flex;
-  white-space: pre-wrap;
-  overflow-y: auto;
-  flex-grow: 1;
-  word-break: break-all;
-}
-.side-by-side-diff-container .row .content .prefix {
-  user-select: none;
-  white-space: nowrap;
-}
-.popover-component.whitespace-hint {
-  width: 275px;
-}
-
-.side-by-side-diff-container .row .no-newline-indicator {
-  margin-left: 4px;
-}
-.side-by-side-diff-container .row .no-newline-indicator .octicon {
-  height: 8px;
-  display: inline-block;
-  margin-bottom: -1px;
-}
-.side-by-side-diff-container.unified-diff .row .before,
-.side-by-side-diff-container.unified-diff .row .after {
-  width: 100% !important;
-  flex-direction: row;
-}
-.side-by-side-diff-container.unified-diff .row.hunk-info .hunk-expansion-handle {
-  align-self: stretch;
-  align-items: center;
-}
-.side-by-side-diff-container.unified-diff .row .hunk-handle {
-  left: 0;
-}
-.side-by-side-diff-container.unified-diff .row.context .before {
-  margin-right: 0;
-}
-.side-by-side-diff-container.unified-diff .row.context .after {
-  margin-left: 0;
-}
-.side-by-side-diff-container.unified-diff .row .line-number {
-  width: calc(var(--width-line-number) * 2);
-}
-.side-by-side-diff-container .diff-search {
-  position: absolute;
-  top: 0;
-  right: var(--spacing);
-  padding: var(--spacing-half) var(--spacing);
-  z-index: var(--popup-z-index);
-}
-.side-by-side-diff-container .diff-search .text-box-component input {
-  height: var(--text-field-height);
-  padding: 0;
-  width: 180px;
-}
-
-.diff-options-component {
-  position: relative;
-  display: flex;
-}
-.diff-options-component > button {
-  padding: 0;
-  margin: 0;
-  display: flex;
-  align-items: center;
-  flex-direction: row;
-}
-.diff-options-component > button .octicon {
-  margin-right: 0;
-}
-
-.diff-options-overlay label {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-}
-.diff-options-overlay h3 {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-}
-.diff-options-overlay legend {
-  margin-top: 0px;
-  margin-bottom: 0.5rem;
-  padding: 0px;
-}
-.diff-options-overlay fieldset {
-  margin: 0px;
-  padding: 0px;
-  margin-top: 0.5em;
-}
-.diff-options-overlay fieldset:not(:last-child) {
-  margin-bottom: 0.5em;
-}
-.diff-options-overlay fieldset.button-group {
-  display: flex;
-  flex-direction: row;
-}
-.diff-options-overlay .secondary-text {
-  margin-top: 0.5em;
-  margin-bottom: 0.5em;
-}
-.diff-options-overlay.popover-component {
-  width: min(280px, 100vw - 24px);
-}
-.diff-options-overlay.popover-component .radio-group {
-  gap: 8px;
-  padding-top: 12px;
-}
-
 .commit-message-avatar-component {
   position: relative;
   width: var(--text-field-height);
@@ -7921,73 +7392,6 @@ dialog#rebase .dialog-footer {
 }
 .popover-component .popover-footer button:last-child {
   margin-right: 0;
-}
-
-#commit-drag-element {
-  display: block;
-  position: absolute;
-  height: 50px;
-  min-width: 300px;
-  z-index: 1000;
-  padding: 0;
-}
-#commit-drag-element .commit-box {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  overflow: hidden;
-}
-#commit-drag-element .commit-box .commit {
-  max-width: 300px;
-}
-#commit-drag-element .commit-box .count {
-  width: 18px;
-  height: 18px;
-  position: absolute;
-  top: -22px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-#commit-drag-element:not(.in-keyboard-insertion-mode) .commit-box .count {
-  left: 20px;
-}
-#commit-drag-element .tool-tip-contents {
-  position: absolute;
-  bottom: -35px;
-  left: 0px;
-  padding: var(--spacing-third) var(--spacing-half);
-}
-body.platform-darwin #commit-drag-element .tool-tip-contents {
-  padding: 1px var(--spacing-third);
-  bottom: -25px;
-}
-#commit-drag-element .tool-tip-contents .branch-name {
-  margin-left: var(--spacing-third);
-}
-#commit-drag-element .tool-tip-contents div {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  white-space: nowrap;
-}
-#commit-drag-element.multiple-selected::before {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  z-index: -1;
-  left: 7px;
-  top: 5px;
-}
-
-.keyboard-insertion-element #commit-drag-element {
-  position: relative;
-}
-
-#dragElement {
-  position: absolute;
 }
 
 #drag-overlay-background {
@@ -8932,13 +8336,6 @@ body.platform-darwin #commit-drag-element .tool-tip-contents {
 .copilot-conflicts-summary .copilot-conflicts-summary-references .copilot-conflicts-summary-reference-item .copilot-conflicts-summary-reference-tag {
   padding: 0 var(--spacing-half);
   flex-shrink: 0;
-}
-
-#app-menu-bar .toolbar-button > button {
-  margin: 3px 1px;
-  min-height: 0;
-  height: calc(100% - 6px);
-  padding-inline: 9px;
 }
 
 #desktop-app-toolbar {

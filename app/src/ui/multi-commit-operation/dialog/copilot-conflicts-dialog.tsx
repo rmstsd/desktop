@@ -49,6 +49,8 @@ import { CopilotConflictsResolutionSummary } from './copilot-conflicts-resolutio
 import { MultiCommitOperationKind } from '../../../models/multi-commit-operation'
 
 import { CopilotConflictsChanges } from './copilot-conflicts-changes'
+import { ConflictFileList } from './conflict-file-list'
+import { Typography } from 'antd'
 
 import {
   CopilotFileResolutionChoice,
@@ -375,7 +377,7 @@ export class CopilotConflictsDialog extends React.Component<
 
   private renderResolvedFileRow(path: string): React.JSX.Element {
     return (
-      <li key={path} className="copilot-conflicts-file-item">
+      <div key={path} className="copilot-conflicts-file-item">
         <div className="copilot-file-details">
           <PathText path={path} />
           <span className="copilot-file-explanation resolved-text">
@@ -385,7 +387,7 @@ export class CopilotConflictsDialog extends React.Component<
         <div className="green-circle">
           <Octicon symbol={octicons.check} />
         </div>
-      </li>
+      </div>
     )
   }
 
@@ -453,11 +455,17 @@ export class CopilotConflictsDialog extends React.Component<
     const onOverflowClick = this.getOverflowMenuClickHandler(file.path)
 
     return (
-      <li key={file.path} className="copilot-conflicts-file-item">
+      <div key={file.path} className="copilot-conflicts-file-item">
         <div className="copilot-file-details">
           <PathText path={file.path} />
           {reasoningText !== undefined && (
-            <span className="copilot-file-explanation">{reasoningText}</span>
+            <Typography.Text
+              className="copilot-file-explanation"
+              type="secondary"
+              ellipsis={{ tooltip: reasoningText }}
+            >
+              {reasoningText}
+            </Typography.Text>
           )}
         </div>
         <div className="copilot-file-actions">
@@ -481,7 +489,7 @@ export class CopilotConflictsDialog extends React.Component<
             <Octicon symbol={octicons.kebabHorizontal} />
           </HeroButton>
         </div>
-      </li>
+      </div>
     )
   }
 
@@ -518,13 +526,16 @@ export class CopilotConflictsDialog extends React.Component<
           <Octicon symbol={octicons.fileCode} />
           {conflictedFiles.length} Conflicted files
         </h2>
-        <ul className="copilot-conflicts-file-list">
-          {conflictedFiles.map(file =>
-            this.isFileResolvedExternally(file)
+        <ConflictFileList
+          className="copilot-conflicts-file-list"
+          rowCount={conflictedFiles.length}
+          rowRenderer={index => {
+            const file = conflictedFiles[index]
+            return this.isFileResolvedExternally(file)
               ? this.renderResolvedExternally(file)
               : this.renderConflictedFile(file)
-          )}
-        </ul>
+          }}
+        />
       </>
     )
   }
@@ -565,10 +576,16 @@ export class CopilotConflictsDialog extends React.Component<
     const onOverflowClick = this.getOverflowMenuClickHandler(skipped.path)
 
     return (
-      <li key={skipped.path} className="copilot-conflicts-file-item">
+      <div key={skipped.path} className="copilot-conflicts-file-item">
         <div className="copilot-file-details">
           <PathText path={skipped.path} />
-          <span className="copilot-file-explanation">{skipped.reason}</span>
+          <Typography.Text
+            className="copilot-file-explanation"
+            type="secondary"
+            ellipsis={{ tooltip: skipped.reason }}
+          >
+            {skipped.reason}
+          </Typography.Text>
         </div>
         <div className="copilot-file-actions">
           <HeroButton
@@ -596,7 +613,7 @@ export class CopilotConflictsDialog extends React.Component<
             <Octicon symbol={octicons.kebabHorizontal} />
           </HeroButton>
         </div>
-      </li>
+      </div>
     )
   }
 
@@ -612,9 +629,11 @@ export class CopilotConflictsDialog extends React.Component<
           <Octicon symbol={octicons.alert} />
           {skippedFiles.length} Skipped by Copilot
         </h2>
-        <ul className="copilot-conflicts-file-list">
-          {skippedFiles.map(file => this.renderSkippedFile(file))}
-        </ul>
+        <ConflictFileList
+          className="copilot-conflicts-file-list"
+          rowCount={skippedFiles.length}
+          rowRenderer={index => this.renderSkippedFile(skippedFiles[index])}
+        />
       </>
     )
   }
@@ -720,7 +739,7 @@ export class CopilotConflictsDialog extends React.Component<
                 </Modal.Header>
                 <Modal.Body className="dialog-content">
                   <Tabs
-                    className="desktop-tabs"
+                    className="desktop-tabs copilot-conflicts-tabs"
                     orientation="horizontal"
                     selectedKey={selectedTab}
                     onSelectionChange={key => this.onTabSelected(Number(key))}

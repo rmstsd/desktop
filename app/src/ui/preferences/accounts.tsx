@@ -1,11 +1,8 @@
-import { Button } from '../lib/antd-ui/button'
-import classNames from 'classnames'
-import { controlAttributes } from '../lib/aria-types'
-import { Tooltip } from '../lib/antd-ui/tooltip'
-import { Modal } from '../lib/antd-ui/modal'
-import { Surface } from '../lib/antd-ui/surface'
+import { Button, Flex, Typography } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
+import { SettingsList } from '../lib/settings-list'
 import * as React from 'react'
-import { Account, isDotComAccount } from '../../models/account'
+import { Account, getAccountKey, isDotComAccount } from '../../models/account'
 import { IAvatarUser } from '../../models/avatar'
 import { lookupPreferredEmail } from '../../lib/email'
 import { getHTMLURL } from '../../lib/api'
@@ -57,8 +54,17 @@ export class Accounts extends React.Component<IAccountsProps, {}> {
     const accounts = sortAccountsForDisplay(this.props.accounts)
 
     return (
-      <Modal.Body className="dialog-content accounts-tab">
-        <div className="accounts-header">
+      <Flex
+        className="dialog-content accounts-tab"
+        vertical={true}
+        gap={token.marginSM}
+        style={{
+          padding: token.paddingLG,
+          paddingTop: token.paddingXS,
+          minWidth: 0,
+        }}
+      >
+        <Flex className="accounts-header" align="start" gap={token.marginXS}>
           <div className="accounts-header-text">
             <h2 id="accounts-heading">账户</h2>
             <p className="accounts-description">
@@ -66,72 +72,55 @@ export class Accounts extends React.Component<IAccountsProps, {}> {
             </p>
           </div>
           <Button
-            variant="secondary"
-            className={classNames(
-              'button-component',
-              `add-account-button ${DialogPreferredFocusClassName}`
-            )}
+            className={`add-account-button ${DialogPreferredFocusClassName}`}
             onClick={this.showAddAccountMenu}
-            {...controlAttributes({ haspopup: 'menu' })}
           >
             <Octicon symbol={octicons.plus} />
             添加账户
             <Octicon symbol={octicons.triangleDown} />
           </Button>
-        </div>
-        {accounts.length === 0 ? (
-          <Surface className="accounts-list accounts-empty">
-            你尚未登录任何账户。
-          </Surface>
-        ) : (
-          <ul className="accounts-list" aria-labelledby="accounts-heading">
-            {accounts.map(this.renderAccount)}
-          </ul>
-        )}
-      </Modal.Body>
+        </Flex>
+        <SettingsList
+          className="accounts-list"
+          rowCount={accounts.length}
+          getRow={index => this.getAccountRow(accounts[index])}
+          empty={
+            <Typography.Text className="accounts-empty" type="secondary">
+              你尚未登录任何账户。
+            </Typography.Text>
+          }
+        />
+      </Flex>
     )
   }
 
-  private renderAccount = (account: Account) => {
+  private getAccountRow(account: Account) {
     const avatarUser: IAvatarUser = {
       name: account.name,
       email: lookupPreferredEmail(account),
-      avatarURL: account.avatarURL,
+      avatarURL: account.avatarURL || undefined,
       endpoint: account.endpoint,
     }
 
-    return (
-      <li
-        key={JSON.stringify([
-          account.endpoint.toLowerCase(),
-          account.login.toLowerCase(),
-        ])}
-        className="account-info"
-      >
-        <Avatar accounts={this.props.accounts} user={avatarUser} />
-        <div className="user-info">
-          <div className="name">{account.name}</div>
-          <div className="login">
-            @{account.login}
-            <span className="host"> · {getAccountHost(account)}</span>
-          </div>
-        </div>
-        <Tooltip delay={400} isDisabled={!`@${account.login} 的账户操作`}>
-          <Button
-            variant="secondary"
-            className="button-component account-actions-button"
-            onClick={this.showAccountMenu(account)}
-            {...controlAttributes({
-              label: `@${account.login} 的账户操作`,
-              haspopup: 'menu',
-            })}
-          >
-            <Octicon symbol={octicons.kebabHorizontal} />
-          </Button>
-          <Tooltip.Content>{`@${account.login} 的账户操作`}</Tooltip.Content>
-        </Tooltip>
-      </li>
-    )
+    return {
+      key: getAccountKey(account),
+      avatar: (
+        <Avatar
+          accounts={this.props.accounts}
+          user={avatarUser}
+          size={token.controlHeightLG}
+        />
+      ),
+      title: account.name || account.login,
+      description: `@${account.login} · ${getAccountHost(account)}`,
+      actions: [
+        {
+          title: `@${account.login} 的账户操作`,
+          icon: octicons.kebabHorizontal,
+          onClick: this.showAccountMenu(account),
+        },
+      ],
+    }
   }
 
   private showAddAccountMenu = () => {

@@ -1,4 +1,4 @@
-import { Button } from '../lib/antd-ui/button'
+import { Button } from 'antd'
 import * as React from 'react'
 
 import { Branch } from '../../models/branch'
@@ -167,7 +167,7 @@ export class BranchList extends React.Component<
    * in order to force the list to re-render.
    *
    * Note, change is determined by reference equality. This opaque object
-   * will be passed down to the react-virtualized List component as a prop
+   * will be passed down to the shared List component as a prop
    * causing it to re-render whenever either of these inputs change.
    *
    * Note that the return value here can be anything as long as it's not
@@ -317,7 +317,7 @@ export class BranchList extends React.Component<
       onCheckoutInNewWorktree,
     })
 
-    showContextualMenu(items)
+    showContextualMenu(items, event)
   }
 
   private onBranchesFilterListRef = (
@@ -344,13 +344,13 @@ export class BranchList extends React.Component<
 
     return (
       <div className="branches-list-item-tooltip list-item-tooltip">
-        <div>
-          <div className="label">完整名称</div>
+        <div className="branch-tooltip-name">
+          <div className="label branch-tooltip-name-label">完整名称</div>
           {name}
         </div>
         {absoluteDate && (
-          <div>
-            <div className="label">上次修改时间</div>
+          <div className="branch-tooltip-last-modified">
+            <div className="label branch-tooltip-date-label">上次修改时间</div>
             {absoluteDate}
           </div>
         )}
@@ -416,7 +416,6 @@ export class BranchList extends React.Component<
   private onRenderNewButton = () => {
     return this.props.canCreateNewBranch ? (
       <Button
-        variant="secondary"
         className="button-component new-branch-button"
         onClick={this.onCreateNewBranch}
       >

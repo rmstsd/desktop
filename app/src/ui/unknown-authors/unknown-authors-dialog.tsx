@@ -14,7 +14,7 @@ import {
 } from '../dialog/form-actions'
 import * as React from 'react'
 
-import { PathText } from '../lib/path-text'
+import { DialogPathList } from '../lib/dialog-path-list'
 
 import { UnknownAuthor } from '../../models/author'
 
@@ -103,19 +103,14 @@ export class UnknownAuthors extends React.Component<IUnknownAuthorsProps> {
       )
     } else {
       return (
-        <div>
+        <div className="unknown-authors-notice">
           <p>
             未找到以下用户，无法将他们添加为本次提交的共同作者。仍要提交吗？
           </p>
-          <div className="author-list">
-            <ul>
-              {this.props.authors.map(a => (
-                <li key={a.username}>
-                  <PathText path={a.username} />
-                </li>
-              ))}
-            </ul>
-          </div>
+          <DialogPathList
+            className="unknown-author-list"
+            items={this.props.authors.map(author => author.username)}
+          />
         </div>
       )
     }

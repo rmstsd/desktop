@@ -191,7 +191,7 @@ export class AccountPicker extends React.Component<
     if (account === null) {
       return (
         <div className="account-list-item no-account">
-          <div className="info">
+          <div className="info account-option-details">
             <div className="title">{NoAccountLabel}</div>
           </div>
         </div>
@@ -204,7 +204,7 @@ export class AccountPicker extends React.Component<
           accounts={this.props.accounts}
           user={this.getAvatarUser(account)}
         />
-        <div className="info">
+        <div className="info account-option-details">
           <div className="title">@{account.login}</div>
           <div className="subtitle">{account.friendlyEndpoint}</div>
         </div>
@@ -276,7 +276,7 @@ export class AccountPicker extends React.Component<
               this.props.openButtonClassName
             )}
           >
-            <div className="button-content">{this.renderButtonContent()}</div>
+            <div className="button-content account-picker-selection">{this.renderButtonContent()}</div>
             <Octicon symbol={triangleDown} />
           </Button>
           <Popover.Content

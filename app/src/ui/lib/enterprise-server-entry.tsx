@@ -83,7 +83,7 @@ export class EnterpriseServerEntry extends React.Component<
           </Alert>
         ) : null}
 
-        <div className="actions">
+        <div className="actions enterprise-server-actions">
           <Button
             variant="primary"
             className="button-component"

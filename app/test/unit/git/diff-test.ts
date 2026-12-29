@@ -29,9 +29,11 @@ import {
   getWorkingDirectoryImage,
   getBlobImage,
   getBinaryPaths,
+  getChangedFiles,
   getBranchMergeBaseChangedFiles,
   getBranchMergeBaseDiff,
   getCommitDiff,
+  getCommitRangeChangedFiles,
   getCommitRangeDiff,
   git,
 } from '../../../src/lib/git'
@@ -51,6 +53,55 @@ async function getTextDiff(
 }
 
 describe('git/diff', () => {
+  it('identifies a copy and excludes separate source edits from its preview', async t => {
+    const repository = await setupEmptyRepository(t)
+    const common = 'first shared line\nsecond shared line\nthird shared line\n'
+    await makeCommit(repository, {
+      entries: [{ path: 'a.txt', contents: common + 'original\n' }],
+    })
+    await makeCommit(repository, {
+      entries: [
+        { path: 'a.txt', contents: 'unrelated source edit\n' },
+        { path: 'b.txt', contents: common + 'copy edit\n' },
+      ],
+    })
+
+    const commit = await getChangedFiles(repository, 'HEAD')
+    const range = await getCommitRangeChangedFiles(repository, ['HEAD'])
+    const branch = await getBranchMergeBaseChangedFiles(
+      repository,
+      'HEAD^',
+      'HEAD',
+      'HEAD'
+    )
+    assert.ok(branch)
+    for (const changes of [commit, range, branch]) {
+      const file = changes.files.find(f => f.path === 'b.txt')
+      assert.ok(file)
+      assert.strictEqual(file.status.kind, AppFileStatusKind.Copied)
+      assert.strictEqual(file.status.oldPath, 'a.txt')
+    }
+
+    const copy = commit.files.find(f => f.path === 'b.txt')
+    assert.ok(copy)
+    for (const diff of [
+      await getCommitDiff(repository, copy, 'HEAD'),
+      await getCommitRangeDiff(repository, copy, ['HEAD']),
+      await getBranchMergeBaseDiff(
+        repository,
+        copy,
+        'HEAD^',
+        'HEAD',
+        false,
+        'HEAD'
+      ),
+    ]) {
+      assert.ok(diff.kind === DiffType.Text)
+      assert.match(diff.text, /-original\n\+copy edit/)
+      assert.doesNotMatch(diff.text, /unrelated source edit/)
+    }
+  })
+
   describe('historical diffs with literal filenames', () => {
     for (const fileName of [PathspecMagicFileName, 'file*.txt']) {
       for (const operation of ['commit', 'merge-base', 'range'] as const) {

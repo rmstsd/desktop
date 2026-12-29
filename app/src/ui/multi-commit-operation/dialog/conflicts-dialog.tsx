@@ -34,6 +34,7 @@ import {
   renderAllResolved,
 } from '../../lib/conflicts'
 import { ManualConflictResolution } from '../../../models/manual-conflict-resolution'
+import { ConflictFileList } from './conflict-file-list'
 
 interface IConflictsDialogProps {
   readonly dispatcher: Dispatcher
@@ -161,13 +162,13 @@ export class ConflictsDialog extends React.Component<
   private renderUnmergedFiles(
     files: ReadonlyArray<WorkingDirectoryFileChange>
   ) {
-    let isFirstUnmergedFile = true
     return (
-      <ul className="unmerged-file-statuses">
-        {files.map(f => {
+      <ConflictFileList
+        className="unmerged-file-statuses"
+        rowCount={files.length}
+        rowRenderer={index => {
+          const f = files[index]
           if (isConflictedFile(f.status)) {
-            const isFirst = isFirstUnmergedFile
-            isFirstUnmergedFile = false
             return renderUnmergedFile({
               path: f.path,
               status: f.status,
@@ -182,12 +183,12 @@ export class ConflictsDialog extends React.Component<
                 this.state.isFileResolutionOptionsMenuOpen,
               setIsFileResolutionOptionsMenuOpen:
                 this.setIsFileResolutionOptionsMenuOpen,
-              isFirstConflictedFile: isFirst,
+              isFirstConflictedFile: index === 0,
             })
           }
           return null
-        })}
-      </ul>
+        }}
+      />
     )
   }
 

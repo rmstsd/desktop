@@ -131,6 +131,7 @@ export class Publish extends React.Component<IPublishProps, IPublishState> {
   public render() {
     return (
       <ModalHost
+        className="publish-repository-dialog"
         id="publish-repository"
         onDismissed={this.props.onDismissed}
         onSubmit={this.publishRepository}
@@ -256,8 +257,8 @@ export class Publish extends React.Component<IPublishProps, IPublishState> {
   private renderSignIn() {
     return (
       <>
-        <div className="row-component call-to-action">
-          <div>请登录 GitHub.com 账户以发布仓库。</div>
+        <div className="row-component call-to-action publish-github-sign-in">
+          <div className="publish-github-sign-in-prompt">请登录 GitHub.com 账户以发布仓库。</div>
           <Button
             variant="primary"
             className="button-component action-button"
@@ -266,7 +267,7 @@ export class Publish extends React.Component<IPublishProps, IPublishState> {
             登录
           </Button>
         </div>
-        <div className="row-component sign-in-enterprise">
+        <div className="row-component sign-in-enterprise publish-enterprise-sign-in">
           <Button
             variant="ghost"
             className="link-button-component"

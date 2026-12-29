@@ -239,6 +239,17 @@ describe('main-process menu', () => {
       selectedExternalEditor: null,
     }
 
+    it('keeps branch and worktree menus without the repository picker shortcut', () => {
+      const view = buildDefaultMenuTemplate(baseParams).find(
+        item => item.label === '视图'
+      )
+      assert.ok(Array.isArray(view?.submenu))
+      assert.ok(view.submenu.some(item => item.id === 'show-branches-list'))
+      assert.ok(view.submenu.some(item => item.id === 'show-worktrees-list'))
+      assert.ok(view.submenu.every(item => item.label !== '仓库列表'))
+      assert.ok(view.submenu.every(item => item.accelerator !== 'CmdOrCtrl+T'))
+    })
+
     it('offers a direct update check in the Windows Help menu', t => {
       const original = { __WIN32__, __DARWIN__, __RELEASE_CHANNEL__ }
       t.after(() => {

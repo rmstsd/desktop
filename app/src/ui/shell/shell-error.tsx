@@ -79,6 +79,7 @@ export class ShellError extends React.Component<IShellErrorProps, {}> {
             </Flex>
             <Form onFinish={() => submit()} onReset={dismiss} layout="vertical">
               <Flex
+                className="shell-error-dialog-body"
                 vertical={true}
                 style={{ flex: '1 1 auto', minWidth: 0, minHeight: 0 }}
               >
@@ -106,7 +107,12 @@ export class ShellError extends React.Component<IShellErrorProps, {}> {
                     borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
                   }}
                 >
-                  <Flex gap={token.marginXS} justify="end" wrap={true}>
+                  <Flex
+                    className="shell-error-actions"
+                    gap={token.marginXS}
+                    justify="end"
+                    wrap={true}
+                  >
                     <Button
                       type="default"
                       htmlType="reset"

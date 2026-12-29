@@ -115,7 +115,7 @@ export class PullRequestChecksFailed extends React.Component<
     const header = (
       <div className="ci-check-run-dialog-header">
         <Octicon symbol={octicons.xCircleFill} />
-        <div className="title-container">
+        <div className="title-container failed-checks-heading">
           <div className="summary">
             {failedChecks.length} {pluralChecks} failed in your pull request
           </div>
@@ -161,7 +161,7 @@ export class PullRequestChecksFailed extends React.Component<
             <Form onSubmit={submit} onReset={dismiss}>
               <Fieldset>
                 <Modal.Body className="dialog-content">
-                  <div className="row-component">
+                  <div className="row-component failed-checks-results">
                     <div className="ci-check-run-dialog-container">
                       <div className="ci-check-run-content">
                         {this.renderCheckRunJobs()}
@@ -171,7 +171,7 @@ export class PullRequestChecksFailed extends React.Component<
                   </div>
                 </Modal.Body>
                 <Modal.Footer className="dialog-footer">
-                  <div className="row-component">
+                  <div className="row-component failed-checks-actions">
                     {this.renderSummary()}
                     <ButtonGroup className="button-group">
                       <Button

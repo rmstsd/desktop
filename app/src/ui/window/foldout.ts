@@ -8,9 +8,12 @@ export function positionFoldout(container: HTMLDivElement | null) {
   const anchor = container?.parentElement
   const pane = container?.querySelector<HTMLElement>(':scope > .foldout')
   if (!container || !anchor || !pane) return
+  const toolbar = anchor.closest('#desktop-app-toolbar')
   const update = () => {
     const { left, bottom, width } = anchor.getBoundingClientRect()
-    container.style.top = bottom + 'px'
+    // Leave the full toolbar reachable, including the space below its buttons.
+    container.style.top =
+      (toolbar?.getBoundingClientRect().bottom ?? bottom) + 'px'
     pane.style.minWidth = width + 'px'
     pane.style.left =
       Math.max(0, Math.min(left, window.innerWidth - pane.offsetWidth)) + 'px'
@@ -19,6 +22,7 @@ export function positionFoldout(container: HTMLDivElement | null) {
   const observer = new ResizeObserver(update)
   observer.observe(anchor)
   observer.observe(pane)
+  if (toolbar) observer.observe(toolbar)
   window.addEventListener('resize', update)
   return () => {
     observer.disconnect()

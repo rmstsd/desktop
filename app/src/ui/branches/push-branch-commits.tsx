@@ -73,6 +73,7 @@ export class PushBranchCommits extends React.Component<
   public render() {
     return (
       <ModalHost
+        className="push-branch-commits-dialog"
         id="push-branch-commits"
         key="push-branch-commits"
         onDismissed={this.props.onDismissed}

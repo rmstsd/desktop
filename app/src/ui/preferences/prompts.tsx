@@ -153,7 +153,7 @@ export class Prompts extends React.Component<
       UncommittedChangesStrategy.AskForConfirmation
 
     return (
-      <div className="advanced-section">
+      <div className="advanced-section preferences-branch-switch-prompts">
         <h2 id="switch-branch-heading">切换分支时，如果我有未提交的更改…</h2>
 
         <RadioGroup
@@ -209,11 +209,15 @@ export class Prompts extends React.Component<
   public render() {
     return (
       <Modal.Body className="dialog-content">
-        <div className="advanced-section">
+        <div className="advanced-section preferences-confirmation-prompts">
           <h2 id="show-confirm-dialog-heading">
             执行以下操作前显示确认对话框…
           </h2>
-          <div role="group" aria-labelledby="show-confirm-dialog-heading">
+          <div
+            className="preferences-confirmation-options"
+            role="group"
+            aria-labelledby="show-confirm-dialog-heading"
+          >
             <Checkbox
               className="checkbox-component"
               isSelected={this.state.confirmRepositoryRemoval}
@@ -322,7 +326,7 @@ export class Prompts extends React.Component<
           </div>
         </div>
         {this.renderSwitchBranchOptions()}
-        <div className="advanced-section">
+        <div className="advanced-section preferences-commit-length">
           <h2>提交长度</h2>
           <Checkbox
             className="checkbox-component"

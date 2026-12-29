@@ -68,7 +68,7 @@ export class DeleteWorktreeFailedDialog extends React.Component<
         onSubmit={this.onSubmit}
         role="alertdialog"
         ariaDescribedBy="delete-worktree-failed-message"
-        className="error"
+        className="error delete-worktree-failed-dialog"
       >
         {({ headingId, dismiss, submit }) => (
           <>
@@ -94,7 +94,10 @@ export class DeleteWorktreeFailedDialog extends React.Component<
                 )}
               >
                 <Modal.Body className="dialog-content">
-                  <div id="delete-worktree-failed-message">
+                  <div
+                    className="delete-worktree-error-message"
+                    id="delete-worktree-failed-message"
+                  >
                     <p>
                       无法删除工作树 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{name}</Chip>。
                     </p>

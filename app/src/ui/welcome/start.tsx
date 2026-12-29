@@ -30,11 +30,12 @@ export class Start extends React.Component<IStartProps, {}> {
     const { loadingBrowserAuth } = this.props
     return (
       <Flex
+        className="welcome-start-step"
         vertical={true}
         gap={token.marginLG}
         style={{ maxWidth: '34em', marginInline: 'auto' }}
       >
-        <Flex vertical={true} gap={token.marginSM}>
+        <Flex className="welcome-introduction" vertical={true} gap={token.marginSM}>
           <Typography.Title level={1} style={{ margin: 0 }}>
             欢迎使用 GitHub Desktop
           </Typography.Title>
@@ -48,7 +49,11 @@ export class Start extends React.Component<IStartProps, {}> {
           </Typography.Text>
         </Flex>
 
-        <Flex vertical={true} gap={token.marginSM}>
+        <Flex
+          className="welcome-sign-in-actions"
+          vertical={true}
+          gap={token.marginSM}
+        >
           <Button
             type="primary"
             size="large"
@@ -91,6 +96,7 @@ export class Start extends React.Component<IStartProps, {}> {
         </Typography.Text>
 
         <Flex
+          className="welcome-policy-links"
           vertical={true}
           gap={token.marginXS}
           style={{

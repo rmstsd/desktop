@@ -149,9 +149,9 @@ export class ModifiedImageDiff extends React.Component<
 
   public render() {
     return (
-      <Surface className="panel image" id="diff">
+      <Surface className="panel image modified-image-diff" id="diff">
         <Tabs
-          className="desktop-tabs"
+          className="desktop-tabs image-diff-mode-tabs"
           orientation="horizontal"
           selectedKey={this.props.diffType}
           onSelectionChange={key => this.props.onChangeDiffType(Number(key))}

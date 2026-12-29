@@ -14,7 +14,7 @@ import * as React from 'react'
 import { Repository } from '../../models/repository'
 import { RetryAction, RetryActionType } from '../../models/retry-actions'
 import { Dispatcher } from '../dispatcher'
-import { PathText } from '../lib/path-text'
+import { DialogPathList } from '../lib/dialog-path-list'
 import { assertNever } from '../../lib/fatal-error'
 import { PopupType } from '../../models/popup'
 
@@ -90,12 +90,18 @@ export class LocalChangesOverwrittenDialog extends React.Component<
                 )}
               >
                 <Modal.Body className="dialog-content">
-                  <div id="local-changes-error-description">
+                  <div
+                    className="local-changes-overwrite-warning"
+                    id="local-changes-error-description"
+                  >
                     <p>
                       当前分支有未提交的更改，无法{this.getRetryActionName()}。
                       {overwrittenText}
                     </p>
-                    {this.renderFiles()}
+                    <DialogPathList
+                      className="overwritten-file-list"
+                      items={this.props.files}
+                    />
                     {this.renderStashText()}
                   </div>
                 </Modal.Body>
@@ -105,25 +111,6 @@ export class LocalChangesOverwrittenDialog extends React.Component<
           </>
         )}
       </ModalHost>
-    )
-  }
-
-  private renderFiles() {
-    const { files } = this.props
-    if (files.length === 0) {
-      return null
-    }
-
-    return (
-      <div className="files-list">
-        <ul>
-          {files.map(fileName => (
-            <li key={fileName}>
-              <PathText path={fileName} />
-            </li>
-          ))}
-        </ul>
-      </div>
     )
   }
 

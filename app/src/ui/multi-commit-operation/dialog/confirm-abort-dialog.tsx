@@ -96,7 +96,7 @@ export class ConfirmAbortDialog extends React.Component<
               >
                 <Modal.Body className="dialog-content">
                   <div
-                    className="column-left"
+                    className="column-left abort-operation-confirmation"
                     id="abort-operation-confirmation"
                   >
                     <p>

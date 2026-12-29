@@ -144,7 +144,7 @@ export class TestCLIActionDialog extends React.Component<
     switch (kind) {
       case 'open-repository':
         return (
-          <div className="row-component">
+          <div className="row-component cli-repository-path-field">
             <TextField
               className="text-box-component"
               onChange={this.onPathChanged}
@@ -163,7 +163,7 @@ export class TestCLIActionDialog extends React.Component<
       case 'clone-url':
         return (
           <>
-            <div className="row-component">
+            <div className="row-component cli-clone-url-field">
               <TextField
                 className="text-box-component"
                 onChange={this.onUrlChanged}
@@ -178,7 +178,7 @@ export class TestCLIActionDialog extends React.Component<
                 />
               </TextField>
             </div>
-            <div className="row-component">
+            <div className="row-component cli-branch-field">
               <TextField
                 className="text-box-component"
                 onChange={this.onBranchChanged}

@@ -1,4 +1,4 @@
-import { Button, Flex, Typography } from 'antd'
+import { Flex, Typography } from 'antd'
 import { desktopToken as token } from '../lib/antd-theme'
 import * as React from 'react'
 import classNames from 'classnames'
@@ -20,6 +20,7 @@ import { PopupType } from '../../models/popup'
 import { Repository } from '../../models/repository'
 import { TipState } from '../../models/tip'
 import { Dispatcher } from '../dispatcher'
+import { FileTreeDirectory, toggleDirectory } from '../lib/file-tree'
 import { HighlightText } from '../lib/highlight-text'
 import { SectionFilterList } from '../lib/section-filter-list'
 import { Octicon } from '../octicons'
@@ -60,9 +61,69 @@ function groupByLocation(branches: ReadonlyArray<Branch>, current?: Branch) {
   }
 
   return [
-    { identifier: '本地分支', items: local },
-    { identifier: '远程分支', items: remote },
+    { identifier: BranchType.Local, items: local },
+    { identifier: BranchType.Remote, items: remote },
   ]
+}
+
+const allExpanded: Readonly<Record<BranchType, ReadonlySet<string>>> = {
+  [BranchType.Local]: new Set(),
+  [BranchType.Remote]: new Set(),
+}
+
+// Align the branch icon with a sibling folder, leaving room for long names
+// when the sidebar is narrow or the branch is deeply nested.
+function branchIndent(depth: number, leaf: boolean) {
+  const start = token.paddingXXS + (leaf ? token.size + token.marginXXS : 0)
+  return `calc(${start}px + min(${depth * token.paddingSM}px, ${depth * 6}%, 24%))`
+}
+
+function BranchName({ name, matches }: { name: string; matches: IMatches }) {
+  const start = name.lastIndexOf('/') + 1
+  const leaf = name.slice(start)
+  // Keep issue and version numbers distinguishable when the label is clipped.
+  const suffix = leaf.match(/\d{1,4}$/)?.[0] ?? ''
+  const split = name.length - suffix.length
+  const segment = (text: string, offset: number) => {
+    if (matches.title.length === 0) {
+      return text
+    }
+    return (
+      <HighlightText
+        text={text}
+        highlight={matches.title.map(i => i - offset)}
+      />
+    )
+  }
+
+  return (
+    <Typography.Text
+      className="branch-name"
+      title={name}
+      style={{
+        display: 'flex',
+        minWidth: 0,
+        color: 'inherit',
+        fontWeight: 'inherit',
+      }}
+    >
+      <span
+        className="branch-name-label"
+        style={{
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        {segment(name.slice(start, split), start)}
+      </span>
+      {suffix && (
+        <span className="branch-name-number" style={{ flex: 'none' }}>
+          {segment(suffix, split)}
+        </span>
+      )}
+    </Typography.Text>
+  )
 }
 
 /** Persistent branch navigation alongside the changes and history views. */
@@ -108,11 +169,12 @@ export function BranchSidebar({
     >
       {workspaceNavigation}
       <Flex
+        className="branch-sidebar-heading"
         align="center"
-        gap={token.marginXS}
+        gap={token.marginXXS}
         style={{
           flex: 'none',
-          height: token.controlHeight + token.paddingSM,
+          height: token.controlHeight + token.paddingXXS,
           paddingInline: token.paddingSM,
         }}
       >
@@ -135,8 +197,10 @@ export function BranchSidebar({
   )
 }
 
-interface ISidebarListProps
-  extends Pick<IBranchSidebarProps, 'repository' | 'dispatcher'> {
+interface ISidebarListProps extends Pick<
+  IBranchSidebarProps,
+  'repository' | 'dispatcher'
+> {
   readonly onShowHistory?: () => void
   readonly branches: ReadonlyArray<Branch>
   readonly checkoutBranches: ReadonlyArray<Branch>
@@ -160,6 +224,20 @@ const SidebarList = React.memo(function SidebarList({
   locked,
 }: ISidebarListProps) {
   const [filter, setFilter] = React.useState('')
+  const [collapsed, setCollapsed] = React.useState(allExpanded)
+  const [filteredCollapsed, setFilteredCollapsed] = React.useState(allExpanded)
+  const onFilterChanged = (text: string) => {
+    setFilter(text)
+    // Reveal every match without losing the unfiltered tree's folded paths.
+    setFilteredCollapsed(allExpanded)
+  }
+  const onToggleDirectory = (type: BranchType, path: string) => {
+    const update = filter ? setFilteredCollapsed : setCollapsed
+    update(previous => ({
+      ...previous,
+      [type]: toggleDirectory(previous[type], path),
+    }))
+  }
   const checkingOut = React.useRef(false)
   const groups = React.useMemo(
     () => groupByLocation(branches, current),
@@ -183,8 +261,8 @@ const SidebarList = React.memo(function SidebarList({
   )
 
   const checkout = React.useCallback(
-    async (ref: string) => {
-      const branch = checkoutByRef.get(ref)
+    async (item: IBranchListItem) => {
+      const branch = checkoutByRef.get(item.branch.ref)
       if (
         !branch ||
         locked ||
@@ -203,14 +281,6 @@ const SidebarList = React.memo(function SidebarList({
       }
     },
     [locked, current, dispatcher, repository, checkoutByRef]
-  )
-
-  const onCheckoutClick = React.useCallback(
-    (event: React.MouseEvent<HTMLButtonElement>) => {
-      event.stopPropagation()
-      checkout(event.currentTarget.value)
-    },
-    [checkout]
   )
 
   const onBranchContextMenu = React.useCallback(
@@ -237,7 +307,7 @@ const SidebarList = React.memo(function SidebarList({
               : undefined,
           onShowHistory: () => showHistory(item),
           onCheckoutBranch:
-            canCheckout && !isCurrent ? () => checkout(branch.ref) : undefined,
+            canCheckout && !isCurrent ? () => checkout(item) : undefined,
           onViewBranchOnGitHub:
             isCurrent && url && upstream
               ? () =>
@@ -268,7 +338,8 @@ const SidebarList = React.memo(function SidebarList({
           onDeleteBranch: canMutate
             ? () => confirmBranchDeletion(dispatcher, repository, branch)
             : undefined,
-        })
+        }),
+        event
       )
     },
     [
@@ -289,7 +360,7 @@ const SidebarList = React.memo(function SidebarList({
   }, [dispatcher, locked])
 
   const renderBranch = React.useCallback(
-    ({ branch }: IBranchListItem, matches: IMatches) => {
+    ({ branch }: IBranchListItem, matches: IMatches, depth = 0) => {
       const active = branch.ref === current?.ref
       const viewing =
         scope === 'current'
@@ -299,47 +370,28 @@ const SidebarList = React.memo(function SidebarList({
         <div
           className={classNames('branch-entry', { current: active, viewing })}
           style={{
-            marginInline: token.marginXS,
-            paddingInline: token.paddingXS,
-            gap: token.marginXS,
+            marginInlineStart: token.marginXXS,
+            marginInlineEnd: token.marginXS,
+            paddingInlineStart: branchIndent(depth, true),
+            paddingInlineEnd: token.paddingXXS,
+            gap: token.marginXXS,
             color: active || viewing ? token.colorPrimary : token.colorText,
             fontWeight: active ? token.fontWeightStrong : undefined,
             background: active || viewing ? token.colorPrimaryBg : undefined,
             borderRadius: token.borderRadius,
           }}
         >
-          <Octicon symbol={octicons.gitBranch} height={token.fontSizeLG} />
-          <Typography.Text
-            className="branch-name"
-            ellipsis={{ tooltip: { title: branch.name, mouseEnterDelay: 0.4 } }}
-            style={{ minWidth: 0, color: 'inherit', fontWeight: 'inherit' }}
-          >
-            <HighlightText text={branch.name} highlight={matches.title} />
-          </Typography.Text>
+          <Octicon symbol={octicons.gitBranch} height={token.size} />
+          <BranchName name={branch.name} matches={matches} />
           {active && (
             <span style={{ marginLeft: 'auto', display: 'flex' }}>
               <Octicon symbol={octicons.check} />
             </span>
           )}
-          {!locked && !active && checkoutByRef.has(branch.ref) && (
-            <Button
-              type="text"
-              size="small"
-              value={branch.ref}
-              title="切换到此分支"
-              onMouseDown={stopRowSelection}
-              onKeyDown={onCheckoutKeyDown}
-              style={{ marginLeft: 'auto', paddingInline: token.paddingXXS }}
-              onClick={onCheckoutClick}
-            >
-              <Octicon symbol={octicons.arrowSwitch} />
-              <span className="sr-only">切换到此分支</span>
-            </Button>
-          )}
         </div>
       )
     },
-    [current, scope, locked, checkoutByRef, onCheckoutClick]
+    [current, scope]
   )
 
   const renderEmpty = React.useCallback(
@@ -357,36 +409,54 @@ const SidebarList = React.memo(function SidebarList({
 
   return (
     <div className="branch-sidebar-list" onMouseEnter={onBranchListEnter}>
-      <SectionFilterList<IBranchListItem>
+      <SectionFilterList<IBranchListItem, BranchType>
         autoFocus={false}
         placeholderText="筛选分支"
         filterText={filter}
-        onFilterTextChanged={setFilter}
-        rowHeight={30}
+        onFilterTextChanged={onFilterChanged}
+        rowHeight={token.controlHeight}
         groups={groups}
+        tree={{
+          getPath: item => item.branch.name,
+          getCollapsed: type => (filter ? filteredCollapsed : collapsed)[type],
+          renderDirectory: (row, type) => (
+            <FileTreeDirectory
+              className="branch-tree-directory"
+              row={row}
+              highlight={row.highlight}
+              onToggle={path => onToggleDirectory(type, path)}
+              style={{
+                flex: 1,
+                minWidth: 0,
+                height: '100%',
+                marginInlineStart: token.marginXXS,
+                marginInlineEnd: token.marginXS,
+                paddingLeft: branchIndent(row.depth, false),
+                paddingInlineEnd: token.paddingXS,
+                justifyContent: 'flex-start',
+                gap: token.marginXXS,
+                border: 0,
+              }}
+            />
+          ),
+        }}
         selectedItem={null}
         renderGroupHeader={renderGroupHeader}
         renderItem={renderBranch}
         renderNoItems={renderEmpty}
         onItemClick={showHistory}
+        onItemDoubleClick={checkout}
         onItemContextMenu={onBranchContextMenu}
-        invalidationProps={{ current, scope, locked }}
+        invalidationProps={{ current, scope }}
       />
     </div>
   )
 })
 
-function stopRowSelection(event: React.MouseEvent) {
-  event.preventDefault()
-  event.stopPropagation()
-}
-
-function onCheckoutKeyDown(event: React.KeyboardEvent) {
-  if (event.key === 'Enter' || event.key === ' ') {
-    event.stopPropagation()
-  }
-}
-
-function renderGroupHeader(label: string) {
-  return <div className="filter-list-group-header">{label}</div>
+function renderGroupHeader(type: BranchType) {
+  return (
+    <div className="filter-list-group-header branch-sidebar-group-heading">
+      {type === BranchType.Local ? '本地分支' : '远程分支'}
+    </div>
+  )
 }

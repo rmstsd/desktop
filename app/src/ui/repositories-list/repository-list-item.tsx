@@ -107,11 +107,11 @@ export class RepositoryListItem extends React.Component<
 
     return (
       <>
-        <div>
+        <div className="repository-tooltip-name">
           <strong>{realName}</strong>
           {alias && <>（{alias}）</>}
         </div>
-        <div>{repo.path}</div>
+        <div className="repository-tooltip-path">{repo.path}</div>
       </>
     )
   }

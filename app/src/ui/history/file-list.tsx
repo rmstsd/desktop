@@ -133,7 +133,7 @@ export class FileList extends React.Component<IFileListProps, IFileListState> {
 
   public render() {
     return (
-      <div className="file-list">
+      <div className="file-list committed-files-list">
         <List
           rowRenderer={this.renderFile}
           rowCount={this.rows.length}

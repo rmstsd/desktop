@@ -134,10 +134,10 @@ export class CompareBranchListItem extends React.Component<
           <Tooltip.Trigger
             role="presentation"
             tabIndex={-1}
-            className="name"
             render={props => (
               <div
                 {...props}
+                className="name comparison-branch-name"
                 onMouseEnter={whenClipped(props.onMouseEnter)}
                 onPointerEnter={whenClipped(props.onPointerEnter)}
                 onFocus={whenClipped(props.onFocus)}

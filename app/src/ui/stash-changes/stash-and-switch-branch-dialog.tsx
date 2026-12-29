@@ -135,7 +135,7 @@ export class StashAndSwitchBranch extends React.Component<
     }
 
     return (
-      <div className="row-component">
+      <div className="row-component branch-switch-stash-warning">
         <Octicon symbol={octicons.alert} /> 新贮藏将覆盖当前分支上已有的贮藏。
       </div>
     )
@@ -157,7 +157,7 @@ export class StashAndSwitchBranch extends React.Component<
     ]
 
     return (
-      <div className="row-component">
+      <div className="row-component branch-switch-changes-options">
         <Fieldset className="vertical-segmented-control">
           <Fieldset.Legend id="vertical-segment-control-label">
             当前分支有未提交的更改。你想如何处理？

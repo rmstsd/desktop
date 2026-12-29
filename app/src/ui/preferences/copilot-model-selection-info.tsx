@@ -104,7 +104,7 @@ export class CopilotModelSelectionInfo extends React.Component<
       >
         <Popover.Arrow />
         <div
-          className="popover-content"
+          className="popover-content copilot-model-cost-popover"
           {...controlAttributes({ labelledby: this.costDetailsHeaderId })}
         >
           <div
