@@ -215,7 +215,7 @@ export class CompareSidebar extends React.Component<
         isLocalRepository={this.props.isLocalRepository}
         commitLookup={this.props.commitLookup}
         commitSHAs={commitSHAs}
-        branches={value === 'all' ? this.props.historyBranches : undefined}
+        branches={this.props.historyBranches}
         mainTip={
           value === 'all'
             ? (defaultBranch ?? this.props.currentBranch)?.tip.sha
