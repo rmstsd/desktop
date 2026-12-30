@@ -421,7 +421,6 @@ function getMenuState(state: IAppState): Map<MenuIDs, IMenuItemState> {
 
   return getAllMenusEnabledBuilder()
     .merge(getRepositoryMenuBuilder(state))
-    .merge(getAppMenuBuilder(state))
     .merge(getInWelcomeFlowBuilder(state.showWelcomeFlow)).state
 }
 
@@ -453,16 +452,6 @@ function getInWelcomeFlowBuilder(inWelcomeFlow: boolean): MenuStateBuilder {
       menuStateBuilder.enable(id)
     }
   }
-
-  return menuStateBuilder
-}
-
-function getAppMenuBuilder(state: IAppState): MenuStateBuilder {
-  const menuStateBuilder = new MenuStateBuilder()
-  const enabled = state.resizablePaneActive
-
-  menuStateBuilder.setEnabled('increase-active-resizable-width', enabled)
-  menuStateBuilder.setEnabled('decrease-active-resizable-width', enabled)
 
   return menuStateBuilder
 }

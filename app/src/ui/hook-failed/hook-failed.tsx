@@ -1,17 +1,9 @@
-import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+import { Button, Form } from 'antd'
+import { DialogPreferredFocusClassName, ModalHost } from '../window/modal-host'
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
 import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
-import {
-  cancelOnSubmit,
-  interceptFormClick,
-  confirmAction,
-} from '../dialog/form-actions'
 import * as React from 'react'
 
 import { Terminal } from '../terminal'
@@ -24,12 +16,7 @@ interface IHookFailedProps {
   readonly onDismissed: () => void
 }
 
-/** A component to confirm and then discard changes. */
 export class HookFailed extends React.Component<IHookFailedProps> {
-  private getDialogTitle() {
-    return `${this.props.hookName} ${__DARWIN__ ? 'Failed' : 'failed'}`
-  }
-
   private onDismissed = () => {
     this.props.resolve('abort')
     this.props.onDismissed()
@@ -54,53 +41,40 @@ export class HookFailed extends React.Component<IHookFailedProps> {
           <>
             <Modal.Header className="dialog-header">
               <Modal.Heading level={1} id={headingId}>
-                {this.getDialogTitle()}
+                {this.props.hookName} 钩子执行失败
               </Modal.Heading>
               <Button
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
-              >
-                <span className="sr-only">关闭</span>
-                <Octicon symbol={closeIcon} />
-              </Button>
+                title="关闭"
+                icon={<Octicon symbol={closeIcon} />}
+                onClick={dismiss}
+              />
             </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content">
-                  <p id="hook-failure-message">
-                    The {this.props.hookName} hook failed. What would you like
-                    to do?
-                  </p>
-                  <Terminal
-                    terminalOutput={this.props.terminalOutput}
-                    rows={15}
-                    cols={80}
-                  />
-                </Modal.Body>
+            <Form layout="vertical">
+              <Modal.Body className="dialog-content">
+                <p id="hook-failure-message">
+                  要中止当前操作，还是忽略钩子错误并继续？
+                </p>
+                <Terminal
+                  terminalOutput={this.props.terminalOutput}
+                  rows={15}
+                  cols={80}
+                />
+              </Modal.Body>
 
-                <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group destructive">
-                    <Button
-                      variant="secondary"
-                      className="button-component"
-                      type="submit"
-                      render={interceptFormClick(cancelOnSubmit)}
-                    >
-                      Abort
-                    </Button>
-                    <Button
-                      variant="primary"
-                      className="button-component"
-                      type="button"
-                      onClick={confirmAction}
-                    >
-                      Ignore and Continue
-                    </Button>
-                  </ButtonGroup>
-                </Modal.Footer>
-              </Fieldset>
+              <Modal.Footer className="dialog-footer">
+                <Button
+                  className={DialogPreferredFocusClassName}
+                  onClick={dismiss}
+                >
+                  中止操作
+                </Button>
+                <Button type="primary" onClick={() => submit()}>
+                  忽略并继续
+                </Button>
+              </Modal.Footer>
             </Form>
           </>
         )}

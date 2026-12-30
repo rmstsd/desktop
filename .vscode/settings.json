@@ -23,5 +23,6 @@
     "editor.codeActionsOnSave": {
       "source.removeUnusedImports": "explicit"
     }
-  }
+  },
+  "editor.formatOnSave": false
 }

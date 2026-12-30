@@ -1,21 +1,9 @@
+import { Button, Checkbox, Form, Input } from 'antd'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
-import { x as closeIcon } from '../octicons/octicons.generated'
-
 import { showEditMenu } from '../lib/edit-menu'
-import { TextField } from '../lib/antd-ui/textfield'
-import { Input } from '../lib/antd-ui/input'
-import { Tooltip } from '../lib/antd-ui/tooltip'
-import { ToggleButton } from '../lib/antd-ui/toggle-button'
-import { eye, eyeClosed } from '../octicons/octicons.generated'
+import { x as closeIcon, eye, eyeClosed } from '../octicons/octicons.generated'
 import { Octicon } from '../octicons'
-import { Checkbox } from '../lib/antd-ui/checkbox'
-import { Label } from '../lib/antd-ui/label'
 import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
-import { interceptFormClick } from '../dialog/form-actions'
 import * as React from 'react'
 
 interface ISSHUserPasswordProps {
@@ -28,7 +16,6 @@ interface ISSHUserPasswordProps {
 }
 
 interface ISSHUserPasswordState {
-  readonly showPassword?: boolean
   readonly password: string
   readonly rememberPassword: boolean
 }
@@ -52,101 +39,63 @@ export class SSHUserPassword extends React.Component<
         onDismissed={this.onCancel}
         onSubmit={this.onSubmit}
         backdropDismissable={false}
-        className=""
       >
         {({ headingId, dismiss, submit }) => (
           <>
             <Modal.Header className="dialog-header">
               <Modal.Heading level={1} id={headingId}>
-                SSH User Password
+                SSH 用户密码
               </Modal.Heading>
               <Button
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
-              >
-                <span className="sr-only">关闭</span>
-                <Octicon symbol={closeIcon} />
-              </Button>
+                title="关闭"
+                icon={<Octicon symbol={closeIcon} />}
+                onClick={dismiss}
+              />
             </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content">
-                  <div className="row-component ssh-password-field">
-                    <div className="password-text-box">
-                      <TextField
-                        className="text-box-component"
-                        type={this.state.showPassword ? 'text' : 'password'}
-                        onChange={this.onValueChanged}
-                        value={this.state.password}
-                      >
-                        <Label>{`Enter password for '${this.props.username}':`}</Label>
-                        <Input
-                          spellCheck={false}
-                          onContextMenu={showEditMenu}
-                        />
-                      </TextField>
-                      <Tooltip delay={400}>
-                        <ToggleButton
-                          className="button-component"
-                          onChange={showPassword =>
-                            this.setState({ showPassword })
-                          }
-                          onPress={event =>
-                            event.target.parentElement
-                              ?.querySelector('input')
-                              ?.focus()
-                          }
-                        >
-                          {({ isSelected }) => (
-                            <>
-                              <span className="sr-only">显示或隐藏密码</span>
-                              <Octicon symbol={isSelected ? eye : eyeClosed} />
-                            </>
-                          )}
-                        </ToggleButton>
-                        <Tooltip.Content>显示或隐藏密码</Tooltip.Content>
-                      </Tooltip>
-                    </div>
-                  </div>
-                  <div className="row-component ssh-password-preference">
-                    <Checkbox
-                      className="checkbox-component"
-                      isSelected={this.state.rememberPassword}
-                      onChange={this.onRememberPasswordChanged}
-                      onDoubleClick={event => event.stopPropagation()}
-                    >
-                      <Checkbox.Content>
-                        <Checkbox.Control>
-                          <Checkbox.Indicator />
-                        </Checkbox.Control>
-                        <Label>Remember password</Label>
-                      </Checkbox.Content>
-                    </Checkbox>
-                  </div>
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group">
-                    <Button
-                      variant="secondary"
-                      className="button-component"
-                      type="reset"
-                      render={interceptFormClick(this.onCancel)}
-                    >
-                      取消
-                    </Button>
-                    <Button
-                      variant="primary"
-                      className="button-component"
-                      type="submit"
-                      isDisabled={this.state.password.length === 0}
-                    >
-                      确定
-                    </Button>
-                  </ButtonGroup>
-                </Modal.Footer>
-              </Fieldset>
+            <Form layout="vertical" onFinish={() => submit()}>
+              <Modal.Body className="dialog-content">
+                <Form.Item
+                  label={`请输入用户“${this.props.username}”的密码`}
+                  htmlFor="ssh-password-field"
+                  style={{ marginBottom: 0 }}
+                >
+                  <Input.Password
+                    id="ssh-password-field"
+                    spellCheck={false}
+                    onContextMenu={showEditMenu}
+                    value={this.state.password}
+                    onChange={event => this.onValueChanged(event.target.value)}
+                    iconRender={visible => (
+                      <span title={visible ? '隐藏密码' : '显示密码'}>
+                        <Octicon symbol={visible ? eye : eyeClosed} />
+                      </span>
+                    )}
+                  />
+                </Form.Item>
+                <div onDoubleClick={event => event.stopPropagation()}>
+                  <Checkbox
+                    checked={this.state.rememberPassword}
+                    onChange={event =>
+                      this.onRememberPasswordChanged(event.target.checked)
+                    }
+                  >
+                    记住密码
+                  </Checkbox>
+                </div>
+              </Modal.Body>
+              <Modal.Footer className="dialog-footer">
+                <Button onClick={dismiss}>取消</Button>
+                <Button
+                  type="primary"
+                  htmlType="submit"
+                  disabled={this.state.password.length === 0}
+                >
+                  确定
+                </Button>
+              </Modal.Footer>
             </Form>
           </>
         )}

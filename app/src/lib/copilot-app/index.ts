@@ -63,7 +63,7 @@ function errorDetail(error: unknown): string {
     }
     return error.message
   }
-  return 'The command could not be completed.'
+  return '命令执行失败。'
 }
 
 function isMissingExecutable(error: unknown): boolean {
@@ -94,13 +94,13 @@ export function createCopilotAppIntegration(deps: ICopilotAppDependencies) {
     if (executable === null || !(await deps.pathExists(executable))) {
       throw new CopilotAppError(
         'not-found',
-        'GitHub Copilot could not be found.'
+        '找不到 GitHub Copilot。'
       )
     }
     if (!deps.isAbsolutePath(repositoryPath) || repositoryPath.includes('\0')) {
       throw new CopilotAppError(
         'launch-failed',
-        'The repository path must be absolute.'
+        '仓库路径必须是绝对路径。'
       )
     }
 
@@ -109,7 +109,7 @@ export function createCopilotAppIntegration(deps: ICopilotAppDependencies) {
     } catch (error) {
       throw new CopilotAppError(
         isMissingExecutable(error) ? 'not-found' : 'launch-failed',
-        `Could not open the repository in GitHub Copilot. ${errorDetail(error)}`
+        `无法在 GitHub Copilot 中打开仓库。\n\n${errorDetail(error)}`
       )
     }
   }

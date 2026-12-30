@@ -107,16 +107,15 @@ export class Notifications extends React.Component<
     if (suggestGrantNotificationPermission) {
       return (
         <>
-          {' '}
-          你需要{' '}
+          要接收 GitHub Desktop 的通知，请先
           <Button
             variant="ghost"
             className="link-button-component"
             onClick={this.onGrantNotificationPermission}
           >
             授予权限
-          </Button>{' '}
-          才能显示来自 GitHub Desktop 的通知。
+          </Button>
+          。
         </>
       )
     }
@@ -129,9 +128,8 @@ export class Notifications extends React.Component<
 
     if (warnNotificationsDenied) {
       return (
-        <div className="setting-hint-warning preferences-notification-permission-warning">
-          <span className="warning-icon">⚠️</span> GitHub Desktop has no
-          permission to display notifications. Please, enable them in the{' '}
+        <span className="setting-hint-warning preferences-notification-permission-warning">
+          <span className="warning-icon">⚠️</span> GitHub Desktop 无权发送通知。请在
           <Link
             href={notificationSettingsURL}
             className="link-button-component"
@@ -139,8 +137,8 @@ export class Notifications extends React.Component<
           >
             通知设置
           </Link>
-          .
-        </div>
+          中允许发送通知。
+        </span>
       )
     }
 
@@ -148,8 +146,7 @@ export class Notifications extends React.Component<
 
     return (
       <>
-        {' '}
-        请确认 GitHub Desktop 的通知{verb}，设置位置：{' '}
+        请在
         <Link
           href={notificationSettingsURL}
           className="link-button-component"
@@ -157,7 +154,7 @@ export class Notifications extends React.Component<
         >
           通知设置
         </Link>
-        .
+        中确认 GitHub Desktop 的通知{verb}。
       </>
     )
   }

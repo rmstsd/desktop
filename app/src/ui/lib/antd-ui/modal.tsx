@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Typography } from 'antd'
+import { Flex, Typography } from 'antd'
 import classNames from 'classnames'
 import { desktopToken as token } from '../antd-theme'
 import type { ReactNode } from 'react'
@@ -22,13 +22,9 @@ const bodyStyle: React.CSSProperties = {
 }
 
 const footerStyle: React.CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'flex-end',
-  gap: token.marginXS,
   padding: `${token.paddingSM}px ${token.paddingLG}px`,
   background: token.colorBgLayout,
-  borderTop: `1px solid ${token.colorBorderSecondary}`,
+  borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
 }
 
 function ModalHeader({
@@ -100,13 +96,17 @@ function ModalFooter({
   [key: string]: any
 }) {
   return (
-    <div
+    <Flex
       {...rest}
       className={classNames('modal-footer', rest.className)}
+      align="center"
+      justify="end"
+      wrap={true}
+      gap={token.marginXS}
       style={{ ...footerStyle, ...rest.style }}
     >
       {children}
-    </div>
+    </Flex>
   )
 }
 

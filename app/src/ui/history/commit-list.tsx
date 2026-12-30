@@ -684,13 +684,13 @@ export class CommitList extends React.Component<
     const canBeUndone =
       this.props.canUndoCommits === true && isLocal && row === 0
     const canBeAmended = this.props.canAmendCommits === true && row === 0
-    // The user can reset to any commit up to the first non-local one (included).
-    // They cannot reset to the most recent commit... because they're already
-    // in it.
-    const isResettableCommit =
-      row > 0 && row <= this.props.localCommitSHAs.length
+    // A mixed reset moves only the checked-out branch, even for published commits.
     const canBeResetTo =
-      this.props.canResetToCommits === true && isResettableCommit
+      this.props.canResetToCommits === true &&
+      this.props.headSHA !== undefined &&
+      this.props.headSHA !== commit.sha &&
+      this.props.isMultiCommitOperationInProgress !== true &&
+      this.props.isAssistedCommitRepositoryLocked !== true
     // The first search result may be an older commit or on another branch.
     const canBeCheckedOut = this.props.headSHA
       ? this.props.headSHA !== commit.sha

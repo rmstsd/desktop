@@ -247,6 +247,7 @@ export class SelectedCommits extends React.Component<
           selectedFile={this.props.selectedFile}
           availableWidth={availableWidth}
           onContextMenu={this.onContextMenu}
+          onDirectoryContextMenu={this.onDirectoryContextMenu}
           onRowDoubleClick={this.onRowDoubleClick}
         />
       </>
@@ -360,6 +361,43 @@ export class SelectedCommits extends React.Component<
     )
   }
 
+  private get publishedCommitSHA() {
+    const { selectedCommits, localCommitSHAs } = this.props
+    return selectedCommits.length === 1 &&
+      !localCommitSHAs.includes(selectedCommits[0].sha)
+      ? selectedCommits[0].sha
+      : undefined
+  }
+
+  private onDirectoryContextMenu = (
+    path: string,
+    event: React.MouseEvent<HTMLDivElement>
+  ) => {
+    event.stopPropagation()
+    const {
+      repository,
+      dispatcher,
+      externalEditorLabel,
+      onOpenInExternalEditor,
+    } = this.props
+    const sha = this.publishedCommitSHA
+    const baseURL = repository.gitHubRepository?.htmlURL
+    // 目录链接指向提交的文件树，文件链接则定位到提交差异。
+    const folder = path.split('/').map(encodeURIComponent).join('/')
+    showCommittedFileMenu(event, {
+      repository,
+      dispatcher,
+      externalEditorLabel,
+      path,
+      isDirectory: true,
+      openInEditor: () => onOpenInExternalEditor(path),
+      viewOnGitHub:
+        sha && baseURL
+          ? () => dispatcher.openInBrowser(`${baseURL}/tree/${sha}/${folder}`)
+          : undefined,
+    })
+  }
+
   private onContextMenu = (
     file: CommittedFileChange,
     event: React.MouseEvent<HTMLDivElement>
@@ -368,26 +406,18 @@ export class SelectedCommits extends React.Component<
       repository,
       dispatcher,
       externalEditorLabel,
-      selectedCommits,
-      localCommitSHAs,
       onOpenInExternalEditor,
+      onViewCommitOnGitHub,
     } = this.props
+    const sha = this.publishedCommitSHA
     showCommittedFileMenu(event, {
       repository,
       dispatcher,
       externalEditorLabel,
       path: file.path,
       openInEditor: () => onOpenInExternalEditor(file.path),
-      viewOnGitHub:
-        selectedCommits.length === 1 &&
-        !localCommitSHAs.includes(selectedCommits[0].sha)
-          ? () => this.onViewOnGitHub(selectedCommits[0].sha, file)
-          : undefined,
+      viewOnGitHub: sha ? () => onViewCommitOnGitHub(sha, file.path) : undefined,
     })
-  }
-
-  private onViewOnGitHub = (sha: string, file: CommittedFileChange) => {
-    this.props.onViewCommitOnGitHub(sha, file.path)
   }
 }
 

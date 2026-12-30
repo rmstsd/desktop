@@ -1,12 +1,7 @@
-import { Chip } from '../lib/antd-ui/chip'
+import { Button, Flex, Form, Tag, Tooltip } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
 
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
-import { Tooltip } from '../lib/antd-ui/tooltip'
-import { Modal } from '../lib/antd-ui/modal'
 import * as React from 'react'
 import { IConstrainedValue, IPullRequestState } from '../../lib/app-state'
 import { getDotComAPIEndpoint } from '../../lib/api'
@@ -214,22 +209,22 @@ export class OpenPullRequestDialog extends React.Component<IOpenPullRequestDialo
       return
     }
     const hasMergeBase = mergeStatus?.kind !== ComputedAction.Invalid
+    const base = <Tag>{baseBranch.name}</Tag>
+    const current = <Tag>{currentBranch.name}</Tag>
     const message = hasMergeBase ? (
       <>
-        <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{baseBranch.name}</Chip> is up to date with all commits from{' '}
-        <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{currentBranch.name}</Chip>.
+        {base} 已包含 {current} 的所有提交。
       </>
     ) : (
       <>
-        <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{baseBranch.name}</Chip> and <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{currentBranch.name}</Chip> are
-        entirely different commit histories.
+        {base} 和 {current} 没有共同的提交历史。
       </>
     )
     return (
       <div className="open-pull-request-message">
         <div className="pull-request-no-changes">
           <Octicon symbol={octicons.gitPullRequest} />
-          <h3>There are no changes.</h3>
+          <h3>没有可比较的更改。</h3>
           {message}
         </div>
       </div>
@@ -247,8 +242,8 @@ export class OpenPullRequestDialog extends React.Component<IOpenPullRequestDialo
       <div className="open-pull-request-message">
         <div className="pull-request-missing-default-branch">
           <Octicon symbol={octicons.gitPullRequest} />
-          <h3>Could not find a default branch to compare against.</h3>
-          Select a base branch above.
+          <h3>找不到可用于比较的默认分支。</h3>
+          请在上方选择目标分支。
         </div>
       </div>
     )
@@ -262,43 +257,44 @@ export class OpenPullRequestDialog extends React.Component<IOpenPullRequestDialo
     const isEnterprise =
       gitHubRepository && gitHubRepository.endpoint !== getDotComAPIEndpoint()
 
-    const viewCreate = currentBranchHasPullRequest ? 'View' : ' Create'
-    const buttonTitle = `${viewCreate} pull request on GitHub${
-      isEnterprise ? ' Enterprise' : ''
-    }.`
+    const action = currentBranchHasPullRequest ? '查看拉取请求' : '创建拉取请求'
+    const site = isEnterprise ? 'GitHub Enterprise' : 'GitHub'
+    const buttonTitle = `在 ${site} 上${action}`
 
     const okButton = (
       <>
         {currentBranchHasPullRequest && (
           <Octicon symbol={octicons.linkExternal} />
         )}
-        {__DARWIN__
-          ? `${viewCreate} Pull Request`
-          : `${viewCreate} pull request`}
+        {action}
       </>
     )
 
     return (
-      <Modal.Footer className="dialog-footer">
+      <Flex
+        justify="end"
+        align="center"
+        gap={token.marginXS}
+        wrap
+        style={{
+          padding: `${token.paddingSM}px ${token.paddingLG}px`,
+          background: token.colorBgLayout,
+          borderTop: `1px solid ${token.colorBorderSecondary}`,
+        }}
+      >
         <PullRequestMergeStatus mergeStatus={mergeStatus} />
 
-        <ButtonGroup className="button-group">
-          <Button variant="secondary" className="button-component" type="reset">
-            Cancel
+        <Button htmlType="reset">取消</Button>
+        <Tooltip mouseEnterDelay={0.4} title={buttonTitle}>
+          <Button
+            type="primary"
+            htmlType="submit"
+            disabled={commitSHAs === null || commitSHAs.length === 0}
+          >
+            {okButton}
           </Button>
-          <Tooltip delay={400} isDisabled={!buttonTitle}>
-            <Button
-              variant="primary"
-              className="button-component"
-              type="submit"
-              isDisabled={commitSHAs === null || commitSHAs.length === 0}
-            >
-              {okButton}
-            </Button>
-            <Tooltip.Content>{buttonTitle}</Tooltip.Content>
-          </Tooltip>
-        </ButtonGroup>
-      </Modal.Footer>
+        </Tooltip>
+      </Flex>
     )
   }
 
@@ -312,12 +308,10 @@ export class OpenPullRequestDialog extends React.Component<IOpenPullRequestDialo
       >
         {({ dismiss, submit }) => (
           <>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                {this.renderHeader()}
-                {this.renderContent()}
-                {this.renderFooter()}
-              </Fieldset>
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
+              {this.renderHeader()}
+              {this.renderContent()}
+              {this.renderFooter()}
             </Form>
           </>
         )}

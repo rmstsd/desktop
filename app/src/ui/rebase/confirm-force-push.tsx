@@ -1,27 +1,14 @@
-import { Chip } from '../lib/antd-ui/chip'
-import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+import { Button, Checkbox, Flex, Form, Tag, Typography } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
+import { DialogPreferredFocusClassName, ModalHost } from '../window/modal-host'
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
-import { Checkbox } from '../lib/antd-ui/checkbox'
-import { Label } from '../lib/antd-ui/label'
-import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
-import {
-  cancelOnSubmit,
-  interceptFormClick,
-  confirmAction,
-} from '../dialog/form-actions'
 import * as React from 'react'
 
 import { Repository } from '../../models/repository'
 
 import { Dispatcher } from '../dispatcher'
-
-
 
 interface IConfirmForcePushProps {
   readonly dispatcher: Dispatcher
@@ -59,68 +46,85 @@ export class ConfirmForcePush extends React.Component<
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
-                Are you sure you want to force push?
-              </Modal.Heading>
+            <Flex
+              className="dialog-header"
+              align="center"
+              gap={token.marginXS}
+              style={{ padding: `${token.paddingSM}px ${token.paddingLG}px` }}
+            >
+              <Typography.Title
+                level={5}
+                id={headingId}
+                style={{ margin: 0, flex: 1 }}
+              >
+                确定要强制推送吗？
+              </Typography.Title>
               {!this.state.isLoading && (
                 <Button
-                  variant="ghost"
-                  size="sm"
+                  type="text"
+                  size="small"
                   className="close"
-                  onPress={dismiss}
-                >
-                  <span className="sr-only">关闭</span>
-                  <Octicon symbol={closeIcon} />
-                </Button>
+                  title="关闭"
+                  onClick={dismiss}
+                  icon={<Octicon symbol={closeIcon} />}
+                />
               )}
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content">
-                  <p>
-                    A force push will rewrite history on{' '}
-                    <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{this.props.upstreamBranch}</Chip>. Any collaborators
-                    working on this branch will need to reset their own local
-                    branch to match the history of the remote.
-                  </p>
-                  <div className="force-push-confirmation-preference">
-                    <Checkbox
-                      className="checkbox-component"
-                      isSelected={!this.state.askForConfirmationOnForcePush}
-                      onChange={this.onAskForConfirmationOnForcePushChanged}
-                      onDoubleClick={event => event.stopPropagation()}
-                    >
-                      <Checkbox.Content>
-                        <Checkbox.Control>
-                          <Checkbox.Indicator />
-                        </Checkbox.Control>
-                        <Label>Do not show this message again</Label>
-                      </Checkbox.Content>
-                    </Checkbox>
-                  </div>
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group destructive">
-                    <Button
-                      variant="secondary"
-                      className="button-component"
-                      type="submit"
-                      render={interceptFormClick(cancelOnSubmit)}
-                    >
-                      取消
-                    </Button>
-                    <Button
-                      variant="primary"
-                      className="button-component"
-                      type="button"
-                      onClick={confirmAction}
-                    >
-                      I'm sure
-                    </Button>
-                  </ButtonGroup>
-                </Modal.Footer>
-              </Fieldset>
+            </Flex>
+            <Form layout="vertical">
+              <Flex
+                vertical
+                gap={token.marginSM}
+                style={{
+                  padding: token.paddingLG,
+                  paddingTop: token.paddingXS,
+                  overflow: 'auto',
+                }}
+              >
+                <p>
+                  强制推送会改写远程分支 <Tag>{this.props.upstreamBranch}</Tag>{' '}
+                  的提交历史。在此分支上协作的其他人需要重置本地分支，使其与远程分支的提交历史一致。
+                </p>
+                <div
+                  className="force-push-confirmation-preference"
+                  onDoubleClick={event => event.stopPropagation()}
+                >
+                  <Checkbox
+                    checked={!this.state.askForConfirmationOnForcePush}
+                    onChange={event =>
+                      this.onAskForConfirmationOnForcePushChanged(
+                        event.target.checked
+                      )
+                    }
+                  >
+                    不再显示此提示
+                  </Checkbox>
+                </div>
+              </Flex>
+              <Flex
+                justify="end"
+                align="center"
+                gap={token.marginXS}
+                wrap
+                style={{
+                  padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                  background: token.colorBgLayout,
+                  borderTop: `1px solid ${token.colorBorderSecondary}`,
+                }}
+              >
+                <Button
+                  className={DialogPreferredFocusClassName}
+                  onClick={dismiss}
+                >
+                  取消
+                </Button>
+                <Button
+                  type="primary"
+                  htmlType="button"
+                  onClick={() => submit()}
+                >
+                  强制推送
+                </Button>
+              </Flex>
             </Form>
           </>
         )}

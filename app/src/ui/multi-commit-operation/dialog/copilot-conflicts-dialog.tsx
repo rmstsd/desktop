@@ -1,15 +1,8 @@
+import { Button, Flex, Form, Spin, Tabs, Tooltip, Typography } from 'antd'
+import { desktopToken as token } from '../../lib/antd-theme'
+import { operationNames } from '../operation-name'
 import { ModalHost } from '../../window/modal-host'
-import { Form } from '../../lib/antd-ui/form'
-import { Fieldset } from '../../lib/antd-ui/fieldset'
 
-import { Tabs } from '../../lib/antd-ui/tabs'
-import { controlAttributes } from '../../lib/aria-types'
-import { Modal } from '../../lib/antd-ui/modal'
-import { Button as HeroButton } from '../../lib/antd-ui/button'
-import { Spinner } from '../../lib/antd-ui/spinner'
-import { ButtonGroup } from '../../lib/antd-ui/button-group'
-import { interceptFormClick } from '../../dialog/form-actions'
-import { Tooltip } from '../../lib/antd-ui/tooltip'
 import * as React from 'react'
 import { join } from 'path'
 
@@ -50,7 +43,6 @@ import { MultiCommitOperationKind } from '../../../models/multi-commit-operation
 
 import { CopilotConflictsChanges } from './copilot-conflicts-changes'
 import { ConflictFileList } from './conflict-file-list'
-import { Typography } from 'antd'
 
 import {
   CopilotFileResolutionChoice,
@@ -60,6 +52,7 @@ import {
   getDeletedSide,
   getDeleteConflictChoiceLabel,
   getOursTheirsLabels,
+  getSkippedFileReason,
 } from './copilot-resolution-helpers'
 
 interface ICopilotConflictsDialogProps {
@@ -166,7 +159,7 @@ export class CopilotConflictsDialog extends React.Component<
 
     const items: ReadonlyArray<IMenuItem> = [
       {
-        label: "Use Copilot's suggestion",
+        label: '采用 Copilot 的建议',
         type: 'checkbox',
         checked: currentChoice === 'copilot',
         action: () => this.setResolution(path, 'copilot'),
@@ -219,7 +212,7 @@ export class CopilotConflictsDialog extends React.Component<
 
     if (resolvedExternalEditor !== null) {
       items.push({
-        label: `Open in ${resolvedExternalEditor}`,
+        label: `在 ${resolvedExternalEditor} 中打开`,
         action: () => this.props.openFileInExternalEditor(absolutePath),
       })
     }
@@ -381,7 +374,7 @@ export class CopilotConflictsDialog extends React.Component<
         <div className="copilot-file-details">
           <PathText path={path} />
           <span className="copilot-file-explanation resolved-text">
-            No conflicts remaining
+            冲突已解决
           </span>
         </div>
         <div className="green-circle">
@@ -429,26 +422,28 @@ export class CopilotConflictsDialog extends React.Component<
         : undefined
       const { ourBranch, theirBranch } = this.props.conflictState
       if (deletedSide === 'ours') {
-        const branch = ourBranch ?? 'current branch'
+        const branch = ourBranch ?? '当前分支'
         reasoningText =
           choice === 'ours'
-            ? `Deleting file (deleted on ${branch})`
-            : `Keeping modified file`
+            ? `删除文件（${branch} 上已删除）`
+            : '保留修改后的文件'
       } else if (deletedSide === 'theirs') {
-        const branch = theirBranch ?? 'incoming branch'
+        const branch = theirBranch ?? '传入分支'
         reasoningText =
           choice === 'theirs'
-            ? `Deleting file (deleted on ${branch})`
-            : `Keeping modified file`
+            ? `删除文件（${branch} 上已删除）`
+            : '保留修改后的文件'
       }
     } else if (choice === 'ours') {
-      reasoningText = `Using changes from ${
-        this.props.conflictState.ourBranch ?? 'current branch'
-      }`
+      const { ourBranch } = this.props.conflictState
+      reasoningText = ourBranch
+        ? `采用 ${ourBranch} 的更改`
+        : '采用当前分支的更改'
     } else if (choice === 'theirs') {
-      reasoningText = `Using changes from ${
-        this.props.conflictState.theirBranch ?? 'incoming branch'
-      }`
+      const { theirBranch } = this.props.conflictState
+      reasoningText = theirBranch
+        ? `采用 ${theirBranch} 的更改`
+        : '采用传入分支的更改'
     }
 
     const onDropdownClick = this.getResolutionDropdownClickHandler(file.path)
@@ -469,25 +464,23 @@ export class CopilotConflictsDialog extends React.Component<
           )}
         </div>
         <div className="copilot-file-actions">
-          <HeroButton
-            variant="secondary"
+          <Button
             className="button-component copilot-resolution-dropdown"
-            isDisabled={this.state.isContinuing}
+            disabled={this.state.isContinuing}
             onClick={onDropdownClick}
           >
             <Octicon symbol={choiceIcon} />
             {choiceLabel}
             <Octicon symbol={octicons.triangleDown} />
-          </HeroButton>
-          <HeroButton
-            variant="secondary"
+          </Button>
+          <Button
             className="button-component copilot-overflow-menu"
-            isDisabled={this.state.isContinuing}
+            disabled={this.state.isContinuing}
             onClick={onOverflowClick}
-            {...controlAttributes({ label: 'File options' })}
+            title="文件选项"
           >
             <Octicon symbol={octicons.kebabHorizontal} />
-          </HeroButton>
+          </Button>
         </div>
       </div>
     )
@@ -524,7 +517,7 @@ export class CopilotConflictsDialog extends React.Component<
       <>
         <h2 className="copilot-conflicts-file-heading">
           <Octicon symbol={octicons.fileCode} />
-          {conflictedFiles.length} Conflicted files
+          {conflictedFiles.length} 个文件有冲突
         </h2>
         <ConflictFileList
           className="copilot-conflicts-file-list"
@@ -565,12 +558,13 @@ export class CopilotConflictsDialog extends React.Component<
       theirBranch
     )
     const choice = this.getSkippedFileChoice(skipped.path)
+    const reason = getSkippedFileReason(skipped.reason)
     const choiceLabel =
       choice === 'ours'
         ? oursLabel
         : choice === 'theirs'
           ? theirsLabel
-          : 'Choose a resolution'
+          : '选择解决方式'
 
     const onDropdownClick = this.getSkippedDropdownClickHandler(skipped.path)
     const onOverflowClick = this.getOverflowMenuClickHandler(skipped.path)
@@ -582,36 +576,32 @@ export class CopilotConflictsDialog extends React.Component<
           <Typography.Text
             className="copilot-file-explanation"
             type="secondary"
-            ellipsis={{ tooltip: skipped.reason }}
+            ellipsis={{ tooltip: reason }}
           >
-            {skipped.reason}
+            {reason}
           </Typography.Text>
         </div>
         <div className="copilot-file-actions">
-          <HeroButton
-            variant="secondary"
+          <Button
             className="button-component copilot-resolution-dropdown"
-            isDisabled={this.state.isContinuing}
+            disabled={this.state.isContinuing}
             onClick={onDropdownClick}
-            {...controlAttributes({
-              label: 'Choose a resolution for this file',
-            })}
+            title="选择此文件的冲突解决方式"
           >
             <Octicon
               symbol={choice === undefined ? octicons.alert : octicons.check}
             />
             {choiceLabel}
             <Octicon symbol={octicons.triangleDown} />
-          </HeroButton>
-          <HeroButton
-            variant="secondary"
+          </Button>
+          <Button
             className="button-component copilot-overflow-menu"
-            isDisabled={this.state.isContinuing}
+            disabled={this.state.isContinuing}
             onClick={onOverflowClick}
-            {...controlAttributes({ label: 'File options' })}
+            title="文件选项"
           >
             <Octicon symbol={octicons.kebabHorizontal} />
-          </HeroButton>
+          </Button>
         </div>
       </div>
     )
@@ -627,7 +617,7 @@ export class CopilotConflictsDialog extends React.Component<
       <>
         <h2 className="copilot-conflicts-file-heading copilot-conflicts-skipped-heading">
           <Octicon symbol={octicons.alert} />
-          {skippedFiles.length} Skipped by Copilot
+          Copilot 跳过了 {skippedFiles.length} 个文件
         </h2>
         <ConflictFileList
           className="copilot-conflicts-file-list"
@@ -690,7 +680,7 @@ export class CopilotConflictsDialog extends React.Component<
     const { isContinuing, selectedTab } = this.state
 
     const unmergedFiles = getUnmergedFiles(workingDirectory)
-    const operation = __DARWIN__ ? operationKind : operationKind.toLowerCase()
+    const operation = operationNames[operationKind]
 
     const hasUnresolvedSkippedFiles = this.hasUnresolvedSkippedFiles()
 
@@ -709,94 +699,113 @@ export class CopilotConflictsDialog extends React.Component<
       >
         {({ dismiss, submit }) => (
           <>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset
-                render={props => (
-                  <fieldset {...props} disabled={isContinuing} />
-                )}
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
+              <fieldset
+                disabled={isContinuing}
+                style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
               >
-                <Modal.Header className="dialog-header">
-                  <h1
+                <Flex
+                  className="dialog-header"
+                  align="center"
+                  gap={token.marginXS}
+                  style={{
+                    padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                  }}
+                >
+                  <Typography.Title
+                    level={5}
                     id={CopilotConflictsDialogTitleId}
-                  >{`Resolve conflicts before ${operationKind}`}</h1>
-                  {isContinuing && <Spinner className="icon" size="sm" />}
+                    style={{ margin: 0, flex: 1 }}
+                  >
+                    请先解决冲突再继续{operation}
+                  </Typography.Title>
+                  {isContinuing && <Spin size="small" />}
                   {!isContinuing && (
-                    <HeroButton
-                      variant="ghost"
-                      size="sm"
+                    <Button
+                      type="text"
+                      size="small"
                       className="close"
-                      onPress={this.props.onDismissed}
-                    >
-                      <span className="sr-only">关闭</span>
-                      <Octicon symbol={octicons.x} />
-                    </HeroButton>
+                      title="关闭"
+                      onClick={this.props.onDismissed}
+                      icon={<Octicon symbol={octicons.x} />}
+                    />
                   )}
                   <div className="copilot-conflicts-dialog-model-row">
                     <span className="copilot-conflicts-dialog-model">
                       {modelLabel}
                     </span>
                   </div>
-                </Modal.Header>
-                <Modal.Body className="dialog-content">
+                </Flex>
+                <Flex
+                  vertical
+                  gap={token.marginSM}
+                  style={{
+                    padding: token.paddingLG,
+                    paddingTop: token.paddingXS,
+                    overflow: 'auto',
+                  }}
+                >
                   <Tabs
-                    className="desktop-tabs copilot-conflicts-tabs"
-                    orientation="horizontal"
-                    selectedKey={selectedTab}
-                    onSelectionChange={key => this.onTabSelected(Number(key))}
-                  >
-                    <Tabs.List className="tab-bar tabs">
-                      <Tabs.Tab id={0} className="tab-bar-item">
-                        <span>Summary</span>
-                      </Tabs.Tab>
-                      <Tabs.Tab id={1} className="tab-bar-item">
-                        <span>Changes</span>
-                      </Tabs.Tab>
-                    </Tabs.List>
-                  </Tabs>
+                    activeKey={String(selectedTab)}
+                    onChange={key => this.onTabSelected(Number(key))}
+                    items={[
+                      {
+                        key: String(CopilotConflictsTab.Summary),
+                        label: '摘要',
+                      },
+                      {
+                        key: String(CopilotConflictsTab.Changes),
+                        label: '更改',
+                      },
+                    ]}
+                  />
                   {this.renderTabContent(unmergedFiles)}
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer">
-                  <div className="copilot-conflicts-footer">
-                    <HeroButton
-                      variant="secondary"
-                      className="button-component"
-                      isDisabled={isContinuing}
+                </Flex>
+                <Flex
+                  justify="end"
+                  align="center"
+                  gap={token.marginXS}
+                  wrap
+                  style={{
+                    padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                    background: token.colorBgLayout,
+                    borderTop: `1px solid ${token.colorBorderSecondary}`,
+                  }}
+                >
+                  <Flex align="center" gap={token.marginXS} wrap>
+                    <Button
+                      disabled={isContinuing}
                       onClick={this.onBackToManual}
                     >
-                      Switch to manual
-                    </HeroButton>
-                    <ButtonGroup className="button-group">
-                      <HeroButton
-                        variant="secondary"
-                        className="button-component"
-                        type="reset"
-                        isDisabled={isContinuing}
-                        render={interceptFormClick(this.onAbort)}
-                      >{`Abort ${operation}`}</HeroButton>
-                      <Tooltip
-                        delay={400}
-                        isDisabled={
-                          !(hasUnresolvedSkippedFiles
-                            ? 'Some files were skipped by Copilot. Those need to be resolved manually.'
-                            : undefined)
-                        }
+                      切换到手动解决
+                    </Button>
+
+                    <Button
+                      htmlType="reset"
+                      disabled={isContinuing}
+                      onClickCapture={this.onAbort}
+                    >
+                      中止{operation}
+                    </Button>
+                    <Tooltip
+                      mouseEnterDelay={0.4}
+                      title={
+                        hasUnresolvedSkippedFiles
+                          ? '请先手动解决 Copilot 跳过的文件中的冲突。'
+                          : undefined
+                      }
+                    >
+                      <Button
+                        type="primary"
+                        htmlType="submit"
+                        disabled={hasUnresolvedSkippedFiles || isContinuing}
                       >
-                        <HeroButton
-                          variant="primary"
-                          className="button-component"
-                          type="submit"
-                          isDisabled={hasUnresolvedSkippedFiles || isContinuing}
-                        >{`Continue ${operation}`}</HeroButton>
-                        <Tooltip.Content>
-                          {hasUnresolvedSkippedFiles
-                            ? 'Some files were skipped by Copilot. Those need to be resolved manually.'
-                            : undefined}
-                        </Tooltip.Content>
-                      </Tooltip>
-                    </ButtonGroup>
-                  </div>
-                </Modal.Footer>
-              </Fieldset>
+                        继续{operation}
+                      </Button>
+                    </Tooltip>
+                  </Flex>
+                </Flex>
+              </fieldset>
             </Form>
           </>
         )}

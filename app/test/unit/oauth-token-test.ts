@@ -90,7 +90,7 @@ describe('OAuth request failure kinds', () => {
         error => {
           assert.ok(error instanceof Error && 'kind' in error)
           assert.strictEqual(error.kind, kind)
-          assert.strictEqual(error.message, 'The OAuth token request failed.')
+          assert.strictEqual(error.message, '请求 OAuth 令牌失败。')
           assert.strictEqual('cause' in error, false)
           assert.ok(!JSON.stringify(error).includes('secret'))
           return true
@@ -157,7 +157,7 @@ describe('OAuth request failure kinds', () => {
           error => {
             assert.ok(error instanceof Error && 'kind' in error)
             assert.strictEqual(error.kind, kind)
-            assert.strictEqual(error.message, 'The OAuth token request failed.')
+            assert.strictEqual(error.message, '请求 OAuth 令牌失败。')
             return true
           }
         )
@@ -178,7 +178,7 @@ describe('OAuth request failure kinds', () => {
       error => {
         assert.ok(error instanceof Error && 'kind' in error)
         assert.strictEqual(error.kind, 'network')
-        assert.strictEqual(error.message, 'The OAuth token request failed.')
+        assert.strictEqual(error.message, '请求 OAuth 令牌失败。')
         assert.strictEqual('cause' in error, false)
         return true
       }
@@ -196,7 +196,7 @@ describe('OAuth request failure kinds', () => {
       error => {
         assert.ok(error instanceof Error && 'kind' in error)
         assert.strictEqual(error.kind, 'unknown')
-        assert.strictEqual(error.message, 'The OAuth token request failed.')
+        assert.strictEqual(error.message, '请求 OAuth 令牌失败。')
         return true
       }
     )
@@ -223,7 +223,7 @@ describe('OAuth request failure kinds', () => {
             assert.strictEqual(error.kind, 'timeout')
             assert.strictEqual(
               error.message,
-              'The OAuth token request timed out.'
+              '请求 OAuth 令牌超时。'
             )
             return true
           }
@@ -283,7 +283,7 @@ describe('OAuth request failure kinds', () => {
     it('rejects malformed credentials without exposing their contents', () => {
       assert.throws(() => parseOAuthToken(value, issuedAt), {
         name: 'OAuthTokenResponseError',
-        message: 'The OAuth token response is invalid.',
+        message: 'OAuth 令牌响应无效。',
       })
     })
   }
@@ -428,7 +428,7 @@ describe('OAuth token requests', () => {
           refreshOAuthToken('https://github.com', 'secret-token'),
           {
             name: 'OAuthRefreshRejectedError',
-            message: 'The OAuth refresh token was rejected.',
+            message: 'OAuth 刷新令牌已被拒绝。',
           }
         )
         assert.strictEqual(fetchMock.mock.callCount(), 1)
@@ -441,7 +441,7 @@ describe('OAuth token requests', () => {
       )
       await assert.rejects(exchangeOAuthToken('https://github.com', 'code'), {
         name: 'Error',
-        message: 'The OAuth token request failed.',
+        message: '请求 OAuth 令牌失败。',
       })
     })
   }
@@ -456,7 +456,7 @@ describe('OAuth token requests', () => {
     )
     await assert.rejects(refreshOAuthToken('https://github.com', 'refresh'), {
       name: 'Error',
-      message: 'The OAuth token request failed.',
+      message: '请求 OAuth 令牌失败。',
     })
   })
 
@@ -466,7 +466,7 @@ describe('OAuth token requests', () => {
     )
     await assert.rejects(refreshOAuthToken('https://github.com', 'refresh'), {
       name: 'Error',
-      message: 'The OAuth token request failed.',
+      message: '请求 OAuth 令牌失败。',
     })
   })
 
@@ -486,7 +486,7 @@ describe('OAuth token requests', () => {
           requestToken('https://github.com', 'secret-credential'),
           {
             name: 'Error',
-            message: 'The OAuth token request failed.',
+            message: '请求 OAuth 令牌失败。',
           }
         )
         assert.strictEqual(fetchMock.mock.callCount(), 1)
@@ -506,7 +506,7 @@ describe('OAuth token requests', () => {
             requestToken('https://github.com', 'secret-credential'),
             {
               name: 'Error',
-              message: 'The OAuth token request failed.',
+              message: '请求 OAuth 令牌失败。',
             }
           )
           assert.strictEqual(fetchMock.mock.callCount(), 1)
@@ -523,7 +523,7 @@ describe('OAuth token requests', () => {
     )
     await assert.rejects(exchangeOAuthToken('https://github.com', 'code'), {
       name: 'OAuthTokenResponseError',
-      message: 'The OAuth token response is invalid.',
+      message: 'OAuth 令牌响应无效。',
     })
   })
 
@@ -535,7 +535,7 @@ describe('OAuth token requests', () => {
     )
     await assert.rejects(refreshOAuthToken('https://github.com', 'refresh'), {
       name: 'Error',
-      message: 'The OAuth token request failed.',
+      message: '请求 OAuth 令牌失败。',
     })
   })
 
@@ -545,7 +545,7 @@ describe('OAuth token requests', () => {
     })
     await assert.rejects(refreshOAuthToken('https://github.com', 'refresh'), {
       name: 'Error',
-      message: 'The OAuth token request failed.',
+      message: '请求 OAuth 令牌失败。',
     })
     assert.strictEqual(fetchMock.mock.callCount(), 1)
   })
@@ -564,7 +564,7 @@ describe('OAuth token requests', () => {
     const result = refreshOAuthToken('https://github.com', 'refresh')
     const assertion = assert.rejects(result, {
       name: 'Error',
-      message: 'The OAuth token request timed out.',
+      message: '请求 OAuth 令牌超时。',
     })
     t.mock.timers.tick(29_999)
     assert.strictEqual(signal?.aborted, false)
@@ -594,7 +594,7 @@ describe('OAuth token requests', () => {
     const result = exchangeOAuthToken('https://github.com', 'code')
     const assertion = assert.rejects(result, {
       name: 'Error',
-      message: 'The OAuth token request timed out.',
+      message: '请求 OAuth 令牌超时。',
     })
     await Promise.resolve()
     assert.strictEqual(response.bodyUsed, true)

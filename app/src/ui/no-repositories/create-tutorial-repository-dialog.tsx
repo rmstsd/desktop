@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { Chip } from '../lib/antd-ui/chip'
 import { ModalHost } from '../window/modal-host'
 import { Form } from '../lib/antd-ui/form'
@@ -10,8 +11,6 @@ import { Link } from '../lib/antd-ui/link'
 import { openExternalLink } from '../lib/open-external-link'
 import { ProgressBar } from '../lib/antd-ui/progress-bar'
 import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
 
 import * as React from 'react'
 
@@ -107,10 +106,10 @@ export class CreateTutorialRepositoryDialog extends React.Component<ICreateTutor
               {loading && <Spinner className="icon" size="sm" />}
               {!loading && (
                 <Button
-                  variant="ghost"
-                  size="sm"
+                  type="text"
+                  size="small"
                   className="close"
-                  onPress={dismiss}
+                  onClick={dismiss}
                 >
                   <span className="sr-only">关闭</span>
                   <Octicon symbol={closeIcon} />
@@ -137,22 +136,8 @@ export class CreateTutorialRepositoryDialog extends React.Component<ICreateTutor
                   {this.renderProgress()}
                 </Modal.Body>
                 <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group">
-                    <Button
-                      variant="secondary"
-                      className="button-component"
-                      type="reset"
-                    >
-                      取消
-                    </Button>
-                    <Button
-                      variant="primary"
-                      className="button-component"
-                      type="submit"
-                    >
-                      继续
-                    </Button>
-                  </ButtonGroup>
+                  <Button htmlType="reset">取消</Button>
+                  <Button type="primary" htmlType="submit">继续</Button>
                 </Modal.Footer>
               </Fieldset>
             </Form>

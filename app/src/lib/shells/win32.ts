@@ -33,7 +33,7 @@ export enum Shell {
   Warp = 'Warp',
 }
 
-export const Default = Shell.Cmd
+export const Default = Shell.WindowsTerminal
 
 export function parse(label: string): Shell {
   return parseEnumValue(Shell, label) ?? Default
@@ -121,7 +121,8 @@ export async function getAvailableShells(): Promise<
 
   const windowsTerminal = await findWindowsTerminal()
   if (windowsTerminal != null) {
-    shells.push({
+    // Settings uses the first entry when the saved terminal is unavailable.
+    shells.unshift({
       shell: Shell.WindowsTerminal,
       path: windowsTerminal,
     })
@@ -439,7 +440,8 @@ async function findAlacritty(): Promise<string | null> {
   return null
 }
 
-async function findWindowsTerminal(): Promise<string | null> {
+/** Locate the Windows Terminal alias without enumerating all shells at startup. */
+export async function findWindowsTerminal(): Promise<string | null> {
   // Windows Terminal has a link at
   // C:\Users\<User>\AppData\Local\Microsoft\WindowsApps\wt.exe
   const localAppData = process.env.LocalAppData

@@ -97,35 +97,33 @@ export class CopilotUserSettings extends React.Component<ICopilotUserSettingsPro
     const { copilotModels, byokProviders } = this.props
 
     if (copilotModels === null) {
-      return <p>Loading available models…</p>
+      return <p>正在加载可用模型…</p>
     }
 
     if (!hasCopilotModelPickerItems(copilotModels, byokProviders)) {
-      return <p>No Copilot models available.</p>
+      return <p>暂无可用的 Copilot 模型。</p>
     }
 
     return (
       <>
         <div className="row-component copilot-feature-hint">
           <p>
-            Tailor how Copilot behaves by using{' '}
+            你可以通过
             <Link
               href="https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-custom-instructions"
               className="link-button-component"
               onClick={openExternalLink}
             >
-              custom instructions
+              自定义指令
             </Link>
-            .
+            调整 Copilot 的行为。
           </p>
         </div>
         <div className="copilot-section copilot-commit-message-settings">
           {this.renderFeatureModelPicker(
             copilotModels,
             'commit-message-generation',
-            __DARWIN__
-              ? 'Commit Message Generation'
-              : 'Commit message generation',
+            '生成提交信息',
             this.onCommitMessageModelChanged,
             350
           )}
@@ -135,7 +133,7 @@ export class CopilotUserSettings extends React.Component<ICopilotUserSettingsPro
               className="link-button-component"
               onClick={openExternalLink}
             >
-              Learn more about generating commit messages.
+              了解如何生成提交信息。
             </Link>
           </p>
         </div>
@@ -144,7 +142,7 @@ export class CopilotUserSettings extends React.Component<ICopilotUserSettingsPro
             {this.renderFeatureModelPicker(
               copilotModels,
               'assisted-commit',
-              __DARWIN__ ? 'Assisted Commits' : 'Assisted commits',
+              '辅助提交',
               this.onAssistedCommitModelChanged,
               280
             )}
@@ -154,12 +152,12 @@ export class CopilotUserSettings extends React.Component<ICopilotUserSettingsPro
           {this.renderFeatureModelPicker(
             copilotModels,
             'conflict-resolution',
-            __DARWIN__ ? 'Conflict Resolution' : 'Conflict resolution',
+            '解决冲突',
             this.onConflictResolutionModelChanged,
             280
           )}
           <p className="settings-description">
-            Model changes apply to future conflict resolutions.
+            更改模型后，下次解决冲突时才会生效。
           </p>
           <Checkbox
             className="checkbox-component"
@@ -171,11 +169,7 @@ export class CopilotUserSettings extends React.Component<ICopilotUserSettingsPro
               <Checkbox.Control>
                 <Checkbox.Indicator />
               </Checkbox.Control>
-              <Label>
-                {__DARWIN__
-                  ? 'Always Use Copilot When Conflicts Are Detected'
-                  : 'Always use Copilot when conflicts are detected'}
-              </Label>
+              <Label>检测到冲突时始终使用 Copilot</Label>
             </Checkbox.Content>
           </Checkbox>
         </div>

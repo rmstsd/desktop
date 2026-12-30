@@ -1,3 +1,4 @@
+import { Button, Flex } from 'antd'
 import { Chip } from '../lib/antd-ui/chip'
 import { ModalHost } from '../window/modal-host'
 import { Form } from '../lib/antd-ui/form'
@@ -19,8 +20,6 @@ import { Alert } from '../lib/antd-ui/alert'
 import { stop as stopIcon } from '../octicons/octicons.generated'
 import { Octicon } from '../octicons'
 import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
 import { controlAttributes } from '../lib/aria-types'
 import * as React from 'react'
 import * as Path from 'path'
@@ -533,7 +532,7 @@ export class CreateRepository extends React.Component<
             <span className="input-description-content">
               目录 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{fullPath}</Chip> 似乎已是 Git 仓库。要改为
               <Button
-                variant="ghost"
+                type="text"
                 className="link-button-component"
                 onClick={this.onAddRepositoryClicked}
               >
@@ -678,10 +677,10 @@ export class CreateRepository extends React.Component<
               </Modal.Heading>
               {this.state.creating && <Spinner className="icon" size="sm" />}
               <Button
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
+                onClick={dismiss}
               >
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
@@ -763,26 +762,22 @@ export class CreateRepository extends React.Component<
 
                 <Modal.Footer className="dialog-footer">
                   {this.renderPathMessage()}
-                  <ButtonGroup className="button-group">
+                  <Flex
+                    className="action-button-group"
+                    justify="end"
+                    wrap={true}
+                    gap="small"
+                  >
+                    <Button htmlType="reset">取消</Button>
                     <Button
-                      variant="secondary"
-                      className="button-component"
-                      type="reset"
-                    >
-                      取消
-                    </Button>
-                    <Button
-                      variant="primary"
-                      className="button-component"
-                      type="submit"
-                      isDisabled={disabled}
-                      {...controlAttributes({
-                        describedby: 'create-repo-path-msg',
-                      })}
+                      type="primary"
+                      htmlType="submit"
+                      disabled={disabled}
+                      {...controlAttributes({ describedby: 'create-repo-path-msg' })}
                     >
                       创建仓库
                     </Button>
-                  </ButtonGroup>
+                  </Flex>
                 </Modal.Footer>
               </Fieldset>
             </Form>

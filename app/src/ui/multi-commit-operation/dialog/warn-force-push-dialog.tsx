@@ -7,15 +7,7 @@ import { x as closeIcon } from '../../octicons/octicons.generated'
 import * as React from 'react'
 
 import { Dispatcher } from '../../dispatcher'
-
-const operationNames: Record<string, string> = {
-  Amend: '修改最后一次提交',
-  Rebase: '变基',
-  Squash: '压缩提交',
-  Reorder: '调整提交顺序',
-  'Cherry-pick': '拣选提交',
-  Merge: '合并',
-}
+import { operationNames } from '../operation-name'
 
 interface IWarnForcePushProps {
   /** The operation identifier, translated for display in the dialog. */

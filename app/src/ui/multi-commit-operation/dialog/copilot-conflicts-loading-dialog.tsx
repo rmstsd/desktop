@@ -1,9 +1,8 @@
+import { Button, Flex, Typography } from 'antd'
+import { desktopToken as token } from '../../lib/antd-theme'
+import { operationNames } from '../operation-name'
 import { ModalHost } from '../../window/modal-host'
-import { Form } from '../../lib/antd-ui/form'
-import { Fieldset } from '../../lib/antd-ui/fieldset'
 
-import { Modal } from '../../lib/antd-ui/modal'
-import { Button as HeroButton } from '../../lib/antd-ui/button'
 import * as React from 'react'
 
 import { Dispatcher } from '../../dispatcher'
@@ -96,8 +95,8 @@ type LoadingTheme = 'gathering' | 'analyzing'
 
 /** User-facing label for each theme. */
 const ThemeLabels: Record<LoadingTheme, string> = {
-  gathering: 'Gathering context…',
-  analyzing: 'Analyzing conflicts…',
+  gathering: '正在收集上下文…',
+  analyzing: '正在分析冲突…',
 }
 
 /** Pick a random dwell duration in [MinDwellSeconds, MaxDwellSeconds]. */
@@ -117,12 +116,12 @@ function buildGatheringPool(
 ): ReadonlyArray<string> {
   const fileNames = filePaths.map(p => p.split('/').pop() ?? p)
   const pool: string[] = [
-    'Reviewing the changes from each side',
-    'Reading recent commit history',
-    'Looking for related context',
+    '正在查看双方的更改',
+    '正在读取最近的提交记录',
+    '正在查找相关信息',
   ]
   for (const name of fileNames.slice(0, 4)) {
-    pool.push(`Reading ${name}`)
+    pool.push(`正在读取 ${name}`)
   }
   return pool
 }
@@ -136,14 +135,14 @@ function buildAnalyzingPool(
 ): ReadonlyArray<string> {
   const fileNames = filePaths.map(p => p.split('/').pop() ?? p)
   const pool: string[] = [
-    'Cross-referencing related files',
-    'Considering both sides of each conflict',
+    '正在对照相关文件',
+    '正在逐一分析每处冲突中双方的更改',
   ]
   for (const name of fileNames.slice(0, 6)) {
-    pool.push(`Analyzing ${name}`)
+    pool.push(`正在分析 ${name}`)
   }
   if (fileNames.length > 6) {
-    pool.push(`…and ${fileNames.length - 6} more`)
+    pool.push(`还有 ${fileNames.length - 6} 个文件`)
   }
   return pool
 }
@@ -406,6 +405,7 @@ export class CopilotConflictsLoadingDialog extends React.Component<
   public render() {
     const { displayedMessages, theme } = this.state
     const { operationKind, model } = this.props
+    const operation = operationNames[operationKind]
     const latestMessage =
       displayedMessages.length > 0
         ? displayedMessages[displayedMessages.length - 1]
@@ -422,85 +422,98 @@ export class CopilotConflictsLoadingDialog extends React.Component<
         titleId={CopilotConflictsLoadingDialogId}
         onDismissed={this.props.onDismissed}
       >
-        {({ dismiss, submit }) => (
+        {() => (
           <>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Header className="dialog-header">
-                  <h1
-                    id={CopilotConflictsLoadingDialogId}
-                  >{`Resolving conflicts for ${operationKind.toLowerCase()}`}</h1>
-                  {true && (
-                    <HeroButton
-                      variant="ghost"
-                      size="sm"
-                      className="close"
-                      onPress={this.props.onDismissed}
-                    >
-                      <span className="sr-only">关闭</span>
-                      <Octicon symbol={octicons.x} />
-                    </HeroButton>
-                  )}
-                  <span className="copilot-conflicts-loading-model">
-                    {modelLabel}
+            <Flex
+              className="dialog-header"
+              align="center"
+              gap={token.marginXS}
+              style={{ padding: `${token.paddingSM}px ${token.paddingLG}px` }}
+            >
+              <Typography.Title
+                level={5}
+                id={CopilotConflictsLoadingDialogId}
+                style={{ margin: 0, flex: 1 }}
+              >
+                正在解决{operation}时的冲突
+              </Typography.Title>
+              <Button
+                type="text"
+                size="small"
+                className="close"
+                title="关闭"
+                onClick={this.props.onDismissed}
+                icon={<Octicon symbol={octicons.x} />}
+              />
+              <span className="copilot-conflicts-loading-model">
+                {modelLabel}
+              </span>
+            </Flex>
+            <Flex
+              vertical
+              gap={token.marginSM}
+              style={{
+                padding: token.paddingLG,
+                paddingTop: token.paddingXS,
+                overflow: 'auto',
+              }}
+            >
+              <div className="copilot-conflicts-loading-content">
+                <div className="copilot-conflicts-loading-theme">
+                  <Octicon
+                    className="copilot-conflicts-loading-theme-icon"
+                    symbol={octicons.copilot}
+                  />
+                  <span className="copilot-conflicts-loading-theme-label">
+                    {ThemeLabels[theme]}
                   </span>
-                </Modal.Header>
-                <Modal.Body className="dialog-content">
-                  <div className="copilot-conflicts-loading-content">
-                    <div className="copilot-conflicts-loading-theme">
-                      <Octicon
-                        className="copilot-conflicts-loading-theme-icon"
-                        symbol={octicons.copilot}
-                      />
-                      <span className="copilot-conflicts-loading-theme-label">
-                        {ThemeLabels[theme]}
-                      </span>
-                    </div>
-                    <div
-                      ref={this.logRef}
-                      className={
-                        displayedMessages.length >= MaxDisplayedMessages
-                          ? 'copilot-conflicts-loading-log is-scrolling'
-                          : 'copilot-conflicts-loading-log'
-                      }
+                </div>
+                <div
+                  ref={this.logRef}
+                  className={
+                    displayedMessages.length >= MaxDisplayedMessages
+                      ? 'copilot-conflicts-loading-log is-scrolling'
+                      : 'copilot-conflicts-loading-log'
+                  }
+                >
+                  {displayedMessages.map((msg, i) => (
+                    <p
+                      key={`${i}-${msg}`}
+                      className="copilot-conflicts-loading-log-line"
                     >
-                      {displayedMessages.map((msg, i) => (
-                        <p
-                          key={`${i}-${msg}`}
-                          className="copilot-conflicts-loading-log-line"
-                        >
-                          {msg}
-                        </p>
-                      ))}
-                    </div>
-                    <AriaLiveContainer message={latestMessage} />
-                    <AriaLiveContainer message={ThemeLabels[theme]} />
-                  </div>
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer">
-                  <div className="copilot-conflicts-loading-footer">
-                    <HeroButton
-                      variant="secondary"
-                      className="button-component copilot-conflicts-loading-stop"
-                      onClick={this.onCancel}
-                    >
-                      <Octicon
-                        className="copilot-conflicts-loading-stop-icon"
-                        symbol={octicons.squareFill}
-                      />
-                      Stop
-                    </HeroButton>
-                    <HeroButton
-                      variant="secondary"
-                      className="button-component"
-                      onClick={this.props.onAbort}
-                    >
-                      Abort {operationKind.toLowerCase()}
-                    </HeroButton>
-                  </div>
-                </Modal.Footer>
-              </Fieldset>
-            </Form>
+                      {msg}
+                    </p>
+                  ))}
+                </div>
+                <AriaLiveContainer message={latestMessage} />
+                <AriaLiveContainer message={ThemeLabels[theme]} />
+              </div>
+            </Flex>
+            <Flex
+              justify="end"
+              align="center"
+              gap={token.marginXS}
+              wrap
+              style={{
+                padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                background: token.colorBgLayout,
+                borderTop: `1px solid ${token.colorBorderSecondary}`,
+              }}
+            >
+              <Flex align="center" gap={token.marginXS} wrap>
+                <Button
+                  className="button-component copilot-conflicts-loading-stop"
+                  onClick={this.onCancel}
+                >
+                  <Octicon
+                    className="copilot-conflicts-loading-stop-icon"
+                    symbol={octicons.squareFill}
+                  />
+                  停止 Copilot
+                </Button>
+                <Button onClick={this.props.onAbort}>中止{operation}</Button>
+              </Flex>
+            </Flex>
           </>
         )}
       </ModalHost>

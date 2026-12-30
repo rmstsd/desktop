@@ -1,5 +1,4 @@
-import { Tooltip } from '../lib/antd-ui/tooltip'
-import { whenClipped } from '../lib/when-clipped'
+import { Typography } from 'antd'
 import * as React from 'react'
 import classNames from 'classnames'
 import { Octicon } from '../octicons'
@@ -13,9 +12,7 @@ import { Dispatcher } from '../dispatcher'
 import { dragAndDropManager } from '../../lib/drag-and-drop-manager'
 import { DropTargetType } from '../../models/drag-drop'
 import { getPullRequestCommitRef } from '../../models/pull-request'
-import { getRelativeTimeInfoFromDate } from '../relative-time'
-
-import { getPreferAbsoluteDates } from '../../models/formatting-preferences'
+import { formatDate } from '../../lib/format-date'
 
 /** Keep search highlights aligned with the displayed pull request details. */
 export function getPullRequestSubtitle(
@@ -24,8 +21,7 @@ export function getPullRequestSubtitle(
   created: Date,
   draft: boolean
 ) {
-  const { absoluteText, relativeText } = getRelativeTimeInfoFromDate(created)
-  const date = getPreferAbsoluteDates() ? absoluteText : relativeText
+  const date = formatDate(created)
   const subtitle = `#${pullRequestNumber} · ${author} 于 ${date} 创建`
   return draft ? `${subtitle} · 草稿` : subtitle
 }
@@ -160,49 +156,19 @@ export class PullRequestListItem extends React.Component<
           />
         </div>
         <div className="info pull-request-item-details">
-          <Tooltip delay={400} isDisabled={!title}>
-            <Tooltip.Trigger
-              role="presentation"
-              tabIndex={-1}
-              render={props => (
-                <div
-                  {...props}
-                  className="title pull-request-item-title"
-                  onMouseEnter={whenClipped(props.onMouseEnter)}
-                  onPointerEnter={whenClipped(props.onPointerEnter)}
-                  onFocus={whenClipped(props.onFocus)}
-                />
-              )}
-            >
-              <HighlightText text={title || ''} highlight={matches.title} />
-            </Tooltip.Trigger>
-            <Tooltip.Content>
-              <div className="tooltip-content pull-request-title-tooltip">{title}</div>
-            </Tooltip.Content>
-          </Tooltip>
-          <Tooltip delay={400} isDisabled={!subtitle}>
-            <Tooltip.Trigger
-              role="presentation"
-              tabIndex={-1}
-              render={props => (
-                <div
-                  {...props}
-                  className="subtitle pull-request-item-subtitle"
-                  onMouseEnter={whenClipped(props.onMouseEnter)}
-                  onPointerEnter={whenClipped(props.onPointerEnter)}
-                  onFocus={whenClipped(props.onFocus)}
-                />
-              )}
-            >
-              <HighlightText
-                text={subtitle || ''}
-                highlight={matches.subtitle}
-              />
-            </Tooltip.Trigger>
-            <Tooltip.Content>
-              <div className="tooltip-content pull-request-subtitle-tooltip">{subtitle}</div>
-            </Tooltip.Content>
-          </Tooltip>
+          <Typography.Text
+            className="title pull-request-item-title"
+            ellipsis={{ tooltip: { title, mouseEnterDelay: 0.4 } }}
+          >
+            <HighlightText text={title ?? ''} highlight={matches.title} />
+          </Typography.Text>
+          <Typography.Text
+            className="subtitle pull-request-item-subtitle"
+            type="secondary"
+            ellipsis={{ tooltip: { title: subtitle, mouseEnterDelay: 0.4 } }}
+          >
+            <HighlightText text={subtitle ?? ''} highlight={matches.subtitle} />
+          </Typography.Text>
         </div>
         {this.renderPullRequestStatus()}
       </div>

@@ -1,4 +1,5 @@
-import { Alert, Button, Flex, Form, Input, Select, Typography } from 'antd'
+import { Alert, Button, DatePicker, Flex, Form, Select, Typography } from 'antd'
+import dayjs, { type Dayjs } from 'dayjs'
 import { desktopToken as token } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
 import { Octicon } from '../octicons'
@@ -6,6 +7,7 @@ import { x as closeIcon } from '../octicons/octicons.generated'
 import * as React from 'react'
 import { Account, getAccountKey } from '../../models/account'
 import { IAccountTokenExpiration } from '../../lib/credential-sessions'
+import { dateTimeFormat, formatDate } from '../../lib/format-date'
 import { Dispatcher } from '../dispatcher'
 
 interface ITestTokenExpirationDialogProps {
@@ -22,7 +24,7 @@ interface ITestTokenExpirationDialogState {
   /** The selected account's `getAccountKey`, or '' when there is none. */
   readonly accountKey: string
   readonly expiration: IAccountTokenExpiration | null
-  readonly dateTime: string
+  readonly dateTime: Dayjs | null
   readonly busy: boolean
   readonly error: string | null
   readonly message: string | null
@@ -33,18 +35,12 @@ function firstAccountKey(accounts: ReadonlyArray<Account>): string {
   return first === undefined ? '' : getAccountKey(first)
 }
 
-function localDateTime(expiresAt: number | undefined): string {
-  if (expiresAt === undefined) {
-    return ''
-  }
-  const date = new Date(expiresAt)
-  return new Date(expiresAt - date.getTimezoneOffset() * 60_000)
-    .toISOString()
-    .slice(0, 19)
+function localDateTime(expiresAt: number | undefined) {
+  return expiresAt === undefined ? null : dayjs(expiresAt)
 }
 
 function describeExpiration(expiresAt: number | undefined): string {
-  return expiresAt === undefined ? '未知' : new Date(expiresAt).toLocaleString()
+  return expiresAt === undefined ? '未知' : formatDate(new Date(expiresAt))
 }
 
 /** Session-only controls for exercising access-token expiration and renewal. */
@@ -66,7 +62,7 @@ export class TestTokenExpirationDialog extends React.Component<
     this.state = {
       accountKey: firstAccountKey(props.accounts),
       expiration: null,
-      dateTime: '',
+      dateTime: null,
       busy: false,
       error: null,
       message: null,
@@ -213,13 +209,12 @@ export class TestTokenExpirationDialog extends React.Component<
                       htmlFor="test-token-expiration-date-time"
                       style={{ marginBottom: 0 }}
                     >
-                      <Input
+                      <DatePicker
                         id="test-token-expiration-date-time"
-                        type="datetime-local"
-                        step={1}
+                        format={dateTimeFormat}
+                        showTime={{ format: 'HH:mm' }}
                         value={dateTime}
                         disabled={disabled}
-                        required={true}
                         onChange={this.onDateTimeChanged}
                       />
                     </Form.Item>
@@ -299,8 +294,8 @@ export class TestTokenExpirationDialog extends React.Component<
   }
 
   private getChosenExpiration(): number | undefined {
-    const value = new Date(this.state.dateTime).getTime()
-    return Number.isSafeInteger(value) && value >= 0 ? value : undefined
+    const value = this.state.dateTime?.valueOf()
+    return value !== undefined && value >= 0 ? value : undefined
   }
 
   private loadExpiration = async () => {
@@ -343,8 +338,8 @@ export class TestTokenExpirationDialog extends React.Component<
     this.setState({ accountKey: value }, this.loadExpiration)
   }
 
-  private onDateTimeChanged = (event: React.ChangeEvent<HTMLInputElement>) => {
-    this.setState({ dateTime: event.currentTarget.value, message: null })
+  private onDateTimeChanged = (dateTime: Dayjs | null) => {
+    this.setState({ dateTime, message: null })
   }
 
   private usePreset(minutes: number) {

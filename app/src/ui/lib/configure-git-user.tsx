@@ -1,7 +1,7 @@
 import { Button, Card, Flex, Form, Input, Radio, Select, Typography } from 'antd'
 import * as React from 'react'
 import { lookupPreferredEmail } from '../../lib/email'
-import { formatCommitDate } from '../../lib/format-date'
+import { formatDate } from '../../lib/format-date'
 import {
   isConfigFileLockError,
   parseConfigLockFilePathFromError,
@@ -285,7 +285,7 @@ export class ConfigureGitUser extends React.Component<
                 <Typography.Text strong={true}>修复已知问题</Typography.Text>
               </Flex>
               <Typography.Text type="secondary">
-                {formatCommitDate(new Date())}
+                {formatDate(new Date())}
               </Typography.Text>
             </Flex>
             <Flex

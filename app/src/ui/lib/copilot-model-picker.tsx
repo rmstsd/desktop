@@ -67,15 +67,21 @@ const getPremiumRequestsBillingLabel = (billing: ModelBilling | undefined) => {
   return multiplier === undefined ? '' : ` (${multiplier}x)`
 }
 
-const formatModelPickerCategory = (category: string) =>
-  category.replace(/_/g, ' ')
-
-const formatModelPickerCategoryHeader = (category: string) => {
-  const formattedCategory = formatModelPickerCategory(category)
-  return `${formattedCategory.charAt(0).toUpperCase()}${formattedCategory.slice(
-    1
-  )}`
+const modelCategoryLabels: Record<
+  NonNullable<Model['modelPickerCategory'] | Model['modelPickerPriceCategory']>,
+  string
+> = {
+  lightweight: '轻量型',
+  versatile: '通用型',
+  powerful: '高性能',
+  low: '较低',
+  medium: '中等',
+  high: '较高',
+  very_high: '极高',
 }
+
+const formatModelPickerCategory = (category: string) =>
+  modelCategoryLabels[category] ?? category.replace(/_/g, ' ')
 
 const formatTokenBatchSize = (tokenCount: number) =>
   formatCompactNumber(tokenCount)
@@ -90,9 +96,7 @@ const formatReasoningEffortLevels = (
     return null
   }
 
-  return supportedReasoningEfforts.length === 1
-    ? '1 level'
-    : `${supportedReasoningEfforts.length} levels`
+  return `${supportedReasoningEfforts.length} 档`
 }
 
 const formatAIModelCreditAmount = (value: number | undefined) =>
@@ -147,7 +151,7 @@ const getListItemSubtitle = (item: ICopilotModelListItem) => {
   const modelPickerPriceCategory = getModelPickerPriceCategory(item)
   return modelPickerPriceCategory === null
     ? null
-    : `Use of credits: ${modelPickerPriceCategory}`
+    : `积分消耗${modelPickerPriceCategory}`
 }
 
 export const getCopilotModelPickerSelectionInfo = (
@@ -172,16 +176,14 @@ export const getCopilotModelPickerSelectionInfo = (
   }
 
   const modelPickerCategory = selectedModel?.modelPickerCategory?.trim()
-  const useOfCredits = `Use of credits: ${formatModelPickerCategory(
+  const useOfCredits = `积分消耗${formatModelPickerCategory(
     modelPickerPriceCategory
   )}`
 
   const summary =
     modelPickerCategory === undefined || modelPickerCategory.length === 0
       ? useOfCredits
-      : `${formatModelPickerCategoryHeader(
-          modelPickerCategory
-        )} model. ${useOfCredits}`
+      : `${formatModelPickerCategory(modelPickerCategory)}模型，${useOfCredits}`
   const contextWindowTokenCount = getContextWindowTokenCount(
     tokenPrices.contextMax,
     selectedModel.capabilities.limits?.max_output_tokens,
@@ -193,7 +195,7 @@ export const getCopilotModelPickerSelectionInfo = (
     modelPickerCategory:
       modelPickerCategory === undefined || modelPickerCategory.length === 0
         ? null
-        : formatModelPickerCategoryHeader(modelPickerCategory),
+        : formatModelPickerCategory(modelPickerCategory),
     summary,
     contextWindow:
       contextWindowTokenCount === undefined
@@ -213,7 +215,7 @@ const getCopilotModelTitle = (item: ICopilotModelListItem) => {
     ? ''
     : getPremiumRequestsBillingLabel(item.billing)
   return item.isDefault
-    ? `${item.name} (default)`
+    ? `${item.name === 'Auto' ? '自动' : item.name}（默认）`
     : `${item.name}${billingLabel}`
 }
 
@@ -221,7 +223,7 @@ const getCopilotModelAriaLabel = (item: ICopilotModelListItem) => {
   const title = getCopilotModelTitle(item)
   const subtitle = getListItemSubtitle(item)
 
-  return subtitle === null ? title : `${title}, ${subtitle}`
+  return subtitle === null ? title : `${title}，${subtitle}`
 }
 
 const getCopilotModelGroups = (
@@ -250,6 +252,9 @@ const getCopilotModelGroups = (
           providerName,
           modelPickerCategory ?? '',
           modelPickerPriceCategory ?? '',
+          formatModelPickerCategory(modelPickerCategory ?? ''),
+          formatModelPickerCategory(modelPickerPriceCategory ?? ''),
+          model.id === DefaultCopilotModel ? '自动 默认' : '',
         ],
         value,
         name: model.name,
@@ -281,7 +286,7 @@ const getCopilotModelGroups = (
 
     for (const [category, items] of categorizedItems) {
       groups.push({
-        identifier: formatModelPickerCategoryHeader(category),
+        identifier: formatModelPickerCategory(category),
         items,
       })
     }
@@ -436,7 +441,7 @@ export class CopilotModelPicker extends React.Component<
 
   private renderNoItems = () => {
     return (
-      <Surface className="copilot-model-list-empty">No models found.</Surface>
+      <Surface className="copilot-model-list-empty">未找到匹配的模型。</Surface>
     )
   }
 
@@ -467,8 +472,8 @@ export class CopilotModelPicker extends React.Component<
       this.props.value
     )
     const buttonItem = this.getItemByValue(groups, this.props.value)
-    const buttonAriaLabel = `${this.props.label}: ${
-      buttonItem === undefined ? 'None' : getCopilotModelTitle(buttonItem)
+    const buttonAriaLabel = `${this.props.label}，${
+      buttonItem === undefined ? '无' : getCopilotModelTitle(buttonItem)
     }`
     return (
       <div className="popover-dropdown-component copilot-model-picker">
@@ -501,7 +506,7 @@ export class CopilotModelPicker extends React.Component<
             <Popover.Dialog className="popover-content">
               <div className="popover-dropdown-wrapper">
                 <div className="popover-dropdown-header">
-                  <Popover.Heading level={3}>Choose a model</Popover.Heading>
+                  <Popover.Heading level={3}>选择模型</Popover.Heading>
                   {this.props.onConfigureCustomProviders ===
                   undefined ? undefined : (
                     <Button
@@ -509,7 +514,7 @@ export class CopilotModelPicker extends React.Component<
                       className="link-button-component"
                       onClick={this.onConfigureCustomProviders}
                     >
-                      Configure custom providers…
+                      配置自定义提供商…
                     </Button>
                   )}
                   <Button

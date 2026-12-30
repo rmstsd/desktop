@@ -49,6 +49,21 @@ export function parse(label: string): Shell {
   )
 }
 
+/** Resolve the terminal shown in menus and settings at startup. */
+export async function resolveShellPreference(
+  label: string | null
+): Promise<Shell> {
+  const selected = label ? parse(label) : Default
+  if (
+    __WIN32__ &&
+    selected === Win32.Shell.WindowsTerminal &&
+    (await Win32.findWindowsTerminal()) === null
+  ) {
+    return Win32.Shell.Cmd
+  }
+  return selected
+}
+
 /** Get the shells available for the user. */
 export async function getAvailableShells(): Promise<
   ReadonlyArray<AnyFoundShell>
@@ -79,9 +94,10 @@ export async function findShellOrDefault(shell: Shell): Promise<AnyFoundShell> {
   const found = available.find(s => s.shell === shell)
   if (found) {
     return found
-  } else {
-    return available.find(s => s.shell === Default)!
   }
+
+  // Windows lists Windows Terminal first when installed, otherwise cmd.
+  return __WIN32__ ? available[0] : available.find(s => s.shell === Default)!
 }
 
 /** Launch the given shell at the path. */
@@ -95,9 +111,9 @@ export async function launchShell(
   // platform-specific build targets.
   const exists = await pathExists(shell.path)
   if (!exists) {
-    const label = __DARWIN__ ? 'Settings' : 'Options'
+    const label = __DARWIN__ ? '设置' : '选项'
     throw new ShellError(
-      `Could not find executable for '${shell.shell}' at path '${shell.path}'.  Please open ${label} and select an available shell.`
+      `在“${shell.path}”找不到“${shell.shell}”的可执行文件。请打开“${label}”，选择可用的终端。`
     )
   }
 
@@ -132,9 +148,9 @@ export async function launchCustomShell(
   // platform-specific build targets.
   const exists = await pathExists(customShell.path)
   if (!exists) {
-    const label = __DARWIN__ ? 'Settings' : 'Options'
+    const label = __DARWIN__ ? '设置' : '选项'
     throw new ShellError(
-      `Could not find executable for custom shell at path '${customShell.path}'.  Please open ${label} and select an available shell.`
+      `在“${customShell.path}”找不到自定义终端的可执行文件。请打开“${label}”，选择可用的终端。`
     )
   }
 

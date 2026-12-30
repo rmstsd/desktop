@@ -18,7 +18,6 @@ import * as React from 'react'
 
 import { IUpdateState, UpdateStatus } from '../lib/update-store'
 
-import { RelativeTime } from '../relative-time'
 import { assertNever } from '../../lib/fatal-error'
 import { ReleaseNotesUri } from '../lib/releases'
 import { encodePathAsUrl } from '../../lib/path'
@@ -225,18 +224,9 @@ export class About extends React.Component<IAboutProps> {
           return null
         }
 
-        const richMessage = (
-          <p>
-            已是最新版本，上次检查于 <RelativeTime date={lastSuccessfulCheck} />
-          </p>
-        )
-
-        const absoluteDate = formatDate(lastSuccessfulCheck)
-
         return (
           <UpdateInfo
-            message={`已是最新版本，上次检查于 ${absoluteDate}`}
-            richMessage={richMessage}
+            message={`已是最新版本，上次检查于 ${formatDate(lastSuccessfulCheck)}`}
           />
         )
       case UpdateStatus.UpdateReady:

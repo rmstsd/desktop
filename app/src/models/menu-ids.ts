@@ -40,6 +40,4 @@ export type MenuIDs =
   | 'create-worktree'
   | 'show-worktrees-list'
   | 'preview-pull-request'
-  | 'decrease-active-resizable-width'
-  | 'increase-active-resizable-width'
   | 'toggle-changes-filter'

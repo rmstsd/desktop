@@ -5,8 +5,7 @@ import { Branch } from '../../models/branch'
 import { IBranchListItem } from './group-branches'
 import { BranchListItem } from './branch-list-item'
 import { IMatches } from '../../lib/fuzzy-find'
-import { getRelativeTimeInfoFromDate } from '../relative-time'
-import { getPreferAbsoluteDates } from '../../models/formatting-preferences'
+import { formatDate } from '../../lib/format-date'
 
 export function renderDefaultBranch(
   item: IBranchListItem,
@@ -41,12 +40,5 @@ export function getDefaultAriaLabelForBranch(
     return branch.name
   }
 
-  const { relativeText, absoluteText } = getRelativeTimeInfoFromDate(
-    authorDate,
-    true
-  )
-
-  return `${item.branch.name} ${
-    getPreferAbsoluteDates() ? absoluteText : relativeText
-  }`
+  return `${branch.name} ${formatDate(authorDate)}`
 }

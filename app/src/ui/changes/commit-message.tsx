@@ -36,7 +36,6 @@ import { Repository } from '../../models/repository'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 import { Author, UnknownAuthor, isKnownAuthor } from '../../models/author'
-import { IMenuItem } from '../../lib/menu-item'
 import { Commit, ICommitContext } from '../../models/commit'
 import { startTimer } from '../lib/timing'
 import { CommitWarning, CommitWarningIcon } from './commit-warning'
@@ -45,7 +44,7 @@ import { ForkLabel } from '../forks/fork-label'
 
 import { CommitOptions, Foldout, FoldoutType } from '../../lib/app-state'
 import { IAvatarUser, getAvatarUserFromAuthor } from '../../models/avatar'
-import { showContextualMenu } from '../../lib/menu-item'
+import { CommitOptionsButton } from './commit-options-button'
 import { Account, isEnterpriseAccount } from '../../models/account'
 import {
   CommitMessageAvatar,
@@ -72,6 +71,7 @@ import { IAheadBehind } from '../../models/branch'
 import { RepoRulesetsForBranchLink } from '../repository-rules/repo-rulesets-for-branch-link'
 import { RepoRulesMetadataFailureList } from '../repository-rules/repo-rules-failure-list'
 import { formatCommitMessage } from '../../lib/format-commit-message'
+import { formatDate } from '../../lib/format-date'
 import { useRepoRulesLogic } from '../../lib/helpers/repo-rules'
 import { isDotCom } from '../../lib/endpoint-capabilities'
 import { HookProgress } from '../../lib/git'
@@ -339,8 +339,9 @@ export class CommitMessage extends React.Component<
         this.props.mostRecentLocalCommit?.sha &&
       this.props.mostRecentLocalCommit !== null
     ) {
+      const { author, summary, shortSha } = this.props.mostRecentLocalCommit
       this.setState({
-        isCommittingStatusMessage: `刚刚提交了“${this.props.mostRecentLocalCommit.summary}”（SHA ${this.props.mostRecentLocalCommit.shortSha}）`,
+        isCommittingStatusMessage: `已于 ${formatDate(author.date)} 提交“${summary}”（SHA ${shortSha}）`,
       })
     }
 
@@ -777,103 +778,35 @@ export class CommitMessage extends React.Component<
     })
   }
 
-  private renderCommitOptionsButton() {
-    const ariaLabel = '配置提交选项'
-
+  private get canPushAfterCommit() {
     return (
-      <Tooltip title={ariaLabel}>
-        <Button
-          type="text"
-          icon={<Octicon symbol={octicons.gear} />}
-          style={{
-            color:
-              this.props.skipCommitHooks ||
-              this.props.signOffCommits ||
-              this.props.allowEmptyCommit ||
-              this.props.pushAfterCommit
-                ? token.colorPrimary
-                : token.colorTextSecondary,
-          }}
-          disabled={this.isBusy}
-          onClick={this.onCommitOptionsButtonClick}
-          {...controlAttributes({ label: ariaLabel, haspopup: 'menu' })}
-        />
-      </Tooltip>
-    )
-  }
-
-  private onCommitOptionsButtonClick = (
-    e: React.MouseEvent<HTMLButtonElement>
-  ) => {
-    e.preventDefault()
-    if (this.isBusy) {
-      return
-    }
-
-    const items: IMenuItem[] = []
-
-    if (this.props.onPushAfterCommitChanged !== undefined) {
-      items.push({
-        type: 'checkbox',
-        checked: this.props.pushAfterCommit === true,
-        enabled:
-          !this.isBusy &&
-          this.props.canPushAfterCommit !== false &&
-          this.props.commitToAmend === null &&
-          !this.props.repository.isTutorialRepository,
-        label: '提交后推送',
-        action: this.onPushAfterCommitChanged,
-      })
-    }
-
-    items.push({
-      type: 'checkbox',
-      checked: this.props.skipCommitHooks,
-      enabled: !this.isBusy,
-      label: '跳过 Git 钩子',
-      action: () => {
-        this.updateCommitOptions({
-          skipCommitHooks: !this.props.skipCommitHooks,
-        })
-      },
-    })
-
-    items.push({
-      type: 'checkbox',
-      checked: this.props.signOffCommits,
-      enabled: !this.isBusy,
-      label: '添加 Signed-off-by 签署行',
-      action: () => {
-        this.updateCommitOptions({
-          signOffCommits: !this.props.signOffCommits,
-        })
-      },
-    })
-
-    if (this.props.showAllowEmptyCommitOption) {
-      items.push({
-        type: 'checkbox',
-        checked: this.props.allowEmptyCommit,
-        enabled: !this.isBusy,
-        label: '允许空提交',
-        action: () => {
-          this.updateCommitOptions({
-            allowEmptyCommit: !this.props.allowEmptyCommit,
-          })
-        },
-      })
-    }
-
-    showContextualMenu(items, e.currentTarget)
-  }
-
-  private onPushAfterCommitChanged = () => {
-    if (
-      !this.isBusy &&
       this.props.canPushAfterCommit !== false &&
       this.props.commitToAmend === null &&
       !this.props.repository.isTutorialRepository
-    ) {
+    )
+  }
+
+  private renderCommitOptionsButton() {
+    return (
+      <CommitOptionsButton
+        key={this.props.repository.id}
+        disabled={this.isBusy}
+        skipCommitHooks={this.props.skipCommitHooks}
+        signOffCommits={this.props.signOffCommits}
+        allowEmptyCommit={this.props.allowEmptyCommit}
+        showAllowEmptyCommitOption={this.props.showAllowEmptyCommitOption}
+        pushAfterCommit={this.props.pushAfterCommit}
+        canPushAfterCommit={this.canPushAfterCommit}
+        onPushAfterCommitChanged={
+          this.props.onPushAfterCommitChanged && this.onPushAfterCommitChanged
+        }
+        onChange={options => this.updateCommitOptions(options)}
+      />
+    )
+  }
+
+  private onPushAfterCommitChanged = () => {
+    if (!this.isBusy && this.canPushAfterCommit) {
       this.props.onPushAfterCommitChanged?.(this.props.pushAfterCommit !== true)
     }
   }

@@ -365,7 +365,7 @@ describe('Coordinated account token renewal', () => {
             ? {
                 status: 'rejected',
                 reason: new Error(
-                  'Unable to renew your GitHub session. Check your connection and try again shortly.'
+                  '无法续期 GitHub 会话。请检查网络连接，稍后再试。'
                 ),
               }
             : { status: 'fulfilled', value: renewed.accessToken }
@@ -389,7 +389,7 @@ describe('Coordinated account token renewal', () => {
     store.onTokenInvalidated(() => prompts++)
     await assert.rejects(
       store.resolveToken(account.endpoint, account.token),
-      /try again shortly/
+      /稍后再试/
     )
     assert.equal(prompts, 0)
     assert.deepEqual(
@@ -457,7 +457,7 @@ describe('Coordinated account token renewal', () => {
     store.onTokenInvalidated(() => prompts++)
     await assert.rejects(
       store.resolveToken(account.endpoint, account.token),
-      /Unable to save/
+      /无法保存更新后的 GitHub 凭据/
     )
     await assert.rejects(
       store.getAccountWithFreshToken(account),
@@ -540,7 +540,7 @@ describe('Coordinated account token renewal', () => {
     for (const result of await results) {
       assert.equal(result.status, 'rejected')
       if (result.status === 'rejected') {
-        assert.match(result.reason.message, /Unable to save/)
+        assert.match(result.reason.message, /无法保存更新后的 GitHub 凭据/)
       }
     }
     await assert.rejects(
@@ -594,7 +594,7 @@ describe('Coordinated account token renewal', () => {
       )
       await assert.rejects(
         store.resolveToken(account.endpoint, account.token),
-        /Unable to save/
+        /无法保存更新后的 GitHub 凭据/
       )
       assert.deepEqual(await store.getAll(), [])
       assert.equal(

@@ -1,13 +1,9 @@
+import { Button, Flex, Form, Spin, Typography } from 'antd'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
-import { Button } from '../lib/antd-ui/button'
+import { desktopToken as token } from '../lib/antd-theme'
 import { x as closeIcon } from '../octicons/octicons.generated'
-import { Spinner } from '../lib/antd-ui/spinner'
 
-import { Link } from '../lib/antd-ui/link'
 import { openExternalLink } from '../lib/open-external-link'
-import { Modal } from '../lib/antd-ui/modal'
 import * as React from 'react'
 
 import { PullRequest } from '../../models/pull-request'
@@ -19,7 +15,7 @@ import { SandboxedMarkdown } from '../lib/sandboxed-markdown'
 
 import classNames from 'classnames'
 import { Avatar } from '../lib/avatar'
-import { formatRelative } from '../../lib/format-relative'
+import { formatDate } from '../../lib/format-date'
 import { getStealthEmailForUser } from '../../lib/email'
 import { IAPIIdentity } from '../../lib/api'
 import { Account } from '../../models/account'
@@ -41,7 +37,8 @@ interface IPullRequestCommentLikeProps {
 
   readonly underlineLinks: boolean
 
-  readonly renderFooterContent: () => React.JSX.Element
+  readonly switchButtonTitle?: string
+  readonly onConfirm: (event: React.MouseEvent<HTMLButtonElement>) => void
 
   readonly onSubmit: () => void
   readonly onDismissed: () => void
@@ -75,35 +72,72 @@ export class PullRequestCommentLike extends React.Component<IPullRequestCommentL
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
-                {header}
-              </Modal.Heading>
-              {this.props.switchingToPullRequest && (
-                <Spinner className="icon" size="sm" />
-              )}
-              <Button
-                variant="ghost"
-                size="sm"
-                className="close"
-                onPress={dismiss}
+            <Flex
+              className="dialog-header"
+              align="center"
+              gap={token.marginXS}
+              style={{ padding: `${token.paddingSM}px ${token.paddingLG}px` }}
+            >
+              <Typography.Title
+                level={5}
+                id={headingId}
+                style={{ margin: 0, flex: 1, minWidth: 0 }}
               >
-                <span className="sr-only">关闭</span>
-                <Octicon symbol={closeIcon} />
-              </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content">
-                  <div className="comment-container">
-                    {this.renderTimelineItem()}
-                    {this.renderCommentBubble()}
-                  </div>
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer">
-                  {this.props.renderFooterContent()}
-                </Modal.Footer>
-              </Fieldset>
+                {header}
+              </Typography.Title>
+              {this.props.switchingToPullRequest && <Spin size="small" />}
+              <Button
+                type="text"
+                size="small"
+                className="close"
+                title="关闭"
+                onClick={dismiss}
+                icon={<Octicon symbol={closeIcon} />}
+              />
+            </Flex>
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
+              <Flex
+                className="dialog-content"
+                vertical
+                style={{ padding: token.paddingLG, paddingTop: token.paddingXS }}
+              >
+                <div className="comment-container">
+                  {this.renderTimelineItem()}
+                  {this.renderCommentBubble()}
+                </div>
+              </Flex>
+              <Flex
+                className="dialog-footer"
+                align="center"
+                justify="end"
+                gap={token.marginXS}
+                wrap={true}
+                style={{
+                  padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                  background: token.colorBgLayout,
+                  borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
+                }}
+              >
+                <Button
+                  type="link"
+                  href={this.props.externalURL}
+                  onClick={openExternalLink}
+                  style={{ marginInlineEnd: 'auto' }}
+                >
+                  在浏览器中打开
+                </Button>
+                {this.props.switchButtonTitle !== undefined && (
+                  <Button htmlType="reset">关闭</Button>
+                )}
+                <Button
+                  type="primary"
+                  htmlType="submit"
+                  disabled={this.props.switchingToPullRequest}
+                  onClick={this.props.onConfirm}
+                >
+                  {this.props.switchButtonTitle ?? '关闭'}
+                </Button>
+              </Flex>
             </Form>
           </>
         )}
@@ -130,9 +164,6 @@ export class PullRequestCommentLike extends React.Component<IPullRequestCommentL
       'with-comment': this.shouldRenderCommentBubble(),
     })
 
-    const diff = eventDate.getTime() - Date.now()
-    const relativeReviewDate = formatRelative(diff)
-
     return (
       <div className="timeline-item-container">
         {this.renderDashedTimelineLine('top')}
@@ -145,21 +176,20 @@ export class PullRequestCommentLike extends React.Component<IPullRequestCommentL
           />
           {this.renderReviewIcon()}
           <div className="summary">
-            <Link
+            <Typography.Link
               href={user.html_url}
-              className="link-button-component author"
               onClick={openExternalLink}
             >
               {user.login}
-            </Link>{' '}
-            {eventVerb} your pull request{' '}
-            <Link
+            </Typography.Link>{' '}
+            {eventVerb}你的拉取请求 ·{' '}
+            <Typography.Link
               href={externalURL}
-              className="link-button-component submission-date"
               onClick={openExternalLink}
+              style={{ whiteSpace: 'nowrap' }}
             >
-              {relativeReviewDate}
-            </Link>
+              {formatDate(eventDate)}
+            </Typography.Link>
           </div>
         </div>
         {bottomLine}
@@ -214,7 +244,7 @@ export class PullRequestCommentLike extends React.Component<IPullRequestCommentL
         onMarkdownLinkClicked={this.onMarkdownLinkClicked}
         markdownContext="PullRequestComment"
         underlineLinks={this.props.underlineLinks}
-        title="Pull request markdown comment"
+        title="拉取请求的 Markdown 评论"
       />
     )
   }

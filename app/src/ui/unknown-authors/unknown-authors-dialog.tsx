@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { ModalHost } from '../window/modal-host'
 import { Form } from '../lib/antd-ui/form'
 import { Fieldset } from '../lib/antd-ui/fieldset'
@@ -5,13 +6,7 @@ import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
 import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
-import {
-  cancelOnSubmit,
-  interceptFormClick,
-  confirmAction,
-} from '../dialog/form-actions'
+import { cancelOnSubmit, confirmAction } from '../dialog/form-actions'
 import * as React from 'react'
 
 import { DialogPathList } from '../lib/dialog-path-list'
@@ -50,10 +45,10 @@ export class UnknownAuthors extends React.Component<IUnknownAuthorsProps> {
                 未找到共同作者
               </Modal.Heading>
               <Button
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
+                onClick={dismiss}
               >
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
@@ -65,25 +60,11 @@ export class UnknownAuthors extends React.Component<IUnknownAuthorsProps> {
                   {this.renderAuthorList()}
                 </Modal.Body>
 
-                <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group destructive">
-                    <Button
-                      variant="secondary"
-                      className="button-component"
-                      type="submit"
-                      render={interceptFormClick(cancelOnSubmit)}
-                    >
-                      取消
-                    </Button>
-                    <Button
-                      variant="primary"
-                      className="button-component"
-                      type="button"
-                      onClick={confirmAction}
-                    >
-                      仍然提交
-                    </Button>
-                  </ButtonGroup>
+                <Modal.Footer className="dialog-footer button-group destructive">
+                  <Button htmlType="submit" onClickCapture={cancelOnSubmit}>
+                    取消
+                  </Button>
+                  <Button type="primary" onClick={confirmAction}>仍然提交</Button>
                 </Modal.Footer>
               </Fieldset>
             </Form>

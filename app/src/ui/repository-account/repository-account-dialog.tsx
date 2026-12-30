@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { ModalHost } from '../window/modal-host'
 import { Form } from '../lib/antd-ui/form'
 import { Fieldset } from '../lib/antd-ui/fieldset'
@@ -5,8 +6,6 @@ import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
 import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button as HeroButton } from '../lib/antd-ui/button'
 import * as React from 'react'
 import memoizeOne from 'memoize-one'
 import { SignInResult } from '../../lib/stores/sign-in-store'
@@ -126,13 +125,7 @@ export class RepositoryAccountDialog extends React.Component<
           {this.props.repository.login}。请登录以继续使用此账户。
         </p>
         {this.accounts.length > 0 && (
-          <HeroButton
-            variant="secondary"
-            className="button-component"
-            onClick={this.onChooseAnotherAccount}
-          >
-            选择其他账户
-          </HeroButton>
+          <Button onClick={this.onChooseAnotherAccount}>选择其他账户</Button>
         )}
       </>
     )
@@ -171,15 +164,15 @@ export class RepositoryAccountDialog extends React.Component<
               <Modal.Heading level={1} id={headingId}>
                 仓库账户
               </Modal.Heading>
-              <HeroButton
-                variant="ghost"
-                size="sm"
+              <Button
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
+                onClick={dismiss}
               >
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
-              </HeroButton>
+              </Button>
             </Modal.Header>
             <Form onSubmit={submit} onReset={dismiss}>
               <Fieldset>
@@ -189,25 +182,14 @@ export class RepositoryAccountDialog extends React.Component<
                     : this.renderChooseAccount(friendlyEndpoint)}
                 </Modal.Body>
                 <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group">
-                    <HeroButton
-                      variant="secondary"
-                      className="button-component"
-                      type="reset"
-                    >
-                      取消
-                    </HeroButton>
-                    <HeroButton
-                      variant="primary"
-                      className="button-component"
-                      type="submit"
-                      isDisabled={
-                        !requiresSignIn && this.state.selectedAccount === null
-                      }
-                    >
-                      {requiresSignIn ? '登录' : '使用此账户'}
-                    </HeroButton>
-                  </ButtonGroup>
+                  <Button htmlType="reset">取消</Button>
+                  <Button
+                    type="primary"
+                    htmlType="submit"
+                    disabled={!requiresSignIn && this.state.selectedAccount === null}
+                  >
+                    {requiresSignIn ? '登录' : '使用此账户'}
+                  </Button>
                 </Modal.Footer>
               </Fieldset>
             </Form>

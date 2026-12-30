@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { ModalHost } from '../window/modal-host'
 import { Form } from '../lib/antd-ui/form'
 import { Fieldset } from '../lib/antd-ui/fieldset'
@@ -5,8 +6,6 @@ import { x as closeIcon } from '../octicons/octicons.generated'
 import { Spinner } from '../lib/antd-ui/spinner'
 
 import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
 import * as React from 'react'
 
 import { IRefCheck } from '../../lib/ci-checks/ci-checks'
@@ -260,10 +259,10 @@ export class CICheckRunRerunDialog extends React.Component<
                   <Spinner className="icon" size="sm" />
                 ))}
               <Button
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
+                onClick={dismiss}
               >
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
@@ -275,23 +274,14 @@ export class CICheckRunRerunDialog extends React.Component<
                   {this.renderDialogContent()}
                 </Modal.Body>
                 <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group">
-                    <Button
-                      variant="secondary"
-                      className="button-component"
-                      type="reset"
-                    >
-                      取消
-                    </Button>
-                    <Button
-                      variant="primary"
-                      className="button-component"
-                      type="submit"
-                      isDisabled={this.state.rerunnable.length === 0}
-                    >
-                      {this.getTitle(false)}
-                    </Button>
-                  </ButtonGroup>
+                  <Button htmlType="reset">取消</Button>
+                  <Button
+                    type="primary"
+                    htmlType="submit"
+                    disabled={this.state.rerunnable.length === 0}
+                  >
+                    {this.getTitle(false)}
+                  </Button>
                 </Modal.Footer>
               </Fieldset>
             </Form>

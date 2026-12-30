@@ -1,12 +1,11 @@
-import { Button } from './antd-ui/button'
-import { Form } from './antd-ui/form'
+import { Button, Form } from 'antd'
 import * as React from 'react'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 
 /** Text to let the user know their browser will send them back to GH Desktop */
 export const BrowserRedirectMessage =
-  "Your browser will redirect you back to GitHub Desktop once you've signed in. If your browser asks for your permission to launch GitHub Desktop please allow it to."
+  '登录后，浏览器会自动返回 GitHub Desktop。如果浏览器询问是否允许启动 GitHub Desktop，请选择允许。'
 
 interface IAuthenticationFormProps {
   /**
@@ -28,47 +27,21 @@ export class AuthenticationForm extends React.Component<IAuthenticationFormProps
     return (
       <Form
         className="form-component sign-in-form"
-        onSubmit={event => {
-          event.preventDefault()
-          this.signInWithBrowser()
-        }}
+        layout="vertical"
+        onFinish={this.props.onBrowserSignInRequested}
       >
-        {this.renderEndpointRequiresWebFlow()}
-      </Form>
-    )
-  }
-
-  /**
-   * Show a message informing the user they must sign in via the web flow
-   * and a button to do so
-   */
-  private renderEndpointRequiresWebFlow() {
-    return (
-      <>
         {BrowserRedirectMessage}
         <Button
-          variant="primary"
+          type="primary"
           className="button-component button-with-icon"
-          type="submit"
+          htmlType="submit"
           autoFocus
-          render={props => (
-            <button
-              {...props}
-              role="link"
-              onClickCapture={this.signInWithBrowser}
-            />
-          )}
         >
-          Sign in using your browser
+          使用浏览器登录
           <Octicon symbol={octicons.linkExternal} />
         </Button>
         {this.props.additionalButtons}
-      </>
+      </Form>
     )
-  }
-
-  private signInWithBrowser = (event?: React.MouseEvent<HTMLButtonElement>) => {
-    event?.preventDefault()
-    this.props.onBrowserSignInRequested()
   }
 }

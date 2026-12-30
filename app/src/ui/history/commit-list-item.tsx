@@ -1,4 +1,4 @@
-import { Flex, Tag, Tooltip, Typography } from 'antd'
+import { Flex, Tag, Tooltip } from 'antd'
 import { desktopToken as token } from '../lib/antd-theme'
 import * as React from 'react'
 import type { Disposable } from 'event-kit'
@@ -23,7 +23,7 @@ import classNames from 'classnames'
 import { Account } from '../../models/account'
 import { enableAccessibleListToolTips } from '../../lib/feature-flag'
 
-import { formatCommitDate } from '../../lib/format-date'
+import { formatDate } from '../../lib/format-date'
 
 interface ICommitProps {
   readonly gitHubRepository: GitHubRepository | null
@@ -135,11 +135,11 @@ export class CommitListItem extends React.PureComponent<
   }
 
   public render() {
-    const { commit, branchRefs, compact } = this.props
+    const { commit, compact } = this.props
     const {
       author: { date },
     } = commit
-    const timestamp = formatCommitDate(date)
+    const timestamp = formatDate(date)
 
     const isDraggable = this.props.isDraggable || false
     const squashing = this.state.isSquashTarget && this.commitsToSquash !== null
@@ -196,61 +196,7 @@ export class CommitListItem extends React.PureComponent<
                 text={commitSummary}
                 renderUrlsAsLinks={false}
               />
-              {branchRefs && branchRefs.length > 0 && (
-                <Flex
-                  className="branch-tips"
-                  align="center"
-                  gap={token.marginXXS}
-                  style={{
-                    flex: '0 1 auto',
-                    minWidth: 0,
-                    maxWidth: '50%',
-                    marginLeft: 'auto',
-                    paddingInlineStart: token.paddingXXS,
-                    overflow: 'hidden',
-                  }}
-                >
-                  {branchRefs.map(branch => (
-                    <Tag
-                      key={branch.ref}
-                      variant="outlined"
-                      icon={
-                        <Octicon
-                          symbol={
-                            branch.type === BranchType.Remote
-                              ? octicons.cloud
-                              : octicons.gitBranch
-                          }
-                        />
-                      }
-                      title={branch.name}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        flex: '0 1 auto',
-                        minWidth: 0,
-                        maxWidth: '100%',
-                        marginInlineEnd: 0,
-                        paddingInline: token.paddingXXS,
-                        overflow: 'hidden',
-                        color: token.colorText,
-                        borderColor: token.colorPrimary,
-                      }}
-                    >
-                      <Typography.Text
-                        ellipsis={true}
-                        style={{
-                          minWidth: 0,
-                          color: 'inherit',
-                        }}
-                      >
-                        {branch.name}
-                      </Typography.Text>
-                    </Tag>
-                  ))}
-                </Flex>
-              )}
-              {this.renderCommitIndicators()}
+              {this.renderCommitIndicators(selected)}
             </div>
             <div className="description">
               {!compact && (
@@ -270,7 +216,8 @@ export class CommitListItem extends React.PureComponent<
                 className="commit-short-sha"
                 title={commit.sha}
                 style={{
-                  flex: 'none',
+                  flex: '0 1 auto',
+                  minWidth: 0,
                   marginLeft: 'auto',
                   paddingInlineStart: token.paddingXXS,
                   fontFamily: token.fontFamilyCode,
@@ -288,7 +235,7 @@ export class CommitListItem extends React.PureComponent<
                 title={timestamp}
                 style={{ marginLeft: 0 }}
               >
-                {compact ? timestamp.split(' ')[0] : timestamp}
+                {timestamp}
               </time>
             </div>
           </div>
@@ -297,11 +244,13 @@ export class CommitListItem extends React.PureComponent<
     )
   }
 
-  private renderCommitIndicators() {
+  private renderCommitIndicators(selected: boolean) {
+    const { branchRefs, compact } = this.props
+    const hasBranches = branchRefs !== undefined && branchRefs.length > 0
     const tagIndicator = renderCommitListItemTags(this.props.commit.tags)
     const unpushedIndicator = this.renderUnpushedIndicator()
 
-    if (tagIndicator || unpushedIndicator) {
+    if (hasBranches || tagIndicator || unpushedIndicator) {
       return (
         <Flex
           className="commit-indicators"
@@ -312,10 +261,11 @@ export class CommitListItem extends React.PureComponent<
             paddingLeft: token.paddingXXS,
             flex: '0 1 auto',
             minWidth: 0,
-            maxWidth: '45%',
+            maxWidth: hasBranches ? (tagIndicator ? '70%' : '55%') : '45%',
             height: token.controlHeightSM - token.paddingXXS,
           }}
         >
+          {hasBranches && renderBranchTips(branchRefs, selected, compact)}
           {tagIndicator}
           {unpushedIndicator}
         </Flex>
@@ -391,6 +341,80 @@ export class CommitListItem extends React.PureComponent<
   }
 }
 
+function renderBranchTips(
+  branches: ReadonlyArray<Branch>,
+  selected: boolean,
+  compact = false
+) {
+  const first = branches[0]
+  // 同一提交优先各显示一个远程分支和本地分支。
+  const second = branches.find(b => b.type !== first.type) ?? branches[1]
+  const visible = !compact && second ? [first, second] : [first]
+  const remaining = branches.length - visible.length
+
+  return (
+    <Tooltip
+      title={branches.map(b => b.name).join('、')}
+      mouseEnterDelay={0.4}
+    >
+      <Flex
+        className="branch-tips"
+        align="center"
+        gap={token.marginXXS}
+        style={{
+          flex: visible.length,
+          minWidth: 0,
+          maxWidth: 'max-content',
+          overflow: 'hidden',
+        }}
+      >
+        {visible.map(branch => {
+          const remote = branch.type === BranchType.Remote
+          return (
+            <Tag
+              key={branch.ref}
+              variant="filled"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: token.marginXXS / 2,
+                flex: 1,
+                minWidth: 0,
+                maxWidth: 'max-content',
+                overflow: 'hidden',
+                border: 0,
+                lineHeight: 'inherit',
+                paddingInline: token.paddingXXS,
+                color: remote ? token.colorInfo : token.colorPrimaryText,
+                background: selected
+                  ? token.colorBgContainer
+                  : remote
+                    ? token.colorFillTertiary
+                    : token.colorPrimaryBg,
+              }}
+            >
+              <span style={{ display: 'inline-flex' }}>
+                <Octicon
+                  symbol={remote ? octicons.cloud : octicons.gitBranch}
+                  height={token.fontSizeSM}
+                />
+              </span>
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {compact ? branch.nameWithoutRemote : branch.name}
+              </span>
+            </Tag>
+          )
+        })}
+        {remaining > 0 && (
+          <span style={{ flex: 'none', color: token.colorTextSecondary }}>
+            +{remaining}
+          </span>
+        )}
+      </Flex>
+    </Tooltip>
+  )
+}
+
 function renderCommitListItemTags(tags: ReadonlyArray<string>) {
   if (tags.length === 0) {
     return null
@@ -405,7 +429,9 @@ function renderCommitListItemTags(tags: ReadonlyArray<string>) {
           display: 'inline-flex',
           alignItems: 'center',
           gap: token.marginXXS,
+          flex: 1,
           minWidth: 0,
+          maxWidth: 'max-content',
           height: '100%',
           paddingInline: token.paddingXXS,
           overflow: 'hidden',

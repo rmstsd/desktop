@@ -42,7 +42,7 @@ function removeExistingSymlink(asAdmin: boolean) {
       if (error !== null) {
         reject(
           new Error(
-            `Failed to remove file at ${InstalledCLIPath}. Authorization of GitHub Desktop Helper is required.`
+            `无法删除文件“${InstalledCLIPath}”。请先授权 GitHub Desktop Helper。`
           )
         )
         return
@@ -63,11 +63,7 @@ function createDirectories(asAdmin: boolean) {
   return new Promise<void>((resolve, reject) => {
     fsAdmin.makeTree(path, error => {
       if (error !== null) {
-        reject(
-          new Error(
-            `Failed to create intermediate directories to ${InstalledCLIPath}`
-          )
-        )
+        reject(new Error(`无法为“${InstalledCLIPath}”创建所需的目录。`))
         return
       }
 
@@ -85,7 +81,9 @@ function createNewSymlink(asAdmin: boolean) {
     fsAdmin.symlink(PackagedPath, InstalledCLIPath, error => {
       if (error !== null) {
         reject(
-          new Error(`Failed to symlink ${PackagedPath} to ${InstalledCLIPath}`)
+          new Error(
+            `无法在“${InstalledCLIPath}”创建指向“${PackagedPath}”的符号链接。`
+          )
         )
         return
       }

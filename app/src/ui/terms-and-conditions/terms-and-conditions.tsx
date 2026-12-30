@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { ModalHost } from '../window/modal-host'
 import { Form } from '../lib/antd-ui/form'
 import { Fieldset } from '../lib/antd-ui/fieldset'
@@ -7,8 +8,6 @@ import { x as closeIcon } from '../octicons/octicons.generated'
 import { Link } from '../lib/antd-ui/link'
 import { openExternalLink } from '../lib/open-external-link'
 import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
 import * as React from 'react'
 
 interface ITermsAndConditionsProps {
@@ -40,10 +39,10 @@ export class TermsAndConditions extends React.Component<
                 GitHub 开源应用程序条款与条件
               </Modal.Heading>
               <Button
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
+                onClick={dismiss}
               >
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
@@ -239,15 +238,7 @@ export class TermsAndConditions extends React.Component<
                 </Modal.Body>
 
                 <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group">
-                    <Button
-                      variant="primary"
-                      className="button-component"
-                      type="submit"
-                    >
-                      关闭
-                    </Button>
-                  </ButtonGroup>
+                  <Button type="primary" htmlType="submit">关闭</Button>
                 </Modal.Footer>
               </Fieldset>
             </Form>

@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { ModalHost } from '../window/modal-host'
 import { Form } from '../lib/antd-ui/form'
 import { Fieldset } from '../lib/antd-ui/fieldset'
@@ -6,14 +7,7 @@ import { x as closeIcon } from '../octicons/octicons.generated'
 import { Spinner } from '../lib/antd-ui/spinner'
 
 import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
-import {
-  cancelOnSubmit,
-  afterClick,
-  interceptFormClick,
-  confirmAction,
-} from '../dialog/form-actions'
+import { afterClick, cancelOnSubmit, confirmAction } from '../dialog/form-actions'
 import * as React from 'react'
 
 import { updateStore, IUpdateState, UpdateStatus } from '../lib/update-store'
@@ -83,14 +77,14 @@ export class InstallingUpdate extends React.Component<IInstallingUpdateProps> {
           <>
             <Modal.Header className="dialog-header">
               <Modal.Heading level={1} id={headingId}>
-                {__DARWIN__ ? 'Installing Update…' : 'Installing update…'}
+                正在安装更新…
               </Modal.Heading>
               {true && <Spinner className="icon" size="sm" />}
               <Button
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
+                onClick={dismiss}
               >
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
@@ -100,34 +94,22 @@ export class InstallingUpdate extends React.Component<IInstallingUpdateProps> {
               <Fieldset>
                 <Modal.Body className="dialog-content">
                   <div className="row-component updating-message">
-                    Do not close GitHub Desktop while the update is in progress.
-                    Closing now may break your installation.
+                    更新期间请勿关闭 GitHub Desktop，否则可能导致应用无法正常运行。
                   </div>
                 </Modal.Body>
-                <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group destructive">
-                    <Button
-                      variant="secondary"
-                      className="button-component"
-                      type="submit"
-                      render={interceptFormClick(
-                        afterClick(this.props.onDismissed, cancelOnSubmit)
-                      )}
-                    >
-                      取消
-                    </Button>
-                    <Button
-                      variant="primary"
-                      className="button-component"
-                      type="button"
-                      onClick={afterClick(
-                        this.onQuitAnywayButtonClicked,
-                        confirmAction
-                      )}
-                    >
-                      {__DARWIN__ ? 'Quit Anyway' : 'Quit anyway'}
-                    </Button>
-                  </ButtonGroup>
+                <Modal.Footer className="dialog-footer button-group destructive">
+                  <Button htmlType="submit" onClickCapture={cancelOnSubmit}>
+                    取消
+                  </Button>
+                  <Button
+                    type="primary"
+                    onClick={afterClick(
+                      this.onQuitAnywayButtonClicked,
+                      confirmAction
+                    )}
+                  >
+                    仍然退出
+                  </Button>
                 </Modal.Footer>
               </Fieldset>
             </Form>

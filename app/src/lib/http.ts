@@ -44,7 +44,7 @@ export class APIError extends Error {
         message = `${message} (${additionalMessages})`
       }
     } else {
-      message = `API error ${response.url}: ${response.statusText} (${response.status})`
+      message = `API 请求失败（${response.status} ${response.statusText}）。\n${response.url}`
     }
 
     super(message)

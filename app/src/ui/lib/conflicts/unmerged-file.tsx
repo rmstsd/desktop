@@ -35,7 +35,7 @@ import {
 import { revealInFileManager } from '../../../lib/app-shell'
 import { DialogPreferredFocusClassName } from '../../window/modal-host'
 
-const defaultConflictsResolvedMessage = 'No conflicts remaining'
+const defaultConflictsResolvedMessage = '冲突已解决'
 
 function renderFileDetails(path: string, summary: string) {
   return (
@@ -189,7 +189,7 @@ function renderResolvedFile(props: {
             props.dispatcher
           )}
         >
-          Undo
+          撤销
         </Button>
       )}
     </Flex>
@@ -230,7 +230,7 @@ function renderManualConflictedFile(props: {
   let conflictTypeString = manualConflictString
 
   if ([entry.us, entry.them].includes(GitStatusEntry.Deleted)) {
-    let targetBranch = 'target branch'
+    let targetBranch = '目标分支'
     if (entry.us === GitStatusEntry.Deleted && ourBranch !== undefined) {
       targetBranch = ourBranch
     }
@@ -238,7 +238,7 @@ function renderManualConflictedFile(props: {
     if (entry.them === GitStatusEntry.Deleted && theirBranch !== undefined) {
       targetBranch = theirBranch
     }
-    conflictTypeString = `File does not exist on ${targetBranch}.`
+    conflictTypeString = `${targetBranch} 上不存在此文件。`
   }
 
   const resolveButtonClassName = props.isFirstConflictedFile
@@ -254,7 +254,7 @@ function renderManualConflictedFile(props: {
           onClick={onDropdownClick}
           onKeyDown={onDropdownKeyDown}
         >
-          Resolve
+          解决冲突
           <Octicon symbol={octicons.triangleDown} />
         </Button>
       </div>
@@ -300,10 +300,7 @@ function renderConflictedFileWithConflictMarkers(props: {
   const humanReadableConflicts = calculateConflicts(
     props.status.conflictMarkerCount
   )
-  const message =
-    humanReadableConflicts === 1
-      ? `1 conflict`
-      : `${humanReadableConflicts} conflicts`
+  const message = `${humanReadableConflicts} 处冲突`
 
   const disabled = props.resolvedExternalEditor === null
   const tooltip = editorButtonTooltip(props.resolvedExternalEditor)
@@ -353,7 +350,7 @@ function renderConflictedFileWithConflictMarkers(props: {
           className="button-component small-button button-group-item arrow-menu"
           onClick={onDropdownClick}
           onKeyDown={onDropdownKeyDown}
-          title="File resolution options"
+          title="选择此文件的冲突解决方式"
         >
           <Octicon symbol={octicons.triangleDown} />
         </Button>
@@ -552,8 +549,7 @@ function calculateConflicts(conflictMarkers: number) {
 }
 
 function editorButtonString(editorName: string | null): string {
-  const defaultEditorString = 'editor'
-  return `Open in ${editorName || defaultEditorString}`
+  return editorName ? `在 ${editorName} 中打开` : '在外部编辑器中打开'
 }
 
 function editorButtonTooltip(editorName: string | null): string | undefined {
@@ -562,11 +558,7 @@ function editorButtonTooltip(editorName: string | null): string | undefined {
     return
   }
 
-  if (__DARWIN__) {
-    return `No editor configured in Preferences > Advanced`
-  } else {
-    return `No editor configured in Options > Advanced`
-  }
+  return '请先在“设置 → 集成”中配置外部编辑器'
 }
 
-const manualConflictString = 'Manual conflict'
+const manualConflictString = '需要手动解决冲突'

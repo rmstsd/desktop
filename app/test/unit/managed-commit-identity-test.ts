@@ -173,7 +173,7 @@ describe('managed commit identities', () => {
           store.updateCommitIdentitySettings('desktop', [
             { endpoint, login: 'alice', ...edit },
           ]),
-        /valid commit name and email/
+        /请为每个账户填写提交时使用的有效姓名和邮箱。/
       )
       assert.deepEqual(store.getCommitIdentitySettings(), previous)
     }

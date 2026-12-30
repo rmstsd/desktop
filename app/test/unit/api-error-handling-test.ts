@@ -44,7 +44,8 @@ describe('http', () => {
       const error = new APIError(response, null)
 
       assert.equal(error.responseStatus, 500)
-      assert.ok(error.message.includes('500'))
+      assert.ok(error.message.includes('API 请求失败（500 Internal Server Error）'))
+      assert.ok(error.message.includes(response.url))
       assert.equal(error.apiError, null)
     })
 

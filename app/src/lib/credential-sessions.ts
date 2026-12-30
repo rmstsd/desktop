@@ -25,7 +25,7 @@ const revocationTimeout = 30_000
 /** Authentication cannot proceed until the user signs in again. */
 export class AccountRequiresSignInError extends Error {
   public constructor() {
-    super('Your GitHub session could not be renewed. Please sign in again.')
+    super('无法续期 GitHub 会话。请重新登录。')
   }
 }
 
@@ -483,11 +483,11 @@ export class CredentialSessions {
     const session = this.getSessionForTesting(account)
     const credential = session.credential
     if (credential === null || credential.refreshToken === undefined) {
-      throw new Error('This account does not have a refreshable token.')
+      throw new Error('此账户没有可刷新的令牌。')
     }
     if (session.refreshing !== undefined) {
       throw new Error(
-        'Token renewal is in progress. Try again when it finishes.'
+        '正在刷新令牌，请等待刷新完成后再试。'
       )
     }
     if (
@@ -496,7 +496,7 @@ export class CredentialSessions {
         expiresAt < 0 ||
         !Number.isFinite(new Date(expiresAt).getTime()))
     ) {
-      throw new Error('Choose a valid token expiration date and time.')
+      throw new Error('请选择有效的令牌过期日期和时间。')
     }
 
     if (expiresAt === undefined) {
@@ -519,7 +519,7 @@ export class CredentialSessions {
   private getSessionForTesting(account: Account): ICredentialSession {
     if (!enableTestMenuItems()) {
       throw new Error(
-        'Token expiration controls are only available when the test menu is enabled.'
+        '只有启用测试菜单后，才能设置令牌过期时间。'
       )
     }
     const session = this.sessionsByAccount.get(account)
@@ -730,7 +730,7 @@ export class CredentialSessions {
             'OAuth renewal failed; retaining credentials for a later retry.'
           )
           throw new Error(
-            'Unable to renew your GitHub session. Check your connection and try again shortly.'
+            '无法续期 GitHub 会话。请检查网络连接，稍后再试。'
           )
         }
       } else {
@@ -763,7 +763,7 @@ export class CredentialSessions {
       }
       void this.revokeUnusedToken(account.withToken(renewed.accessToken))
       throw new Error(
-        'Unable to save renewed GitHub credentials. Please sign in again.'
+        '无法保存更新后的 GitHub 凭据。请重新登录。'
       )
     }
     if (session.retired) {

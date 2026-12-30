@@ -38,14 +38,6 @@ body {
   accent-color: var(--ant-color-primary);
 }
 
-:not(
-  input, textarea, button, a, select, summary, [role='button'], label[for],
-  .diff-editor-host *
-) {
-  cursor: default;
-}
-
-/* 可交互元素保留手型光标，避免被上面的默认光标规则覆盖 */
 a,
 button,
 select,

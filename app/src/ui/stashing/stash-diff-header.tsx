@@ -1,6 +1,4 @@
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
-import { interceptFormClick } from '../dialog/form-actions'
+import { Button, Flex } from 'antd'
 import { controlAttributes } from '../lib/aria-types'
 import * as React from 'react'
 import { IStashEntry } from '../../models/stash-entry'
@@ -47,27 +45,27 @@ export class StashDiffHeader extends React.Component<
       <div className="header stashed-changes-header">
         <h3>已贮藏的更改</h3>
         <div className="row stashed-changes-actions">
-          <ButtonGroup className="button-group">
+          <Flex
+            className="action-button-group"
+            justify="end"
+            wrap={true}
+            gap="small"
+          >
             <Button
-              variant="secondary"
-              className="button-component"
-              type="reset"
-              isDisabled={isRestoring || isDiscarding}
-              render={interceptFormClick(this.onDiscardClick)}
+              disabled={isRestoring || isDiscarding}
+              onClick={this.onDiscardClick}
             >
               丢弃
             </Button>
             <Button
-              variant="primary"
-              className="button-component"
-              type="submit"
-              isDisabled={isRestoring || isDiscarding}
-              render={interceptFormClick(this.onRestoreClick)}
+              type="primary"
+              disabled={isRestoring || isDiscarding}
+              onClick={this.onRestoreClick}
               {...controlAttributes({ describedby: 'restore-description' })}
             >
               恢复
             </Button>
-          </ButtonGroup>
+          </Flex>
           <div className="explanatory-text" id="restore-description">
             <span className="text">
               点击<strong>恢复</strong>，已贮藏的文件将重新出现在“更改”列表中。

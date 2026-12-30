@@ -177,6 +177,12 @@ export const desktopConfigProviderProps: ConfigProviderProps = {
 // 类组件使用与根 ConfigProvider 相同的浅色主题。
 export const desktopToken = theme.getDesignToken(antdTheme)
 
+// 仅为分隔条启用按钮的颜色过渡，按下拖动时仍使用主色。
+export const resizeHandleTheme: ThemeConfig = {
+  token: { motion: true },
+  components: { Button: { textHoverBg: desktopToken.colorPrimaryBgHover } },
+}
+
 // 高缩放时先收紧上下留白，保留输入框和按钮的可点击区域。
 export function getPanelPaddingBlock(max = desktopToken.paddingXS) {
   return `clamp(${desktopToken.paddingXXS}px, 5vh - ${desktopToken.padding}px, ${max}px)`

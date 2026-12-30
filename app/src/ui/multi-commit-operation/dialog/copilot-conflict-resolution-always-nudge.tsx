@@ -1,13 +1,9 @@
+import { Button, Flex, Form, Typography } from 'antd'
+import { desktopToken as token } from '../../lib/antd-theme'
 import { ModalHost } from '../../window/modal-host'
-import { Form } from '../../lib/antd-ui/form'
-import { Fieldset } from '../../lib/antd-ui/fieldset'
 import { Octicon } from '../../octicons'
 import { x as closeIcon } from '../../octicons/octicons.generated'
 
-import { Modal } from '../../lib/antd-ui/modal'
-import { ButtonGroup } from '../../lib/antd-ui/button-group'
-import { Button } from '../../lib/antd-ui/button'
-import { interceptFormClick } from '../../dialog/form-actions'
 import * as React from 'react'
 
 interface ICopilotConflictResolutionAlwaysNudgeProps {
@@ -40,54 +36,61 @@ export class CopilotConflictResolutionAlwaysNudge extends React.Component<ICopil
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
-                {__DARWIN__
-                  ? 'Always Use Copilot for Conflict Resolution?'
-                  : 'Always use Copilot for conflict resolution?'}
-              </Modal.Heading>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="close"
-                onPress={dismiss}
+            <Flex
+              className="dialog-header"
+              align="center"
+              gap={token.marginXS}
+              style={{ padding: `${token.paddingSM}px ${token.paddingLG}px` }}
+            >
+              <Typography.Title
+                level={5}
+                id={headingId}
+                style={{ margin: 0, flex: 1 }}
               >
-                <span className="sr-only">关闭</span>
-                <Octicon symbol={closeIcon} />
-              </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content">
-                  <p>
-                    Would you like to automatically start with Copilot whenever
-                    conflicts are detected? You can change this anytime in{' '}
-                    {__DARWIN__
-                      ? 'Settings → Copilot'
-                      : 'File → Options → Copilot'}
-                    .
-                  </p>
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group">
-                    <Button
-                      variant="secondary"
-                      className="button-component"
-                      type="reset"
-                      render={interceptFormClick(this.onNo)}
-                    >
-                      No
-                    </Button>
-                    <Button
-                      variant="primary"
-                      className="button-component"
-                      type="submit"
-                    >
-                      Yes
-                    </Button>
-                  </ButtonGroup>
-                </Modal.Footer>
-              </Fieldset>
+                始终使用 Copilot 解决冲突吗？
+              </Typography.Title>
+              <Button
+                type="text"
+                size="small"
+                className="close"
+                title="关闭"
+                onClick={dismiss}
+                icon={<Octicon symbol={closeIcon} />}
+              />
+            </Flex>
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
+              <Flex
+                vertical
+                gap={token.marginSM}
+                style={{
+                  padding: token.paddingLG,
+                  paddingTop: token.paddingXS,
+                  overflow: 'auto',
+                }}
+              >
+                <p>
+                  以后检测到冲突时，是否自动使用 Copilot 解决？你可以随时在
+                  Copilot 设置中更改此选项。
+                </p>
+              </Flex>
+              <Flex
+                justify="end"
+                align="center"
+                gap={token.marginXS}
+                wrap
+                style={{
+                  padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                  background: token.colorBgLayout,
+                  borderTop: `1px solid ${token.colorBorderSecondary}`,
+                }}
+              >
+                <Button htmlType="reset" onClickCapture={this.onNo}>
+                  暂不启用
+                </Button>
+                <Button type="primary" htmlType="submit">
+                  始终使用
+                </Button>
+              </Flex>
             </Form>
           </>
         )}

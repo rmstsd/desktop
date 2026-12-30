@@ -269,7 +269,7 @@ describe('assisted commit reader settlement and publication', () => {
     const gitStore = h.appStore['gitStoreCache'].get(repository)
     await assert.rejects(
       gitStore.loadStatus({ propagateErrors: true }),
-      /not a git repository/i
+      /此目录不是 Git 仓库。/
     )
   })
 

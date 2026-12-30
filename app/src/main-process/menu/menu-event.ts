@@ -45,8 +45,6 @@ export type MenuEvent =
   | 'create-issue-in-repository-on-github'
   | 'preview-pull-request'
   | 'test-app-error'
-  | 'decrease-active-resizable-width'
-  | 'increase-active-resizable-width'
   | 'toggle-changes-filter'
   | TestMenuEvent
 

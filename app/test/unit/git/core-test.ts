@@ -2,6 +2,7 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert'
 import { GitError } from 'dugite'
 import {
+  getDescriptionForError,
   git,
   parseConfigLockFilePathFromError,
   IGitResult,
@@ -11,6 +12,42 @@ import { join, resolve } from 'path'
 import { cp } from 'fs/promises'
 
 describe('git/core', () => {
+  describe('Git 错误说明', () => {
+    it('按平台提示登录菜单，并保留 SSH 身份验证和令牌说明', () => {
+      const description = getDescriptionForError(
+        GitError.HTTPSAuthenticationFailed,
+        ''
+      )
+      const menuHint = __DARWIN__ ? 'GitHub Desktop > 设置' : '文件 > 选项'
+      assert.ok(description?.includes(menuHint))
+      assert.match(description, /ssh-agent/)
+      assert.match(description, /个人访问令牌/)
+    })
+
+    it('保留 Git 输出中的配置项和值，解析失败时提供通用提示', () => {
+      const stderr =
+        "fatal: bad boolean config value 'maybe' for 'core.filemode'"
+      assert.strictEqual(
+        getDescriptionForError(GitError.BadConfigValue, stderr),
+        'Git 配置项“core.filemode”不支持值“maybe”。'
+      )
+      assert.strictEqual(
+        getDescriptionForError(GitError.BadConfigValue, ''),
+        'Git 配置值不受支持。'
+      )
+    })
+
+    it('对需要显示原始 Git 输出的错误不生成替代说明', () => {
+      assert.strictEqual(
+        getDescriptionForError(
+          GitError.RemoteAlreadyExists,
+          'fatal: remote origin already exists.'
+        ),
+        null
+      )
+    })
+  })
+
   describe('error handling', () => {
     it('does not throw for errors that were expected', async t => {
       const testRepoPath = await setupFixtureRepository(t, 'test-repo')

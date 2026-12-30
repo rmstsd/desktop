@@ -326,16 +326,20 @@ export class CopilotConflictsChanges extends React.Component<
     path: string
   ): string | undefined {
     if (choice === 'ours') {
-      return `Using changes from ${this.props.ourBranch ?? 'current branch'}`
+      return this.props.ourBranch
+        ? `采用 ${this.props.ourBranch} 的更改`
+        : '采用当前分支的更改'
     }
     if (choice === 'theirs') {
-      return `Using changes from ${this.props.theirBranch ?? 'incoming branch'}`
+      return this.props.theirBranch
+        ? `采用 ${this.props.theirBranch} 的更改`
+        : '采用传入分支的更改'
     }
     const resolution = this.props.copilotResolutions?.find(r => r.path === path)
     if (resolution === undefined) {
-      return 'No Copilot resolution available'
+      return 'Copilot 未提供冲突解决方案'
     }
-    return resolution.reasoning ?? "Using Copilot's merged resolution"
+    return resolution.reasoning ?? '采用 Copilot 的合并方案'
   }
 
   public render() {
@@ -457,12 +461,12 @@ export class CopilotConflictsChanges extends React.Component<
             )}
             {selectedFile !== null && noResolution && (
               <div className="copilot-changes-no-diff">
-                No Copilot resolution available for this file.
+                Copilot 未提供此文件的冲突解决方案。
               </div>
             )}
             {selectedFile !== null && !noResolution && diffError && (
               <div className="copilot-changes-no-diff">
-                Unable to load the diff for this file.
+                无法加载此文件的差异。
               </div>
             )}
           </div>

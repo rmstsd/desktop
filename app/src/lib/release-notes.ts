@@ -7,7 +7,6 @@ import {
   ReleaseSummary,
 } from '../models/release-notes'
 import { getVersion } from '../ui/lib/app-proxy'
-import { formatDate } from './format-date'
 import { offsetFromNow } from './offset-from'
 import { encodePathAsUrl } from './path'
 import { getUserAgent } from './http'
@@ -77,9 +76,7 @@ export function getReleaseSummary(
 
   return {
     latestVersion: latestRelease.version,
-    datePublished: formatDate(new Date(latestRelease.pub_date), {
-      time: false,
-    }),
+    datePublished: latestRelease.pub_date,
     pretext,
     enhancements,
     bugfixes,

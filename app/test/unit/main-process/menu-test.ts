@@ -250,7 +250,23 @@ describe('main-process menu', () => {
       assert.ok(view.submenu.every(item => item.accelerator !== 'CmdOrCtrl+T'))
     })
 
-    it('offers a direct update check in the Windows Help menu', t => {
+    it('keeps window zoom controls without pane resizing commands', () => {
+      const view = buildDefaultMenuTemplate(baseParams).find(
+        item => item.label === '视图'
+      )
+      assert.ok(Array.isArray(view?.submenu))
+      const labels = view.submenu.map(item => item.label)
+      const shortcuts = view.submenu.map(item => item.accelerator)
+      assert.ok(!labels.includes('扩大当前面板'))
+      assert.ok(!labels.includes('缩小当前面板'))
+      assert.ok(!shortcuts.includes('CmdOrCtrl+9'))
+      assert.ok(!shortcuts.includes('CmdOrCtrl+8'))
+      for (const label of ['重置缩放', '放大', '缩小']) {
+        assert.ok(labels.includes(label))
+      }
+    })
+
+    it('starts the Windows Help menu with logs and keeps updates and About', t => {
       const original = { __WIN32__, __DARWIN__, __RELEASE_CHANNEL__ }
       t.after(() => {
         Object.assign(globalThis, original)
@@ -265,6 +281,7 @@ describe('main-process menu', () => {
         item => item.label === '帮助'
       )
       assert.ok(Array.isArray(help?.submenu))
+      assert.strictEqual(help.submenu[0]?.label, '在文件资源管理器中显示日志')
       const check = help.submenu.find(item => item.id === 'check-for-updates')
       assert.strictEqual(check?.label, '检查更新')
       assert.strictEqual(check.visible, true)

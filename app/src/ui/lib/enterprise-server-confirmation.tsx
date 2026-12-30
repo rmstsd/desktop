@@ -1,4 +1,4 @@
-import { Chip } from './antd-ui/chip'
+import { Typography } from 'antd'
 import * as React from 'react'
 import { getHTMLURL } from '../../lib/api'
 
@@ -20,18 +20,17 @@ export class EnterpriseServerConfirmation extends React.Component<IEnterpriseSer
         id={enterpriseServerConfirmationDescriptionId}
         className="enterprise-server-confirmation"
       >
-        <p>Git is requesting permission to sign in to this server:</p>
+        <p>Git 请求登录以下服务器。</p>
         <p>
-          <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{getHTMLURL(this.props.endpoint)}</Chip>
+          <Typography.Text code={true}>
+            {getHTMLURL(this.props.endpoint)}
+          </Typography.Text>
         </p>
         <div className="enterprise-server-warning">
           <Octicon symbol={octicons.alert} />
           <p>
-            <strong>
-              Only continue if you recognize and trust this server.
-            </strong>{' '}
-            Confirm this address appears in your browser. Otherwise, cancel and
-            contact your repository administrator.
+            <strong>请仅在你认识并信任此服务器时继续。</strong>
+            请核对浏览器中显示的地址是否与上方一致。如果不一致，请取消登录并联系仓库管理员。
           </p>
         </div>
       </div>

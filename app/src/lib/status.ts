@@ -98,15 +98,15 @@ export function getUnmergedStatusEntryDescription(
   entry: UnmergedStatusEntry,
   branch?: string
 ): string {
-  const suffix = branch ? ` from ${branch}` : ''
+  const source = branch ? ` ${branch} 上` : ''
 
   switch (entry) {
     case GitStatusEntry.Added:
-      return `Using the added file${suffix}`
+      return `已采用${source}新增的文件`
     case GitStatusEntry.UpdatedButUnmerged:
-      return `Using the modified file${suffix}`
+      return `已采用${source}修改的文件`
     case GitStatusEntry.Deleted:
-      return `Using the deleted file${suffix}`
+      return branch ? `已按 ${branch} 的更改删除文件` : '已删除文件'
     default:
       return assertNever(entry, 'Unknown status entry to format')
   }
@@ -119,16 +119,15 @@ export function getLabelForManualResolutionOption(
   entry: UnmergedStatusEntry,
   branch?: string
 ): string {
-  const suffix = branch ? ` from ${branch}` : ''
+  const source = branch ? ` ${branch} 上` : ''
 
   switch (entry) {
     case GitStatusEntry.Added:
-      return `Use the added file${suffix}`
+      return `采用${source}新增的文件`
     case GitStatusEntry.UpdatedButUnmerged:
-      return `Use the modified file${suffix}`
+      return `采用${source}修改的文件`
     case GitStatusEntry.Deleted:
-      const deleteSuffix = branch ? ` on ${branch}` : ''
-      return `Do not include this file${deleteSuffix}`
+      return branch ? `删除文件（${branch} 上已删除）` : '删除文件'
     default:
       return assertNever(entry, 'Unknown status entry to format')
   }

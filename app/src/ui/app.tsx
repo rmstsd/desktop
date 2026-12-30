@@ -557,10 +557,6 @@ export class App extends React.Component<IAppProps, IAppState> {
         return this.hideStashedChanges()
       case 'find-text':
         return this.findText()
-      case 'increase-active-resizable-width':
-        return this.resizeActiveResizable('increase-active-resizable-width')
-      case 'decrease-active-resizable-width':
-        return this.resizeActiveResizable('decrease-active-resizable-width')
       case 'toggle-changes-filter':
         return this.toggleChangesFilterVisibility()
       default:
@@ -576,25 +572,6 @@ export class App extends React.Component<IAppProps, IAppState> {
    */
   private toggleChangesFilterVisibility() {
     this.props.dispatcher.toggleChangesFilterVisibility()
-  }
-
-  /**
-   * Handler for the 'increase-active-resizable-width' and
-   * 'decrease-active-resizable-width' menu event, dispatches a custom DOM event
-   * originating from the element which currently has keyboard focus. Components
-   * have a chance to intercept this event and implement their resize logic.
-   */
-  private resizeActiveResizable(
-    menuId:
-      | 'increase-active-resizable-width'
-      | 'decrease-active-resizable-width'
-  ) {
-    document.activeElement?.dispatchEvent(
-      new CustomEvent(menuId, {
-        bubbles: true,
-        cancelable: true,
-      })
-    )
   }
 
   /**
@@ -1051,14 +1028,6 @@ export class App extends React.Component<IAppProps, IAppState> {
     if (__DARWIN__) {
       window.addEventListener('keydown', this.onMacOSWindowKeyDown)
     }
-
-    document.addEventListener('focus', this.onDocumentFocus, {
-      capture: true,
-    })
-  }
-
-  private onDocumentFocus = (event: FocusEvent) => {
-    this.props.dispatcher.appFocusedElementChanged()
   }
 
   /**
@@ -1488,7 +1457,7 @@ export class App extends React.Component<IAppProps, IAppState> {
   ) => {
     showCertificateTrustDialog(
       certificate,
-      'Could not securely connect to the server, because its certificate is not trusted. Attackers might be trying to steal your information.\n\nTo connect unsafely, which may put your data at risk, you can “Always trust” the certificate and try again.'
+      '服务器证书不受信任，无法建立安全连接。攻击者可能正在尝试窃取你的信息。\n\n选择“始终信任”此证书并重试会带来数据泄露风险。'
     )
   }
 
@@ -2881,8 +2850,7 @@ export class App extends React.Component<IAppProps, IAppState> {
             onAccepted={onAccepted}
             onDismissed={onPopupDismissedFn}
           >
-            Review the suggested resolutions carefully before applying them to
-            your files.
+            将建议的冲突解决方案应用到文件之前，请仔细检查每一处更改。
           </CopilotDisclaimer>
         )
       }

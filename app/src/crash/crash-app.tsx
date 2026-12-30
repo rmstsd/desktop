@@ -1,7 +1,5 @@
-import { Link } from '../ui/lib/antd-ui/link'
+import { Button, Typography } from 'antd'
 import { openExternalLink } from '../ui/lib/open-external-link'
-import { Button } from '../ui/lib/antd-ui/button'
-import { Card } from '../ui/lib/antd-ui/card'
 import * as React from 'react'
 import { ErrorType } from './shared'
 import { TitleBar } from '../ui/window/title-bar'
@@ -74,7 +72,7 @@ function prepareErrorMessage(error: Error) {
     message = `${error.name}: ${error.message}`
   }
 
-  return `${message}\n\nVersion: ${getVersion()}\nOS: ${getOS()}\n`
+  return `${message}\n\n版本：${getVersion()}\n操作系统：${getOS()}\n`
 }
 
 /**
@@ -137,8 +135,8 @@ export class CrashApp extends React.Component<CrashAppProps, ICrashAppState> {
   private renderTitle() {
     const message =
       this.state.type === 'launch'
-        ? 'GitHub Desktop failed to launch'
-        : 'GitHub Desktop encountered an error'
+        ? 'GitHub Desktop 启动失败'
+        : 'GitHub Desktop 遇到错误'
 
     return (
       <header>
@@ -149,39 +147,18 @@ export class CrashApp extends React.Component<CrashAppProps, ICrashAppState> {
   }
 
   private renderDescription() {
-    if (this.state.type === 'launch') {
-      return (
-        <p>
-          GitHub Desktop encountered a catastrophic error that prevents it from
-          launching. This has been reported to the team, but if you encounter
-          this repeatedly please report this issue to the GitHub Desktop{' '}
-          <Link
-            href={issuesUri}
-            className="link-button-component"
-            onClick={openExternalLink}
-          >
-            issue tracker
-          </Link>
-          .
-        </p>
-      )
-    } else {
-      return (
-        <p>
-          GitHub Desktop has encountered an unrecoverable error and will need to
-          restart. This has been reported to the team, but if you encounter this
-          repeatedly please report this issue to the GitHub Desktop{' '}
-          <Link
-            href={issuesUri}
-            className="link-button-component"
-            onClick={openExternalLink}
-          >
-            issue tracker
-          </Link>
-          .
-        </p>
-      )
-    }
+    return (
+      <p>
+        {this.state.type === 'launch'
+          ? 'GitHub Desktop 遇到严重错误，无法启动。'
+          : 'GitHub Desktop 遇到无法恢复的错误，需要重新启动。'}
+        此错误已报告给开发团队。如果问题反复出现，请在 GitHub Desktop 的
+        <Typography.Link href={issuesUri} onClick={openExternalLink}>
+          问题跟踪页面
+        </Typography.Link>
+        提交反馈。
+      </p>
+    )
   }
 
   private renderErrorDetails() {
@@ -195,30 +172,12 @@ export class CrashApp extends React.Component<CrashAppProps, ICrashAppState> {
   }
 
   private renderFooter() {
-    return <div className="footer crash-report-actions">{this.renderQuitButton()}</div>
-  }
-
-  private renderQuitButton() {
-    let quitText
-    // We don't support restarting in dev mode since we can't
-    // control the life time of the dev server.
-    if (__DEV__) {
-      quitText = __DARWIN__ ? 'Quit' : 'Exit'
-    } else {
-      quitText = __DARWIN__ ? 'Quit and Restart' : 'Exit and restart'
-    }
-
     return (
-      <Button
-        variant="primary"
-        className="button-component"
-        type="submit"
-        render={props => (
-          <button {...props} onClickCapture={this.onQuitButtonClicked} />
-        )}
-      >
-        {quitText}
-      </Button>
+      <div className="footer crash-report-actions">
+        <Button type="primary" onClick={this.onQuitButtonClicked}>
+          {__DEV__ ? '退出' : '退出并重新启动'}
+        </Button>
+      </div>
     )
   }
 
@@ -236,13 +195,13 @@ export class CrashApp extends React.Component<CrashAppProps, ICrashAppState> {
           overlayContent
           windowState={this.state.windowState}
         />
-        <Card className="crash-details" render={props => <main {...props} />}>
+        <main className="crash-details">
           {this.renderTitle()}
           {this.renderDescription()}
           {this.renderErrorDetails()}
           {this.renderFooter()}
           {this.renderBackgroundGraphics()}
-        </Card>
+        </main>
       </div>
     )
   }

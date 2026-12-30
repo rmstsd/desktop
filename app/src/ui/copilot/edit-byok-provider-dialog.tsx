@@ -1,20 +1,15 @@
 import { ModalHost } from '../window/modal-host'
-import { Button, Flex } from 'antd'
+import { Button, Flex, Form, Select } from 'antd'
 import { desktopToken as token } from '../lib/antd-theme'
 import { SettingsList } from '../lib/settings-list'
-import { Form } from '../lib/antd-ui/form'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
 import { showEditMenu } from '../lib/edit-menu'
 import { TextField } from '../lib/antd-ui/textfield'
 import { Input } from '../lib/antd-ui/input'
-import { ListBox } from '../lib/antd-ui/list-box'
-import { Select } from '../lib/antd-ui/select'
 import { Label } from '../lib/antd-ui/label'
 import { Alert } from '../lib/antd-ui/alert'
 import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button as HeroButton } from '../lib/antd-ui/button'
 import { Fieldset } from '../lib/antd-ui/fieldset'
 import * as React from 'react'
 
@@ -107,13 +102,7 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
 
   public render() {
     const isEditing = this.props.provider !== null
-    const title = isEditing
-      ? __DARWIN__
-        ? 'Edit Custom Provider'
-        : 'Edit custom provider'
-      : __DARWIN__
-        ? 'Add Custom Provider'
-        : 'Add custom provider'
+    const title = isEditing ? '编辑自定义提供商' : '添加自定义提供商'
 
     return (
       <ModalHost
@@ -127,17 +116,17 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
               <Modal.Heading level={1} id={headingId}>
                 {title}
               </Modal.Heading>
-              <HeroButton
-                variant="ghost"
-                size="sm"
+              <Button
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
+                onClick={dismiss}
               >
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
-              </HeroButton>
+              </Button>
             </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
               <Fieldset>
                 {this.state.errorMessage !== null && (
                   <Alert
@@ -151,26 +140,14 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
                 )}
                 <Modal.Body className="dialog-content">
                   {this.renderProviderSection()}
-                  {this.renderAuthenticationSection(isEditing)}
+                  {this.renderAuthenticationSection()}
                   {this.renderModelsSection()}
                 </Modal.Body>
                 <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group">
-                    <HeroButton
-                      variant="secondary"
-                      className="button-component"
-                      type="reset"
-                    >
-                      取消
-                    </HeroButton>
-                    <HeroButton
-                      variant="primary"
-                      className="button-component"
-                      type="submit"
-                    >
-                      {isEditing ? 'Save' : 'Add'}
-                    </HeroButton>
-                  </ButtonGroup>
+                  <Button htmlType="reset">取消</Button>
+                  <Button type="primary" htmlType="submit">
+                    {isEditing ? '保存' : '添加'}
+                  </Button>
                 </Modal.Footer>
               </Fieldset>
             </Form>
@@ -183,7 +160,7 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
   private renderProviderSection() {
     return (
       <Fieldset className="copilot-byok-fieldset">
-        <Fieldset.Legend>Provider</Fieldset.Legend>
+        <Fieldset.Legend>提供商</Fieldset.Legend>
         <div className="row-component copilot-provider-name-field">
           <TextField
             className="text-box-component"
@@ -192,50 +169,32 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
             isRequired
             value={this.state.name}
           >
-            <Label>Name</Label>
+            <Label>名称</Label>
             <Input
-              placeholder="My provider"
+              placeholder="我的提供商"
               spellCheck={false}
               onContextMenu={showEditMenu}
             />
           </TextField>
         </div>
-        <div className="row-component copilot-provider-type-field">
+        <Form.Item
+          className="copilot-provider-type-field"
+          label="类型"
+          htmlFor="copilot-provider-type"
+          style={{ marginBottom: token.marginXS }}
+        >
           <Select
-            className="select-component"
-            value={this.state.type ?? null}
-            onChange={key => {
-              if (key !== null) {
-                this.onTypeChanged(String(key))
-              }
-            }}
-          >
-            <Label>Type</Label>
-            <Select.Trigger>
-              <Select.Value />
-              <Select.Indicator />
-            </Select.Trigger>
-            <Select.Popover>
-              <ListBox>
-                <ListBox.Item
-                  id={String('openai')}
-                  textValue="OpenAI / OpenAI-compatible"
-                >
-                  OpenAI / OpenAI-compatible
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-                <ListBox.Item id={String('azure')} textValue="Azure">
-                  Azure
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-                <ListBox.Item id={String('anthropic')} textValue="Anthropic">
-                  Anthropic
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-              </ListBox>
-            </Select.Popover>
-          </Select>
-        </div>
+            id="copilot-provider-type"
+            size="small"
+            value={this.state.type}
+            onChange={this.onTypeChanged}
+            options={[
+              { value: 'openai', label: 'OpenAI 或兼容服务' },
+              { value: 'azure', label: 'Azure' },
+              { value: 'anthropic', label: 'Anthropic' },
+            ]}
+          />
+        </Form.Item>
         <div className="row-component copilot-provider-url-field">
           <TextField
             className="text-box-component"
@@ -243,7 +202,7 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
             isRequired
             value={this.state.baseUrl}
           >
-            <Label>{__DARWIN__ ? 'Base URL' : 'Base URL'}</Label>
+            <Label>基础 URL</Label>
             <Input
               placeholder={getBaseUrlPlaceholder(this.state.type)}
               spellCheck={false}
@@ -252,41 +211,23 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
           </TextField>
         </div>
         {this.state.type === 'openai' && (
-          <div className="row-component copilot-provider-api-field">
+          <Form.Item
+            className="copilot-provider-api-field"
+            label="API 格式"
+            htmlFor="copilot-provider-api"
+            style={{ marginBottom: token.marginXS }}
+          >
             <Select
-              className="select-component"
-              value={this.state.wireApi ?? null}
-              onChange={key => {
-                if (key !== null) {
-                  this.onWireApiChanged(String(key))
-                }
-              }}
-            >
-              <Label>{__DARWIN__ ? 'API Format' : 'API format'}</Label>
-              <Select.Trigger>
-                <Select.Value />
-                <Select.Indicator />
-              </Select.Trigger>
-              <Select.Popover>
-                <ListBox>
-                  <ListBox.Item
-                    id={String('completions')}
-                    textValue="Chat completions (default)"
-                  >
-                    Chat completions (default)
-                    <ListBox.ItemIndicator />
-                  </ListBox.Item>
-                  <ListBox.Item
-                    id={String('responses')}
-                    textValue="Responses (GPT-5 series)"
-                  >
-                    Responses (GPT-5 series)
-                    <ListBox.ItemIndicator />
-                  </ListBox.Item>
-                </ListBox>
-              </Select.Popover>
-            </Select>
-          </div>
+              id="copilot-provider-api"
+              size="small"
+              value={this.state.wireApi}
+              onChange={this.onWireApiChanged}
+              options={[
+                { value: 'completions', label: 'Chat Completions（默认）' },
+                { value: 'responses', label: 'Responses（GPT-5 系列）' },
+              ]}
+            />
+          </Form.Item>
         )}
         {this.state.type === 'azure' && (
           <div className="row-component copilot-azure-version-field">
@@ -295,9 +236,7 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
               onChange={this.onAzureApiVersionChanged}
               value={this.state.azureApiVersion}
             >
-              <Label>
-                {__DARWIN__ ? 'Azure API Version' : 'Azure API version'}
-              </Label>
+              <Label>Azure API 版本</Label>
               <Input
                 placeholder="2024-10-21"
                 spellCheck={false}
@@ -312,11 +251,7 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
             onChange={this.onRequestTimeoutChanged}
             value={this.state.requestTimeoutSeconds}
           >
-            <Label>
-              {__DARWIN__
-                ? 'Request Timeout (seconds)'
-                : 'Request timeout (seconds)'}
-            </Label>
+            <Label>请求超时时间（秒）</Label>
             <Input
               placeholder="60"
               spellCheck={false}
@@ -328,55 +263,45 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
     )
   }
 
-  private renderAuthenticationSection(isEditing: boolean) {
+  private renderAuthenticationSection() {
+    const requiresSecret = requiresNewBYOKSecret(
+      this.state.authKind,
+      this.props.provider
+    )
+
     return (
       <Fieldset className="copilot-byok-fieldset">
-        <div className="row-component copilot-provider-auth-field">
+        <Form.Item
+          className="copilot-provider-auth-field"
+          label="身份验证方式"
+          htmlFor="copilot-provider-auth"
+          style={{ marginBottom: token.marginXS }}
+        >
           <Select
-            className="select-component"
-            value={this.state.authKind ?? null}
-            onChange={key => {
-              if (key !== null) {
-                this.onAuthKindChanged(String(key))
-              }
-            }}
-          >
-            <Label>Authentication</Label>
-            <Select.Trigger>
-              <Select.Value />
-              <Select.Indicator />
-            </Select.Trigger>
-            <Select.Popover>
-              <ListBox>
-                <ListBox.Item id={String('apiKey')} textValue="API key">
-                  API key
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-                <ListBox.Item id={String('bearer')} textValue="Bearer token">
-                  Bearer token
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-                <ListBox.Item id={String('none')} textValue="None">
-                  None
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-              </ListBox>
-            </Select.Popover>
-          </Select>
-        </div>
+            id="copilot-provider-auth"
+            size="small"
+            value={this.state.authKind}
+            onChange={this.onAuthKindChanged}
+            options={[
+              { value: 'apiKey', label: 'API 密钥' },
+              { value: 'bearer', label: 'Bearer 令牌' },
+              { value: 'none', label: '无需验证' },
+            ]}
+          />
+        </Form.Item>
         {this.state.authKind !== 'none' && (
           <div className="row-component copilot-provider-credential-field">
             <TextField
               className="text-box-component"
-              type="password"
               onChange={this.onSecretChanged}
               value={this.state.secret}
             >
               <Label>
-                {this.state.authKind === 'bearer' ? 'Bearer token' : 'API key'}
+                {this.state.authKind === 'bearer' ? 'Bearer 令牌' : 'API 密钥'}
               </Label>
               <Input
-                placeholder={isEditing ? '(unchanged)' : ''}
+                type="password"
+                placeholder={requiresSecret ? '' : '留空则保持不变'}
                 spellCheck={false}
                 onContextMenu={showEditMenu}
               />
@@ -385,7 +310,7 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
         )}
         {this.state.authKind === 'none' && (
           <p className="copilot-byok-section-hint">
-            No credentials will be sent with requests to this provider.
+            向该提供商发送请求时不会附带凭据。
           </p>
         )}
       </Fieldset>
@@ -395,10 +320,9 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
   private renderModelsSection() {
     return (
       <Fieldset className="copilot-byok-fieldset copilot-byok-models">
-        <Fieldset.Legend>Models</Fieldset.Legend>
+        <Fieldset.Legend>模型</Fieldset.Legend>
         <p className="copilot-byok-section-hint">
-          Tell Desktop which models this provider offers. Each one will appear
-          in the model picker for Copilot features.
+          添加该提供商支持的模型后，即可在 Copilot 的模型列表中选择它们。
         </p>
         <Flex
           className="copilot-model-settings"
@@ -412,12 +336,12 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
             getRow={this.getModelRow}
             empty={
               <p className="copilot-byok-empty">
-                No models yet. Add at least one to use this provider.
+                尚未添加模型。请至少添加一个模型才能使用该提供商。
               </p>
             }
           />
           <Button onClick={this.onAddModel} style={{ alignSelf: 'start' }}>
-            {__DARWIN__ ? 'Add Model…' : 'Add model…'}
+            添加模型…
           </Button>
         </Flex>
       </Fieldset>
@@ -426,22 +350,17 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
 
   private onNameChanged = (name: string) => this.setState({ name })
 
-  private onTypeChanged = (value: string) => {
-    this.setState({ type: value as BYOKProviderType })
-  }
+  private onTypeChanged = (type: BYOKProviderType) => this.setState({ type })
 
   private onBaseUrlChanged = (baseUrl: string) => this.setState({ baseUrl })
 
-  private onWireApiChanged = (value: string) => {
-    this.setState({ wireApi: value as BYOKWireApi })
-  }
+  private onWireApiChanged = (wireApi: BYOKWireApi) => this.setState({ wireApi })
 
   private onAzureApiVersionChanged = (azureApiVersion: string) =>
     this.setState({ azureApiVersion })
 
-  private onAuthKindChanged = (value: string) => {
-    this.setState({ authKind: value as BYOKAuthKind })
-  }
+  private onAuthKindChanged = (authKind: BYOKAuthKind) =>
+    this.setState({ authKind })
 
   private onSecretChanged = (secret: string) => this.setState({ secret })
 
@@ -454,7 +373,7 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
 
   private getModelRow = (index: number) => {
     const model = this.state.models[index]
-    const title = model.name.trim() || model.id || 'Untitled model'
+    const title = model.name.trim() || model.id || '未命名模型'
     return {
       key: model.id,
       title,
@@ -462,17 +381,17 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
         <>
           <code>{model.id || '—'}</code>
           {model.reasoningEffort !== undefined &&
-            ` · Reasoning: ${formatReasoningEffort(model.reasoningEffort)}`}
+            ` · 推理强度为${formatReasoningEffort(model.reasoningEffort)}`}
         </>
       ),
       actions: [
         {
-          title: `Edit ${title}`,
+          title: `编辑“${title}”`,
           icon: octicons.pencil,
           onClick: () => this.openModelDialog(index),
         },
         {
-          title: `Remove ${title}`,
+          title: `移除“${title}”`,
           icon: octicons.trash,
           onClick: () => this.onRemoveModel(index),
         },
@@ -566,27 +485,27 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
 
   private validate(): string | null {
     if (this.state.name.trim() === '') {
-      return 'Please enter a name.'
+      return '请输入提供商名称。'
     }
 
     const trimmedUrl = this.state.baseUrl.trim()
     if (trimmedUrl === '') {
-      return 'Please enter a base URL.'
+      return '请输入基础 URL。'
     }
     if (!isValidBYOKBaseUrl(trimmedUrl)) {
-      return 'Base URL must be an https URL, or an http URL pointing at the local machine.'
+      return '基础 URL 必须使用 HTTPS。只有指向本机的地址可以使用 HTTP。'
     }
 
     const trimmedModels = this.state.models.filter(m => m.id.trim() !== '')
     if (trimmedModels.length === 0) {
-      return 'Please add at least one model.'
+      return '请至少添加一个模型。'
     }
 
     const ids = new Set<string>()
     for (const model of trimmedModels) {
       const id = model.id.trim()
       if (ids.has(id)) {
-        return `Duplicate model ID '${id}'.`
+        return `模型标识符“${id}”重复。`
       }
       ids.add(id)
     }
@@ -597,15 +516,15 @@ export class EditCopilotBYOKProviderDialog extends React.Component<
       requiresNewBYOKSecret(this.state.authKind, existing)
     ) {
       return this.state.authKind === 'bearer'
-        ? 'Please enter a bearer token.'
-        : 'Please enter an API key.'
+        ? '请输入 Bearer 令牌。'
+        : '请输入 API 密钥。'
     }
 
     const trimmedTimeout = this.state.requestTimeoutSeconds.trim()
     if (trimmedTimeout !== '') {
       const timeout = Number(trimmedTimeout)
       if (!Number.isFinite(timeout) || timeout <= 0) {
-        return 'Request timeout must be a positive number of seconds.'
+        return '请求超时时间必须大于 0 秒。'
       }
     }
 

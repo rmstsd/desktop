@@ -1,3 +1,4 @@
+import { Button, Flex } from 'antd'
 import { Chip } from '../lib/antd-ui/chip'
 import { ModalHost } from '../window/modal-host'
 import { Form } from '../lib/antd-ui/form'
@@ -7,8 +8,6 @@ import { x as closeIcon } from '../octicons/octicons.generated'
 import { Spinner } from '../lib/antd-ui/spinner'
 
 import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
 import * as React from 'react'
 
 import { Branch, BranchType } from '../../models/branch'
@@ -184,10 +183,10 @@ export class AddWorktreeDialog extends React.Component<
               </Modal.Heading>
               {this.state.creating && <Spinner className="icon" size="sm" />}
               <Button
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
+                onClick={dismiss}
               >
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
@@ -224,23 +223,17 @@ export class AddWorktreeDialog extends React.Component<
 
                 <Modal.Footer className="dialog-footer">
                   {this.renderPathMessage()}
-                  <ButtonGroup className="button-group">
-                    <Button
-                      variant="secondary"
-                      className="button-component"
-                      type="reset"
-                    >
-                      取消
-                    </Button>
-                    <Button
-                      variant="primary"
-                      className="button-component"
-                      type="submit"
-                      isDisabled={disabled}
-                    >
+                  <Flex
+                    className="action-button-group"
+                    justify="end"
+                    wrap={true}
+                    gap="small"
+                  >
+                    <Button htmlType="reset">取消</Button>
+                    <Button type="primary" htmlType="submit" disabled={disabled}>
                       创建工作树
                     </Button>
-                  </ButtonGroup>
+                  </Flex>
                 </Modal.Footer>
               </Fieldset>
             </Form>

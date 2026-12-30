@@ -1,8 +1,3 @@
-import { Link } from '../lib/antd-ui/link'
-import { openExternalLink } from '../lib/open-external-link'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
-import { interceptFormClick } from '../dialog/form-actions'
 import * as React from 'react'
 
 import { PullRequest } from '../../models/pull-request'
@@ -83,7 +78,8 @@ export class PullRequestReview extends React.Component<
         user={review.user}
         body={review.body}
         switchingToPullRequest={this.state.switchingToPullRequest}
-        renderFooterContent={this.renderFooterContent}
+        switchButtonTitle={this.getSwitchButtonTitle()}
+        onConfirm={this.onSubmit}
         onSubmit={onSubmit}
         onDismissed={onDismissed}
         underlineLinks={this.props.underlineLinks}
@@ -92,64 +88,14 @@ export class PullRequestReview extends React.Component<
     )
   }
 
-  private renderFooterContent = () => {
-    const { review, shouldChangeRepository, shouldCheckoutBranch } = this.props
-    const isApprovedReview = review.state === 'APPROVED'
-
-    let okButtonTitle: undefined | string = undefined
-
-    if (!isApprovedReview) {
-      if (shouldChangeRepository) {
-        okButtonTitle = __DARWIN__
-          ? 'Switch to Repository and Pull Request'
-          : 'Switch to repository and pull request'
-      } else if (shouldCheckoutBranch) {
-        okButtonTitle = __DARWIN__
-          ? 'Switch to Pull Request'
-          : 'Switch to pull request'
-      }
+  private getSwitchButtonTitle() {
+    if (this.props.review.state === 'APPROVED') {
+      return undefined
     }
-
-    const okCancelButtonGroup = (
-      <ButtonGroup className="button-group">
-        {okButtonTitle !== undefined && (
-          <Button
-            variant="secondary"
-            className="button-component"
-            type="reset"
-            render={interceptFormClick(this.props.onDismissed)}
-          >
-            Dismiss
-          </Button>
-        )}
-        <Button
-          variant="primary"
-          className="button-component"
-          type="submit"
-          isDisabled={this.state.switchingToPullRequest}
-          render={interceptFormClick(this.onSubmit)}
-        >
-          {okButtonTitle}
-        </Button>
-      </ButtonGroup>
-    )
-
-    const openInBrowserText = __DARWIN__ ? 'Open in Browser' : 'Open in browser'
-
-    return (
-      <div className="row-component pull-request-review-actions">
-        <div className="footer-links">
-          <Link
-            href={review.html_url}
-            className="link-button-component"
-            onClick={openExternalLink}
-          >
-            {openInBrowserText}
-          </Link>
-        </div>
-        {okCancelButtonGroup}
-      </div>
-    )
+    if (this.props.shouldChangeRepository) {
+      return '切换到对应仓库和拉取请求'
+    }
+    return this.props.shouldCheckoutBranch ? '切换到拉取请求' : undefined
   }
 
   private onSubmit = async (event: React.MouseEvent<HTMLButtonElement>) => {

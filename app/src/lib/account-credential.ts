@@ -65,7 +65,7 @@ export function deserializeAccountCredential(
     // Never include the secure-store contents in an exception.
   }
   throw new Error(
-    'Unable to read stored OAuth credentials. Please sign in again.'
+    '无法读取已保存的 OAuth 凭据。请重新登录。'
   )
 }
 

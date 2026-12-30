@@ -1,10 +1,9 @@
-import { Tooltip } from '../lib/antd-ui/tooltip'
-import { Button } from '../lib/antd-ui/button'
-import { ProgressBar } from '../lib/antd-ui/progress-bar'
-import { Card } from '../lib/antd-ui/card'
+import { Button, Card, Progress, Tooltip } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import * as React from 'react'
 import { getHTMLURL } from '../../lib/api'
 import { lookupPreferredEmail } from '../../lib/email'
+import { formatDate } from '../../lib/format-date'
 import type {
   CopilotQuotaSnapshots,
   ICopilotQuotaSnapshot,
@@ -17,15 +16,15 @@ import { formatNumber } from '../../lib/format-number'
 import { getNumberFormatPreference } from '../../models/formatting-preferences'
 
 const snapshotDisplayNames: Record<string, string> = {
-  chat: 'Chat messages',
-  completions: 'Code completions',
-  premium_interactions: 'Premium requests',
-  session: 'Session limits',
-  weekly: 'Weekly limits',
+  chat: '聊天消息',
+  completions: '代码补全',
+  premium_interactions: '高级请求',
+  session: '会话限额',
+  weekly: '每周限额',
 }
 
 const tokenBasedSnapshotDisplayNames: Record<string, string> = {
-  premium_interactions: 'AI credits',
+  premium_interactions: 'AI 积分',
 }
 
 const quotaKeys = ['chat', 'completions', 'premium_interactions']
@@ -118,60 +117,25 @@ function formatUsedPercentage(snapshot: ICopilotQuotaSnapshot): string {
 }
 
 function formatUsageTooltip(
-  snapshot: ICopilotQuotaSnapshot,
-  displayName: string
+  { snapshot, displayName, key }: ICategorizedSnapshot,
+  tokenBasedBilling: boolean
 ): string | undefined {
   if (snapshot.isUnlimitedEntitlement || snapshot.entitlementRequests <= 0) {
     return undefined
   }
 
-  if (displayName === 'AI credits') {
-    return `${formatAiCreditValue(
-      snapshot.usedRequests
-    )} / ${formatAiCreditValue(snapshot.entitlementRequests)} AI credits used`
-  }
+  const formatValue =
+    tokenBasedBilling && key === 'premium_interactions'
+      ? formatAiCreditValue
+      : (value: number) =>
+          formatNumber(value, {
+            ...getNumberFormatPreference(),
+            maximumFractionDigits: 2,
+          })
 
-  const formatRequests = (value: number) =>
-    formatNumber(value, {
-      ...getNumberFormatPreference(),
-      maximumFractionDigits: 2,
-    })
-
-  return `${formatRequests(snapshot.usedRequests)} / ${formatRequests(
+  return `${displayName}已用 ${formatValue(snapshot.usedRequests)} / ${formatValue(
     snapshot.entitlementRequests
-  )} ${displayName.toLowerCase()} used`
-}
-
-function isFutureResetDate(resetDate: string | undefined): boolean {
-  if (resetDate === undefined) {
-    return false
-  }
-
-  return new Date(resetDate).getTime() > Date.now()
-}
-
-function pluralize(value: number, singular: string): string {
-  return value === 1 ? singular : `${singular}s`
-}
-
-function formatResetText(resetDate: string): string | null {
-  const millisecondsUntilReset = new Date(resetDate).getTime() - Date.now()
-  if (!Number.isFinite(millisecondsUntilReset) || millisecondsUntilReset <= 0) {
-    return null
-  }
-
-  const minutes = Math.ceil(millisecondsUntilReset / (60 * 1000))
-  if (minutes < 60) {
-    return `resets in ${minutes} ${pluralize(minutes, 'minute')}`
-  }
-
-  const hours = Math.ceil(minutes / 60)
-  if (hours < 24) {
-    return `resets in ${hours} ${pluralize(hours, 'hour')}`
-  }
-
-  const days = Math.ceil(hours / 24)
-  return `resets in ${days} ${pluralize(days, 'day')}`
+  )}`
 }
 
 function isQuotaVisible(snapshot: ICopilotQuotaSnapshot): boolean {
@@ -244,16 +208,13 @@ function QuotaProgressBar({ snapshot }: IQuotaProgressBarProps) {
   const disabled = snapshot.isUnlimitedEntitlement
 
   return (
-    <ProgressBar
+    <Progress
       className={`copilot-snapshot-progress${disabled ? ' disabled' : ''}`}
-      value={usedPercentage}
-      valueLabel={disabled ? 'No usage limit' : undefined}
-      aria-label={disabled ? 'No usage limit' : `${usedPercentage}% quota used`}
-    >
-      <ProgressBar.Track>
-        <ProgressBar.Fill className="copilot-snapshot-progress-value" />
-      </ProgressBar.Track>
-    </ProgressBar>
+      percent={usedPercentage}
+      showInfo={false}
+      status="normal"
+      size="small"
+    />
   )
 }
 
@@ -263,12 +224,13 @@ function SnapshotUsageItem({
 }: ISnapshotUsageItemProps) {
   const { snapshot, displayName } = item
   const usageLabel = snapshot.isUnlimitedEntitlement
-    ? 'No usage limit'
+    ? '不限量'
     : formatUsedPercentage(snapshot)
-  const usageTooltip = formatUsageTooltip(snapshot, displayName)
+  const usageTooltip = formatUsageTooltip(item, tokenBasedBilling)
+  const resetDate = snapshot.resetDate ? new Date(snapshot.resetDate) : null
   const resetText =
-    snapshot.resetDate !== undefined && isFutureResetDate(snapshot.resetDate)
-      ? formatResetText(snapshot.resetDate)
+    resetDate !== null && resetDate.getTime() > Date.now()
+      ? `${formatDate(resetDate)} 重置`
       : null
   const showMonthlyResetFallback =
     item.key === 'premium_interactions' &&
@@ -279,26 +241,16 @@ function SnapshotUsageItem({
   return (
     <div className="copilot-snapshot-item">
       <div className="copilot-snapshot-header">
-        <span className="copilot-snapshot-title">
+        <span className="copilot-snapshot-title" style={{ flexWrap: 'wrap' }}>
           <span className="copilot-snapshot-name">{displayName}</span>
           {!snapshot.isUnlimitedEntitlement && resetText !== null ? (
-            <span className="copilot-snapshot-reset">({resetText})</span>
+            <span className="copilot-snapshot-reset">（{resetText}）</span>
           ) : showMonthlyResetFallback ? (
-            <span className="copilot-snapshot-reset">(resets monthly)</span>
+            <span className="copilot-snapshot-reset">（每月重置）</span>
           ) : null}
         </span>
-        <Tooltip delay={400} isDisabled={!usageTooltip}>
-          <Tooltip.Trigger
-            role="presentation"
-            tabIndex={-1}
-            className="copilot-snapshot-usage"
-            render={props => <span {...props} />}
-          >
-            {usageLabel}
-          </Tooltip.Trigger>
-          <Tooltip.Content placement="top">
-            <div className="tooltip-content copilot-snapshot-usage-tooltip">{usageTooltip}</div>
-          </Tooltip.Content>
+        <Tooltip title={usageTooltip} mouseEnterDelay={0.4}>
+          <span className="copilot-snapshot-usage">{usageLabel}</span>
         </Tooltip>
       </div>
       <QuotaProgressBar snapshot={snapshot} />
@@ -312,7 +264,10 @@ export class SnapshotCard extends React.Component<ISnapshotCardProps> {
     const avatarUser = getAccountAvatarUser(account)
 
     return (
-      <Card className="copilot-snapshot-card">
+      <Card
+        className="content-card copilot-snapshot-card"
+        styles={{ body: { padding: token.paddingSM } }}
+      >
         <div className="copilot-snapshot-account">
           <div className="copilot-snapshot-account-identity">
             <Avatar
@@ -340,12 +295,8 @@ export class SnapshotCard extends React.Component<ISnapshotCardProps> {
             </div>
           </div>
           {onConfigureModels !== undefined && (
-            <Button
-              variant="secondary"
-              className="button-component"
-              onClick={this.onConfigureModelsClick}
-            >
-              Configure…
+            <Button onClick={this.onConfigureModelsClick}>
+              配置…
             </Button>
           )}
         </div>
@@ -362,7 +313,7 @@ export class SnapshotCard extends React.Component<ISnapshotCardProps> {
 }
 
 function renderLoadingSnapshots(): React.JSX.Element {
-  return <p className="copilot-usage-empty">Loading Copilot usage…</p>
+  return <p className="copilot-usage-empty">正在加载 Copilot 用量…</p>
 }
 
 function renderSnapshots(snapshots: CopilotQuotaSnapshots): React.JSX.Element {
@@ -373,7 +324,7 @@ function renderSnapshots(snapshots: CopilotQuotaSnapshots): React.JSX.Element {
   if (rateLimits.length === 0 && quotas.length === 0) {
     return (
       <p className="copilot-usage-empty">
-        No Copilot usage data available yet.
+        暂无 Copilot 用量数据。
       </p>
     )
   }

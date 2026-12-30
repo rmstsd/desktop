@@ -1,13 +1,9 @@
+import { Button, Form } from 'antd'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
 import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
-import { interceptFormClick } from '../dialog/form-actions'
 import * as React from 'react'
 
 interface IAddSSHHostProps {
@@ -30,54 +26,38 @@ export class AddSSHHost extends React.Component<IAddSSHHostProps> {
         onDismissed={this.onCancel}
         onSubmit={this.onSubmit}
         backdropDismissable={false}
-        className=""
       >
         {({ headingId, dismiss, submit }) => (
           <>
             <Modal.Header className="dialog-header">
               <Modal.Heading level={1} id={headingId}>
-                SSH Host
+                验证 SSH 主机身份
               </Modal.Heading>
               <Button
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
-              >
-                <span className="sr-only">关闭</span>
-                <Octicon symbol={closeIcon} />
-              </Button>
+                title="关闭"
+                icon={<Octicon symbol={closeIcon} />}
+                onClick={dismiss}
+              />
             </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content">
-                  <p>
-                    The authenticity of host '{this.props.host} ({this.props.ip}
-                    )' can't be established. {this.props.keyType} key
-                    fingerprint is {this.props.fingerprint}.
-                  </p>
-                  <p>Are you sure you want to continue connecting?</p>
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group">
-                    <Button
-                      variant="secondary"
-                      className="button-component"
-                      type="reset"
-                      render={interceptFormClick(this.onCancel)}
-                    >
-                      No
-                    </Button>
-                    <Button
-                      variant="primary"
-                      className="button-component"
-                      type="submit"
-                    >
-                      Yes
-                    </Button>
-                  </ButtonGroup>
-                </Modal.Footer>
-              </Fieldset>
+            <Form layout="vertical" onFinish={() => submit()}>
+              <Modal.Body className="dialog-content">
+                <p>
+                  无法验证主机“{this.props.host}”（{this.props.ip}）的身份。
+                </p>
+                <p>
+                  {this.props.keyType} 密钥指纹为 {this.props.fingerprint}。
+                </p>
+                <p>确定要继续连接吗？</p>
+              </Modal.Body>
+              <Modal.Footer className="dialog-footer">
+                <Button onClick={dismiss}>取消</Button>
+                <Button type="primary" htmlType="submit">
+                  继续连接
+                </Button>
+              </Modal.Footer>
             </Form>
           </>
         )}

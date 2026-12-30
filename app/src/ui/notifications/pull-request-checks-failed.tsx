@@ -1,3 +1,4 @@
+import { Button, Flex } from 'antd'
 import { ModalHost } from '../window/modal-host'
 import { Form } from '../lib/antd-ui/form'
 import { Fieldset } from '../lib/antd-ui/fieldset'
@@ -5,9 +6,6 @@ import { x as closeIcon } from '../octicons/octicons.generated'
 import { Spinner } from '../lib/antd-ui/spinner'
 
 import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
-import { interceptFormClick } from '../dialog/form-actions'
 import * as React from 'react'
 
 import { PullRequest, getPullRequestCommitRef } from '../../models/pull-request'
@@ -95,29 +93,22 @@ export class PullRequestChecksFailed extends React.Component<
   }
 
   public render() {
-    let okButtonTitle = __DARWIN__
-      ? 'Switch to Pull Request'
-      : 'Switch to pull request'
-
-    if (this.props.shouldChangeRepository) {
-      okButtonTitle = __DARWIN__
-        ? 'Switch to Repository and Pull Request'
-        : 'Switch to repository and pull request'
-    }
+    const okButtonTitle = this.props.shouldChangeRepository
+      ? '切换到对应仓库和拉取请求'
+      : '切换到拉取请求'
 
     const { pullRequest } = this.props
 
     const loadingChecksInfo = this.loadingChecksInfo
 
     const failedChecks = this.state.checks.filter(isFailure)
-    const pluralChecks = failedChecks.length > 1 ? 'checks' : 'check'
 
     const header = (
       <div className="ci-check-run-dialog-header">
         <Octicon symbol={octicons.xCircleFill} />
         <div className="title-container failed-checks-heading">
           <div className="summary">
-            {failedChecks.length} {pluralChecks} failed in your pull request
+            你的拉取请求有 {failedChecks.length} 项检查未通过
           </div>
           <span className="pr-title">
             {pullRequest.title}{' '}
@@ -149,10 +140,10 @@ export class PullRequestChecksFailed extends React.Component<
                   <Spinner className="icon" size="sm" />
                 ))}
               <Button
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
+                onClick={dismiss}
               >
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
@@ -171,28 +162,23 @@ export class PullRequestChecksFailed extends React.Component<
                   </div>
                 </Modal.Body>
                 <Modal.Footer className="dialog-footer">
-                  <div className="row-component failed-checks-actions">
-                    {this.renderSummary()}
-                    <ButtonGroup className="button-group">
-                      <Button
-                        variant="secondary"
-                        className="button-component"
-                        type="reset"
-                        render={interceptFormClick(this.props.onDismissed)}
-                      >
-                        Dismiss
-                      </Button>
-                      <Button
-                        variant="primary"
-                        className="button-component"
-                        type="submit"
-                        isDisabled={this.state.switchingToPullRequest}
-                        render={interceptFormClick(this.onSubmit)}
-                      >
-                        {okButtonTitle}
-                      </Button>
-                    </ButtonGroup>
-                  </div>
+                  {this.renderSummary()}
+                  <Flex
+                    className="failed-checks-actions"
+                    justify="end"
+                    wrap={true}
+                    gap="small"
+                  >
+                    <Button htmlType="reset">关闭</Button>
+                    <Button
+                      type="primary"
+                      htmlType="submit"
+                      disabled={this.state.switchingToPullRequest}
+                      onClick={this.onSubmit}
+                    >
+                      {okButtonTitle}
+                    </Button>
+                  </Flex>
                 </Modal.Footer>
               </Fieldset>
             </Form>
@@ -203,14 +189,9 @@ export class PullRequestChecksFailed extends React.Component<
   }
 
   private renderSummary() {
-    const failedChecks = this.state.checks.filter(isFailure)
-    const pluralThem = failedChecks.length > 1 ? 'them' : 'it'
     return (
       <div className="footer-question">
-        <span>
-          Do you want to switch to that Pull Request now and start fixing{' '}
-          {pluralThem}?
-        </span>
+        <span>要立即切换到该拉取请求并修复问题吗？</span>
       </div>
     )
   }
@@ -292,8 +273,7 @@ export class PullRequestChecksFailed extends React.Component<
     return (
       <div className="loading-check-runs">
         <img src={BlankSlateImage} className="blankslate-image" alt="" />
-        <div className="title">Stand By</div>
-        <div className="call-to-action">Check run steps incoming!</div>
+        <div className="title">正在加载检查步骤…</div>
       </div>
     )
   }

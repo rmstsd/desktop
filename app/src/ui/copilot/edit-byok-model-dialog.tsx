@@ -1,20 +1,16 @@
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
+import { Button, Form, Select } from 'antd'
 import { Fieldset } from '../lib/antd-ui/fieldset'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
 import { showEditMenu } from '../lib/edit-menu'
 import { TextField } from '../lib/antd-ui/textfield'
 import { Input } from '../lib/antd-ui/input'
-import { ListBox } from '../lib/antd-ui/list-box'
-import { Select } from '../lib/antd-ui/select'
 import { Label } from '../lib/antd-ui/label'
 import { Alert } from '../lib/antd-ui/alert'
 import { stop as stopIcon } from '../octicons/octicons.generated'
 import { Octicon } from '../octicons'
 import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
 import * as React from 'react'
 
 import { IBYOKModel } from '../../lib/copilot/byok'
@@ -66,13 +62,7 @@ export class EditCopilotBYOKModelDialog extends React.Component<
 
   public render() {
     const isEditing = this.props.model !== null
-    const title = isEditing
-      ? __DARWIN__
-        ? 'Edit Model'
-        : 'Edit model'
-      : __DARWIN__
-        ? 'Add Model'
-        : 'Add model'
+    const title = isEditing ? '编辑模型' : '添加模型'
 
     return (
       <ModalHost
@@ -87,16 +77,16 @@ export class EditCopilotBYOKModelDialog extends React.Component<
                 {title}
               </Modal.Heading>
               <Button
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
+                onClick={dismiss}
               >
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
             </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
               <Fieldset>
                 {this.state.errorMessage !== null && (
                   <Alert
@@ -116,9 +106,7 @@ export class EditCopilotBYOKModelDialog extends React.Component<
                       autoFocus
                       value={this.state.name}
                     >
-                      <Label>
-                        {__DARWIN__ ? 'Display Name' : 'Display name'}
-                      </Label>
+                      <Label>显示名称</Label>
                       <Input
                         placeholder="GPT-4o"
                         spellCheck={false}
@@ -126,7 +114,7 @@ export class EditCopilotBYOKModelDialog extends React.Component<
                       />
                     </TextField>
                     <p className="copilot-byok-field-hint">
-                      The friendly name shown in the Copilot model picker.
+                      在 Copilot 模型列表中显示的名称。
                     </p>
                   </div>
                   <div className="row-component copilot-byok-field">
@@ -136,9 +124,7 @@ export class EditCopilotBYOKModelDialog extends React.Component<
                       isRequired
                       value={this.state.id}
                     >
-                      <Label>
-                        {__DARWIN__ ? 'Model Identifier' : 'Model identifier'}
-                      </Label>
+                      <Label>模型标识符</Label>
                       <Input
                         placeholder="gpt-4o"
                         spellCheck={false}
@@ -146,75 +132,46 @@ export class EditCopilotBYOKModelDialog extends React.Component<
                       />
                     </TextField>
                     <p className="copilot-byok-field-hint">
-                      The exact name your provider expects (e.g.{' '}
-                      <code>gpt-4o</code>, <code>llama3</code>).
+                      必须与提供商指定的名称完全一致，例如 <code>gpt-4o</code>{' '}
+                      或 <code>llama3</code>。
                     </p>
                   </div>
                   <div className="row-component copilot-byok-field">
-                    <Select
-                      className="select-component"
-                      value={this.state.reasoningEffort ?? null}
-                      onChange={key => {
-                        if (key !== null) {
-                          this.onReasoningEffortChanged(String(key))
-                        }
-                      }}
+                    <Form.Item
+                      label="推理强度"
+                      htmlFor="copilot-model-reasoning-effort"
+                      style={{ marginBottom: 0 }}
                     >
-                      <Label>
-                        {__DARWIN__ ? 'Reasoning Effort' : 'Reasoning effort'}
-                      </Label>
-                      <Select.Trigger>
-                        <Select.Value />
-                        <Select.Indicator />
-                      </Select.Trigger>
-                      <Select.Popover>
-                        <ListBox>
-                          <ListBox.Item
-                            id={String(NoReasoningEffort)}
-                            textValue="Default (provider's choice)"
-                          >
-                            Default (provider's choice)
-                            <ListBox.ItemIndicator />
-                          </ListBox.Item>
-                          {ReasoningEffortOrder.map(effort => (
-                            <ListBox.Item
-                              key={effort}
-                              id={String(effort)}
-                              textValue={String(formatReasoningEffort(effort))}
-                            >
-                              {formatReasoningEffort(effort)}
-                              <ListBox.ItemIndicator />
-                            </ListBox.Item>
-                          ))}
-                        </ListBox>
-                      </Select.Popover>
-                    </Select>
+                      <Select
+                        id="copilot-model-reasoning-effort"
+                        size="small"
+                        value={this.state.reasoningEffort}
+                        onChange={this.onReasoningEffortChanged}
+                        options={[
+                          {
+                            value: NoReasoningEffort,
+                            label: '默认（由提供商决定）',
+                          },
+                          ...ReasoningEffortOrder.map(effort => ({
+                            value: effort,
+                            label: formatReasoningEffort(effort),
+                          })),
+                        ]}
+                      />
+                    </Form.Item>
                     <p className="copilot-byok-field-hint">
-                      Reasoning models (o1, o3, GPT-5 reasoning variants, etc.)
-                      think before responding. Higher levels are slower but
-                      produce better answers on complex tasks. Leave on{' '}
-                      <em>Default</em> for non-reasoning models or to let the
-                      provider pick.
+                      o1、o3 和 GPT-5 推理版等模型会在回答前进行推理。
+                      推理强度越高，响应越慢，但处理复杂任务时回答通常更准确。
+                      如果模型不支持推理，或希望由提供商决定，请保留
+                      <em>默认</em>设置。
                     </p>
                   </div>
                 </Modal.Body>
                 <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group">
-                    <Button
-                      variant="secondary"
-                      className="button-component"
-                      type="reset"
-                    >
-                      取消
-                    </Button>
-                    <Button
-                      variant="primary"
-                      className="button-component"
-                      type="submit"
-                    >
-                      {isEditing ? 'Save' : 'Add'}
-                    </Button>
-                  </ButtonGroup>
+                  <Button htmlType="reset">取消</Button>
+                  <Button type="primary" htmlType="submit">
+                    {isEditing ? '保存' : '添加'}
+                  </Button>
                 </Modal.Footer>
               </Fieldset>
             </Form>
@@ -228,13 +185,10 @@ export class EditCopilotBYOKModelDialog extends React.Component<
 
   private onNameChanged = (name: string) => this.setState({ name })
 
-  private onReasoningEffortChanged = (value: string) => {
-    this.setState({
-      reasoningEffort:
-        value === NoReasoningEffort
-          ? NoReasoningEffort
-          : (value as ReasoningEffort),
-    })
+  private onReasoningEffortChanged = (
+    reasoningEffort: IEditCopilotBYOKModelDialogState['reasoningEffort']
+  ) => {
+    this.setState({ reasoningEffort })
   }
 
   private onSubmit = () => {
@@ -261,10 +215,10 @@ export class EditCopilotBYOKModelDialog extends React.Component<
   private validate(): string | null {
     const id = this.state.id.trim()
     if (id === '') {
-      return 'Please enter a model identifier.'
+      return '请输入模型标识符。'
     }
     if (this.props.otherModelIds.includes(id)) {
-      return `Another model with the identifier '${id}' already exists.`
+      return `已有其他模型使用标识符“${id}”。`
     }
     return null
   }

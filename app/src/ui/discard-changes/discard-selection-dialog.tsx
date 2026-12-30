@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { ModalHost } from '../window/modal-host'
 import { Form } from '../lib/antd-ui/form'
 import { Fieldset } from '../lib/antd-ui/fieldset'
@@ -8,13 +9,7 @@ import { Spinner } from '../lib/antd-ui/spinner'
 import { Checkbox } from '../lib/antd-ui/checkbox'
 import { Label } from '../lib/antd-ui/label'
 import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
-import {
-  cancelOnSubmit,
-  interceptFormClick,
-  confirmAction,
-} from '../dialog/form-actions'
+import { cancelOnSubmit, confirmAction } from '../dialog/form-actions'
 import * as React from 'react'
 
 import { Repository } from '../../models/repository'
@@ -94,10 +89,10 @@ export class DiscardSelection extends React.Component<
               {isDiscardingChanges && <Spinner className="icon" size="sm" />}
               {!isDiscardingChanges && (
                 <Button
-                  variant="ghost"
-                  size="sm"
+                  type="text"
+                  size="small"
                   className="close"
-                  onPress={dismiss}
+                  onClick={dismiss}
                 >
                   <span className="sr-only">关闭</span>
                   <Octicon symbol={closeIcon} />
@@ -130,27 +125,21 @@ export class DiscardSelection extends React.Component<
                   </Checkbox>
                 </Modal.Body>
 
-                <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group destructive">
-                    <Button
-                      variant="secondary"
-                      className="button-component"
-                      type="submit"
-                      isDisabled={isDiscardingChanges}
-                      render={interceptFormClick(cancelOnSubmit)}
-                    >
-                      取消
-                    </Button>
-                    <Button
-                      variant="primary"
-                      className="button-component"
-                      type="button"
-                      isDisabled={isDiscardingChanges}
-                      onClick={confirmAction}
-                    >
-                      丢弃更改
-                    </Button>
-                  </ButtonGroup>
+                <Modal.Footer className="dialog-footer button-group destructive">
+                  <Button
+                    htmlType="submit"
+                    disabled={isDiscardingChanges}
+                    onClickCapture={cancelOnSubmit}
+                  >
+                    取消
+                  </Button>
+                  <Button
+                    type="primary"
+                    disabled={isDiscardingChanges}
+                    onClick={confirmAction}
+                  >
+                    丢弃更改
+                  </Button>
                 </Modal.Footer>
               </Fieldset>
             </Form>

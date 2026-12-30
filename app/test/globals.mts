@@ -30,10 +30,12 @@ if (typeof window.PointerEvent === 'undefined') {
   class TestPointerEvent extends window.MouseEvent {
     readonly pointerType: string
     readonly pointerId: number
+    readonly isPrimary: boolean
     constructor(type: string, options: PointerEventInit = {}) {
       super(type, options)
       this.pointerType = options.pointerType ?? 'mouse'
       this.pointerId = options.pointerId ?? 1
+      this.isPrimary = options.isPrimary ?? true
     }
   }
   Object.assign(window, { PointerEvent: TestPointerEvent })

@@ -576,7 +576,7 @@ describe('OAuth sign-in integration', { timeout: 10_000 }, () => {
     assert.ok(state?.kind === SignInStep.Authentication)
     assert.match(
       state.error?.message ?? '',
-      /Please sign in as mona on github\.com/
+      /浏览器登录了其他账户。请使用 mona 登录 github\.com/
     )
     assert.strictEqual(state.loading, false)
     assert.strictEqual(state.expectedLogin, 'mona')
@@ -822,7 +822,7 @@ describe('OAuth sign-in integration', { timeout: 10_000 }, () => {
       const state = harness.signInStore.getState()
       assert.ok(state?.kind === SignInStep.Authentication)
       assert.strictEqual(state.loading, false)
-      assert.match(state.error?.message ?? '', /Unable to save/)
+      assert.match(state.error?.message ?? '', /无法保存 GitHub 凭据。请重新登录。/)
       assert.deepStrictEqual(harness.revoked, [oauthResponse.access_token])
       assert.deepStrictEqual(harness.authenticated, [])
       assert.deepStrictEqual(

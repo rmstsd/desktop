@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { Chip } from '../lib/antd-ui/chip'
 import { ModalHost } from '../window/modal-host'
 import { Form } from '../lib/antd-ui/form'
@@ -14,8 +15,6 @@ import { TextField } from '../lib/antd-ui/textfield'
 import { Input } from '../lib/antd-ui/input'
 import { controlAttributes } from '../lib/aria-types'
 import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button as HeroButton } from '../lib/antd-ui/button'
 import * as React from 'react'
 import * as Path from 'path'
 import { Dispatcher } from '../dispatcher'
@@ -174,13 +173,13 @@ export class AddExistingRepository extends React.Component<
         </p>
         <p>
           如果你信任该目录的所有者，可以
-          <HeroButton
-            variant="ghost"
+          <Button
+            type="text"
             className="link-button-component"
             onClick={this.onTrustDirectory}
           >
             将此目录添加到例外列表
-          </HeroButton>
+          </Button>
           后继续。
         </p>
       </>
@@ -201,13 +200,13 @@ export class AddExistingRepository extends React.Component<
         <p>此目录似乎不是 Git 仓库。</p>
         <p>
           要在此处
-          <HeroButton
-            variant="ghost"
+          <Button
+            type="text"
             className="link-button-component"
             onClick={this.onCreateRepositoryClicked}
           >
             新建仓库
-          </HeroButton>
+          </Button>
           吗？
         </p>
       </>
@@ -261,15 +260,15 @@ export class AddExistingRepository extends React.Component<
               {this.state.isTrustingRepository && (
                 <Spinner className="icon" size="sm" />
               )}
-              <HeroButton
-                variant="ghost"
-                size="sm"
+              <Button
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
+                onClick={dismiss}
               >
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
-              </HeroButton>
+              </Button>
             </Modal.Header>
             <Form onSubmit={submit} onReset={dismiss}>
               <Fieldset>
@@ -291,34 +290,14 @@ export class AddExistingRepository extends React.Component<
                         onContextMenu={showEditMenu}
                       />
                     </TextField>
-                    <HeroButton
-                      variant="secondary"
-                      className="button-component"
-                      onClick={this.showFilePicker}
-                    >
-                      选择
-                    </HeroButton>
+                    <Button onClick={this.showFilePicker}>选择</Button>
                   </div>
                   {this.renderErrors()}
                 </Modal.Body>
 
                 <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group">
-                    <HeroButton
-                      variant="secondary"
-                      className="button-component"
-                      type="reset"
-                    >
-                      取消
-                    </HeroButton>
-                    <HeroButton
-                      variant="primary"
-                      className="button-component"
-                      type="submit"
-                    >
-                      添加仓库
-                    </HeroButton>
-                  </ButtonGroup>
+                  <Button htmlType="reset">取消</Button>
+                  <Button type="primary" htmlType="submit">添加仓库</Button>
                 </Modal.Footer>
               </Fieldset>
             </Form>

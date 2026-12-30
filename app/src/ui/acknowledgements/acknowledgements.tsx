@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { ModalHost } from '../window/modal-host'
 import { Form } from '../lib/antd-ui/form'
 import { Fieldset } from '../lib/antd-ui/fieldset'
@@ -8,8 +9,6 @@ import { Link } from '../lib/antd-ui/link'
 import { openExternalLink } from '../lib/open-external-link'
 import { Spinner } from '../lib/antd-ui/spinner'
 import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
 import * as Path from 'path'
 import * as Fs from 'fs'
 import * as React from 'react'
@@ -101,9 +100,9 @@ export class Acknowledgements extends React.Component<
       if (license.sourceText) {
         licenseText = license.sourceText
       } else if (license.license) {
-        licenseText = `License: ${license.license}`
+        licenseText = `${license.license} 许可证`
       } else {
-        licenseText = 'Unknown license'
+        licenseText = '未知许可证'
       }
 
       const nameHeader = <h2 key={`${key}-header`}>{nameElement}</h2>
@@ -139,13 +138,13 @@ export class Acknowledgements extends React.Component<
           <>
             <Modal.Header className="dialog-header">
               <Modal.Heading level={1} id={headingId}>
-                License and Open Source Notices
+                许可证和开源声明
               </Modal.Heading>
               <Button
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
+                onClick={dismiss}
               >
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
@@ -162,17 +161,15 @@ export class Acknowledgements extends React.Component<
                     >
                       GitHub Desktop
                     </Link>{' '}
-                    is an open source project published under the MIT License.
-                    You can view the source code and contribute to this project
-                    on{' '}
+                    是根据 MIT 许可证发布的开源项目。你可以在{' '}
                     <Link
                       href={RepositoryURL}
                       className="link-button-component"
                       onClick={openExternalLink}
                     >
                       GitHub
-                    </Link>
-                    .
+                    </Link>{' '}
+                    上查看源代码并参与贡献。
                   </p>
 
                   <p>
@@ -197,7 +194,7 @@ export class Acknowledgements extends React.Component<
 
                   {desktopLicense}
 
-                  <p>GitHub Desktop also distributes these libraries:</p>
+                  <p>GitHub Desktop 还包含以下第三方库。</p>
 
                   {licenses ? (
                     this.renderLicenses(licenses)
@@ -207,15 +204,7 @@ export class Acknowledgements extends React.Component<
                 </Modal.Body>
 
                 <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group">
-                    <Button
-                      variant="primary"
-                      className="button-component"
-                      type="submit"
-                    >
-                      关闭
-                    </Button>
-                  </ButtonGroup>
+                  <Button type="primary" htmlType="submit">关闭</Button>
                 </Modal.Footer>
               </Fieldset>
             </Form>

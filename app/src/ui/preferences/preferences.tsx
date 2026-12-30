@@ -1,10 +1,9 @@
 import { ModalHost } from '../window/modal-host'
-import { Alert, Button, Flex, Form } from 'antd'
+import { Alert, Button, Flex, Form, Typography } from 'antd'
 import { SettingsTabs } from '../lib/settings-tabs'
 import { desktopToken as token } from '../lib/antd-theme'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
-import { Modal } from '../lib/antd-ui/modal'
 import * as React from 'react'
 import { Account, isDotComAccount, isSameAccount } from '../../models/account'
 import { PreferencesTab } from '../../models/preferences'
@@ -64,15 +63,8 @@ import {
   setHooksEnvEnabled,
 } from '../../lib/hooks/config'
 import {
-  DateFormat,
-  TimeFormat,
-  INumberFormat,
-  getPreferAbsoluteDates,
-  getDateFormatPreference,
-  getTimeFormatPreference,
+  type INumberFormat,
   getNumberFormatPreference,
-  setDateFormatPreference,
-  setTimeFormatPreference,
   setNumberFormatPreference,
 } from '../../models/formatting-preferences'
 import {
@@ -180,10 +172,7 @@ interface IPreferencesState {
   // Whether the preferences related to Git hooks environment have been changed
   readonly hooksPreferencesDirty: boolean
 
-  readonly selectedDateFormat?: DateFormat
-  readonly selectedTimeFormat?: TimeFormat
   readonly selectedNumberFormat?: INumberFormat
-  readonly preferAbsoluteDates?: boolean
 }
 
 /**
@@ -250,10 +239,7 @@ export class Preferences extends React.Component<
       cacheGitHookEnv: getCacheHooksEnv(),
       selectedGitHookEnvShell: getGitHookEnvShell(),
       hooksPreferencesDirty: false,
-      selectedDateFormat: getDateFormatPreference(),
-      selectedTimeFormat: getTimeFormatPreference(),
       selectedNumberFormat: getNumberFormatPreference(),
-      preferAbsoluteDates: getPreferAbsoluteDates(),
     }
   }
 
@@ -358,10 +344,19 @@ export class Preferences extends React.Component<
       >
         {({ headingId, dismiss }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex
+              className="dialog-header"
+              align="center"
+              gap={token.marginXS}
+              style={{ padding: `${token.paddingSM}px ${token.paddingLG}px` }}
+            >
+              <Typography.Title
+                level={5}
+                id={headingId}
+                style={{ margin: 0, flex: 1 }}
+              >
                 设置
-              </Modal.Heading>
+              </Typography.Title>
               <Button
                 type="text"
                 size="small"
@@ -370,7 +365,7 @@ export class Preferences extends React.Component<
                 icon={<Octicon symbol={closeIcon} />}
                 onClick={dismiss}
               />
-            </Modal.Header>
+            </Flex>
             <Form layout="vertical" onFinish={this.onSave} onReset={dismiss}>
               {this.renderDisallowedCharactersError()}
               <SettingsTabs
@@ -539,22 +534,10 @@ export class Preferences extends React.Component<
             onAlwaysShowWorktreeListChanged={
               this.onAlwaysShowWorktreeListChanged
             }
-            selectedDateFormat={
-              this.state.selectedDateFormat ?? getDateFormatPreference()
-            }
-            onSelectedDateFormatChanged={this.onSelectedDateFormatChanged}
-            selectedTimeFormat={
-              this.state.selectedTimeFormat ?? getTimeFormatPreference()
-            }
-            onSelectedTimeFormatChanged={this.onSelectedTimeFormatChanged}
             selectedNumberFormat={
               this.state.selectedNumberFormat ?? getNumberFormatPreference()
             }
             onSelectedNumberFormatChanged={this.onSelectedNumberFormatChanged}
-            preferAbsoluteDates={
-              this.state.preferAbsoluteDates ?? getPreferAbsoluteDates()
-            }
-            onPreferAbsoluteDatesChanged={this.onPreferAbsoluteDatesChanged}
           />
         )
         break
@@ -750,22 +733,10 @@ export class Preferences extends React.Component<
     this.setState({ selectedShell: shell })
   }
 
-  private onSelectedDateFormatChanged = (selectedDateFormat: DateFormat) => {
-    this.setState({ selectedDateFormat })
-  }
-
-  private onSelectedTimeFormatChanged = (selectedTimeFormat: TimeFormat) => {
-    this.setState({ selectedTimeFormat })
-  }
-
   private onSelectedNumberFormatChanged = (
     selectedNumberFormat: INumberFormat
   ) => {
     this.setState({ selectedNumberFormat })
-  }
-
-  private onPreferAbsoluteDatesChanged = (preferAbsoluteDates: boolean) => {
-    this.setState({ preferAbsoluteDates })
   }
 
   private onUseCustomEditorChanged = (useCustomEditor: boolean) => {
@@ -811,22 +782,22 @@ export class Preferences extends React.Component<
           )
 
     return (
-      <Modal.Footer className="dialog-footer">
-        <Flex
-          className="preferences-dialog-actions"
-          gap={token.marginXS}
-          justify="end"
-        >
-          <Button htmlType="reset">取消</Button>
-          <Button
-            type="primary"
-            htmlType="submit"
-            disabled={hasDisabledError}
-          >
-            保存
-          </Button>
-        </Flex>
-      </Modal.Footer>
+      <Flex
+        className="dialog-footer preferences-dialog-actions"
+        align="center"
+        gap={token.marginXS}
+        justify="end"
+        style={{
+          padding: `${token.paddingSM}px ${token.paddingLG}px`,
+          background: token.colorBgLayout,
+          borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
+        }}
+      >
+        <Button htmlType="reset">取消</Button>
+        <Button type="primary" htmlType="submit" disabled={hasDisabledError}>
+          保存
+        </Button>
+      </Flex>
     )
   }
 
@@ -1031,20 +1002,8 @@ export class Preferences extends React.Component<
     dispatcher.setDiffCheckMarksSetting(this.state.showDiffCheckMarks)
     dispatcher.setAlwaysShowWorktreeList(this.state.alwaysShowWorktreeList)
 
-    if (this.state.selectedDateFormat !== undefined) {
-      setDateFormatPreference(this.state.selectedDateFormat)
-    }
-
-    if (this.state.selectedTimeFormat !== undefined) {
-      setTimeFormatPreference(this.state.selectedTimeFormat)
-    }
-
     if (this.state.selectedNumberFormat !== undefined) {
       setNumberFormatPreference(this.state.selectedNumberFormat)
-    }
-
-    if (this.state.preferAbsoluteDates !== undefined) {
-      dispatcher.setPreferAbsoluteDates(this.state.preferAbsoluteDates)
     }
 
     this.props.onDismissed()

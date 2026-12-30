@@ -9,11 +9,32 @@ import * as octicons from '../../octicons/octicons.generated'
 
 export type CopilotFileResolutionChoice = 'copilot' | 'ours' | 'theirs'
 
+// 保留发送给 Copilot 的原始上下文，只翻译界面上显示的跳过原因。
+const skippedFileReasons = new Map([
+  ['File path could not be resolved safely', '无法安全地解析文件路径'],
+  ['File path is outside the repository', '文件路径超出仓库范围'],
+  ['File too large to resolve automatically', '文件过大，无法自动解决冲突'],
+  ['File could not be read', '无法读取文件'],
+  ['No conflict markers found', '未找到冲突标记'],
+  [
+    'Conflict contains lines too long to resolve automatically',
+    '冲突中有过长的行，无法自动解决',
+  ],
+  [
+    'Conflict region too large to resolve automatically',
+    '冲突区域过大，无法自动解决',
+  ],
+])
+
+export function getSkippedFileReason(reason: string) {
+  return skippedFileReasons.get(reason) ?? reason
+}
+
 /** Label and icon for each resolution choice. */
 export const resolutionChoices = {
   copilot: { label: 'Copilot', icon: octicons.copilot },
-  ours: { label: 'Current', icon: octicons.chevronLeft },
-  theirs: { label: 'Incoming', icon: octicons.chevronRight },
+  ours: { label: '当前版本', icon: octicons.chevronLeft },
+  theirs: { label: '传入版本', icon: octicons.chevronRight },
 } as const
 
 /**
@@ -67,32 +88,23 @@ export function getDeletedSide(
 }
 
 /**
- * Context menu labels for a delete-vs-modify conflict file. Returns
- * user-friendly labels like "Keep file (from branch-x)" and
- * "Delete file (from branch-y)" mapped to 'ours' and 'theirs'.
+ * 删除与修改冲突时，标明删除和保留操作各自对应的分支。
  */
 export function getDeleteConflictLabels(
   status: ManualConflict,
   ourBranch?: string,
   theirBranch?: string
 ): { readonly oursLabel: string; readonly theirsLabel: string } {
-  const deletedSide = getDeletedSide(status)
-
-  if (deletedSide === 'ours') {
-    const keepSuffix = theirBranch ? ` from ${theirBranch}` : ''
-    const deleteSuffix = ourBranch ? ` on ${ourBranch}` : ''
-    return {
-      oursLabel: `Delete file${deleteSuffix}`,
-      theirsLabel: `Keep file${keepSuffix}`,
-    }
-  }
-
-  const keepSuffix = ourBranch ? ` from ${ourBranch}` : ''
-  const deleteSuffix = theirBranch ? ` on ${theirBranch}` : ''
-  return {
-    oursLabel: `Keep file${keepSuffix}`,
-    theirsLabel: `Delete file${deleteSuffix}`,
-  }
+  const deletedByUs = getDeletedSide(status) === 'ours'
+  const deletedBranch = deletedByUs ? ourBranch : theirBranch
+  const keptBranch = deletedByUs ? theirBranch : ourBranch
+  const deleteLabel = deletedBranch
+    ? `删除文件（${deletedBranch} 上已删除）`
+    : '删除文件'
+  const keepLabel = keptBranch ? `保留 ${keptBranch} 上的文件` : '保留文件'
+  return deletedByUs
+    ? { oursLabel: deleteLabel, theirsLabel: keepLabel }
+    : { oursLabel: keepLabel, theirsLabel: deleteLabel }
 }
 
 /**
@@ -110,10 +122,10 @@ export function getDeleteConflictChoiceLabel(
   }
 
   if (deletedSide === 'ours') {
-    return choice === 'ours' ? 'Delete file' : 'Keep file'
+    return choice === 'ours' ? '删除文件' : '保留文件'
   }
 
-  return choice === 'ours' ? 'Keep file' : 'Delete file'
+  return choice === 'ours' ? '保留文件' : '删除文件'
 }
 
 /**
@@ -129,11 +141,9 @@ export function getOursTheirsLabels(
     return getDeleteConflictLabels(status, ourBranch, theirBranch)
   }
 
-  const oursLabel = ourBranch
-    ? `Use current file from ${ourBranch}`
-    : 'Use current file'
+  const oursLabel = ourBranch ? `使用当前版本（${ourBranch}）` : '使用当前版本'
   const theirsLabel = theirBranch
-    ? `Use incoming file from ${theirBranch}`
-    : 'Use incoming file'
+    ? `使用传入版本（${theirBranch}）`
+    : '使用传入版本'
   return { oursLabel, theirsLabel }
 }

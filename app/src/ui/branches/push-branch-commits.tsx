@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { Chip } from '../lib/antd-ui/chip'
 import { ModalHost } from '../window/modal-host'
 import { Form } from '../lib/antd-ui/form'
@@ -7,9 +8,6 @@ import { x as closeIcon } from '../octicons/octicons.generated'
 import { Spinner } from '../lib/antd-ui/spinner'
 
 import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
-import { interceptFormClick } from '../dialog/form-actions'
 import * as React from 'react'
 import { Dispatcher } from '../dispatcher'
 import { Branch } from '../../models/branch'
@@ -91,10 +89,10 @@ export class PushBranchCommits extends React.Component<
                 <Spinner className="icon" size="sm" />
               )}
               <Button
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
+                onClick={dismiss}
               >
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
@@ -156,40 +154,24 @@ export class PushBranchCommits extends React.Component<
   }
 
   private renderButtonGroup() {
-    if (renderPublishView(this.props.unPushedCommits)) {
-      return (
-        <ButtonGroup className="button-group">
-          <Button variant="secondary" className="button-component" type="reset">
-            取消
-          </Button>
-          <Button variant="primary" className="button-component" type="submit">
-            发布分支
-          </Button>
-        </ButtonGroup>
-      )
-    }
-
+    const publish = renderPublishView(this.props.unPushedCommits)
     return (
-      <ButtonGroup className="button-group">
-        <Button
-          variant="secondary"
-          className="button-component"
-          type="reset"
-          render={interceptFormClick(this.onCreateWithoutPushButtonClick)}
-        >
-          不推送，直接创建
+      <>
+        {publish ? (
+          <Button htmlType="reset">取消</Button>
+        ) : (
+          <Button onClick={this.onCreateWithoutPushButtonClick}>
+            不推送，直接创建
+          </Button>
+        )}
+        <Button type="primary" htmlType="submit">
+          {publish ? '发布分支' : '推送提交'}
         </Button>
-        <Button variant="primary" className="button-component" type="submit">
-          推送提交
-        </Button>
-      </ButtonGroup>
+      </>
     )
   }
 
-  private onCreateWithoutPushButtonClick = (
-    e: React.MouseEvent<HTMLButtonElement>
-  ) => {
-    e.preventDefault()
+  private onCreateWithoutPushButtonClick = () => {
     this.props.onConfirm(this.props.repository, this.props.branch)
     this.props.onDismissed()
   }

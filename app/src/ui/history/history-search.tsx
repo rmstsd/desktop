@@ -292,10 +292,11 @@ export function HistorySearch({
           autoFocus={true}
           classNames={{ root: 'history-search-menu' }}
           styles={{
-            root: { minWidth: token.controlHeight * 6 },
+            root: { width: 'max-content' },
+            menu: { padding: token.paddingXXS / 2 },
             item: {
-              paddingBlock: token.paddingXXS,
-              paddingInline: token.paddingXS,
+              paddingBlock: token.paddingXXS / 2,
+              paddingInline: token.paddingXXS,
             },
           }}
           onOpenChange={(next, info) => {

@@ -95,9 +95,7 @@ export class PushProtectionErrorDialog extends React.Component<
                 id={headingId}
                 style={{ margin: 0, flex: 1 }}
               >
-                {__DARWIN__
-                  ? 'Push Blocked: Secret Detected'
-                  : 'Push blocked: secret detected'}
+                检测到机密信息，推送已被阻止
               </Typography.Title>
               <Button
                 type="text"
@@ -129,12 +127,12 @@ export class PushProtectionErrorDialog extends React.Component<
                       className="link-button-component"
                       onClick={openExternalLink}
                     >
-                      Secret Scanning
-                    </Typography.Link>{' '}
-                    found secret(s) in the commit(s) you attempted to push.{' '}
+                      机密扫描
+                    </Typography.Link>
+                    在你尝试推送的提交中检测到了机密信息。
                   </p>
                   <p>
-                    Allowing secrets risks exposure. Consider{' '}
+                    允许推送可能导致机密信息泄露。建议
                     <Typography.Link
                       href="https://docs.github.com/code-security/secret-scanning/working-with-secret-scanning-and-push-protection/working-with-push-protection-in-the-github-ui#resolving-a-blocked-commit"
                       className="link-button-component"
@@ -143,18 +141,16 @@ export class PushProtectionErrorDialog extends React.Component<
                         this.props.onRemediationInstructionsLinkClick()
                       }}
                     >
-                      removing the secret from your commit and commit history.
+                      从当前提交和提交历史中移除机密信息
                     </Typography.Link>
+                    。
                   </p>
-                  Exposing this secret can allow someone to:
+                  机密信息一旦泄露，其他人可能会利用它进行以下操作。
                   <ul>
-                    <li>Verify the identity of the secret(s)</li>
-                    <li>Know which resources the secret(s) can access</li>
-                    <li>Act on behalf of the secret's owner</li>
-                    <li>
-                      Push the secret(s) to this repository without being
-                      blocked
-                    </li>
+                    <li>验证该机密信息所对应的身份</li>
+                    <li>了解该机密信息可访问的资源</li>
+                    <li>以机密信息所有者的身份执行操作</li>
+                    <li>将该机密信息推送到此仓库，且不再受到拦截</li>
                   </ul>
                   {this.renderSecrets()}
                 </div>
@@ -210,9 +206,11 @@ export class PushProtectionErrorDialog extends React.Component<
             openExternalLink(event)
             this.props.onDelegatedBypassLinkClick()
           }}
-          {...controlAttributes({ label: `Bypass ${secret.description}` })}
+          {...controlAttributes({
+            label: `申请绕过对 ${secret.description} 的推送保护`,
+          })}
         >
-          Bypass
+          申请绕过
         </Typography.Link>
       )
     }
@@ -220,7 +218,7 @@ export class PushProtectionErrorDialog extends React.Component<
     if (this.state.secretsBypassed.get(secret.id)) {
       return (
         <span className="bypass-success">
-          Bypassed{' '}
+          已绕过{' '}
           <Octicon symbol={octicons.check} className="bypass-success" />{' '}
         </span>
       )
@@ -231,9 +229,11 @@ export class PushProtectionErrorDialog extends React.Component<
         type="text"
         className="link-button-component"
         onClick={this.bypassSecret(secret)}
-        {...controlAttributes({ label: `Bypass ${secret.description}` })}
+        {...controlAttributes({
+          label: `绕过对 ${secret.description} 的推送保护`,
+        })}
       >
-        Bypass
+        绕过保护
       </Button>
     )
   }

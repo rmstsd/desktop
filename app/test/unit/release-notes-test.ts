@@ -71,7 +71,7 @@ describe('release-notes', () => {
 
       const result = getReleaseSummary(oneOhEleveRelease)
       assert.equal(result.latestVersion, '1.0.11')
-      assert(result.datePublished.includes('2017'))
+      assert.equal(result.datePublished, oneOhEleveRelease.pub_date)
       assert.equal(result.bugfixes.length, 8)
       assert.equal(result.enhancements.length, 12)
     })
@@ -113,7 +113,7 @@ describe('release-notes', () => {
 
       const result = getReleaseSummary(oneOhTenRelease)
       assert.equal(result.latestVersion, '1.0.10')
-      assert(result.datePublished.includes('2017'))
+      assert.equal(result.datePublished, oneOhTenRelease.pub_date)
       assert.equal(result.bugfixes.length, 10)
       assert.equal(result.enhancements.length, 16)
     })
@@ -137,7 +137,7 @@ describe('release-notes', () => {
 
       const result = getReleaseSummary(oneOhNineRelease)
       assert.equal(result.latestVersion, '1.0.9')
-      assert(result.datePublished.includes('2017'))
+      assert.equal(result.datePublished, oneOhNineRelease.pub_date)
       assert.equal(result.bugfixes.length, 4)
       assert.equal(result.enhancements.length, 4)
     })

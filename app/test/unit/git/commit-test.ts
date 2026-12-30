@@ -37,6 +37,7 @@ import {
   DiffType,
 } from '../../../src/models/diff'
 import { getStatusOrThrow } from '../../helpers/status'
+import { isolateGitConfig } from '../../helpers/git-config'
 import { ManualConflictResolution } from '../../../src/models/manual-conflict-resolution'
 import { isConflictedFile } from '../../../src/lib/status'
 
@@ -809,6 +810,8 @@ describe('git/commit', () => {
 
     describe('with no changes', () => {
       it('throws an error', async t => {
+        // A user-defined commit.template can fail before Git checks the index.
+        await isolateGitConfig(t)
         const repository = new Repository(
           await setupFixtureRepository(t, 'test-repo'),
           -1,
@@ -818,7 +821,7 @@ describe('git/commit', () => {
         const status = await getStatusOrThrow(repository)
         await assert.rejects(
           () => createMergeCommit(repository, status.workingDirectory.files),
-          /There are no changes to commit./
+          /没有可提交的更改。/
         )
       })
     })

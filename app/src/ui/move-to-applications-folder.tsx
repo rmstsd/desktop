@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { ModalHost } from './window/modal-host'
 import { Form } from './lib/antd-ui/form'
 import { Fieldset } from './lib/antd-ui/fieldset'
@@ -7,9 +8,6 @@ import { x as closeIcon } from './octicons/octicons.generated'
 import { Checkbox } from './lib/antd-ui/checkbox'
 import { Label } from './lib/antd-ui/label'
 import { Modal } from './lib/antd-ui/modal'
-import { ButtonGroup } from './lib/antd-ui/button-group'
-import { Button } from './lib/antd-ui/button'
-import { interceptFormClick } from './dialog/form-actions'
 import { Tooltip } from './lib/antd-ui/tooltip'
 import * as React from 'react'
 
@@ -52,13 +50,13 @@ export class MoveToApplicationsFolder extends React.Component<
           <>
             <Modal.Header className="dialog-header">
               <Modal.Heading level={1} id={headingId}>
-                Move GitHub Desktop to the Applications folder?
+                要将 GitHub Desktop 移至“应用程序”文件夹吗？
               </Modal.Heading>
               <Button
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
+                onClick={dismiss}
               >
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
@@ -68,14 +66,10 @@ export class MoveToApplicationsFolder extends React.Component<
               <Fieldset>
                 <Modal.Body className="dialog-content">
                   <p>
-                    We've detected that you're not running GitHub Desktop from
-                    the Applications folder of your machine. This could cause
-                    problems with the app, including impacting your ability to
-                    sign in.
+                    GitHub Desktop 当前从“应用程序”文件夹以外的位置运行，可能会导致登录失败等问题。
                   </p>
                   <p>
-                    Do you want to move GitHub Desktop to the Applications
-                    folder now? This will also restart the app.
+                    移至“应用程序”文件夹后，GitHub Desktop 将自动重新启动。
                   </p>
                   <div className="move-to-applications-preference">
                     <Checkbox
@@ -88,7 +82,7 @@ export class MoveToApplicationsFolder extends React.Component<
                         <Checkbox.Control>
                           <Checkbox.Indicator />
                         </Checkbox.Control>
-                        <Label>Do not show this message again</Label>
+                        <Label>不再显示此提示</Label>
                       </Checkbox.Content>
                     </Checkbox>
                   </div>
@@ -105,29 +99,13 @@ export class MoveToApplicationsFolder extends React.Component<
   private renderFooter() {
     return (
       <Modal.Footer className="dialog-footer">
-        <ButtonGroup className="button-group">
-          <Button
-            variant="secondary"
-            className="button-component"
-            type="reset"
-            render={interceptFormClick(this.onNotNow)}
-          >
-            Not Now
-          </Button>
-          <Tooltip delay={400}>
-            <Button
-              variant="primary"
-              className="button-component"
-              type="submit"
-            >
-              Move and Restart
-            </Button>
-            <Tooltip.Content>
-              This will move GitHub Desktop to the Applications folder in your
-              machine and restart the app.
-            </Tooltip.Content>
-          </Tooltip>
-        </ButtonGroup>
+        <Button onClick={this.onNotNow}>暂不移动</Button>
+        <Tooltip delay={400}>
+          <Button type="primary" htmlType="submit">移动并重启</Button>
+          <Tooltip.Content>
+            将 GitHub Desktop 移至“应用程序”文件夹并重新启动应用。
+          </Tooltip.Content>
+        </Tooltip>
       </Modal.Footer>
     )
   }

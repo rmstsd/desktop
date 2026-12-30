@@ -90,7 +90,7 @@ it('acquires refreshable credentials before creating a Copilot runtime session',
         gitHubTokenProvider: tokenProvider,
         onPermissionRequest: async () => ({ kind: 'reject' }),
       }),
-      /Unable to renew your GitHub session/
+      /无法续期 GitHub 会话/
     )
     assert.strictEqual(tokenProvider.mock.callCount(), 1)
     assert.strictEqual(

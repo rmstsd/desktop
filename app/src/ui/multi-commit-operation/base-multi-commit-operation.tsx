@@ -11,6 +11,7 @@ import { ConflictsDialog } from './dialog/conflicts-dialog'
 import { ConfirmAbortDialog } from './dialog/confirm-abort-dialog'
 import { ProgressDialog } from './dialog/progress-dialog'
 import { WarnForcePushDialog } from './dialog/warn-force-push-dialog'
+import { operationNames } from './operation-name'
 import { PopupType } from '../../models/popup'
 import { Account } from '../../models/account'
 import { IAPIRepoRuleset } from '../../lib/api'
@@ -162,6 +163,7 @@ export abstract class BaseMultiCommitOperation extends React.Component<IMultiCom
   public render() {
     const { state } = this.props
     const { step } = state
+    const operation = operationNames[state.operationDetail.kind]
 
     switch (step.kind) {
       case MultiCommitOperationStepKind.ChooseBranch: {
@@ -169,10 +171,7 @@ export abstract class BaseMultiCommitOperation extends React.Component<IMultiCom
       }
       case MultiCommitOperationStepKind.ShowProgress:
         return (
-          <ProgressDialog
-            progress={state.progress}
-            operation={state.operationDetail.kind}
-          />
+          <ProgressDialog progress={state.progress} operation={operation} />
         )
       case MultiCommitOperationStepKind.ShowCopilotConflictsLoading:
       case MultiCommitOperationStepKind.ShowCopilotConflicts:
@@ -187,14 +186,8 @@ export abstract class BaseMultiCommitOperation extends React.Component<IMultiCom
           state,
         } = this.props
 
-        const { userHasResolvedConflicts, operationDetail } = state
+        const { userHasResolvedConflicts } = state
         const { manualResolutions, ourBranch, theirBranch } = step.conflictState
-
-        const operation = __DARWIN__
-          ? operationDetail.kind
-          : operationDetail.kind.toLowerCase()
-        const submit = `Continue ${operation}`
-        const abort = `Abort ${operation}`
 
         return (
           <ConflictsDialog
@@ -206,9 +199,9 @@ export abstract class BaseMultiCommitOperation extends React.Component<IMultiCom
             ourBranch={ourBranch}
             theirBranch={theirBranch}
             manualResolutions={manualResolutions}
-            headerTitle={`Resolve conflicts before ${operationDetail.kind}`}
-            submitButton={submit}
-            abortButton={abort}
+            headerTitle={`请先解决冲突再继续${operation}`}
+            submitButton={`继续${operation}`}
+            abortButton={`中止${operation}`}
             onSubmit={this.onContinueAfterConflicts}
             onAbort={this.onConfirmingAbort}
             onDismissed={this.onConflictsDialogDismissed}
@@ -221,7 +214,7 @@ export abstract class BaseMultiCommitOperation extends React.Component<IMultiCom
       case MultiCommitOperationStepKind.ConfirmAbort:
         return (
           <ConfirmAbortDialog
-            operation={this.props.state.operationDetail.kind}
+            operation={operation}
             onConfirmAbort={this.onAbort}
             onReturnToConflicts={this.moveToConflictState}
           />

@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { Chip } from '../lib/antd-ui/chip'
 import { ModalHost } from '../window/modal-host'
 import { Form } from '../lib/antd-ui/form'
@@ -9,9 +10,6 @@ import { Label } from '../lib/antd-ui/label'
 import { showEditMenu } from '../lib/edit-menu'
 import { TextField } from '../lib/antd-ui/textfield'
 import { Input } from '../lib/antd-ui/input'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
-import { interceptFormClick } from '../dialog/form-actions'
 import { Modal } from '../lib/antd-ui/modal'
 import { Alert } from '../lib/antd-ui/alert'
 import { stop as stopIcon } from '../octicons/octicons.generated'
@@ -144,24 +142,14 @@ export class SignIn extends React.Component<ISignInProps, ISignInState> {
 
     return (
       <Modal.Footer className="dialog-footer">
-        <ButtonGroup className="button-group">
-          <Button
-            variant="secondary"
-            className="button-component"
-            type="reset"
-            render={interceptFormClick(this.onDismissed)}
-          >
-            取消
-          </Button>
-          <Button
-            variant="primary"
-            className="button-component"
-            type="submit"
-            isDisabled={disableSubmit || state.loading}
-          >
-            {primaryButtonText}
-          </Button>
-        </ButtonGroup>
+        <Button htmlType="reset">取消</Button>
+        <Button
+          type="primary"
+          htmlType="submit"
+          disabled={disableSubmit || state.loading}
+        >
+          {primaryButtonText}
+        </Button>
       </Modal.Footer>
     )
   }
@@ -279,10 +267,10 @@ export class SignIn extends React.Component<ISignInProps, ISignInState> {
               </Modal.Heading>
               {state.loading && <Spinner className="icon" size="sm" />}
               <Button
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
+                onClick={dismiss}
               >
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />

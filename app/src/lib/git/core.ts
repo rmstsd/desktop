@@ -493,117 +493,115 @@ export function getDescriptionForError(
   stderr: string
 ): string | null {
   if (isAuthFailureError(error)) {
-    const menuHint = __DARWIN__
-      ? 'GitHub Desktop > Settings.'
-      : 'File > Options.'
-    return `Authentication failed. Some common reasons include:
+    const menuHint = __DARWIN__ ? 'GitHub Desktop > 设置' : '文件 > 选项'
+    return `身份验证失败。请检查以下常见原因。
 
-- You are not logged in to your account: see ${menuHint}
-- You may need to log out and log back in to refresh your token.
-- You do not have permission to access this repository.
-- The repository is archived on GitHub. Check the repository settings to confirm you are still permitted to push commits.
-- If you use SSH authentication, check that your key is added to the ssh-agent and associated with your account.
-- If you use SSH authentication, ensure the host key verification passes for your repository hosting service.
-- If you used username / password authentication, you might need to use a Personal Access Token instead of your account password. Check the documentation of your repository hosting service.`
+- 你可能尚未登录账户。请在“${menuHint}”中查看登录状态。
+- 你可能需要退出账户并重新登录，以刷新令牌。
+- 你可能没有访问此仓库的权限。
+- 仓库可能已在 GitHub 上归档。请检查仓库设置，确认你仍有权限推送提交。
+- 如果使用 SSH 身份验证，请确认密钥已添加到 ssh-agent 并关联到你的账户。
+- 如果使用 SSH 身份验证，请确认仓库托管服务的主机密钥已通过验证。
+- 如果使用用户名和密码登录，你可能需要用个人访问令牌（Personal Access Token）代替账户密码。请查阅仓库托管服务的文档。`
   }
 
   switch (error) {
     case DugiteError.BadConfigValue:
       const errorInfo = parseBadConfigValueErrorInfo(stderr)
       if (errorInfo === null) {
-        return 'Unsupported git configuration value.'
+        return 'Git 配置值不受支持。'
       }
 
-      return `Unsupported value '${errorInfo.value}' for git config key '${errorInfo.key}'`
+      return `Git 配置项“${errorInfo.key}”不支持值“${errorInfo.value}”。`
     case DugiteError.SSHKeyAuditUnverified:
-      return 'The SSH key is unverified.'
+      return 'SSH 密钥尚未通过验证。'
     case DugiteError.RemoteDisconnection:
-      return 'The remote disconnected. Check your Internet connection and try again.'
+      return '远程服务器已断开连接。请检查网络连接后重试。'
     case DugiteError.HostDown:
-      return 'The host is down. Check your Internet connection and try again.'
+      return '主机不可用。请检查网络连接后重试。'
     case DugiteError.RebaseConflicts:
-      return 'We found some conflicts while trying to rebase. Please resolve the conflicts before continuing.'
+      return '变基时发生冲突。请先解决冲突再继续。'
     case DugiteError.MergeConflicts:
-      return 'We found some conflicts while trying to merge. Please resolve the conflicts and commit the changes.'
+      return '合并时发生冲突。请解决冲突并提交更改。'
     case DugiteError.HTTPSRepositoryNotFound:
     case DugiteError.SSHRepositoryNotFound:
-      return 'The repository does not seem to exist anymore. You may not have access, or it may have been deleted or renamed.'
+      return '找不到此仓库。你可能没有访问权限，或者仓库已被删除或重命名。'
     case DugiteError.PushNotFastForward:
-      return 'The repository has been updated since you last pulled. Try pulling before pushing.'
+      return '自上次拉取以来，远程仓库已有更新。请尝试先拉取再推送。'
     case DugiteError.BranchDeletionFailed:
-      return 'Could not delete the branch. It was probably already deleted.'
+      return '无法删除此分支。它可能已被删除。'
     case DugiteError.DefaultBranchDeletionFailed:
-      return `The branch is the repository's default branch and cannot be deleted.`
+      return '此分支是仓库的默认分支，无法删除。'
     case DugiteError.RevertConflicts:
-      return 'To finish reverting, please merge and commit the changes.'
+      return '请合并并提交更改以完成还原。'
     case DugiteError.EmptyRebasePatch:
-      return 'There aren’t any changes left to apply.'
+      return '没有剩余的更改可应用。'
     case DugiteError.NoMatchingRemoteBranch:
-      return 'There aren’t any remote branches that match the current branch.'
+      return '没有与当前分支匹配的远程分支。'
     case DugiteError.NothingToCommit:
-      return 'There are no changes to commit.'
+      return '没有可提交的更改。'
     case DugiteError.NoSubmoduleMapping:
-      return 'A submodule was removed from .gitmodules, but the folder still exists in the repository. Delete the folder, commit the change, then try again.'
+      return '子模块已从 .gitmodules 中移除，但对应的文件夹仍在仓库中。请删除该文件夹并提交更改，然后重试。'
     case DugiteError.SubmoduleRepositoryDoesNotExist:
-      return 'A submodule points to a location which does not exist.'
+      return '子模块指向的位置不存在。'
     case DugiteError.InvalidSubmoduleSHA:
-      return 'A submodule points to a commit which does not exist.'
+      return '子模块指向的提交不存在。'
     case DugiteError.LocalPermissionDenied:
-      return 'Permission denied.'
+      return '权限不足。'
     case DugiteError.InvalidMerge:
-      return 'This is not something we can merge.'
+      return '无法合并此目标。'
     case DugiteError.InvalidRebase:
-      return 'This is not something we can rebase.'
+      return '无法对此目标执行变基。'
     case DugiteError.NonFastForwardMergeIntoEmptyHead:
-      return 'The merge you attempted is not a fast-forward, so it cannot be performed on an empty branch.'
+      return '此次合并无法快进，因此不能在空分支上执行。'
     case DugiteError.PatchDoesNotApply:
-      return 'The requested changes conflict with one or more files in the repository.'
+      return '要应用的更改与仓库中的一个或多个文件冲突。'
     case DugiteError.BranchAlreadyExists:
-      return 'A branch with that name already exists.'
+      return '同名分支已存在。'
     case DugiteError.BadRevision:
-      return 'Bad revision.'
+      return '修订版本无效。'
     case DugiteError.NotAGitRepository:
-      return 'This is not a git repository.'
+      return '此目录不是 Git 仓库。'
     case DugiteError.ProtectedBranchForcePush:
-      return 'This branch is protected from force-push operations.'
+      return '此分支受保护，不允许强制推送。'
     case DugiteError.ProtectedBranchRequiresReview:
-      return 'This branch is protected and any changes requires an approved review. Open a pull request with changes targeting this branch instead.'
+      return '此分支受保护，所有更改都必须通过审查。请创建以该分支为目标的拉取请求，提交更改以供审查。'
     case DugiteError.PushWithFileSizeExceedingLimit:
-      return "The push operation includes a file which exceeds GitHub's file size restriction of 100MB. Please remove the file from history and try again."
+      return '此次推送包含超过 GitHub 单个文件大小限制（100 MB）的文件。请从提交历史中移除该文件，然后重试。'
     case DugiteError.HexBranchNameRejected:
-      return 'The branch name cannot be a 40-character string of hexadecimal characters, as this is the format that Git uses for representing objects.'
+      return '分支名称不能是由 40 个十六进制字符组成的字符串，因为 Git 使用这种格式标识对象。'
     case DugiteError.ForcePushRejected:
-      return 'The force push has been rejected for the current branch.'
+      return '对当前分支的强制推送被拒绝。'
     case DugiteError.InvalidRefLength:
-      return 'A ref cannot be longer than 255 characters.'
+      return 'Git 引用的长度不能超过 255 个字符。'
     case DugiteError.CannotMergeUnrelatedHistories:
-      return 'Unable to merge unrelated histories in this repository.'
+      return '无法在此仓库中合并没有共同祖先的提交历史。'
     case DugiteError.PushWithPrivateEmail:
-      return 'Cannot push these commits as they contain an email address marked as private on GitHub. To push anyway, visit https://github.com/settings/emails, uncheck "Keep my email address private", then switch back to GitHub Desktop to push your commits. You can then enable the setting again.'
+      return '这些提交包含你在 GitHub 上设为私密的电子邮件地址，因此无法推送。如果仍要推送，请在 https://github.com/settings/emails 中取消勾选“Keep my email address private”（将我的电子邮件地址设为私密），然后返回 GitHub Desktop 推送提交。推送后可以重新启用该设置。'
     case DugiteError.LFSAttributeDoesNotMatch:
-      return 'Git LFS attribute found in global Git configuration does not match expected value.'
+      return '全局 Git 配置中的 Git LFS 属性与预期值不符。'
     case DugiteError.ProtectedBranchDeleteRejected:
-      return 'This branch cannot be deleted from the remote repository because it is marked as protected.'
+      return '此分支受保护，无法从远程仓库中删除。'
     case DugiteError.ProtectedBranchRequiredStatus:
-      return 'The push was rejected by the remote server because a required status check has not been satisfied.'
+      return '由于未通过必需的状态检查，远程服务器拒绝了此次推送。'
     case DugiteError.BranchRenameFailed:
-      return 'The branch could not be renamed.'
+      return '无法重命名此分支。'
     case DugiteError.PathDoesNotExist:
-      return 'The path does not exist on disk.'
+      return '磁盘上不存在此路径。'
     case DugiteError.InvalidObjectName:
-      return 'The object was not found in the Git repository.'
+      return '在 Git 仓库中找不到此对象。'
     case DugiteError.OutsideRepository:
-      return 'This path is not a valid path inside the repository.'
+      return '此路径不是仓库内的有效路径。'
     case DugiteError.LockFileAlreadyExists:
-      return 'A lock file already exists in the repository, which blocks this operation from completing.'
+      return '仓库中已有锁文件，无法完成此操作。'
     case DugiteError.NoMergeToAbort:
-      return 'There is no merge in progress, so there is nothing to abort.'
+      return '当前没有正在进行的合并，无法中止。'
     case DugiteError.NoExistingRemoteBranch:
-      return 'The remote branch does not exist.'
+      return '远程分支不存在。'
     case DugiteError.LocalChangesOverwritten:
-      return 'Unable to switch branches as there are working directory changes which would be overwritten. Please commit or stash your changes.'
+      return '切换分支会覆盖工作目录中的更改，因此无法切换。请先提交或贮藏这些更改。'
     case DugiteError.UnresolvedConflicts:
-      return 'There are unresolved conflicts in the working directory.'
+      return '工作目录中仍有未解决的冲突。'
     case DugiteError.ConfigLockFileAlreadyExists:
       // Added in dugite 1.88.0 (https://github.com/desktop/dugite/pull/386)
       // in support of https://github.com/desktop/desktop/issues/8675 but we're
@@ -614,7 +612,7 @@ export function getDescriptionForError(
     case DugiteError.RemoteAlreadyExists:
       return null
     case DugiteError.TagAlreadyExists:
-      return 'A tag with that name already exists'
+      return '同名标签已存在。'
     case DugiteError.MergeWithLocalChanges:
     case DugiteError.RebaseWithLocalChanges:
     case DugiteError.GPGFailedToSignData:
@@ -625,7 +623,7 @@ export function getDescriptionForError(
     case DugiteError.PushWithSecretDetected:
       return null
     default:
-      return assertNever(error, `Unknown error: ${error}`)
+      return assertNever(error, `未知的 Git 错误（${error}）`)
   }
 }
 

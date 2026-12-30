@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { ModalHost } from '../window/modal-host'
 import { Form } from '../lib/antd-ui/form'
 import { Fieldset } from '../lib/antd-ui/fieldset'
@@ -6,8 +7,6 @@ import { x as closeIcon } from '../octicons/octicons.generated'
 import { Spinner } from '../lib/antd-ui/spinner'
 
 import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
 import { Tooltip } from '../lib/antd-ui/tooltip'
 import * as React from 'react'
 
@@ -74,10 +73,10 @@ export class LocalChangesOverwrittenDialog extends React.Component<
               </Modal.Heading>
               {this.state.stashing && <Spinner className="icon" size="sm" />}
               <Button
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
+                onClick={dismiss}
               >
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
@@ -134,38 +133,20 @@ export class LocalChangesOverwrittenDialog extends React.Component<
     if (!this.canStashChanges) {
       return (
         <Modal.Footer className="dialog-footer">
-          <ButtonGroup className="button-group">
-            <Button
-              variant="primary"
-              className="button-component"
-              type="submit"
-            >
-              关闭
-            </Button>
-          </ButtonGroup>
+          <Button type="primary" htmlType="submit">关闭</Button>
         </Modal.Footer>
       )
     }
 
     return (
       <Modal.Footer className="dialog-footer">
-        <ButtonGroup className="button-group">
-          <Button variant="secondary" className="button-component" type="reset">
-            关闭
-          </Button>
-          <Tooltip delay={400}>
-            <Button
-              variant="primary"
-              className="button-component"
-              type="submit"
-            >
-              贮藏更改并继续
-            </Button>
-            <Tooltip.Content>
-              将当前更改保存到贮藏中，稍后可以恢复。
-            </Tooltip.Content>
-          </Tooltip>
-        </ButtonGroup>
+        <Button htmlType="reset">关闭</Button>
+        <Tooltip delay={400}>
+          <Button type="primary" htmlType="submit">贮藏更改并继续</Button>
+          <Tooltip.Content>
+            将当前更改保存到贮藏中，稍后可以恢复。
+          </Tooltip.Content>
+        </Tooltip>
       </Modal.Footer>
     )
   }

@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { ModalHost } from '../window/modal-host'
 import { Form } from '../lib/antd-ui/form'
 import { Octicon } from '../octicons'
@@ -8,8 +9,6 @@ import { Label } from '../lib/antd-ui/label'
 import { RadioGroup } from '../lib/antd-ui/radio-group'
 import { Fieldset } from '../lib/antd-ui/fieldset'
 import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
 import * as React from 'react'
 
 import {
@@ -99,10 +98,10 @@ export class ChooseForkSettings extends React.Component<
                 </>
               </Modal.Heading>
               <Button
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
+                onClick={dismiss}
               >
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
@@ -172,22 +171,8 @@ export class ChooseForkSettings extends React.Component<
                 </Modal.Body>
 
                 <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group">
-                    <Button
-                      variant="secondary"
-                      className="button-component"
-                      type="reset"
-                    >
-                      取消
-                    </Button>
-                    <Button
-                      variant="primary"
-                      className="button-component"
-                      type="submit"
-                    >
-                      继续
-                    </Button>
-                  </ButtonGroup>
+                  <Button htmlType="reset">取消</Button>
+                  <Button type="primary" htmlType="submit">继续</Button>
                 </Modal.Footer>
               </Fieldset>
             </Form>

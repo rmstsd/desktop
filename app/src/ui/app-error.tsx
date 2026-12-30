@@ -204,7 +204,7 @@ export class AppError extends React.Component<IAppErrorProps, IAppErrorState> {
       return (
         <p>
           是否重新克隆{' '}
-          <Typography.Text code={true}>{retryAction.name}</Typography.Text>?
+          <Typography.Text code={true}>{retryAction.name}</Typography.Text>？
         </p>
       )
     }

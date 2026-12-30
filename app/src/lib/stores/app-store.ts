@@ -63,10 +63,6 @@ import { BranchesTab } from '../../models/branches-tab'
 import { CloneRepositoryTab } from '../../models/clone-repository-tab'
 import { CloningRepository } from '../../models/cloning-repository'
 import {
-  getPreferAbsoluteDates,
-  setPreferAbsoluteDates,
-} from '../../models/formatting-preferences'
-import {
   Commit,
   ICommitContext,
   CommitOneLine,
@@ -302,7 +298,7 @@ import {
   findShellOrDefault,
   launchCustomShell,
   launchShell,
-  parse as parseShell,
+  resolveShellPreference,
   Shell,
 } from '../shells'
 import { ILaunchStats, StatsStore } from '../stats'
@@ -446,7 +442,6 @@ import {
 import { ValidNotificationPullRequestReview } from '../valid-notification-pull-request-review'
 import { determineMergeability } from '../git/merge-tree'
 import { PopupManager } from '../popup-manager'
-import { resizableComponentClass } from '../../ui/resizable'
 import { compare } from '../compare'
 import { parseRepoRules, useRepoRulesLogic } from '../helpers/repo-rules'
 import { RepoRulesInfo } from '../../models/repo-rules'
@@ -700,7 +695,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
 
   private windowState: WindowState | null = null
   private windowZoomFactor: number = 1
-  private resizablePaneActive = false
   private isUpdateAvailableBannerVisible: boolean = false
   private isUpdateShowcaseVisible: boolean = false
 
@@ -787,8 +781,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
 
   private showDiffCheckMarks: boolean = showDiffCheckMarksDefault
   private alwaysShowWorktreeList: boolean = false
-
-  private preferAbsoluteDates: boolean = false
 
   private cachedRepoRulesets = new Map<number, IAPIRepoRuleset>()
 
@@ -1471,12 +1463,10 @@ export class AppStore extends TypedBaseStore<IAppState> {
       showCIStatusPopover: this.showCIStatusPopover,
       notificationsEnabled: getNotificationsEnabled(),
       pullRequestSuggestedNextAction: this.pullRequestSuggestedNextAction,
-      resizablePaneActive: this.resizablePaneActive,
       cachedRepoRulesets: this.cachedRepoRulesets,
       underlineLinks: this.underlineLinks,
       showDiffCheckMarks: this.showDiffCheckMarks,
       alwaysShowWorktreeList: this.alwaysShowWorktreeList,
-      preferAbsoluteDates: this.preferAbsoluteDates,
       updateState: updateStore.state,
       commitMessageGenerationDisclaimerLastSeen:
         this.commitMessageGenerationDisclaimerLastSeen,
@@ -2910,8 +2900,9 @@ export class AppStore extends TypedBaseStore<IAppState> {
       await this.lookupSelectedExternalEditor()
     ).catch(e => log.error('Failed resolving current editor at startup', e))
 
-    const shellValue = localStorage.getItem(shellKey)
-    this.selectedShell = shellValue ? parseShell(shellValue) : DefaultShell
+    this.selectedShell = await resolveShellPreference(
+      localStorage.getItem(shellKey)
+    )
 
     this.updateMenuLabelsForSelectedRepository()
 
@@ -2971,8 +2962,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
       showDiffCheckMarksKey,
       showDiffCheckMarksDefault
     )
-
-    this.preferAbsoluteDates = getPreferAbsoluteDates()
 
     this.commitMessageGenerationDisclaimerLastSeen =
       getNumber(commitMessageGenerationDisclaimerLastSeenKey) ?? null
@@ -3898,7 +3887,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
   ): Promise<void> {
     const status = await this._loadStatus(repository, clearPartialState, true)
     if (status === null) {
-      throw new Error('Could not refresh the repository after assisted commits')
+      throw new Error('辅助提交完成后无法刷新仓库。')
     }
     if (clearPartialState) {
       this.repositoryStateCache.updateChangesState(repository, changes => ({
@@ -4803,7 +4792,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
     const identity = settings.identities.find(i => isSameAccount(i, account))
     if (identity === undefined) {
       throw new Error(
-        'Sign in to the repository account once to initialize its managed commit identity.'
+        '请先登录此仓库关联的账户，以初始化提交身份。'
       )
     }
     return identity
@@ -6051,13 +6040,13 @@ export class AppStore extends TypedBaseStore<IAppState> {
         `refs/heads/${status.currentBranch}` !== branchRef
       ) {
         throw new Error(
-          'Commits were saved locally, but the branch changed before automatic push. Review the current branch and use Push.'
+          '提交已保存在本地，但自动推送前分支发生了变化。请检查当前分支，然后手动推送。'
         )
       }
       const branch = this.getBranchToPush(repository)
       if (branch === undefined || branch.ref !== branchRef) {
         throw new Error(
-          'Commits were saved locally. Refresh the repository and use Push.'
+          '提交已保存在本地。请刷新仓库，然后手动推送。'
         )
       }
       return branch
@@ -6089,11 +6078,11 @@ export class AppStore extends TypedBaseStore<IAppState> {
     const { tip } = state.branchesState
 
     if (tip.kind === TipState.Unborn) {
-      throw new Error('The current branch is unborn.')
+      throw new Error('当前分支尚无提交。')
     }
 
     if (tip.kind === TipState.Detached) {
-      throw new Error('The current repository is in a detached HEAD state.')
+      throw new Error('当前仓库处于分离 HEAD 状态。')
     }
 
     if (tip.kind === TipState.Valid) {
@@ -6188,7 +6177,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
       this.emitError(
         new ErrorWithMetadata(
           new Error(
-            'The repository is busy. Wait for the current operation to finish and try pushing again.'
+            '仓库正忙。请等待当前操作完成后再尝试推送。'
           ),
           {
             repository,
@@ -6424,18 +6413,18 @@ export class AppStore extends TypedBaseStore<IAppState> {
       const remote = gitStore.currentRemote
 
       if (!remote) {
-        throw new Error('The repository has no remotes.')
+        throw new Error('尚未配置远程仓库。')
       }
 
       const state = this.repositoryStateCache.get(repository)
       const tip = state.branchesState.tip
 
       if (tip.kind === TipState.Unborn) {
-        throw new Error('The current branch is unborn.')
+        throw new Error('当前分支尚无提交。')
       }
 
       if (tip.kind === TipState.Detached) {
-        throw new Error('The current repository is in a detached HEAD state.')
+        throw new Error('当前仓库处于分离 HEAD 状态。')
       }
 
       if (tip.kind === TipState.Valid) {
@@ -7268,7 +7257,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
           worktree => worktree.path === Path.normalize(canonicalPath)
         )
         if (worktree === undefined) {
-          throw new Error('Failed to find the newly created worktree')
+          throw new Error('找不到刚创建的工作树。')
         }
         this.statsStore.increment('worktreeCreatedCount')
         await this._switchWorktree(repository, worktree)
@@ -7315,7 +7304,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
 
     if (type.kind !== 'regular' && type.kind !== 'unsafe') {
       throw new Error(
-        `The worktree path '${worktree.path}' does not appear to be a valid Git repository.`
+        `工作树路径“${worktree.path}”似乎未指向有效的 Git 仓库。`
       )
     }
 
@@ -7416,7 +7405,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
           const name = Path.basename(worktreePath)
           this.emitError(
             new Error(
-              `The worktree ${name} is available again and was left in place.`
+              `工作树“${name}”已恢复可用，已保留在原位置。`
             )
           )
         }
@@ -7435,7 +7424,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
         worktrees.find(wt => wt.path === repository.path) ?? null
 
       if (main === undefined) {
-        throw new Error('Could not find main worktree')
+        throw new Error('找不到主工作树。')
       }
 
       // Switch to the main worktree before deleting the current one since the
@@ -7494,7 +7483,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
       (this.isRepositoryBusy(repository) || this.movingWorktrees.has(key))
     ) {
       throw new Error(
-        'The worktree cannot be renamed while an operation is in progress. Please try again once it has finished.'
+        '操作进行期间无法重命名工作树。请等待当前操作完成后再试。'
       )
     }
     if (isCurrentWorktree) {
@@ -9076,7 +9065,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
         if (match === null) {
           this.emitError(
             new ExternalEditorError(
-              `No suitable editors installed for GitHub Desktop to launch. Install ${suggestedExternalEditor.name} for your platform and restart GitHub Desktop to try again.`,
+              `未找到可供 GitHub Desktop 启动的编辑器。请安装 ${suggestedExternalEditor.name}，然后重启 GitHub Desktop 再试。`,
               { suggestDefaultEditor: true }
             )
           )
@@ -9100,7 +9089,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
       if (appPath === undefined) {
         throw new CopilotAppError(
           'not-found',
-          'GitHub Copilot could not be found.'
+          '找不到 GitHub Copilot。'
         )
       }
 
@@ -9148,7 +9137,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
       if (match === null) {
         this.emitError(
           new ExternalEditorError(
-            `No suitable editors installed for GitHub Desktop to launch. Install ${suggestedExternalEditor.name} for your platform and restart GitHub Desktop to try again.`,
+            `未找到可供 GitHub Desktop 启动的编辑器。请安装 ${suggestedExternalEditor.name}，然后重启 GitHub Desktop 再试。`,
             { suggestDefaultEditor: true }
           )
         )
@@ -9638,7 +9627,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
         repository.gitHubRepository?.endpoint
     ) {
       throw new Error(
-        'The repository changed while choosing its account. Please try again.'
+        '选择账户时仓库发生了变化，请重试。'
       )
     }
     const accountEndpoint = current.gitHubRepository?.endpoint ?? endpoint
@@ -9649,7 +9638,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
           isSameAccount(a, { endpoint: accountEndpoint, login })
         ))
     ) {
-      throw new Error('The selected repository account is not signed in.')
+      throw new Error('所选的仓库账户尚未登录。')
     }
     const updated = await this.repositoriesStore.updateRepositoryAccount(
       current,
@@ -9731,7 +9720,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
     const accounts = await this.accountsStore.getAll()
     if (!accounts.some(a => isSameAccount(a, account))) {
       throw new Error(
-        `@${account.login} is no longer signed in. Sign in again to assign repositories to it.`
+        `@${account.login} 已退出登录。请重新登录后再为该账户分配仓库。`
       )
     }
     const current = (await this.repositoriesStore.getAll()).filter(r =>
@@ -9832,7 +9821,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
       r => r.id === repository.id
     )
     if (current === undefined) {
-      throw new Error('The repository is no longer available.')
+      throw new Error('此仓库已不可用。')
     }
     return current
   }
@@ -9872,7 +9861,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
       )
       if (signedInAccount === undefined) {
         throw new Error(
-          'The selected repository account is no longer signed in.'
+          '所选的仓库账户已退出登录。'
         )
       }
       this.accounts = accounts
@@ -9954,7 +9943,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
       )
       this.tutorialAssessor.onNewTutorialRepository()
     } else {
-      const error = new Error(`${path} isn't a git repository.`)
+      const error = new Error(`“${path}”不是 Git 仓库。`)
       this.emitError(error)
     }
   }
@@ -10224,7 +10213,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
 
           this.emitError(
             new Error(
-              `Failed to move the repository directory to ${TrashNameLabel}.\n\nA common reason for this is that the directory or one of its files is open in another program.`
+              `无法将仓库目录移至${TrashNameLabel}。\n\n其他程序可能正在使用该目录或其中的文件。`
             )
           )
           return
@@ -10286,15 +10275,15 @@ export class AppStore extends TypedBaseStore<IAppState> {
     invalidPaths: ReadonlyArray<string>
   ): string {
     if (invalidPaths.length === 1) {
-      return `${invalidPaths} isn't a Git repository.`
+      return `“${invalidPaths[0]}”不是 Git 仓库。`
     }
 
-    return `The following paths aren't Git repositories:\n\n${invalidPaths
+    return `以下路径未指向 Git 仓库。\n\n${invalidPaths
       .slice(0, MaxInvalidFoldersToDisplay)
       .map(path => `- ${path}`)
       .join('\n')}${
       invalidPaths.length > MaxInvalidFoldersToDisplay
-        ? `\n\n(and ${invalidPaths.length - MaxInvalidFoldersToDisplay} more)`
+        ? `\n\n另有 ${invalidPaths.length - MaxInvalidFoldersToDisplay} 个路径未列出。`
         : ''
     }`
   }
@@ -10737,7 +10726,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
       } catch (e) {
         this.emitError(
           new Error(
-            `Couldn't find PR branch, adding remote failed: ${e.message}`
+            `找不到拉取请求的分支，添加远程仓库失败。\n\n${e.message}`
           )
         )
         return
@@ -10778,9 +10767,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
     if (existingBranch === undefined) {
       this.emitError(
         new Error(
-          `Couldn't find branch '${headRefName}' in remote '${remote.name}'. ` +
-            `A common reason for this is that the PR author has deleted their ` +
-            `branch or their forked repository.`
+          `在远程仓库“${remote.name}”中找不到分支“${headRefName}”。拉取请求的作者可能已删除该分支或其派生仓库。`
         )
       )
       return
@@ -11148,7 +11135,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
       } else {
         this.emitError(
           new Error(
-            `Failed creating the tutorial repository.\n\n${err.message}`
+            `创建教程仓库失败。\n\n${err.message}`
           )
         )
       }
@@ -12430,33 +12417,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
     this.emitUpdate()
   }
 
-  private isResizePaneActive() {
-    if (document.activeElement === null) {
-      return false
-    }
-
-    const appMenuBar = document.getElementById('app-menu-bar')
-
-    // Don't track windows menu items as focused elements for keeping
-    // track of recently focused elements we want to act upon
-    if (appMenuBar?.contains(document.activeElement)) {
-      return this.resizablePaneActive
-    }
-
-    return (
-      document.activeElement.closest(`.${resizableComponentClass}`) !== null
-    )
-  }
-
-  public _appFocusedElementChanged() {
-    const resizablePaneActive = this.isResizePaneActive()
-
-    if (resizablePaneActive !== this.resizablePaneActive) {
-      this.resizablePaneActive = resizablePaneActive
-      this.emitUpdate()
-    }
-  }
-
   public _updateUnderlineLinks(underlineLinks: boolean) {
     if (underlineLinks !== this.underlineLinks) {
       this.underlineLinks = underlineLinks
@@ -12630,18 +12590,16 @@ export class AppStore extends TypedBaseStore<IAppState> {
       } catch (e) {
         const message = e instanceof Error ? e.message : String(e)
         throw new Error(
-          `Could not read the credential for the custom Copilot provider ` +
-            `'${provider.name}' from the OS keychain: ${message}`
+          `无法从系统钥匙串读取 Copilot 自定义提供商“${provider.name}”的凭据。\n\n${message}`
         )
       }
     }
 
     if (provider.authKind !== 'none' && (secret === null || secret === '')) {
       throw new Error(
-        `No ${
-          provider.authKind === 'bearer' ? 'bearer token' : 'API key'
-        } is stored for the custom Copilot provider '${provider.name}'. ` +
-          `Open Settings → Copilot → Providers and re-enter the credential.`
+        `尚未为 Copilot 自定义提供商“${provider.name}”保存 ${
+          provider.authKind === 'bearer' ? 'Bearer 令牌' : 'API 密钥'
+        }。请在“${__DARWIN__ ? '设置' : '选项'} → Copilot → 自定义提供商”中重新输入凭据。`
       )
     }
 
@@ -12872,14 +12830,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
 
     this.copilotQuotaSnapshotsByAccount = copilotQuotaSnapshotsByAccount
     this.emitUpdate()
-  }
-
-  public _setPreferAbsoluteDates(value: boolean) {
-    if (value !== this.preferAbsoluteDates) {
-      this.preferAbsoluteDates = value
-      setPreferAbsoluteDates(value)
-      this.emitUpdate()
-    }
   }
 
   public _updateFileListFilter(

@@ -20,7 +20,7 @@ export interface IOAuthToken {
 /** An OAuth response that cannot safely be used as credentials. */
 export class OAuthTokenResponseError extends Error {
   public constructor() {
-    super('The OAuth token response is invalid.')
+    super('OAuth 令牌响应无效。')
     this.name = 'OAuthTokenResponseError'
   }
 }
@@ -28,7 +28,7 @@ export class OAuthTokenResponseError extends Error {
 /** The server explicitly rejected a refresh token. */
 export class OAuthRefreshRejectedError extends Error {
   public constructor() {
-    super('The OAuth refresh token was rejected.')
+    super('OAuth 刷新令牌已被拒绝。')
     this.name = 'OAuthRefreshRejectedError'
   }
 }
@@ -48,8 +48,8 @@ export class OAuthTokenRequestError extends Error {
   public constructor(public readonly kind: TokenRefreshFailureKind) {
     super(
       kind === 'timeout'
-        ? 'The OAuth token request timed out.'
-        : 'The OAuth token request failed.'
+        ? '请求 OAuth 令牌超时。'
+        : '请求 OAuth 令牌失败。'
     )
   }
 }

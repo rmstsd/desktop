@@ -8,6 +8,7 @@ import { x as closeIcon } from '../octicons/octicons.generated'
 import { cancelOnSubmit, confirmAction } from '../dialog/form-actions'
 
 import * as React from 'react'
+import { formatDate } from '../../lib/format-date'
 import { ReleaseNote, ReleaseSummary } from '../../models/release-notes'
 import { updateStore } from '../lib/update-store'
 
@@ -100,17 +101,19 @@ export class ReleaseNotes extends React.Component<IReleaseNotesProps, {}> {
     const latestRelease = newReleases.at(0)
     const oldestRelease = newReleases.at(-1)
 
-    if (
-      latestRelease === undefined ||
-      oldestRelease === undefined ||
-      latestRelease === oldestRelease
-    ) {
-      return latestRelease
+    if (latestRelease === undefined || oldestRelease === undefined) {
+      return undefined
     }
 
+    const latestDate = formatDate(new Date(latestRelease.datePublished))
+    if (latestRelease === oldestRelease) {
+      return { ...latestRelease, datePublished: latestDate }
+    }
+
+    const oldestDate = formatDate(new Date(oldestRelease.datePublished))
     return {
       latestVersion: `${oldestRelease.latestVersion} - ${latestRelease.latestVersion}`,
-      datePublished: `${oldestRelease.datePublished} 至 ${latestRelease.datePublished}`,
+      datePublished: `${oldestDate} 至 ${latestDate}`,
       enhancements: newReleases.flatMap(r => r.enhancements),
       bugfixes: newReleases.flatMap(r => r.bugfixes),
       pretext: newReleases.flatMap(r => r.pretext),

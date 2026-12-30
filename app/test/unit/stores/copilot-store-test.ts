@@ -1351,7 +1351,7 @@ describe('runConflictResolutionTurn', () => {
       signal: controller.signal,
     })
     t.mock.timers.tick(123)
-    await assert.rejects(promise, /Copilot conflict resolution timed out/)
+    await assert.rejects(promise, /Copilot 解决冲突超时/)
     controller.abort()
     assert.strictEqual(fake.disconnectCalls, 1)
     assert.strictEqual(fake.unsubCalls, 3)
@@ -1372,8 +1372,8 @@ describe('runConflictResolutionTurn', () => {
       await assert.rejects(
         promise,
         event === 'assistant.message'
-          ? /No response from Copilot/
-          : /Copilot error: 402 Synthetic conflict failure/
+          ? /Copilot 未返回响应/
+          : /Copilot 出错。402 Synthetic conflict failure/
       )
       assert.strictEqual(fake.disconnectCalls, 1)
       assert.strictEqual(fake.unsubCalls, 3)

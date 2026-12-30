@@ -46,9 +46,7 @@ async function createAPIRepository(account: Account, name: string) {
           )
         ) {
           throw new Error(
-            'You already have a repository named ' +
-              `"${name}" on your account at ${account.friendlyEndpoint}.\n\n` +
-              'Please delete the repository and try again.'
+            `你在 ${account.friendlyEndpoint} 上的账户中已有名为“${name}”的仓库。\n\n请删除该仓库后重试。`
           )
         }
       }
@@ -65,7 +63,7 @@ async function pushRepo(
   remoteBranchName: string,
   progressCb: (title: string, value: number, description?: string) => void
 ) {
-  const pushTitle = `Pushing repository to ${account.friendlyEndpoint}`
+  const pushTitle = `正在将仓库推送到 ${account.friendlyEndpoint}`
   progressCb(pushTitle, 0)
 
   const pushOpts = await executionOptionsWithProgress(
@@ -105,18 +103,17 @@ export async function createTutorialRepository(
   path: string,
   progressCb: (title: string, value: number, description?: string) => void
 ) {
-  progressCb(`Creating repository on ${account.friendlyEndpoint}`, 0)
+  progressCb(`正在 ${account.friendlyEndpoint} 上创建仓库`, 0)
 
   if (await pathExists(path)) {
     throw new Error(
-      `The path '${path}' already exists. Please move it ` +
-        'out of the way, or remove it, and then try again.'
+      `路径“${path}”已存在。请将该位置的文件或文件夹移至其他位置，或将其删除后重试。`
     )
   }
 
   const repo = await createAPIRepository(account, name)
   const branch = repo.default_branch ?? (await getDefaultBranch())
-  progressCb('Initializing local repository', 0.2)
+  progressCb('正在初始化本地仓库', 0.2)
 
   await mkdir(path, { recursive: true })
 
@@ -142,7 +139,7 @@ export async function createTutorialRepository(
     progressCb(title, 0.3 + value * 0.6, description)
   })
 
-  progressCb('Finalizing tutorial repository', 0.9)
+  progressCb('正在完成教程仓库的设置', 0.9)
 
   return repo
 }

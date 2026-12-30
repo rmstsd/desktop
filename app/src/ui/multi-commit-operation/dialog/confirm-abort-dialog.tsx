@@ -1,28 +1,15 @@
-import { ModalHost } from '../../window/modal-host'
-import { Form } from '../../lib/antd-ui/form'
-import { Fieldset } from '../../lib/antd-ui/fieldset'
+import { Button, Flex, Form, Typography } from 'antd'
+import { desktopToken as token } from '../../lib/antd-theme'
+import {
+  DialogPreferredFocusClassName,
+  ModalHost,
+} from '../../window/modal-host'
 import { Octicon } from '../../octicons'
 import { x as closeIcon } from '../../octicons/octicons.generated'
 
-import { Modal } from '../../lib/antd-ui/modal'
-import { ButtonGroup } from '../../lib/antd-ui/button-group'
-import { Button } from '../../lib/antd-ui/button'
-import {
-  cancelOnSubmit,
-  interceptFormClick,
-  confirmAction,
-} from '../../dialog/form-actions'
 import * as React from 'react'
 
 interface IConfirmAbortDialogProps {
-  /**
-   * This is expected to be capitalized for correct output on windows and macOs.
-   *
-   * Examples:
-   *  - Rebase
-   *  - Cherry-pick
-   *  - Squash
-   */
   readonly operation: string
   readonly onReturnToConflicts: () => void
   readonly onConfirmAbort: () => Promise<void>
@@ -72,66 +59,78 @@ export class ConfirmAbortDialog extends React.Component<
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
-                {__DARWIN__
-                  ? `Confirm Abort ${operation}`
-                  : `Confirm abort ${operation.toLowerCase()}`}
-              </Modal.Heading>
+            <Flex
+              className="dialog-header"
+              align="center"
+              gap={token.marginXS}
+              style={{ padding: `${token.paddingSM}px ${token.paddingLG}px` }}
+            >
+              <Typography.Title
+                level={5}
+                id={headingId}
+                style={{ margin: 0, flex: 1 }}
+              >
+                确认中止{operation}
+              </Typography.Title>
               <Button
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
+                title="关闭"
+                onClick={dismiss}
+                icon={<Octicon symbol={closeIcon} />}
+              />
+            </Flex>
+            <Form layout="vertical">
+              <fieldset
+                disabled={this.state.isAborting}
+                style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
               >
-                <span className="sr-only">关闭</span>
-                <Octicon symbol={closeIcon} />
-              </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset
-                render={props => (
-                  <fieldset {...props} disabled={this.state.isAborting} />
-                )}
-              >
-                <Modal.Body className="dialog-content">
+                <Flex
+                  vertical
+                  gap={token.marginSM}
+                  style={{
+                    padding: token.paddingLG,
+                    paddingTop: token.paddingXS,
+                    overflow: 'auto',
+                  }}
+                >
                   <div
                     className="column-left abort-operation-confirmation"
                     id="abort-operation-confirmation"
                   >
+                    <p>确定要中止此次{operation}吗？</p>
                     <p>
-                      Are you sure you want to abort this{' '}
-                      {operation.toLowerCase()}?
-                    </p>
-                    <p>
-                      This will take you back to the original branch state and
-                      the conflicts you have already resolved will be discarded.
+                      中止后，分支将恢复到操作前的状态，你为解决冲突所做的更改都会丢失。
                     </p>
                   </div>
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group destructive">
-                    <Button
-                      variant="secondary"
-                      className="button-component"
-                      type="submit"
-                      render={interceptFormClick(cancelOnSubmit)}
-                    >
-                      取消
-                    </Button>
-                    <Button
-                      variant="primary"
-                      className="button-component"
-                      type="button"
-                      onClick={confirmAction}
-                    >
-                      {__DARWIN__
-                        ? `Abort ${operation}`
-                        : `Abort ${operation.toLowerCase()}`}
-                    </Button>
-                  </ButtonGroup>
-                </Modal.Footer>
-              </Fieldset>
+                </Flex>
+                <Flex
+                  justify="end"
+                  align="center"
+                  gap={token.marginXS}
+                  wrap
+                  style={{
+                    padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                    background: token.colorBgLayout,
+                    borderTop: `1px solid ${token.colorBorderSecondary}`,
+                  }}
+                >
+                  <Button
+                    className={DialogPreferredFocusClassName}
+                    onClick={dismiss}
+                  >
+                    取消
+                  </Button>
+                  <Button
+                    type="primary"
+                    htmlType="button"
+                    onClick={() => submit()}
+                  >
+                    中止{operation}
+                  </Button>
+                </Flex>
+              </fieldset>
             </Form>
           </>
         )}

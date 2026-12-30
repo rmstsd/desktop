@@ -38,31 +38,39 @@ function getOperationPhrase(
   ourLabel: string,
   theirLabel: string
 ): React.JSX.Element {
-  const ours = <Tag className="ref-component">{ourLabel}</Tag>
-  const theirs = <Tag className="ref-component">{theirLabel}</Tag>
+  const ours = (
+    <Tag>{ourLabel === 'current branch' ? '当前分支' : ourLabel}</Tag>
+  )
+  const theirs = (
+    <Tag>{theirLabel === 'incoming branch' ? '传入分支' : theirLabel}</Tag>
+  )
   switch (kind) {
     case MultiCommitOperationKind.Merge:
       return (
         <span>
-          Merging {theirs} into {ours}
+          将 {theirs} 合并到 {ours}
         </span>
       )
     case MultiCommitOperationKind.Rebase:
+      // 变基时 ours 是基准分支，theirs 是正在变基的分支。
       return (
         <span>
-          Rebasing {ours} onto {theirs}
+          将 {theirs} 变基到 {ours}
         </span>
       )
     case MultiCommitOperationKind.CherryPick:
+      if (theirLabel === 'cherry-picked commit') {
+        return <span>将所选提交拣选到 {ours}</span>
+      }
       return (
         <span>
-          Cherry-picking from {theirs} into {ours}
+          从 {theirs} 拣选提交到 {ours}
         </span>
       )
     case MultiCommitOperationKind.Squash:
-      return <span>Squashing into {ours}</span>
+      return <span>压缩 {theirs} 上的提交</span>
     case MultiCommitOperationKind.Reorder:
-      return <span>Reordering {ours}</span>
+      return <span>调整 {theirs} 的提交顺序</span>
     default:
       return assertNever(kind, `Unknown operation kind: ${kind}`)
   }
@@ -123,7 +131,7 @@ export class CopilotConflictsResolutionSummary extends React.Component<ICopilotC
             className="copilot-conflicts-summary-copilot-icon"
           />
           <span className="copilot-conflicts-summary-theme-label">
-            Resolution summary
+            冲突解决摘要
           </span>
         </h2>
         <div className="copilot-conflicts-summary-body">
@@ -148,7 +156,7 @@ export class CopilotConflictsResolutionSummary extends React.Component<ICopilotC
           repository={this.props.gitHubRepository ?? undefined}
           onMarkdownLinkClicked={this.props.onMarkdownLinkClicked}
           underlineLinks
-          title="Copilot conflict resolution summary"
+          title="Copilot 冲突解决摘要"
           customCSS={summaryMarkdownCSS}
         />
       </div>
@@ -163,7 +171,7 @@ export class CopilotConflictsResolutionSummary extends React.Component<ICopilotC
 
     return (
       <div className="copilot-conflicts-summary-references">
-        <h3 className="copilot-conflicts-summary-references-title">Context</h3>
+        <h3 className="copilot-conflicts-summary-references-title">相关资料</h3>
         <References
           references={references}
           repository={this.props.gitHubRepository}
@@ -318,13 +326,13 @@ function renderReference(
           )}
           <span className="copilot-conflicts-summary-reference-commit-ref">
             <span className="ref selectable">{ref.commit.shortSha}</span>
-            <Tooltip title="Copy the full SHA" mouseEnterDelay={0.4}>
+            <Tooltip title="复制完整 SHA" mouseEnterDelay={0.4}>
               <Button
                 type="text"
                 size="small"
                 className="button-component copy-button"
                 onClick={event => copyText(event.currentTarget, ref.commit.sha)}
-                title="Copy the full SHA"
+                title="复制完整 SHA"
               >
                 <Octicon
                   symbol={copyIcon}
@@ -342,7 +350,7 @@ function renderReference(
           </span>
           {!ref.commit.isOnRemote && (
             <span className="copilot-conflicts-summary-reference-tag">
-              local only
+              仅本地
             </span>
           )}
         </>

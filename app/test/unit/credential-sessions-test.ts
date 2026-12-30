@@ -99,7 +99,7 @@ describe('CredentialSessions token refresh lifecycle events', () => {
             result.status === 'rejected' &&
             result.reason instanceof Error &&
             result.reason.message ===
-              'Unable to renew your GitHub session. Check your connection and try again shortly.'
+              '无法续期 GitHub 会话。请检查网络连接，稍后再试。'
         )
       )
       assert.deepEqual(refreshEvents, [
@@ -150,7 +150,7 @@ describe('CredentialSessions token refresh lifecycle events', () => {
       return renewed
     })
     sessions.restore(account, expiring)
-    await assert.rejects(sessions.getFreshToken(account), /Unable to renew/)
+    await assert.rejects(sessions.getFreshToken(account), /无法续期 GitHub 会话/)
     assert.deepEqual(refreshEvents, [
       { kind: 'attempt' },
       { kind: 'transient-failure', failureKind: 'unknown' },
@@ -269,7 +269,7 @@ describe('CredentialSessions token refresh lifecycle events', () => {
     t.mock.method(secure, 'setItem', async () => {
       throw new Error('storage unavailable')
     })
-    await assert.rejects(sessions.getFreshToken(account), /Unable to save/)
+    await assert.rejects(sessions.getFreshToken(account), /无法保存更新后的 GitHub 凭据/)
     assert.deepEqual(refreshEvents, [
       { kind: 'attempt' },
       { kind: 'required-sign-in' },
@@ -375,7 +375,7 @@ describe('CredentialSessions token refresh lifecycle events', () => {
     })
     sessions.restore(account, renewed)
     sessions.setTokenExpirationForTesting(account, now - 1)
-    await assert.rejects(sessions.getFreshToken(account), /Unable to renew/)
+    await assert.rejects(sessions.getFreshToken(account), /无法续期 GitHub 会话/)
     assert.deepEqual(refreshEvents, [])
     assert.deepEqual(signedOut, [])
   })
@@ -520,7 +520,7 @@ describe('CredentialSessions test expiration overrides', () => {
     try {
       assert.throws(
         () => sessions.setTokenExpirationForTesting(account, now + 600_000),
-        /renewal is in progress/
+        /正在刷新令牌/
       )
     } finally {
       complete(renewed)
@@ -564,7 +564,7 @@ describe('CredentialSessions test expiration overrides', () => {
     )
     assert.throws(
       () => sessions.setTokenExpirationForTesting(account, now),
-      /does not have a refreshable token/
+      /此账户没有可刷新的令牌/
     )
     const restored = sessions.restore(account, renewed)
     for (const expiration of [
@@ -576,7 +576,7 @@ describe('CredentialSessions test expiration overrides', () => {
     ]) {
       assert.throws(
         () => sessions.setTokenExpirationForTesting(restored, expiration),
-        /valid token expiration/
+        /有效的令牌过期日期和时间/
       )
     }
     assert.equal(
@@ -591,11 +591,11 @@ describe('CredentialSessions test expiration overrides', () => {
     delete process.env.GITHUB_DESKTOP_PREVIEW_FEATURES
     assert.throws(
       () => sessions.getTokenExpirationForTesting(account),
-      /only available/
+      /只有启用测试菜单后/
     )
     assert.throws(
       () => sessions.setTokenExpirationForTesting(account, now),
-      /only available/
+      /只有启用测试菜单后/
     )
   })
 })
@@ -1001,7 +1001,7 @@ describe('CredentialSessions', () => {
 
       await assert.rejects(sessions.leaseToken(account, 'git'), {
         message:
-          'Unable to renew your GitHub session. Check your connection and try again shortly.',
+          '无法续期 GitHub 会话。请检查网络连接，稍后再试。',
       })
       assert.deepEqual(signedOut, [])
     })

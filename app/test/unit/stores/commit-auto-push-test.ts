@@ -273,7 +273,7 @@ describe('automatic commit publication uses ordinary Push', () => {
       assert.strictEqual(h.failures.length, 1)
       const error = h.failures[0]
       assert.ok(error instanceof errors.ErrorWithMetadata)
-      assert.match(error.message, /repository is busy/i)
+      assert.match(error.message, /仓库正忙/)
       assert.strictEqual(
         error.metadata.retryAction?.type,
         retries.RetryActionType.Push
@@ -388,7 +388,7 @@ describe('automatic commit publication uses ordinary Push', () => {
         assert.strictEqual(await fixtures.count(h.repository), 2)
         assert.strictEqual(h.failures.length, change === 'branch' ? 1 : 0)
         if (change === 'branch') {
-          assert.match(h.failures[0].message, /saved locally.*branch changed/)
+          assert.match(h.failures[0].message, /提交已保存在本地.*分支发生了变化/)
         }
       })
     }
@@ -447,7 +447,7 @@ describe('automatic commit publication uses ordinary Push', () => {
       assert.strictEqual(await h.remote.tip(), h.remote.originalTip)
       assert.strictEqual(await fixtures.count(h.repository), 2)
       assert.strictEqual(changed, true)
-      assert.match(h.failures[0].message, /saved locally.*branch changed/)
+      assert.match(h.failures[0].message, /提交已保存在本地.*分支发生了变化/)
     })
 
     it(`${mode} rejects a cached branch that differs from the checked status`, async t => {
@@ -489,7 +489,7 @@ describe('automatic commit publication uses ordinary Push', () => {
       assert.strictEqual(push.mock.callCount(), 0)
       assert.strictEqual(await h.remote.tip(), h.remote.originalTip)
       assert.strictEqual(await fixtures.count(h.repository), 2)
-      assert.match(h.failures[0].message, /saved locally.*Refresh/)
+      assert.match(h.failures[0].message, /提交已保存在本地.*刷新仓库/)
     })
 
     it(`${mode} counts an acknowledged push once even if its follow-up refresh fails`, async t => {

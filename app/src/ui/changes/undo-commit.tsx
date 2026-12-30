@@ -4,7 +4,7 @@ import * as React from 'react'
 
 import { Commit } from '../../models/commit'
 import { RichText } from '../lib/rich-text'
-import { RelativeTime } from '../relative-time'
+import { formatDate } from '../../lib/format-date'
 
 interface IUndoCommitProps {
   readonly nodeRef?: React.Ref<HTMLDivElement>
@@ -29,7 +29,7 @@ export class UndoCommit extends React.Component<IUndoCommitProps, {}> {
       this.props.isPushPullFetchInProgress || this.props.isCommitting
     const title = disabled ? '仓库正在更新，暂时无法撤销' : undefined
 
-    const authorDate = this.props.commit.author.date
+    const timestamp = formatDate(this.props.commit.author.date)
     return (
       <div
         className="undo-commit-panel"
@@ -43,9 +43,12 @@ export class UndoCommit extends React.Component<IUndoCommitProps, {}> {
         aria-label="撤销提交"
       >
         <div className="commit-info">
-          <div className="ago" style={{ color: token.colorTextSecondary }}>
-            <RelativeTime date={authorDate} />
-            提交
+          <div
+            className="ago"
+            title={timestamp}
+            style={{ color: token.colorTextSecondary }}
+          >
+            提交于 <time>{timestamp}</time>
           </div>
           <RichText
             className="summary"

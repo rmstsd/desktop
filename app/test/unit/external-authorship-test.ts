@@ -592,7 +592,7 @@ describe('external authorship', () => {
     const path = join(home, 'new')
     await mkdir(path)
     state.repositories = [assigned(path)]
-    await assert.rejects(manager.synchronize(), /not a git repository/)
+    await assert.rejects(manager.synchronize(), /此目录不是 Git 仓库。/)
     await git(['init'], path)
     await manager.synchronize()
     assert.equal(await git(['config', 'user.name'], path), alice.name)

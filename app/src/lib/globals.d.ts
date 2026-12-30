@@ -1,5 +1,11 @@
 declare module '*.css'
 
+// dnd-kit 6 still refers to JSX globally. React 19 scopes it to React.JSX.
+declare namespace JSX {
+  type Element = React.JSX.Element
+  type IntrinsicElements = React.JSX.IntrinsicElements
+}
+
 /** Is the app running in dev mode? */
 declare const __DEV__: boolean
 

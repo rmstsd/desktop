@@ -21,6 +21,7 @@ export type ReleaseNote = {
 
 export type ReleaseSummary = {
   readonly latestVersion: string
+  /** Original publication timestamp used to check how recent a release is. */
   readonly datePublished: string
   readonly pretext: ReadonlyArray<ReleaseNote>
   readonly enhancements: ReadonlyArray<ReleaseNote>

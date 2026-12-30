@@ -387,7 +387,7 @@ export function showTestUI(
       newReleases: [
         {
           latestVersion: getVersion(),
-          datePublished: new Date().toLocaleDateString('zh-CN'),
+          datePublished: new Date().toISOString(),
           pretext: [],
           enhancements: [
             {

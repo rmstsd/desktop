@@ -238,23 +238,23 @@ export class CopilotPreferences extends React.Component<ICopilotPreferencesProps
     switch (accessState) {
       case 'signed-out':
         return this.renderAccessCallToAction(
-          'Sign in to an account with a Copilot license to configure Copilot settings.',
-          'Sign In',
+          '请登录已获 Copilot 授权的账户，以配置 Copilot。',
+          '登录',
           this.props.onSignIn,
           DialogPreferredFocusClassName
         )
       case 'checking':
-        return <p>Checking Copilot access…</p>
+        return <p>正在检查 Copilot 访问权限…</p>
       case 'no-license':
         return this.renderAccessCallToAction(
-          'Copilot features in GitHub Desktop require a GitHub Copilot license.',
-          'View Copilot plans',
+          '在 GitHub Desktop 中使用 Copilot 功能需要获得 GitHub Copilot 授权。',
+          '查看 Copilot 套餐',
           this.props.onOpenCopilotPlans
         )
       case 'desktop-disabled':
         return this.renderAccessCallToAction(
-          'A Copilot license is available for your account, but "Copilot in GitHub Desktop" is disabled in your Copilot feature settings.',
-          'Open Copilot feature settings',
+          '你的账户已获 Copilot 授权。请在 Copilot 功能设置中启用“在 GitHub Desktop 中使用 Copilot”。',
+          '打开 Copilot 功能设置',
           this.props.onOpenCopilotFeatureSettings
         )
     }

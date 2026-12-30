@@ -297,7 +297,7 @@ export function createCopilotTokenProvider(
   return async ({ host }) => {
     if (host !== expectedHost && host !== `https://${expectedHost}`) {
       throw new Error(
-        'Copilot requested credentials for an unexpected GitHub host.'
+        'Copilot 为非预期的 GitHub 主机请求了凭据。'
       )
     }
     const { accessToken, expiresAt } = await getToken()
@@ -315,7 +315,7 @@ export function createCopilotTokenProvider(
       expiresIn <= CopilotTokenRefreshMarginMs / 1000
     ) {
       throw new Error(
-        'GitHub returned credentials without enough lifetime for a Copilot session.'
+        'GitHub 返回的凭据有效期不足，无法用于 Copilot 会话。'
       )
     }
     return { kind: 'token', accessToken, expiresIn }
@@ -445,11 +445,16 @@ export const ReasoningEffortOrder = ['low', 'medium', 'high', 'xhigh'] as const
 
 export type ReasoningEffort = typeof ReasoningEffortOrder[number]
 
-/** Formats a reasoning effort for display, e.g. 'xhigh' → 'Extra high'. */
+const reasoningEffortLabels: Record<ReasoningEffort, string> = {
+  low: '低',
+  medium: '中',
+  high: '高',
+  xhigh: '极高',
+}
+
+/** Formats a reasoning effort for display. */
 export function formatReasoningEffort(effort: ReasoningEffort): string {
-  return effort === 'xhigh'
-    ? 'Extra high'
-    : effort.charAt(0).toUpperCase() + effort.slice(1)
+  return reasoningEffortLabels[effort] ?? effort
 }
 
 /**
@@ -640,7 +645,7 @@ export async function runConflictResolutionTurn(
   const cancellationError = () =>
     signal?.aborted
       ? new CopilotConflictResolutionAbortError()
-      : new Error('Copilot conflict resolution timed out')
+      : new Error('Copilot 解决冲突超时')
   const timer = setTimeout(() => deadline.abort(), timeoutMs)
   const unsubs: Array<() => void> = []
   let reasoningBuffer = ''
@@ -700,13 +705,13 @@ export async function runConflictResolutionTurn(
       { prompt, responseSchema: CopilotConflictResolutionResponseSchema },
       turnSignal,
       cancellationError,
-      data => new Error(`Copilot error: ${data.message}`)
+      data => new Error(`Copilot 出错。${data.message}`)
     )
     if (turnSignal.aborted) {
       throw cancellationError()
     }
     if (!response?.data.content) {
-      throw new Error('No response from Copilot')
+      throw new Error('Copilot 未返回响应')
     }
     flushReasoning(true)
     return response.data.content
@@ -815,13 +820,13 @@ export class CopilotStore extends BaseStore {
     const runtimePath = getCopilotRuntimePath(join(__dirname, 'copilot'))
     if (!(await pathExists(runtimePath))) {
       throw new Error(
-        'Cannot create Copilot client: Runtime entry point not found'
+        '找不到运行时入口，无法创建 Copilot 客户端。'
       )
     }
 
     const { accessToken } = await credentials.getToken()
     if (!accessToken) {
-      throw new Error('Cannot create Copilot client: Account has no token')
+      throw new Error('账户缺少令牌，无法创建 Copilot 客户端。')
     }
 
     const client = new CopilotClient({
@@ -1121,7 +1126,7 @@ export class CopilotStore extends BaseStore {
       throwIfCancelled()
 
       if (!response || !response.data.content) {
-        throw new Error('No response from Copilot')
+        throw new Error('Copilot 未返回响应')
       }
 
       return parseCopilotCommitMessage(response.data.content)
@@ -1505,7 +1510,7 @@ export class CopilotStore extends BaseStore {
 
     log.warn('CopilotStore: Failed to resolve conflicts after retry', lastError)
     throw new CopilotConflictResolutionError(
-      lastError ?? new Error('Conflict resolution failed'),
+      lastError ?? new Error('解决冲突失败。'),
       lastStage,
       retriedValidation ? 'failed-after-validation-retry' : 'not-retried'
     )

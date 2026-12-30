@@ -1,125 +1,112 @@
-import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+import * as React from 'react'
+import { Button, Flex, Typography } from 'antd'
+import type { Commit } from '../../models/commit'
+import type { Repository } from '../../models/repository'
+import type { Dispatcher } from '../dispatcher'
+import { desktopToken as token } from '../lib/antd-theme'
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
-import { Spinner } from '../lib/antd-ui/spinner'
-
-import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
-import {
-  cancelOnSubmit,
-  interceptFormClick,
-  confirmAction,
-} from '../dialog/form-actions'
-import * as React from 'react'
-
-import { Repository } from '../../models/repository'
-import { Dispatcher } from '../dispatcher'
-
-import { Commit } from '../../models/commit'
+import { DialogPreferredFocusClassName, ModalHost } from '../window/modal-host'
 
 interface IWarningBeforeResetProps {
-  readonly dispatcher: Dispatcher
+  readonly dispatcher: Pick<Dispatcher, 'resetToCommit'>
   readonly repository: Repository
   readonly commit: Commit
   readonly onDismissed: () => void
 }
 
-interface IWarningBeforeResetState {
-  readonly isLoading: boolean
-}
+/** 确认在有未提交更改时重置当前本地分支。 */
+export function WarningBeforeReset({
+  dispatcher,
+  repository,
+  commit,
+  onDismissed,
+}: IWarningBeforeResetProps) {
+  const [resetting, setResetting] = React.useState(false)
 
-/**
- * Dialog that alerts user that there are uncommitted changes in the working
- * directory where they are gonna be resetting to a previous commit.
- */
-export class WarningBeforeReset extends React.Component<
-  IWarningBeforeResetProps,
-  IWarningBeforeResetState
-> {
-  public constructor(props: IWarningBeforeResetProps) {
-    super(props)
-    this.state = { isLoading: false }
-  }
-
-  public render() {
-    return (
-      <ModalHost
-        id="warning-before-reset"
-        onDismissed={this.props.onDismissed}
-        onSubmit={this.onSubmit}
-        role="alertdialog"
-        ariaDescribedBy="reset-warning-message"
-        className="warning"
-      >
-        {({ headingId, dismiss, submit }) => (
-          <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
-                重置到此提交
-              </Modal.Heading>
-              {this.state.isLoading && <Spinner className="icon" size="sm" />}
-              <Button
-                variant="ghost"
-                size="sm"
-                className="close"
-                onPress={dismiss}
-              >
-                <span className="sr-only">关闭</span>
-                <Octicon symbol={closeIcon} />
-              </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset
-                render={props => (
-                  <fieldset {...props} disabled={this.state.isLoading} />
-                )}
-              >
-                <Modal.Body className="dialog-content">
-                  <div id="reset-warning-message" className="row-component reset-changes-warning">
-                    你有尚未提交的更改。重置到此提交可能会导致部分更改丢失。确定要继续吗？
-                  </div>
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group destructive">
-                    <Button
-                      variant="secondary"
-                      className="button-component"
-                      type="submit"
-                      render={interceptFormClick(cancelOnSubmit)}
-                    >
-                      取消
-                    </Button>
-                    <Button
-                      variant="primary"
-                      className="button-component"
-                      type="button"
-                      onClick={confirmAction}
-                    >
-                      继续重置
-                    </Button>
-                  </ButtonGroup>
-                </Modal.Footer>
-              </Fieldset>
-            </Form>
-          </>
-        )}
-      </ModalHost>
-    )
-  }
-
-  private onSubmit = async () => {
-    const { dispatcher, repository, commit, onDismissed } = this.props
-    this.setState({ isLoading: true })
-
+  const onSubmit = async () => {
+    setResetting(true)
     try {
       await dispatcher.resetToCommit(repository, commit, false)
     } finally {
-      this.setState({ isLoading: false })
+      setResetting(false)
     }
-
     onDismissed()
   }
+
+  return (
+    <ModalHost
+      id="warning-before-reset"
+      onDismissed={onDismissed}
+      dismissDisabled={resetting}
+      onSubmit={onSubmit}
+      role="alertdialog"
+      ariaDescribedBy="reset-warning-message"
+      className="warning"
+    >
+      {({ headingId, dismiss, submit }) => (
+        <>
+          <Flex
+            className="dialog-header"
+            align="center"
+            gap={token.marginXS}
+            style={{ padding: `${token.paddingSM}px ${token.paddingLG}px` }}
+          >
+            <Typography.Title
+              level={5}
+              id={headingId}
+              style={{ margin: 0, flex: 1 }}
+            >
+              重置到此提交
+            </Typography.Title>
+            <Button
+              type="text"
+              size="small"
+              className="close"
+              title="关闭"
+              onClick={dismiss}
+              icon={<Octicon symbol={closeIcon} />}
+            />
+          </Flex>
+          <Flex
+            id="reset-warning-message"
+            className="dialog-content"
+            vertical
+            gap={token.marginXS}
+            style={{ padding: token.paddingLG, paddingTop: token.paddingXS }}
+          >
+            <Typography.Text>
+              当前本地分支将回退到提交{' '}
+              <Typography.Text code>{commit.shortSha}</Typography.Text>
+              ，远程分支保持不变。
+            </Typography.Text>
+            <Typography.Text>
+              工作区文件会保留，后续提交的改动会回到“更改”列表。
+            </Typography.Text>
+            <Typography.Text type="warning">
+              你有未提交的更改。重置会取消暂存，仅保存在暂存区的内容可能丢失。
+            </Typography.Text>
+          </Flex>
+          <Flex
+            className="dialog-footer"
+            justify="end"
+            gap={token.marginXS}
+            wrap
+            style={{
+              padding: `${token.paddingSM}px ${token.paddingLG}px`,
+              background: token.colorBgLayout,
+              borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
+            }}
+          >
+            <Button className={DialogPreferredFocusClassName} onClick={dismiss}>
+              取消
+            </Button>
+            <Button type="primary" loading={resetting} onClick={() => submit()}>
+              重置本地分支
+            </Button>
+          </Flex>
+        </>
+      )}
+    </ModalHost>
+  )
 }

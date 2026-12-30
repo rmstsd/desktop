@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { ModalHost } from '../window/modal-host'
 import { Form } from '../lib/antd-ui/form'
 import { Fieldset } from '../lib/antd-ui/fieldset'
@@ -7,14 +8,7 @@ import { x as closeIcon } from '../octicons/octicons.generated'
 import { Checkbox } from '../lib/antd-ui/checkbox'
 import { Label } from '../lib/antd-ui/label'
 import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
-import {
-  cancelOnSubmit,
-  afterClick,
-  interceptFormClick,
-  confirmAction,
-} from '../dialog/form-actions'
+import { cancelOnSubmit, confirmAction } from '../dialog/form-actions'
 import * as React from 'react'
 
 interface IConfirmCommitFilteredChangesProps {
@@ -57,10 +51,10 @@ export class ConfirmCommitFilteredChanges extends React.Component<
                 仍要提交筛选后的更改吗？
               </Modal.Heading>
               <Button
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
+                onClick={dismiss}
               >
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
@@ -72,7 +66,7 @@ export class ConfirmCommitFilteredChanges extends React.Component<
                   <p id="confirm-commit-filtered-changes-message">
                     当前已启用筛选条件。以下{' '}
                     <Button
-                      variant="ghost"
+                      type="text"
                       className="link-button-component"
                       onClick={this.showFilesToBeCommitted}
                     >
@@ -98,27 +92,11 @@ export class ConfirmCommitFilteredChanges extends React.Component<
                     </Checkbox>
                   </div>
                 </Modal.Body>
-                <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group destructive">
-                    <Button
-                      variant="secondary"
-                      className="button-component"
-                      type="submit"
-                      render={interceptFormClick(
-                        afterClick(this.props.onDismissed, cancelOnSubmit)
-                      )}
-                    >
-                      取消
-                    </Button>
-                    <Button
-                      variant="primary"
-                      className="button-component"
-                      type="button"
-                      onClick={confirmAction}
-                    >
-                      仍然提交
-                    </Button>
-                  </ButtonGroup>
+                <Modal.Footer className="dialog-footer button-group destructive">
+                  <Button htmlType="submit" onClickCapture={cancelOnSubmit}>
+                    取消
+                  </Button>
+                  <Button type="primary" onClick={confirmAction}>仍然提交</Button>
                 </Modal.Footer>
               </Fieldset>
             </Form>

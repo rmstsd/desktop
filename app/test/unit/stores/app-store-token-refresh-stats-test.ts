@@ -216,7 +216,7 @@ describe('AppStore token refresh usage stats wiring', () => {
     assert.ok(current)
     await assert.rejects(
       accountsStore.getAccountWithFreshToken(current),
-      /Unable to renew/
+      /无法续期 GitHub 会话/
     )
     await Promise.all(record.mock.calls.map(call => call.result))
     assert.deepEqual(

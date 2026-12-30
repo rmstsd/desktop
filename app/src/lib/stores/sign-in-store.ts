@@ -392,9 +392,9 @@ export class SignInStore extends TypedBaseStore<SignInState | null> {
         account.login.toLowerCase() !== expectedLogin.toLowerCase()
       ) {
         throw new Error(
-          `Please sign in as ${expectedLogin} on ${
+          `浏览器登录了其他账户。请使用 ${expectedLogin} 登录 ${
             new URL(getHTMLURL(endpoint)).host
-          }. The browser signed in to a different account.`
+          }。`
         )
       }
       const stored = await this.accountStore.addAccount(account, credential)
@@ -406,7 +406,7 @@ export class SignInStore extends TypedBaseStore<SignInState | null> {
       }
       if (stored === null) {
         throw new Error(
-          'Unable to save your GitHub credentials. Please try signing in again.'
+          '无法保存 GitHub 凭据。请重新登录。'
         )
       }
       oauthState.onAuthCompleted(stored)
@@ -483,11 +483,11 @@ export class SignInStore extends TypedBaseStore<SignInState | null> {
       let error = e
       if (e.name === InvalidURLErrorName) {
         error = new Error(
-          `The GitHub Enterprise instance address doesn't appear to be a valid URL. We're expecting something like https://example.ghe.com.`
+          `GitHub Enterprise 实例地址无效。请输入有效的网址，例如 https://example.ghe.com。`
         )
       } else if (e.name === InvalidProtocolErrorName) {
         error = new Error(
-          'Unsupported protocol. Only https is supported when authenticating with GitHub Enterprise instances.'
+          '不支持此协议。登录 GitHub Enterprise 实例时只能使用 HTTPS。'
         )
       }
 

@@ -189,14 +189,13 @@ export async function clone(
   )
   if (unsupportedProtocol !== undefined) {
     throw new Error(
-      `The "${unsupportedProtocol}" transport is not supported for cloning in ${__APP_NAME__}.`
+      `${__APP_NAME__} 不支持使用“${unsupportedProtocol}”传输协议克隆仓库。`
     )
   }
 
   if (isClonePathSensitive(path)) {
     throw new Error(
-      `The clone destination "${path}" targets a sensitive system location. ` +
-        'Cloning into this directory is not allowed.'
+      `克隆目标“${path}”位于系统敏感目录，禁止克隆到此位置。`
     )
   }
 

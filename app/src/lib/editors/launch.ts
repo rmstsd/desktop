@@ -14,10 +14,10 @@ async function launchEditor(
   spawnAsDarwinApp: boolean
 ) {
   const exists = await pathExists(editorPath)
-  const label = __DARWIN__ ? 'Settings' : 'Options'
+  const label = __DARWIN__ ? '设置' : '选项'
   if (!exists) {
     throw new ExternalEditorError(
-      `Could not find executable for ${editorName} at path '${editorPath}'. Please open ${label} and select an available editor.`,
+      `找不到${editorName}的可执行文件（${editorPath}）。请打开“${label}”，选择可用的编辑器。`,
       { openPreferences: true }
     )
   }
@@ -43,10 +43,11 @@ async function launchEditor(
       `Error while launching ${editorName}`,
       e instanceof Error ? e : undefined
     )
+    const target = `${editorName}（${editorPath}）`
     throw new ExternalEditorError(
       e && typeof e === 'object' && 'code' in e && e.code === 'EACCES'
-        ? `GitHub Desktop doesn't have the proper permissions to start ${editorName}. Please open ${label} and try another editor.`
-        : `Something went wrong while trying to start ${editorName}. Please open ${label} and try another editor.`,
+        ? `GitHub Desktop 没有权限启动${target}。请打开“${label}”，选择其他编辑器。`
+        : `启动${target}时出错。请打开“${label}”，选择其他编辑器。`,
       { openPreferences: true }
     )
   })
@@ -59,7 +60,7 @@ async function launchEditor(
  * @param editor The external editor to launch.
  */
 export const launchExternalEditor = (fullPath: string, editor: FoundEditor) =>
-  launchEditor(editor.path, [fullPath], `'${editor.editor}'`, __DARWIN__)
+  launchEditor(editor.path, [fullPath], `“${editor.editor}”`, __DARWIN__)
 
 /**
  * Open a given file or folder in the desired custom external editor.
@@ -80,7 +81,5 @@ export const launchCustomExternalEditor = (
   // which will open the right executable file for us, we only need the path
   // to the editor .app folder.
   const spawnAsDarwinApp = __DARWIN__ && customEditor.bundleID !== undefined
-  const editorName = `custom editor at path '${customEditor.path}'`
-
-  return launchEditor(customEditor.path, args, editorName, spawnAsDarwinApp)
+  return launchEditor(customEditor.path, args, '自定义编辑器', spawnAsDarwinApp)
 }

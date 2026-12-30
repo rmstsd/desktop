@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { ModalHost } from '../window/modal-host'
 import { Form } from '../lib/antd-ui/form'
 import { Fieldset } from '../lib/antd-ui/fieldset'
@@ -9,9 +10,6 @@ import { controlAttributes } from '../lib/aria-types'
 import { Tooltip } from '../lib/antd-ui/tooltip'
 import { Spinner } from '../lib/antd-ui/spinner'
 import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button as HeroButton } from '../lib/antd-ui/button'
-import { interceptFormClick } from '../dialog/form-actions'
 import classNames from 'classnames'
 import React from 'react'
 import { getHTMLURL, IAPIComment } from '../../lib/api'
@@ -212,16 +210,15 @@ export class TestNotifications extends React.Component<
     if (suggestGrantNotificationPermission) {
       return (
         <>
-          {' '}
-          You need to{' '}
-          <HeroButton
-            variant="ghost"
+          要接收 GitHub Desktop 的测试通知，请先
+          <Button
+            type="text"
             className="link-button-component"
             onClick={this.onGrantNotificationPermission}
           >
-            grant permission
-          </HeroButton>{' '}
-          to display these notifications from GitHub Desktop.
+            授予权限
+          </Button>
+          。
         </>
       )
     }
@@ -235,44 +232,41 @@ export class TestNotifications extends React.Component<
     if (warnNotificationsDenied) {
       return (
         <>
-          <span className="warning-icon">⚠️</span> GitHub Desktop has no
-          permission to display notifications. Please, enable them in the{' '}
+          <span className="warning-icon">⚠️</span> GitHub Desktop 无权发送通知。请在
           <Link
             href={notificationSettingsURL}
             className="link-button-component"
             onClick={openExternalLink}
           >
-            Notifications Settings
+            通知设置
           </Link>
-          .
+          中允许发送通知。
         </>
       )
     }
 
-    const verb = suggestConfigureNotifications
-      ? 'properly configured'
-      : 'enabled'
+    const verb = suggestConfigureNotifications ? '已正确配置' : '已启用'
 
     return (
       <>
-        Make sure notifications are {verb} for GitHub Desktop in the{' '}
+        请在
         <Link
           href={notificationSettingsURL}
           className="link-button-component"
           onClick={openExternalLink}
         >
-          Notifications Settings
+          通知设置
         </Link>
-        .
+        中确认 GitHub Desktop 的通知{verb}。
       </>
     )
   }
 
   private getTypeFriendlyName(type?: TestNotificationType): string {
     const titleMap = new Map<TestNotificationType, string>([
-      [TestNotificationType.PullRequestReview, 'Pull Request Review'],
-      [TestNotificationType.PullRequestComment, 'Pull Request Comment'],
-      [TestNotificationType.ChecksFailed, 'Pull Request Checks Failed'],
+      [TestNotificationType.PullRequestReview, '拉取请求审查'],
+      [TestNotificationType.PullRequestComment, '拉取请求评论'],
+      [TestNotificationType.ChecksFailed, '拉取请求检查失败'],
     ])
 
     return (
@@ -288,13 +282,9 @@ export class TestNotifications extends React.Component<
     type: TestNotificationType
   ): React.JSX.Element => {
     return (
-      <HeroButton
-        variant="secondary"
-        className="button-component"
-        onClick={this.getOnNotificationTypeClick(type)}
-      >
+      <Button onClick={this.getOnNotificationTypeClick(type)}>
         {this.getTypeFriendlyName(type)}
-      </HeroButton>
+      </Button>
     )
   }
 
@@ -503,7 +493,7 @@ export class TestNotifications extends React.Component<
     if (this.state.selectedFlow === null) {
       return (
         <div className="notification-type-picker">
-          <p>Select the type of notification to display:</p>
+          <p>请选择要测试的通知类型。</p>
           <div className="notification-type-list">
             {this.renderNotificationType(
               TestNotificationType.PullRequestReview
@@ -522,7 +512,7 @@ export class TestNotifications extends React.Component<
     )
 
     if (currentStep === undefined) {
-      return <p>Done!</p>
+      return <p>测试完成。</p>
     }
 
     switch (currentStep) {
@@ -545,12 +535,12 @@ export class TestNotifications extends React.Component<
     const { pullRequests, selectedRows } = this.state
 
     if (pullRequests.length === 0) {
-      return <p>No pull requests found</p>
+      return <p>未找到拉取请求</p>
     }
 
     return (
       <div className="notification-pull-request-picker">
-        Pull requests for {this.getTypeFriendlyName()}:
+        请选择用于测试“{this.getTypeFriendlyName()}”通知的拉取请求。
         <SectionList
           rowHeight={40}
           rowCount={[pullRequests.length]}
@@ -589,12 +579,12 @@ export class TestNotifications extends React.Component<
     const { reviews, selectedRows } = this.state
 
     if (reviews.length === 0) {
-      return <p>No reviews found</p>
+      return <p>未找到审查记录</p>
     }
 
     return (
       <div className="notification-review-picker">
-        Reviews:
+        请选择一条审查记录。
         <SectionList
           rowHeight={40}
           rowCount={[reviews.length]}
@@ -639,12 +629,12 @@ export class TestNotifications extends React.Component<
     const { comments, selectedRows } = this.state
 
     if (comments.length === 0) {
-      return <p>No comments found</p>
+      return <p>未找到评论</p>
     }
 
     return (
       <div className="notification-comment-picker">
-        Comments:
+        请选择一条评论。
         <SectionList
           rowHeight={40}
           rowCount={[comments.length]}
@@ -682,12 +672,12 @@ export class TestNotifications extends React.Component<
       <TestNotificationItemRowContent
         dispatcher={this.props.dispatcher}
         html_url={comment.html_url}
-        linkButtonDescription={`Open in browser: ${comment.body}`}
+        linkButtonDescription={`在浏览器中查看评论“${comment.body}”`}
         leftAccessory={this.renderReviewStateIcon('COMMENTED')}
       >
         {comment.body}
         <br />
-        by <i>{comment.user.login}</i>
+        评论者 <i>{comment.user.login}</i>
       </TestNotificationItemRowContent>
     )
   }
@@ -699,12 +689,12 @@ export class TestNotifications extends React.Component<
       <TestNotificationItemRowContent
         dispatcher={this.props.dispatcher}
         html_url={review.html_url}
-        linkButtonDescription={`Open in browser: ${review.body}`}
+        linkButtonDescription={`在浏览器中查看审查记录“${review.body || '未填写审查意见'}”`}
         leftAccessory={this.renderReviewStateIcon(review.state)}
       >
-        {review.body || <i>Review without body</i>}
+        {review.body || <i>未填写审查意见</i>}
         <br />
-        by <i>{review.user.login}</i>
+        审查者 <i>{review.user.login}</i>
       </TestNotificationItemRowContent>
     )
   }
@@ -730,15 +720,15 @@ export class TestNotifications extends React.Component<
       <TestNotificationItemRowContent
         dispatcher={this.props.dispatcher}
         html_url={htmlURL}
-        linkButtonDescription={`Open pull request #${pullRequest.pullRequestNumber} in browser`}
+        linkButtonDescription={`在浏览器中打开拉取请求 #${pullRequest.pullRequestNumber}`}
         leftAccessory={this.renderPullRequestStateIcon(pullRequest)}
       >
         <b>
           #{pullRequest.pullRequestNumber}
-          {pullRequest.draft ? ' (Draft)' : ''}:
+          {pullRequest.draft ? '（草稿）' : ''}
         </b>{' '}
         {pullRequest.title} <br />
-        by <i>{pullRequest.author}</i>
+        作者 <i>{pullRequest.author}</i>
       </TestNotificationItemRowContent>
     )
   }
@@ -769,17 +759,17 @@ export class TestNotifications extends React.Component<
           <>
             <Modal.Header className="dialog-header">
               <Modal.Heading level={1} id={headingId}>
-                Test Notifications
+                测试通知
               </Modal.Heading>
-              <HeroButton
-                variant="ghost"
-                size="sm"
+              <Button
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
+                onClick={dismiss}
               >
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
-              </HeroButton>
+              </Button>
             </Modal.Header>
             <Form onSubmit={submit} onReset={dismiss}>
               <Fieldset>
@@ -788,25 +778,10 @@ export class TestNotifications extends React.Component<
                   {this.renderCurrentStep()}
                 </Modal.Body>
                 <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group">
-                    {this.state.selectedFlow !== null && (
-                      <HeroButton
-                        variant="secondary"
-                        className="button-component"
-                        type="reset"
-                        render={interceptFormClick(this.onBack)}
-                      >
-                        Back
-                      </HeroButton>
-                    )}
-                    <HeroButton
-                      variant="primary"
-                      className="button-component"
-                      type="submit"
-                    >
-                      Close
-                    </HeroButton>
-                  </ButtonGroup>
+                  {this.state.selectedFlow !== null && (
+                    <Button onClick={this.back}>返回</Button>
+                  )}
+                  <Button type="primary" htmlType="submit">关闭</Button>
                 </Modal.Footer>
               </Fieldset>
             </Form>
@@ -816,12 +791,7 @@ export class TestNotifications extends React.Component<
     )
   }
 
-  private onBack = (event: React.MouseEvent<HTMLButtonElement>) => {
-    this.back()
-    event.preventDefault()
-  }
-
-  private back() {
+  private back = () => {
     const { selectedFlow, stepResults } = this.state
     if (selectedFlow === null) {
       return

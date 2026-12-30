@@ -3,7 +3,6 @@ import memoizeOne from 'memoize-one'
 import { mapStatus } from '../../lib/status'
 
 import { CommittedFileChange } from '../../models/status'
-import { desktopToken as token } from '../lib/antd-theme'
 import {
   FileTreeDirectory,
   FileTreeRow,
@@ -12,9 +11,6 @@ import {
 } from '../lib/file-tree'
 import { ClickSource, List } from '../lib/list'
 import { CommittedFileItem } from './committed-file-item'
-
-// Leave the pane's resize handle clear of Monaco's vertical scrollbar.
-const resizeGutter = token.paddingXXS
 
 interface IFileListProps {
   readonly files: ReadonlyArray<CommittedFileChange>
@@ -25,6 +21,10 @@ interface IFileListProps {
   readonly availableWidth: number
   readonly onContextMenu?: (
     file: CommittedFileChange,
+    event: React.MouseEvent<HTMLDivElement>
+  ) => void
+  readonly onDirectoryContextMenu?: (
+    path: string,
     event: React.MouseEvent<HTMLDivElement>
   ) => void
 }
@@ -99,7 +99,7 @@ export class FileList extends React.Component<IFileListProps, IFileListState> {
       <CommittedFileItem
         file={entry.item}
         treeDepth={this.props.treeView ? entry.depth : undefined}
-        availableWidth={this.props.availableWidth - resizeGutter}
+        availableWidth={this.props.availableWidth}
         focused={this.state.focusedRow === row}
       />
     )
@@ -122,6 +122,8 @@ export class FileList extends React.Component<IFileListProps, IFileListState> {
     const entry = this.rows[row]
     if (entry?.kind === 'file') {
       this.props.onContextMenu?.(entry.item, event)
+    } else if (entry?.kind === 'directory') {
+      this.props.onDirectoryContextMenu?.(entry.path, event)
     }
   }
 
@@ -137,10 +139,7 @@ export class FileList extends React.Component<IFileListProps, IFileListState> {
 
   public render() {
     return (
-      <div
-        className="file-list committed-files-list"
-        style={{ minHeight: 0, paddingInlineEnd: resizeGutter }}
-      >
+      <div className="file-list committed-files-list" style={{ minHeight: 0 }}>
         <List
           rowRenderer={this.renderFile}
           rowCount={this.rows.length}

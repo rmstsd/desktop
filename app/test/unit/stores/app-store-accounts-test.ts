@@ -1010,7 +1010,7 @@ describe('AppStore repository accounts', () => {
           new Set([repository.id]),
           new Set([repository.id])
         ),
-        /@ghost is no longer signed in/
+        /@ghost 已退出登录/
       )
     })
   })

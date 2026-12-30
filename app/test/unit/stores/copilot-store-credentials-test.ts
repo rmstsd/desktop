@@ -577,7 +577,7 @@ describe('CopilotStore session credential wiring', () => {
     await assert.rejects(
       async () =>
         provider({ host: 'unexpected.example.com', reason: 'refresh' }),
-      /unexpected GitHub host/
+      /非预期的 GitHub 主机/
     )
     await accountsStore.removeAccount(account)
     await accountsStore.addAccount(account, {

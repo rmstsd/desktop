@@ -73,7 +73,7 @@ export class CopilotModelSelectionInfo extends React.Component<
     return (
       <div className="copilot-model-picker-cost-details-row">
         <dt>{label}</dt>
-        <dd>{value ?? 'Unavailable'}</dd>
+        <dd>{value ?? '暂无数据'}</dd>
       </div>
     )
   }
@@ -123,31 +123,31 @@ export class CopilotModelSelectionInfo extends React.Component<
                 {selectionInfo.contextWindow === null
                   ? null
                   : this.renderCostDetailsRow(
-                      'Context',
+                      '上下文窗口',
                       selectionInfo.contextWindow
                     )}
                 {selectionInfo.reasoningEffortLevels === null
                   ? null
                   : this.renderCostDetailsRow(
-                      'Reasoning',
+                      '推理强度',
                       selectionInfo.reasoningEffortLevels
                     )}
               </dl>
             ) : null}
 
             <div className="copilot-model-picker-cost-details-section">
-              <h4>AI credits per {tokenPriceDetails.batchSize} tokens</h4>
+              <h4>每 {tokenPriceDetails.batchSize} 个 token 消耗的 AI 积分</h4>
               <dl>
                 {this.renderCostDetailsRow(
-                  'Input',
+                  '输入',
                   tokenPriceDetails.inputPrice
                 )}
                 {this.renderCostDetailsRow(
-                  'Cached input',
+                  '缓存输入',
                   tokenPriceDetails.cachePrice
                 )}
                 {this.renderCostDetailsRow(
-                  'Output',
+                  '输出',
                   tokenPriceDetails.outputPrice
                 )}
               </dl>
@@ -185,12 +185,12 @@ export class CopilotModelSelectionInfo extends React.Component<
                 controls: costDetailsContentId,
                 describedby: costDetailsContentId,
                 expanded: this.state.showCostDetails,
-                label: 'Show Copilot model credit costs',
+                label: '查看 Copilot 模型的积分消耗',
               })}
             >
               <Octicon symbol={octicons.info} />
             </Button>
-            <Tooltip.Content>Show credit costs</Tooltip.Content>
+            <Tooltip.Content>查看积分消耗</Tooltip.Content>
           </Tooltip>
         ) : null}
         <span>{this.props.selectionInfo.summary}</span>

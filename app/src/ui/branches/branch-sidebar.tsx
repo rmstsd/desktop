@@ -196,7 +196,7 @@ export function BranchSidebar({
         gap={token.marginXXS}
         style={{
           flex: 'none',
-          height: token.controlHeight + token.paddingXXS,
+          height: token.controlHeightSM,
           paddingInline: token.paddingSM,
         }}
       >

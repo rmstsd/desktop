@@ -4383,10 +4383,6 @@ export class Dispatcher {
     return this.appStore._setPullRequestSuggestedNextAction(value)
   }
 
-  public appFocusedElementChanged() {
-    this.appStore._appFocusedElementChanged()
-  }
-
   public updateCachedRepoRulesets(rulesets: Array<IAPIRepoRuleset | null>) {
     this.appStore._updateCachedRepoRulesets(rulesets)
   }
@@ -4410,10 +4406,6 @@ export class Dispatcher {
   /** Set whether the worktree list is shown even without linked worktrees. */
   public setAlwaysShowWorktreeList(alwaysShowWorktreeList: boolean) {
     return this.appStore._setAlwaysShowWorktreeList(alwaysShowWorktreeList)
-  }
-
-  public setPreferAbsoluteDates(value: boolean) {
-    return this.appStore._setPreferAbsoluteDates(value)
   }
 
   public testPruneBranches() {

@@ -1161,7 +1161,7 @@ export class API {
       if (e instanceof APIError) {
         if (org !== null) {
           throw new Error(
-            `Unable to create repository for organization '${org.login}'. Verify that the repository does not already exist and that you have permission to create a repository there.`
+            `无法为组织“${org.login}”创建仓库。请确认该组织中没有同名仓库，且你有权在其中创建仓库。`
           )
         }
         throw e
@@ -1169,7 +1169,7 @@ export class API {
 
       log.error(`createRepository: failed with endpoint ${this.endpoint}`, e)
       throw new Error(
-        `Unable to publish repository. Please check if you have an internet connection and try again.`
+        '无法发布仓库。请检查网络连接后重试。'
       )
     }
   }
@@ -1923,7 +1923,7 @@ export class API {
     message: string
   ): Promise<CopilotChatCompletionResponse> {
     if (!this.copilotEndpoint) {
-      throw new Error('No Copilot endpoint available')
+      throw new Error('没有可用的 Copilot 服务地址。')
     }
 
     const response = await this.request(this.copilotEndpoint, 'POST', path, {
@@ -1950,12 +1950,12 @@ export class API {
       const retryAfter = response.headers.get('Retry-After')
       if (retryAfter) {
         throw new CopilotError(
-          `Rate limited, retry after ${retryAfter} seconds.`,
+          `请求过于频繁，请在 ${retryAfter} 秒后重试。`,
           response.status
         )
       } else {
         throw new CopilotError(
-          'Rate limited, try again in a few minutes.',
+          '请求过于频繁，请在几分钟后重试。',
           response.status
         )
       }
@@ -1966,14 +1966,14 @@ export class API {
       )
     } else if (response.status === HttpStatusCode.Unauthorized) {
       throw new CopilotError(
-        'Unauthorized: error with authentication.',
+        'Copilot 身份验证失败。',
         response.status
       )
     } else if (response.status === HttpStatusCode.Forbidden) {
       const body = await response.text()
       if (body.includes('unauthorized: not licensed to use Copilot')) {
         throw new CopilotError(
-          'Unauthorized: not licensed to use Copilot.',
+          '此账户尚未获得 Copilot 授权。',
           response.status
         )
       } else if (
@@ -1982,22 +1982,22 @@ export class API {
         )
       ) {
         throw new CopilotError(
-          'Unauthorized: not authorized to use this Copilot feature.',
+          '你没有权限使用此 Copilot 功能。',
           response.status
         )
       } else if (
         body.includes('integration does not have GitHub chat enabled')
       ) {
         throw new CopilotError(
-          'Integration does not have GitHub chat enabled.',
+          '此集成尚未启用 GitHub 聊天功能。',
           response.status
         )
       } else {
-        throw new CopilotError('Unauthorized: unknown.', response.status)
+        throw new CopilotError('无法获得授权，原因未知。', response.status)
       }
     } else if (response.status === 466) {
       throw new CopilotError(
-        'Client issue: unsupported API version.',
+        '客户端使用的 API 版本不受支持。',
         response.status
       )
     } else if (response.status >= HttpStatusCode.BadRequest) {
@@ -2008,7 +2008,7 @@ export class API {
         `Copilot request failed with status ${response.status}: ${internalError}`
       )
       throw new CopilotError(
-        'Something went wrong. Please, try again later.',
+        'Copilot 请求出错，请稍后重试。',
         response.status
       )
     }
@@ -2027,7 +2027,7 @@ export class API {
       }
     }
 
-    throw new Error('No data line found in response')
+    throw new Error('Copilot 响应中没有数据行。')
   }
 
   /**
@@ -2049,12 +2049,12 @@ export class API {
       const choice = response.choices.at(0)
 
       if (!choice) {
-        throw new Error('No choice found in response')
+        throw new Error('Copilot 未返回候选内容。')
       }
 
       const message = choice.message.content
       if (!message) {
-        throw new Error('No message found in response')
+        throw new Error('Copilot 未返回提交信息。')
       }
 
       return parseCopilotCommitMessage(message)
@@ -2253,13 +2253,13 @@ export class API {
         response
       )
     } catch (e) {
-      const msg = `Unable to create push protection bypass.
+      const msg = `无法创建推送保护例外。
 
-    Repository: ${owner}/${name}
-    Reason: ${reason}
-    Placeholder Id: ${placeholderId}.
+    仓库：${owner}/${name}
+    原因：${reason}
+    占位符 ID：${placeholderId}
 
-    Try again at: ${bypassURL}`
+    请在此页面重试：${bypassURL}`
 
       log.error(msg, e)
       throw new Error(msg)

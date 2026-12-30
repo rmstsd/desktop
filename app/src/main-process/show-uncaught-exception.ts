@@ -26,13 +26,12 @@ export function showUncaughtException(isLaunchError: boolean, error: Error) {
   window.onFailedToLoad(async () => {
     await dialog.showMessageBox({
       type: 'error',
-      title: __DARWIN__ ? `Unrecoverable Error` : 'Unrecoverable error',
+      title: '无法恢复的错误',
       message:
-        `GitHub Desktop has encountered an unrecoverable error and will need to restart.\n\n` +
-        `This has been reported to the team, but if you encounter this repeatedly please report ` +
-        `this issue to the GitHub Desktop issue tracker.\n\n${
-          error.stack || error.message
-        }`,
+        'GitHub Desktop 遇到无法恢复的错误，需要重新启动。\n\n' +
+        '此错误已报告给开发团队。如果问题反复出现，请在 GitHub Desktop 的问题跟踪页面提交反馈。\n\n' +
+        (error.stack || error.message),
+      buttons: ['确定'],
     })
 
     if (!__DEV__) {

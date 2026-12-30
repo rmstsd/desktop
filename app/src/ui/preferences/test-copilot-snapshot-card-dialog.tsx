@@ -1,5 +1,6 @@
+import { Button, DatePicker, Flex, Form } from 'antd'
+import dayjs, { type Dayjs } from 'dayjs'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
@@ -9,11 +10,10 @@ import { Input } from '../lib/antd-ui/input'
 import { Checkbox } from '../lib/antd-ui/checkbox'
 import { Label } from '../lib/antd-ui/label'
 import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button as HeroButton } from '../lib/antd-ui/button'
 import { Fieldset } from '../lib/antd-ui/fieldset'
 import * as React from 'react'
 import { Account } from '../../models/account'
+import { dateTimeFormat } from '../../lib/format-date'
 import type {
   CopilotQuotaSnapshots,
   ICopilotQuotaSnapshot,
@@ -39,11 +39,11 @@ interface ISnapshotDefinition {
 }
 
 const snapshotDefinitions: ReadonlyArray<ISnapshotDefinition> = [
-  { key: 'chat', label: 'Chat messages' },
-  { key: 'completions', label: 'Code completions' },
-  { key: 'premium_interactions', label: 'Premium requests / AI credits' },
-  { key: 'session', label: 'Session limits' },
-  { key: 'weekly', label: 'Weekly limits' },
+  { key: 'chat', label: '聊天消息' },
+  { key: 'completions', label: '代码补全' },
+  { key: 'premium_interactions', label: '高级请求 / AI 积分' },
+  { key: 'session', label: '会话限额' },
+  { key: 'weekly', label: '每周限额' },
 ]
 
 interface IEditableSnapshot {
@@ -56,7 +56,7 @@ interface IEditableSnapshot {
   readonly remainingPercentage: string
   readonly overage: string
   readonly overageAllowedWithExhaustedQuota: boolean
-  readonly resetDate: string
+  readonly resetDate: Dayjs | null
 }
 
 interface IEditableSnapshots {
@@ -88,7 +88,7 @@ function defaultSnapshot(
     remainingPercentage: '75',
     overage: '0',
     overageAllowedWithExhaustedQuota: false,
-    resetDate: '',
+    resetDate: null,
     ...overrides,
   }
 }
@@ -122,11 +122,6 @@ function parseNumber(value: string, fallback: number): number {
   return Number.isFinite(parsed) ? parsed : fallback
 }
 
-function getResetDate(value: string): string | undefined {
-  const trimmedValue = value.trim()
-  return trimmedValue.length > 0 ? trimmedValue : undefined
-}
-
 function getSnapshot(snapshot: IEditableSnapshot): ICopilotQuotaSnapshot {
   return {
     tokenBasedBilling: snapshot.tokenBasedBilling,
@@ -137,7 +132,7 @@ function getSnapshot(snapshot: IEditableSnapshot): ICopilotQuotaSnapshot {
     remainingPercentage: parseNumber(snapshot.remainingPercentage, 100),
     overage: parseNumber(snapshot.overage, 0),
     overageAllowedWithExhaustedQuota: snapshot.overageAllowedWithExhaustedQuota,
-    resetDate: getResetDate(snapshot.resetDate),
+    resetDate: snapshot.resetDate?.toISOString(),
   }
 }
 
@@ -184,19 +179,19 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
           <>
             <Modal.Header className="dialog-header">
               <Modal.Heading level={1} id={headingId}>
-                Test Copilot Snapshot Card
+                测试 Copilot 用量卡片
               </Modal.Heading>
-              <HeroButton
-                variant="ghost"
-                size="sm"
+              <Button
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
+                onClick={dismiss}
               >
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
-              </HeroButton>
+              </Button>
             </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
               <Fieldset>
                 <Modal.Body className="dialog-content">
                   <div className="test-copilot-snapshot-card-preview">
@@ -213,40 +208,28 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
                   </div>
                 </Modal.Body>
                 <Modal.Footer className="dialog-footer">
-                  <div className="test-copilot-snapshot-card-footer-buttons">
-                    <HeroButton
-                      variant="secondary"
-                      className="button-component"
-                      type="button"
-                      onClick={this.onUseTokenBasedBillingPreset}
-                    >
-                      AI credits preset
-                    </HeroButton>
-                    <HeroButton
-                      variant="secondary"
-                      className="button-component"
-                      type="button"
-                      onClick={this.onUseRateLimitPreset}
-                    >
-                      Rate limit preset
-                    </HeroButton>
-                  </div>
-                  <ButtonGroup className="button-group">
-                    <HeroButton
-                      variant="secondary"
-                      className="button-component"
-                      type="reset"
-                    >
-                      取消
-                    </HeroButton>
-                    <HeroButton
-                      variant="primary"
-                      className="button-component"
-                      type="submit"
-                    >
-                      Done
-                    </HeroButton>
-                  </ButtonGroup>
+                  <Flex
+                    className="test-copilot-snapshot-card-footer-buttons"
+                    gap="small"
+                    wrap={true}
+                    style={{ marginInlineEnd: 'auto' }}
+                  >
+                    <Button onClick={this.onUseTokenBasedBillingPreset}>
+                      AI 积分预设
+                    </Button>
+                    <Button onClick={this.onUseRateLimitPreset}>
+                      速率限制预设
+                    </Button>
+                  </Flex>
+                  <Flex
+                    className="action-button-group"
+                    justify="end"
+                    wrap={true}
+                    gap="small"
+                  >
+                    <Button htmlType="reset">取消</Button>
+                    <Button type="primary" htmlType="submit">完成</Button>
+                  </Flex>
                 </Modal.Footer>
               </Fieldset>
             </Form>
@@ -289,7 +272,7 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
   private renderAccountControls(): React.JSX.Element {
     return (
       <Fieldset className="test-copilot-snapshot-card-fieldset">
-        <Fieldset.Legend>Fake account</Fieldset.Legend>
+        <Fieldset.Legend>模拟账户</Fieldset.Legend>
         <div className="test-copilot-snapshot-card-grid">
           <TextField
             className="text-box-component"
@@ -297,7 +280,7 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
             autoFocus
             value={this.state.login}
           >
-            <Label>Login</Label>
+            <Label>登录名</Label>
             <Input spellCheck={false} onContextMenu={showEditMenu} />
           </TextField>
           <TextField
@@ -305,7 +288,7 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
             onChange={this.onNameChanged}
             value={this.state.name}
           >
-            <Label>Name</Label>
+            <Label>姓名</Label>
             <Input spellCheck={false} onContextMenu={showEditMenu} />
           </TextField>
           <TextField
@@ -313,7 +296,7 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
             onChange={this.onEndpointChanged}
             value={this.state.endpoint}
           >
-            <Label>Endpoint</Label>
+            <Label>服务地址</Label>
             <Input spellCheck={false} onContextMenu={showEditMenu} />
           </TextField>
           <TextField
@@ -321,7 +304,7 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
             onChange={this.onAvatarURLChanged}
             value={this.state.avatarURL}
           >
-            <Label>Avatar URL</Label>
+            <Label>头像 URL</Label>
             <Input spellCheck={false} onContextMenu={showEditMenu} />
           </TextField>
         </div>
@@ -333,6 +316,9 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
     definition: ISnapshotDefinition
   ): React.JSX.Element {
     const snapshot = this.state.snapshots[definition.key]
+    const resetDateId = `snapshot-reset-date-${definition.key}`
+    const setResetDate = (resetDate: Dayjs | null) =>
+      this.updateSnapshot(definition.key, item => ({ ...item, resetDate }))
 
     return (
       <Fieldset
@@ -351,7 +337,7 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
               <Checkbox.Control>
                 <Checkbox.Indicator />
               </Checkbox.Control>
-              <Label>Enabled</Label>
+              <Label>启用</Label>
             </Checkbox.Content>
           </Checkbox>
           <Checkbox
@@ -364,7 +350,7 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
               <Checkbox.Control>
                 <Checkbox.Indicator />
               </Checkbox.Control>
-              <Label>Token-based billing</Label>
+              <Label>按 token 计费</Label>
             </Checkbox.Content>
           </Checkbox>
           <Checkbox
@@ -377,7 +363,7 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
               <Checkbox.Control>
                 <Checkbox.Indicator />
               </Checkbox.Control>
-              <Label>Unlimited</Label>
+              <Label>不限量</Label>
             </Checkbox.Content>
           </Checkbox>
         </div>
@@ -387,7 +373,7 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
             onChange={this.onSnapshotEntitlementRequestsChanged(definition.key)}
             value={snapshot.entitlementRequests}
           >
-            <Label>Entitlement requests</Label>
+            <Label>请求总额度</Label>
             <Input spellCheck={false} onContextMenu={showEditMenu} />
           </TextField>
           <TextField
@@ -395,7 +381,7 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
             onChange={this.onSnapshotUsedRequestsChanged(definition.key)}
             value={snapshot.usedRequests}
           >
-            <Label>Used requests</Label>
+            <Label>已用请求数</Label>
             <Input spellCheck={false} onContextMenu={showEditMenu} />
           </TextField>
           <TextField
@@ -403,7 +389,7 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
             onChange={this.onSnapshotRemainingPercentageChanged(definition.key)}
             value={snapshot.remainingPercentage}
           >
-            <Label>Remaining percentage</Label>
+            <Label>剩余百分比</Label>
             <Input spellCheck={false} onContextMenu={showEditMenu} />
           </TextField>
           <TextField
@@ -411,21 +397,37 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
             onChange={this.onSnapshotOverageChanged(definition.key)}
             value={snapshot.overage}
           >
-            <Label>Overage</Label>
+            <Label>超额用量</Label>
             <Input spellCheck={false} onContextMenu={showEditMenu} />
           </TextField>
-          <TextField
-            className="text-box-component"
-            onChange={this.onSnapshotResetDateChanged(definition.key)}
-            value={snapshot.resetDate}
+          <Form.Item
+            className="snapshot-reset-date"
+            label="重置时间"
+            htmlFor={resetDateId}
+            style={{ marginBottom: 0 }}
           >
-            <Label>Reset date</Label>
-            <Input
-              placeholder="2026-07-10T12:00:00Z"
-              spellCheck={false}
+            <DatePicker
+              id={resetDateId}
+              value={snapshot.resetDate}
+              format={dateTimeFormat}
+              showTime={{ format: 'HH:mm' }}
+              placeholder={dateTimeFormat}
               onContextMenu={showEditMenu}
+              onChange={setResetDate}
+              onBlur={event => {
+                // 兼容手动输入的 ISO 时间，保留时区偏移和秒数。
+                const input = event.target
+                if (!(input instanceof HTMLInputElement)) return
+                const value = input.value.trim()
+                if (/^\d{4}-\d{2}-\d{2}T/.test(value)) {
+                  const date = dayjs(new Date(value))
+                  if (date.isValid()) {
+                    setResetDate(date)
+                  }
+                }
+              }}
             />
-          </TextField>
+          </Form.Item>
         </div>
         <div className="row-component test-copilot-snapshot-card-checkbox-row">
           <Checkbox
@@ -438,7 +440,7 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
               <Checkbox.Control>
                 <Checkbox.Indicator />
               </Checkbox.Control>
-              <Label>Usage allowed with exhausted quota</Label>
+              <Label>额度用尽后允许继续使用</Label>
             </Checkbox.Content>
           </Checkbox>
           <Checkbox
@@ -451,7 +453,7 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
               <Checkbox.Control>
                 <Checkbox.Indicator />
               </Checkbox.Control>
-              <Label>Overage allowed with exhausted quota</Label>
+              <Label>额度用尽后允许超额使用</Label>
             </Checkbox.Content>
           </Checkbox>
         </div>
@@ -547,11 +549,6 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
       this.updateSnapshot(key, snapshot => ({ ...snapshot, overage }))
     }
 
-  private onSnapshotResetDateChanged =
-    (key: SnapshotKey) => (resetDate: string) => {
-      this.updateSnapshot(key, snapshot => ({ ...snapshot, resetDate }))
-    }
-
   private onUseTokenBasedBillingPreset = () => {
     this.setState({
       snapshots: {
@@ -594,7 +591,7 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
   }
 
   private onUseRateLimitPreset = () => {
-    const resetDate = new Date(Date.now() + 45 * 60 * 1000).toISOString()
+    const resetDate = dayjs(Date.now()).add(45, 'minute')
     this.setState({
       snapshots: {
         ...getDefaultSnapshots(),

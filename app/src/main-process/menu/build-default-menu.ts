@@ -1,4 +1,4 @@
-import { Menu, shell, app, BrowserWindow } from 'electron'
+import { Menu, BrowserWindow } from 'electron'
 import { ensureItemIds } from './ensure-item-ids'
 import { MenuEvent } from './menu-event'
 import { truncateWithEllipsis } from '../../lib/truncate-with-ellipsis'
@@ -219,18 +219,6 @@ export function buildDefaultMenuTemplate({
         label: '缩小',
         accelerator: 'CmdOrCtrl+-',
         click: zoom(ZoomDirection.Out),
-      },
-      {
-        label: __DARWIN__ ? '扩大当前面板' : '扩大当前面板',
-        id: 'increase-active-resizable-width',
-        accelerator: 'CmdOrCtrl+9',
-        click: emit('increase-active-resizable-width'),
-      },
-      {
-        label: __DARWIN__ ? '缩小当前面板' : '缩小当前面板',
-        id: 'decrease-active-resizable-width',
-        accelerator: 'CmdOrCtrl+8',
-        click: emit('decrease-active-resizable-width'),
       },
       separator,
       {
@@ -453,46 +441,6 @@ export function buildDefaultMenuTemplate({
     })
   }
 
-  const submitIssueItem: Electron.MenuItemConstructorOptions = {
-    label: '报告问题',
-    click() {
-      shell
-        .openExternal('https://github.com/desktop/desktop/issues/new/choose')
-        .catch(err => log.error('Failed opening issue creation page', err))
-    },
-  }
-
-  const contactSupportItem: Electron.MenuItemConstructorOptions = {
-    label: '联系 GitHub 支持',
-    click() {
-      shell
-        .openExternal(
-          `https://github.com/contact?from_desktop_app=1&app_version=${app.getVersion()}`
-        )
-        .catch(err => log.error('Failed opening contact support page', err))
-    },
-  }
-
-  const showUserGuides: Electron.MenuItemConstructorOptions = {
-    label: '查看使用指南',
-    click() {
-      shell
-        .openExternal('https://docs.github.com/en/desktop')
-        .catch(err => log.error('Failed opening user guides page', err))
-    },
-  }
-
-  const showKeyboardShortcuts: Electron.MenuItemConstructorOptions = {
-    label: '查看键盘快捷键',
-    click() {
-      shell
-        .openExternal(
-          'https://docs.github.com/en/desktop/installing-and-configuring-github-desktop/overview/keyboard-shortcuts'
-        )
-        .catch(err => log.error('Failed opening keyboard shortcuts page', err))
-    },
-  }
-
   const showLogsLabel = __DARWIN__
     ? '在访达中显示日志'
     : __WIN32__
@@ -509,15 +457,7 @@ export function buildDefaultMenuTemplate({
     },
   }
 
-  const helpItems = [
-    submitIssueItem,
-    contactSupportItem,
-    showUserGuides,
-    showKeyboardShortcuts,
-    showLogsItem,
-  ]
-
-  helpItems.push(...buildTestMenu())
+  const helpItems = [showLogsItem, ...buildTestMenu()]
   helpItems.push({
     id: 'check-for-updates',
     label: '检查更新',

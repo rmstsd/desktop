@@ -1,16 +1,23 @@
-import { Surface } from '../lib/antd-ui/surface'
-import { Button as HeroButton } from '../lib/antd-ui/button'
+import { Button, ConfigProvider } from 'antd'
 import * as React from 'react'
+import { createPortal } from 'react-dom'
 import classNames from 'classnames'
 import { clamp } from '../../lib/clamp'
 import { AriaLiveContainer } from '../accessibility/aria-live-container'
+import { desktopToken as token, resizeHandleTheme } from '../lib/antd-theme'
+
+const resizeCursor = 'ew-resize'
+
+interface IResizeDrag {
+  readonly handle: HTMLElement
+  readonly pointerId: number
+  readonly startWidth: number
+  readonly startX: number
+  clientX: number
+}
 
 export const DefaultMaxWidth = 350
 export const DefaultMinWidth = 200
-
-/** This class is assigned to the containing div of the element and used in
- * determining whether the resizable is focused. */
-export const resizableComponentClass = 'resizable-component'
 
 export enum ResizeDirection {
   Increase = 'Increase',
@@ -39,12 +46,8 @@ export class Resizable extends React.Component<
   IResizableProps,
   IResizableState
 > {
-  private resizeContainer: HTMLDivElement | null = null
-  private startWidth: number | null = null
-  private startX: number | null = null
-  private pendingClientX: number | null = null
+  private drag: IResizeDrag | null = null
   private animationFrame: number | null = null
-  private lastDirection: ResizeDirection | null = null
 
   public constructor(props: IResizableProps) {
     super(props)
@@ -52,7 +55,7 @@ export class Resizable extends React.Component<
   }
 
   public componentWillUnmount() {
-    this.unsubscribeFromGlobalEvents()
+    this.releaseDrag()
   }
 
   public componentDidUpdate(prevProps: IResizableProps) {
@@ -88,197 +91,113 @@ export class Resizable extends React.Component<
     return clamp(width, min ?? DefaultMinWidth, max ?? DefaultMaxWidth)
   }
 
-  /**
-   * Handler for when the user presses the mouse button over the resize
-   * handle.
-   */
-  private handleDragStart = (e: React.MouseEvent<any>) => {
-    this.startX = e.clientX
-    this.startWidth = this.getCurrentWidth()
-    this.lastDirection = null
-
-    document.addEventListener('mousemove', this.handleDragMove)
-    document.addEventListener('mouseup', this.handleDragStop)
-    document.body.classList.add('resizing-horizontal')
-    this.setState({ isDragging: true })
-
-    e.preventDefault()
-  }
-
-  /**
-   * Handler for when the user moves the mouse while dragging
-   */
-  private handleDragMove = (e: MouseEvent) => {
-    if (this.startWidth === null || this.startX === null) {
+  private handleDragStart = (e: React.PointerEvent<HTMLElement>) => {
+    if (this.drag || e.button !== 0 || e.isPrimary === false) {
       return
     }
 
-    const deltaX = e.clientX - this.startX
-    this.lastDirection =
-      deltaX > 0 ? ResizeDirection.Increase : ResizeDirection.Decrease
-    this.pendingClientX = e.clientX
+    const { currentTarget: handle, pointerId, clientX } = e
+    handle.setPointerCapture(pointerId)
+    this.drag = {
+      handle,
+      pointerId,
+      startWidth: this.state.dragWidth ?? this.getCurrentWidth(),
+      startX: clientX,
+      clientX,
+    }
+    window.addEventListener('blur', this.cancelDrag)
+    this.setState({ isDragging: true })
+    e.preventDefault()
+  }
 
-    // Coalesce pointer events to one resize per animation frame so dragging
-    // stays smooth even when the app store update is expensive.
+  private handleDragMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (!this.drag || this.drag.pointerId !== e.pointerId) {
+      return
+    }
+
+    this.drag.clientX = e.clientX
+    // Only preview the latest width locally. The store updates on release.
     if (this.animationFrame === null) {
       this.animationFrame = window.requestAnimationFrame(this.flushResize)
     }
-
-    e.preventDefault()
   }
 
-  /**
-   * Live update while dragging: only this panel follows the pointer. The app
-   * store (and with it every other pane) is updated once on mouse up, which
-   * keeps the rest of the window from flickering on every pointer event.
-   */
   private flushResize = () => {
     this.animationFrame = null
-
-    const clientX = this.pendingClientX
-    this.pendingClientX = null
-
-    if (clientX === null || this.startWidth === null || this.startX === null) {
+    if (!this.drag) {
       return
     }
-
-    const newWidth = this.clampWidth(this.startWidth + (clientX - this.startX))
-    if (newWidth !== this.state.dragWidth) {
-      this.setState({ dragWidth: newWidth })
+    const { startWidth, startX, clientX } = this.drag
+    const dragWidth = this.clampWidth(startWidth + clientX - startX)
+    if (dragWidth !== this.state.dragWidth) {
+      this.setState({ dragWidth })
     }
   }
 
-  private cancelPendingResize() {
+  private releaseDrag() {
+    if (!this.drag) {
+      return
+    }
+    const { handle, pointerId } = this.drag
+    this.drag = null
+    window.removeEventListener('blur', this.cancelDrag)
     if (this.animationFrame !== null) {
       window.cancelAnimationFrame(this.animationFrame)
       this.animationFrame = null
     }
-    this.pendingClientX = null
+    if (handle.hasPointerCapture(pointerId)) {
+      handle.releasePointerCapture(pointerId)
+    }
   }
 
-  private unsubscribeFromGlobalEvents() {
-    document.removeEventListener('mousemove', this.handleDragMove)
-    document.removeEventListener('mouseup', this.handleDragStop)
-    document.body.classList.remove('resizing-horizontal')
-    this.cancelPendingResize()
+  private cancelDrag = () => {
+    this.releaseDrag()
+    this.setState({ isDragging: false, dragWidth: null })
   }
 
-  /**
-   * Handler for when the user lets go of the mouse button during
-   * a resize operation.
-   */
-  private handleDragStop = (e: MouseEvent) => {
-    let finalWidth: number | null = null
-    if (this.startWidth !== null && this.startX !== null) {
-      finalWidth = this.clampWidth(
-        this.startWidth + (e.clientX - this.startX)
-      )
+  private handleDragCancel = (e: React.PointerEvent<HTMLElement>) => {
+    if (this.drag?.pointerId === e.pointerId) {
+      this.cancelDrag()
+    }
+  }
+
+  private handleDragStop = (e: React.PointerEvent<HTMLElement>) => {
+    if (!this.drag || this.drag.pointerId !== e.pointerId) {
+      return
     }
 
-    this.cancelPendingResize()
-    this.unsubscribeFromGlobalEvents()
-    this.startX = null
-    this.startWidth = null
-
-    const direction = this.lastDirection
-    this.lastDirection = null
-    if (direction !== null) {
-      this.updateResizeMessage(direction)
+    // The release can arrive before the last animation frame.
+    const { startWidth, startX } = this.drag
+    const width = this.clampWidth(startWidth + e.clientX - startX)
+    if (width === this.getCurrentWidth()) {
+      this.cancelDrag()
+      return
     }
 
-    if (finalWidth !== null && finalWidth !== this.getCurrentWidth()) {
-      // Commit the final width once the pointer is released.
-      this.props.onResize(finalWidth)
-      this.setState({ isDragging: false })
-    } else {
-      this.setState({ isDragging: false, dragWidth: null })
-    }
-
-    e.preventDefault()
+    this.releaseDrag()
+    const direction =
+      width > startWidth ? ResizeDirection.Increase : ResizeDirection.Decrease
+    this.setState({ isDragging: false, dragWidth: width })
+    this.updateResizeMessage(direction, width)
+    this.props.onResize(width)
   }
 
-  /**
-   * Handler for when a user uses keyboard shortcuts to increase the size the
-   * active resizable
-   */
-  private handleMenuResizeEventIncrease = (
-    ev?: Event | React.SyntheticEvent<unknown>
-  ) => {
-    this.handleMenuResizeEvent(ResizeDirection.Increase)
-    ev?.preventDefault()
-  }
-
-  /**
-   * Handler for when a user uses keyboard shortcuts to decrease the size the
-   * active resizable
-   */
-  private handleMenuResizeEventDecrease = (
-    ev?: Event | React.SyntheticEvent<unknown>
-  ) => {
-    this.handleMenuResizeEvent(ResizeDirection.Decrease)
-    ev?.preventDefault()
-  }
-
-  /**
-   * Handler for when a user uses keyboard shortcuts to resize the size the
-   * active resizable
-   */
-  private handleMenuResizeEvent(resizeDirection: ResizeDirection) {
-    const { width } = this.props
-    const changedWidth =
-      resizeDirection === ResizeDirection.Decrease ? width - 5 : width + 5
-
-    const newWidth = this.clampWidth(changedWidth)
-
-    this.updateResizeMessage(resizeDirection)
-    this.props.onResize(this.clampWidth(newWidth))
-  }
-
-  /**
-   * Adds and removes listeners for custom events fired when user users keyboard
-   * to resize the active resizable
-   */
-  private onResizableRef = (ref: HTMLDivElement | null) => {
-    if (ref === null) {
-      this.resizeContainer?.removeEventListener(
-        'increase-active-resizable-width',
-        this.handleMenuResizeEventIncrease
-      )
-      this.resizeContainer?.removeEventListener(
-        'decrease-active-resizable-width',
-        this.handleMenuResizeEventDecrease
-      )
-    } else {
-      ref.addEventListener(
-        'increase-active-resizable-width',
-        this.handleMenuResizeEventIncrease
-      )
-      ref.addEventListener(
-        'decrease-active-resizable-width',
-        this.handleMenuResizeEventDecrease
-      )
-    }
-    this.resizeContainer = ref
-  }
-
-  private getResizePercentage() {
+  private getResizePercentage(currentWidth: number) {
     const minWidth = this.props.minimumWidth ?? 0
     const maxWidth = this.props.maximumWidth ?? DefaultMaxWidth
-    const currentWidth = this.state.dragWidth ?? this.getCurrentWidth()
     return Math.round(
       ((currentWidth - minWidth) / (maxWidth - minWidth)) * 100
     )
   }
 
-  private updateResizeMessage(direction: ResizeDirection) {
+  private updateResizeMessage(direction: ResizeDirection, width: number) {
     const directionMessage =
       direction === ResizeDirection.Increase ? 'increased' : 'decreased'
-    this.setState(prev => ({
+    this.setState({
       resizeMessage: `${
         this.props.description
-      } width ${directionMessage}. Set to ${this.getResizePercentage()}%`,
-      isDragging: prev.isDragging,
-    }))
+      } width ${directionMessage}. Set to ${this.getResizePercentage(width)}%`,
+    })
   }
 
   public render() {
@@ -289,31 +208,64 @@ export class Resizable extends React.Component<
     }
 
     return (
-      <Surface
+      <div
         id={this.props.id}
-        className={classNames(resizableComponentClass, this.props.className)}
+        className={classNames(
+          'content-surface',
+          'resizable-component',
+          this.props.className
+        )}
         style={style}
-        ref={this.onResizableRef}
       >
         {this.props.children}
-        <HeroButton
-          variant="ghost"
-          size="sm"
-          // Prevent form submission with this button
-          type="button"
-          excludeFromTabOrder={true}
-          onMouseDown={this.handleDragStart}
-          onDoubleClick={this.props.onReset}
-          className={classNames('resize-handle', {
-            'resize-handle--dragging': this.state.isDragging,
-          })}
-          aria-label="Resize handle"
-        />
+        <ConfigProvider theme={resizeHandleTheme}>
+          <Button
+            type="text"
+            size="small"
+            tabIndex={-1}
+            className={classNames('resize-handle', {
+              'resize-handle--dragging': this.state.isDragging,
+            })}
+            style={{
+              borderRadius: 0,
+              border: 0,
+              backgroundColor: this.state.isDragging
+                ? token.colorPrimary
+                : undefined,
+              transitionProperty: 'background-color',
+              cursor: resizeCursor,
+              touchAction: 'none',
+            }}
+            onPointerDown={this.handleDragStart}
+            onPointerMove={this.handleDragMove}
+            onPointerUp={this.handleDragStop}
+            onPointerCancel={this.handleDragCancel}
+            onLostPointerCapture={this.handleDragCancel}
+            onDoubleClick={this.props.onReset}
+          >
+            <span className="sr-only">Resize handle</span>
+          </Button>
+        </ConfigProvider>
+        {/* 拖到编辑器或按钮上时，光标仍跟随分隔条。 */}
+        {this.state.isDragging &&
+          createPortal(
+            <div
+              className="resize-cursor-overlay"
+              style={{
+                position: 'fixed',
+                inset: 0,
+                zIndex: token.zIndexPopupBase + 100,
+                cursor: resizeCursor,
+                userSelect: 'none',
+              }}
+            />,
+            document.body
+          )}
         <AriaLiveContainer
           message={this.state.resizeMessage}
           trackedUserInput={this.state.resizeMessage}
         />
-      </Surface>
+      </div>
     )
   }
 }

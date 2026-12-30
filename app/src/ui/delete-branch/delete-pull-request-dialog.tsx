@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { Chip } from '../lib/antd-ui/chip'
 import { ModalHost } from '../window/modal-host'
 import { Form } from '../lib/antd-ui/form'
@@ -6,13 +7,7 @@ import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
 import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
-import {
-  cancelOnSubmit,
-  interceptFormClick,
-  confirmAction,
-} from '../dialog/form-actions'
+import { cancelOnSubmit, confirmAction } from '../dialog/form-actions'
 import * as React from 'react'
 
 import { Dispatcher } from '../dispatcher'
@@ -47,10 +42,10 @@ export class DeletePullRequest extends React.Component<IDeleteBranchProps, {}> {
                 删除分支
               </Modal.Heading>
               <Button
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
+                onClick={dismiss}
               >
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
@@ -66,7 +61,7 @@ export class DeletePullRequest extends React.Component<IDeleteBranchProps, {}> {
                   <p>
                     此分支关联的拉取请求{' '}
                     <Button
-                      variant="ghost"
+                      type="text"
                       className="link-button-component"
                       onClick={this.openPullRequest}
                     >
@@ -76,25 +71,11 @@ export class DeletePullRequest extends React.Component<IDeleteBranchProps, {}> {
                     上删除远程分支。
                   </p>
                 </Modal.Body>
-                <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group destructive">
-                    <Button
-                      variant="secondary"
-                      className="button-component"
-                      type="submit"
-                      render={interceptFormClick(cancelOnSubmit)}
-                    >
-                      取消
-                    </Button>
-                    <Button
-                      variant="primary"
-                      className="button-component"
-                      type="button"
-                      onClick={confirmAction}
-                    >
-                      删除
-                    </Button>
-                  </ButtonGroup>
+                <Modal.Footer className="dialog-footer button-group destructive">
+                  <Button htmlType="submit" onClickCapture={cancelOnSubmit}>
+                    取消
+                  </Button>
+                  <Button type="primary" onClick={confirmAction}>删除</Button>
                 </Modal.Footer>
               </Fieldset>
             </Form>

@@ -832,7 +832,7 @@ export class GitStore extends BaseStore {
 
     if (status == null) {
       throw new Error(
-        `Unable to undo commit because there are too many files in your repository's working directory.`
+        '仓库工作目录中的文件过多，无法撤销提交。'
       )
     }
 
@@ -1627,7 +1627,7 @@ export class GitStore extends BaseStore {
   ): Promise<MergeResult | undefined> {
     if (this.tip.kind !== TipState.Valid) {
       throw new Error(
-        `unable to merge as tip state is '${this.tip.kind}' and the application expects the repository to be on a branch currently`
+        `当前 HEAD 状态为“${this.tip.kind}”，无法合并。请先切换到一个分支。`
       )
     }
 

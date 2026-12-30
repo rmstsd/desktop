@@ -82,7 +82,11 @@ async function previewFixture(t: TestContext) {
       defaultBranch,
       tip.branch
     )
-  const menuEnabled = (enabled: boolean) => {
+  const assertPreviewEnabled = (enabled: boolean) => {
+    assert.strictEqual(
+      h.appStore['isPullRequestPreviewBlocked'](repository),
+      !enabled
+    )
     const ipc = new MockIPC()
     const send = t.mock.method(ipcRenderer, 'send', ipc.send.bind(ipc))
     try {
@@ -100,15 +104,14 @@ async function previewFixture(t: TestContext) {
     const updates = ipc.sends.find(call => call.channel === 'update-menu-state')
       ?.args[0]
     assert.ok(Array.isArray(updates))
-    const item: unknown = updates.find(
-      entry => entry.id === 'preview-pull-request'
+    // The native menu omits pull request actions. Push still follows the lock.
+    assert.ok(updates.every(entry => entry.id !== 'preview-pull-request'))
+    assert.deepStrictEqual(
+      updates.find(entry => entry.id === 'push'),
+      { id: 'push', state: { enabled } }
     )
-    assert.deepStrictEqual(item, {
-      id: 'preview-pull-request',
-      state: { enabled },
-    })
   }
-  return { h, repository, gitStore, preview, menuEnabled, read, errors }
+  return { h, repository, gitStore, preview, assertPreviewEnabled, read, errors }
 }
 
 describe('assisted commit pull request preview admission', () => {
@@ -125,13 +128,13 @@ describe('assisted commit pull request preview admission', () => {
   ]
   for (const state of states) {
     const label = state.kind === 'error' ? state.retry : state.kind
-    it(`disables native preview while assisted ${label} owns the repository`, async t => {
-      const { h, repository, menuEnabled } = await previewFixture(t)
-      menuEnabled(true)
+    it(`blocks preview and disables push while assisted ${label} owns the repository`, async t => {
+      const { h, repository, assertPreviewEnabled } = await previewFixture(t)
+      assertPreviewEnabled(true)
       h.stores.repositoryStateCache.updateChangesState(repository, () => ({
         assistedCommit: state,
       }))
-      menuEnabled(false)
+      assertPreviewEnabled(false)
     })
 
     it(`ignores stale preview requests while assisted ${label} owns the repository`, async t => {
@@ -149,20 +152,20 @@ describe('assisted commit pull request preview admission', () => {
   }
 
   it('blocks preview for a physical lease even when this repository has idle UI state', async t => {
-    const { repository, menuEnabled, preview, read, errors } =
+    const { repository, assertPreviewEnabled, preview, read, errors } =
       await previewFixture(t)
     const lease = await acquireAssistedCommitGitLease(repository.path)
     t.after(() => lease.release())
-    menuEnabled(false)
+    assertPreviewEnabled(false)
     await preview()
     assert.strictEqual(read.mock.callCount(), 0)
     assert.deepStrictEqual(errors, [])
   })
 
   it('preserves the real preview before and after an assisted lock', async t => {
-    const { h, repository, gitStore, preview, menuEnabled, errors } =
+    const { h, repository, gitStore, preview, assertPreviewEnabled, errors } =
       await previewFixture(t)
-    menuEnabled(true)
+    assertPreviewEnabled(true)
     await preview()
     let state = h.state(repository).pullRequestState
     assert.strictEqual(state?.commitSHAs?.length, 1)
@@ -176,7 +179,7 @@ describe('assisted commit pull request preview admission', () => {
     h.appStore._closePopup()
     const lease = await acquireAssistedCommitGitLease(repository.path)
     try {
-      menuEnabled(false)
+      assertPreviewEnabled(false)
       await preview()
       const readDiff = t.mock.method(gitStore, 'performFailableOperation')
       await h.dispatcher.changePullRequestFileSelection(repository, file)
@@ -187,7 +190,7 @@ describe('assisted commit pull request preview admission', () => {
     } finally {
       lease.release()
     }
-    menuEnabled(true)
+    assertPreviewEnabled(true)
     await h.dispatcher.startPullRequest(repository)
     state = h.state(repository).pullRequestState
     assert.strictEqual(state?.commitSHAs?.length, 1)

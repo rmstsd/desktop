@@ -1,15 +1,33 @@
 import * as React from 'react'
+import {
+  type CollisionDetection,
+  DndContext,
+  type UniqueIdentifier,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core'
+import {
+  restrictToFirstScrollableAncestor,
+  restrictToHorizontalAxis,
+} from '@dnd-kit/modifiers'
+import {
+  arrayMove,
+  horizontalListSortingStrategy,
+  SortableContext,
+  useSortable,
+} from '@dnd-kit/sortable'
 import { Button, Flex, Tooltip } from 'antd'
 import classNames from 'classnames'
 
 import { getStringArray, setStringArray } from '../../lib/local-storage'
 import { ILocalRepositoryState, Repository } from '../../models/repository'
 
+import { desktopToken as token } from '../lib/antd-theme'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 
 import type { Repositoryish } from './group-repositories'
-import { startRepositoryTabDrag } from './repository-tab-drag'
+import { RepositoryTabSensor } from './repository-tab-sensor'
 
 interface IRepositoryTabsProps {
   readonly repositories: ReadonlyArray<Repositoryish>
@@ -68,6 +86,47 @@ function getTabLabels(repositories: ReadonlyArray<Repositoryish>) {
 
 type RepositoryTabOrder = ReadonlyArray<string>
 const orderKey = 'repository-tab-order'
+const tabMotion = { duration: 180, easing: token.motionEaseOut }
+const returnTransition = `transform ${tabMotion.duration}ms ${tabMotion.easing}`
+const tabModifiers = [
+  restrictToFirstScrollableAncestor,
+  restrictToHorizontalAxis,
+]
+const tabAccessibility = {
+  screenReaderInstructions: {
+    draggable: '按住 Ctrl 或 Command 和 Shift，再按左右方向键移动仓库标签。',
+  },
+  announcements: {
+    onDragStart: () => '正在移动仓库标签，按 Esc 取消。',
+    onDragOver: () => undefined,
+    onDragEnd: () => '已放下仓库标签。',
+    onDragCancel: () => '已取消移动仓库标签。',
+  },
+}
+
+// Compare the positions after insertion. A wide tab's centre may never reach
+// the centre of a narrow tab at the end of the strip.
+const closestTabPosition: CollisionDetection = ({
+  active,
+  collisionRect,
+  droppableRects,
+}) => {
+  const origin = droppableRects.get(active.id)
+  if (!origin) return []
+  let target = active.id
+  let distance = Math.abs(collisionRect.left - origin.left)
+  for (const [id, rect] of droppableRects) {
+    const offset =
+      rect.left < origin.left
+        ? collisionRect.left - rect.left
+        : collisionRect.right - rect.right
+    if (Math.abs(offset) < distance) {
+      target = id
+      distance = Math.abs(offset)
+    }
+  }
+  return [{ id: target }]
+}
 
 function tabKey(repository: Repositoryish) {
   // Clones have a temporary id until they are added to the database.
@@ -102,7 +161,6 @@ interface IRepositoryTabProps {
   readonly label: string
   readonly changes: number
   readonly selected: boolean
-  readonly dragging: boolean
   readonly tabIndex: number
   readonly onSelect: IRepositoryTabsProps['onSelect']
   readonly onContextMenu: IRepositoryTabsProps['onContextMenu']
@@ -113,16 +171,40 @@ const RepositoryTab = React.memo(function RepositoryTab({
   label,
   changes,
   selected,
-  dragging,
   tabIndex,
   onSelect,
   onContextMenu,
 }: IRepositoryTabProps) {
+  const {
+    setNodeRef,
+    listeners,
+    isDragging: dragging,
+    transform,
+    transition,
+  } = useSortable({
+    id: repository.id,
+    transition: tabMotion,
+  })
+
   return (
     <Button
+      ref={setNodeRef}
+      onPointerDown={event => {
+        if (!(__DARWIN__ && event.ctrlKey)) listeners?.onPointerDown(event)
+      }}
       type="text"
       role="tab"
       className={classNames('repository-tab-label', { selected, dragging })}
+      style={{
+        // 拖动时用等高的内边距替代底边，保持文字位置不变。
+        borderWidth: dragging ? 0 : `0 0 ${token.lineWidthBold}px`,
+        paddingBlock: dragging ? `0 ${token.lineWidthBold}px` : undefined,
+        borderBottomColor:
+          selected && !dragging ? token.colorPrimary : 'transparent',
+        transform: transform?.x ? `translateX(${transform.x}px)` : undefined,
+        // 拖动项紧跟指针，未跨过其他标签时松手也要平滑归位。
+        transition: dragging ? 'none' : transition ?? returnTransition,
+      }}
       tabIndex={tabIndex}
       data-repository-id={repository.id}
       title={dragging ? undefined : repository.path}
@@ -146,8 +228,13 @@ export function RepositoryTabs(props: IRepositoryTabsProps) {
   const strip = React.useRef<HTMLDivElement>(null)
   const cancelDrag = React.useRef<() => void>(null)
   const suppressClick = React.useRef(false)
-  const focusAfterMove = React.useRef<number | null>(null)
-  const [dragging, setDragging] = React.useState<number | null>(null)
+  const startScroll = React.useRef(0)
+  const pendingMove = React.useRef<{
+    to: number
+    positions: Map<Element, number>
+  } | null>(null)
+  const slideAnimations = React.useRef<Animation[]>([])
+  const sensors = useSensors(useSensor(RepositoryTabSensor, { cancelDrag }))
   const [order, setOrder] = React.useState<RepositoryTabOrder>(() =>
     getStringArray(orderKey)
   )
@@ -161,7 +248,11 @@ export function RepositoryTabs(props: IRepositoryTabsProps) {
   )
   const selectedId = props.selectedRepository?.id
   const selectedLabel = labels[selectedIndex]
-  const tabIds = repositories.map(r => r.id).join(',')
+  const tabIds = React.useMemo<UniqueIdentifier[]>(
+    () => repositories.map(r => r.id),
+    [repositories]
+  )
+  const layout = tabIds.join(',')
 
   React.useLayoutEffect(() => {
     const container = scroller.current
@@ -169,19 +260,41 @@ export function RepositoryTabs(props: IRepositoryTabsProps) {
     return () => container.removeEventListener('wheel', scrollTabs)
   }, [])
 
-  // AppStore sends fresh arrays on every status refresh. Only additions,
-  // removals or a change in order invalidate a captured layout.
-  React.useLayoutEffect(() => () => cancelDrag.current?.(), [tabIds])
+  // AppStore sends fresh arrays on every status refresh. Only actual changes
+  // to the layout invalidate a drag.
+  React.useLayoutEffect(() => () => cancelDrag.current?.(), [layout])
+
+  const stopSlides = React.useCallback(() => {
+    for (const animation of slideAnimations.current) {
+      animation.cancel()
+    }
+    slideAnimations.current = []
+  }, [])
 
   React.useLayoutEffect(() => {
-    const focused = focusAfterMove.current
-    if (focused !== null) {
-      focusAfterMove.current = null
-      const tab = strip.current.children[focused] as HTMLElement
-      tab?.focus({ preventScroll: true })
-      tab?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+    const move = pendingMove.current
+    if (!move) return
+    pendingMove.current = null
+    const focused = strip.current.children[move.to] as HTMLElement
+    focused?.focus({ preventScroll: true })
+    focused?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+
+    // 排序会清除 dnd-kit 的位移，从松手时的实际位置滑完剩余距离。
+    const offsets = Array.from(move.positions, ([tab, left]) => ({
+      tab,
+      x: left - tab.getBoundingClientRect().left,
+    }))
+    for (const { tab, x } of offsets) {
+      if (Math.abs(x) < 0.5) continue
+      slideAnimations.current.push(
+        tab.animate(
+          [{ transform: `translateX(${x}px)` }, { transform: 'none' }],
+          tabMotion
+        )
+      )
     }
-  }, [order])
+    return stopSlides
+  }, [order, stopSlides])
 
   React.useLayoutEffect(() => {
     const revealSelected = () => {
@@ -198,43 +311,16 @@ export function RepositoryTabs(props: IRepositoryTabsProps) {
 
   const moveTab = (from: number, to: number) => {
     if (from === to) return
-    const next = repositories.map(tabKey)
-    const [moved] = next.splice(from, 1)
-    next.splice(to, 0, moved)
-    focusAfterMove.current = to
+    const next = arrayMove(repositories.map(tabKey), from, to)
+    const positions = new Map<Element, number>()
+    if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      for (const tab of strip.current.children) {
+        positions.set(tab, tab.getBoundingClientRect().left)
+      }
+    }
+    pendingMove.current = { to, positions }
     setOrder(next)
     setStringArray(orderKey, next)
-  }
-
-  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (
-      event.isPrimary === false ||
-      event.button !== 0 ||
-      (__DARWIN__ && event.ctrlKey)
-    ) {
-      return
-    }
-    suppressClick.current = false
-    if (repositories.length < 2) return
-    const source = (event.target as Element).closest<HTMLButtonElement>(
-      '.repository-tab-label'
-    )
-    if (!source) return
-    cancelDrag.current?.()
-    cancelDrag.current = startRepositoryTabDrag(
-      event.nativeEvent,
-      source,
-      scroller.current,
-      () => {
-        suppressClick.current = true
-        setDragging(Number(source.dataset.repositoryId))
-      },
-      (from, to) => {
-        cancelDrag.current = null
-        setDragging(null)
-        moveTab(from, to)
-      }
-    )
   }
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -265,48 +351,94 @@ export function RepositoryTabs(props: IRepositoryTabsProps) {
 
   return (
     <>
-      <div className="repository-tabs-scroller" ref={scroller}>
-        <Flex
-          className="repository-switcher-tabs"
-          role="tablist"
-          ref={strip}
-          onPointerDown={onPointerDown}
-          onClickCapture={event => {
-            if (suppressClick.current && event.detail !== 0) {
-              event.preventDefault()
-              event.stopPropagation()
-              suppressClick.current = false
-            }
-          }}
-          onKeyDown={onKeyDown}
+      <DndContext
+        accessibility={tabAccessibility}
+        sensors={sensors}
+        modifiers={tabModifiers}
+        collisionDetection={closestTabPosition}
+        autoScroll={{
+          canScroll: element => element === scroller.current,
+          interval: 10,
+        }}
+        onDragStart={() => {
+          suppressClick.current = true
+          startScroll.current = scroller.current.scrollLeft
+        }}
+        onDragCancel={() => {
+          if (scroller.current) {
+            scroller.current.scrollLeft = startScroll.current
+          }
+        }}
+        onDragEnd={({ active, over }) => {
+          if (!over) return
+          const from = tabIds.indexOf(active.id)
+          const to = tabIds.indexOf(over.id)
+          if (from !== -1 && to !== -1) moveTab(from, to)
+        }}
+      >
+        <SortableContext
+          items={tabIds}
+          strategy={horizontalListSortingStrategy}
+          disabled={tabIds.length < 2}
         >
-          {repositories.map((repository, index) => (
-            <RepositoryTab
-              key={repository.id}
-              repository={repository}
-              label={labels[index]}
-              selected={index === selectedIndex}
-              dragging={repository.id === dragging}
-              tabIndex={index === Math.max(0, selectedIndex) ? 0 : -1}
-              changes={
-                props.localRepositoryStateLookup.get(repository.id)
-                  ?.changedFilesCount ?? 0
-              }
-              onSelect={props.onSelect}
-              onContextMenu={props.onContextMenu}
-            />
-          ))}
-        </Flex>
-      </div>
-      <Tooltip title="添加仓库" placement="bottom">
+          <div className="repository-tabs-scroller" ref={scroller}>
+            <Flex
+              className="repository-switcher-tabs"
+              role="tablist"
+              ref={strip}
+              onPointerDownCapture={event => {
+                if (event.isPrimary && event.button === 0) {
+                  stopSlides()
+                  suppressClick.current = false
+                }
+              }}
+              onClickCapture={event => {
+                if (suppressClick.current && event.detail > 0) {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  suppressClick.current = false
+                }
+              }}
+              onKeyDown={onKeyDown}
+            >
+              {repositories.map((repository, index) => (
+                <RepositoryTab
+                  key={repository.id}
+                  repository={repository}
+                  label={labels[index]}
+                  selected={index === selectedIndex}
+                  tabIndex={index === Math.max(0, selectedIndex) ? 0 : -1}
+                  changes={
+                    props.localRepositoryStateLookup.get(repository.id)
+                      ?.changedFilesCount ?? 0
+                  }
+                  onSelect={props.onSelect}
+                  onContextMenu={props.onContextMenu}
+                />
+              ))}
+            </Flex>
+          </div>
+        </SortableContext>
+      </DndContext>
+      <Tooltip title="添加仓库" placement="bottomRight">
         <Button
           className="repository-add-tab"
-          type="text"
-          icon={<Octicon symbol={octicons.plus} />}
+          size="small"
+          color="default"
+          variant="filled"
+          style={{
+            color: token.colorPrimary,
+            marginInline: token.marginXXS,
+            borderRadius: token.borderRadiusLG,
+          }}
+          icon={
+            <>
+              <Octicon symbol={octicons.plus} />
+              <span className="sr-only">添加仓库</span>
+            </>
+          }
           onClick={props.onAdd}
-        >
-          <span className="sr-only">添加仓库</span>
-        </Button>
+        />
       </Tooltip>
     </>
   )

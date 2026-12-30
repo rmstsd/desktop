@@ -207,7 +207,7 @@ describe('git/clone', () => {
         const destination = path.join(await createTempDirectory(t), 'cloned')
 
         await assert.rejects(clone(`${protocol}::`, destination, {}), {
-          message: `The "${protocol}" transport is not supported for cloning in ${__APP_NAME__}.`,
+          message: `${__APP_NAME__} 不支持使用“${protocol}”传输协议克隆仓库。`,
         })
         assert.strictEqual(existsSync(destination), false)
       })
@@ -729,7 +729,7 @@ describe('git/clone', () => {
       () => clone('https://example.com/repo.git', sshPath, {}),
       (err: Error) => {
         assert(
-          err.message.includes('sensitive system location'),
+          err.message.includes('系统敏感目录'),
           `Expected sensitive location error, got: ${err.message}`
         )
         return true
@@ -745,7 +745,7 @@ describe('git/clone', () => {
       () => clone('https://example.com/repo.git', homePath, {}),
       (err: Error) => {
         assert(
-          err.message.includes('sensitive system location'),
+          err.message.includes('系统敏感目录'),
           `Expected sensitive location error, got: ${err.message}`
         )
         return true
@@ -761,7 +761,7 @@ describe('git/clone', () => {
       () => clone('https://example.com/repo.git', gitConfigPath, {}),
       (err: Error) => {
         assert(
-          err.message.includes('sensitive system location'),
+          err.message.includes('系统敏感目录'),
           `Expected sensitive location error, got: ${err.message}`
         )
         return true

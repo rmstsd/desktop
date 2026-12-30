@@ -42,7 +42,7 @@ export class CopilotCustomProvidersDialog extends React.Component<ICopilotCustom
                 id={headingId}
                 style={{ margin: 0, flex: 1, minWidth: 0 }}
               >
-                {__DARWIN__ ? 'Custom Providers' : 'Custom providers'}
+                自定义提供商
               </Typography.Title>
               <Button
                 type="text"
@@ -76,9 +76,8 @@ export class CopilotCustomProvidersDialog extends React.Component<ICopilotCustom
                       type="secondary"
                       className="copilot-byok-empty"
                     >
-                      Add a custom provider to use your own API keys with
-                      OpenAI-compatible endpoints, Azure, Anthropic, or local
-                      providers like Ollama.
+                      添加自定义提供商后，你可以使用自己的 API 密钥连接兼容
+                      OpenAI 的服务、Azure、Anthropic 或 Ollama 等本地服务。
                     </Typography.Text>
                   }
                 />
@@ -86,7 +85,7 @@ export class CopilotCustomProvidersDialog extends React.Component<ICopilotCustom
                   onClick={this.props.onAddProvider}
                   style={{ alignSelf: 'start' }}
                 >
-                  {__DARWIN__ ? 'Add Provider…' : 'Add provider…'}
+                  添加提供商…
                 </Button>
               </Flex>
               <Flex
@@ -99,7 +98,7 @@ export class CopilotCustomProvidersDialog extends React.Component<ICopilotCustom
                 }}
               >
                 <Button type="primary" htmlType="submit">
-                  Done
+                  完成
                 </Button>
               </Flex>
             </Form>
@@ -110,23 +109,22 @@ export class CopilotCustomProvidersDialog extends React.Component<ICopilotCustom
   }
 
   private getProviderRow(provider: IBYOKProvider) {
-    const modelCount = provider.models.length
-    const modelLabel = modelCount === 1 ? '1 model' : `${modelCount} models`
+    const modelLabel = `${provider.models.length} 个模型`
     const isLocal = isLocalBaseUrl(provider.baseUrl)
 
     return {
       key: provider.id,
       title: provider.name,
-      badge: isLocal && <Tag color="processing">Local</Tag>,
+      badge: isLocal && <Tag color="processing">本地</Tag>,
       description: `${this.formatProviderType(provider)} · ${modelLabel}`,
       actions: [
         {
-          title: `Edit ${provider.name}`,
+          title: `编辑“${provider.name}”`,
           icon: octicons.pencil,
           onClick: () => this.props.onEditProvider(provider),
         },
         {
-          title: `Remove ${provider.name}`,
+          title: `移除“${provider.name}”`,
           icon: octicons.trash,
           onClick: () => this.props.onDeleteProvider(provider),
         },
@@ -137,7 +135,7 @@ export class CopilotCustomProvidersDialog extends React.Component<ICopilotCustom
   private formatProviderType(provider: IBYOKProvider): string {
     switch (provider.type) {
       case 'openai':
-        return 'OpenAI-compatible'
+        return '兼容 OpenAI'
       case 'azure':
         return 'Azure'
       case 'anthropic':

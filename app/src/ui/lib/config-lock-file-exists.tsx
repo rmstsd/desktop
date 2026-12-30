@@ -1,7 +1,5 @@
-import { Chip } from './antd-ui/chip'
-import { Button } from './antd-ui/button'
+import { Button, Typography } from 'antd'
 import * as React from 'react'
-
 
 import { unlink } from 'fs/promises'
 
@@ -43,21 +41,24 @@ export class ConfigLockFileExists extends React.Component<IConfigLockFileExistsP
     return (
       <div className="config-lock-file-exists-component">
         <p>
-          Failed to update Git configuration file. A lock file already exists at{' '}
-          <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{this.props.lockFilePath}</Chip>.
+          无法更新 Git 配置文件。锁文件
+          <Typography.Text code={true}>
+            {this.props.lockFilePath}
+          </Typography.Text>
+          已存在。
         </p>
         <p>
-          This can happen if another tool is currently modifying the Git
-          configuration or if a Git process has terminated earlier without
-          cleaning up the lock file. Do you want to{' '}
+          其他工具可能正在修改 Git 配置，也可能是之前的 Git
+          进程退出时未清理锁文件。是否要
           <Button
-            variant="ghost"
+            type="link"
             className="link-button-component"
+            style={{ paddingInline: 0 }}
             onClick={this.onDeleteLockFile}
           >
-            delete the lock file
-          </Button>{' '}
-          and try again?
+            删除锁文件
+          </Button>
+          并重试？
         </p>
       </div>
     )

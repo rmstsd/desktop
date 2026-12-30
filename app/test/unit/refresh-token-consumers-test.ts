@@ -362,7 +362,7 @@ describe('Refreshing Copilot session credentials', () => {
         async () => provider({ host: 'github.com', reason: 'initial' }),
         {
           message:
-            'GitHub returned credentials without enough lifetime for a Copilot session.',
+            'GitHub 返回的凭据有效期不足，无法用于 Copilot 会话。',
         }
       )
       assert.equal(renewals(), 1)
@@ -379,7 +379,7 @@ describe('Refreshing Copilot session credentials', () => {
 
     await assert.rejects(
       async () => provider({ host: 'github.com', reason: 'initial' }),
-      /without enough lifetime/
+      /凭据有效期不足/
     )
   })
 
@@ -423,7 +423,7 @@ describe('Refreshing Copilot session credentials', () => {
 
       await assert.rejects(
         async () => oldProvider({ host: 'github.com', reason: 'refresh' }),
-        /sign in again/
+        /请重新登录/
       )
       const newProvider = createCopilotTokenProvider(store, signedIn)
       assert.ok(newProvider)
@@ -490,7 +490,7 @@ describe('Refreshing Copilot session credentials', () => {
     const result = Promise.resolve(
       provider({ host: 'github.com', reason: 'initial' })
     )
-    const rejected = assert.rejects(result, /sign in again/)
+    const rejected = assert.rejects(result, /请重新登录/)
     await new Promise(resolve => setImmediate(resolve))
     assert.equal(renewals(), 0)
 
@@ -543,14 +543,14 @@ describe('Refreshing Copilot session credentials', () => {
     ]) {
       await assert.rejects(
         async () => provider({ host, reason: 'initial' }),
-        /unexpected GitHub host/
+        /非预期的 GitHub 主机/
       )
     }
     assert.equal(renewals(), 0)
     await store.removeAccount(account)
     await assert.rejects(
       async () => provider({ host: 'github.com', reason: 'initial' }),
-      /sign in again/
+      /请重新登录/
     )
   })
 })

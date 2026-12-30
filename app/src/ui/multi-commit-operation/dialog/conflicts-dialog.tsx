@@ -1,17 +1,10 @@
+import { Alert, Button, Flex, Form, Spin, Tooltip, Typography } from 'antd'
+import { desktopToken as token } from '../../lib/antd-theme'
 import { ModalHost } from '../../window/modal-host'
-import { Form } from '../../lib/antd-ui/form'
-import { Fieldset } from '../../lib/antd-ui/fieldset'
 import { x as closeIcon } from '../../octicons/octicons.generated'
-import { Spinner } from '../../lib/antd-ui/spinner'
 
-import { Alert } from '../../lib/antd-ui/alert'
 import { check as checkIcon } from '../../octicons/octicons.generated'
 import { Octicon } from '../../octicons'
-import { Modal } from '../../lib/antd-ui/modal'
-import { ButtonGroup } from '../../lib/antd-ui/button-group'
-import { Button } from '../../lib/antd-ui/button'
-import { interceptFormClick } from '../../dialog/form-actions'
-import { Tooltip } from '../../lib/antd-ui/tooltip'
 import * as React from 'react'
 
 import { Dispatcher } from '../../dispatcher'
@@ -230,46 +223,21 @@ export class ConflictsDialog extends React.Component<
       return
     }
 
-    if (countResolved === 0) {
-      return (
-        <Alert
-          status="success"
-          className="dialog-banner dialog-success"
-          role="alert"
-        >
-          <Octicon symbol={checkIcon} />
-          <Alert.Content>All resolutions have been undone.</Alert.Content>
-        </Alert>
-      )
-    }
+    const message =
+      countResolved === 0
+        ? '已撤销所有冲突解决操作。'
+        : conflictedFilesCount === 0
+          ? '所有文件的冲突均已解决。'
+          : `已解决 ${countResolved} 个文件的冲突。`
 
-    if (conflictedFilesCount === 0) {
-      return (
-        <Alert
-          status="success"
-          className="dialog-banner dialog-success"
-          role="alert"
-        >
-          <Octicon symbol={checkIcon} />
-          <Alert.Content>
-            All conflicted files have been resolved.{' '}
-          </Alert.Content>
-        </Alert>
-      )
-    }
-
-    const conflictPluralized = countResolved === 1 ? 'file has' : 'files have'
     return (
       <Alert
-        status="success"
+        type="success"
         className="dialog-banner dialog-success"
-        role="alert"
-      >
-        <Octicon symbol={checkIcon} />
-        <Alert.Content>
-          {countResolved} conflicted {conflictPluralized} been resolved.
-        </Alert.Content>
-      </Alert>
+        showIcon
+        icon={<Octicon symbol={checkIcon} />}
+        title={message}
+      />
     )
   }
 
@@ -289,9 +257,7 @@ export class ConflictsDialog extends React.Component<
     )
 
     const tooltipString =
-      conflictedFiles.length > 0
-        ? 'Resolve all changes before continuing'
-        : undefined
+      conflictedFiles.length > 0 ? '请先解决所有冲突再继续' : undefined
 
     return (
       <ModalHost
@@ -302,60 +268,77 @@ export class ConflictsDialog extends React.Component<
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex
+              className="dialog-header"
+              align="center"
+              gap={token.marginXS}
+              style={{ padding: `${token.paddingSM}px ${token.paddingLG}px` }}
+            >
+              <Typography.Title
+                level={5}
+                id={headingId}
+                style={{ margin: 0, flex: 1 }}
+              >
                 {headerTitle}
-              </Modal.Heading>
-              {this.state.isCommitting && (
-                <Spinner className="icon" size="sm" />
-              )}
+              </Typography.Title>
+              {this.state.isCommitting && <Spin size="small" />}
               {!this.state.isCommitting && (
                 <Button
-                  variant="ghost"
-                  size="sm"
+                  type="text"
+                  size="small"
                   className="close"
-                  onPress={dismiss}
-                >
-                  <span className="sr-only">关闭</span>
-                  <Octicon symbol={closeIcon} />
-                </Button>
+                  title="关闭"
+                  onClick={dismiss}
+                  icon={<Octicon symbol={closeIcon} />}
+                />
               )}
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset
-                render={props => (
-                  <fieldset {...props} disabled={this.state.isCommitting} />
-                )}
+            </Flex>
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
+              <fieldset
+                disabled={this.state.isCommitting}
+                style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
               >
                 {this.renderBanner(conflictedFiles.length)}
-                <Modal.Body className="dialog-content">
+                <Flex
+                  vertical
+                  gap={token.marginSM}
+                  style={{
+                    padding: token.paddingLG,
+                    paddingTop: token.paddingXS,
+                    overflow: 'auto',
+                  }}
+                >
                   {this.renderContent(unmergedFiles, conflictedFiles.length)}
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group">
+                </Flex>
+                <Flex
+                  justify="end"
+                  align="center"
+                  gap={token.marginXS}
+                  wrap
+                  style={{
+                    padding: `${token.paddingSM}px ${token.paddingLG}px`,
+                    background: token.colorBgLayout,
+                    borderTop: `1px solid ${token.colorBorderSecondary}`,
+                  }}
+                >
+                  <Button
+                    htmlType="reset"
+                    disabled={this.state.isAborting}
+                    onClickCapture={this.onAbort}
+                  >
+                    {abortButton}
+                  </Button>
+                  <Tooltip mouseEnterDelay={0.4} title={tooltipString}>
                     <Button
-                      variant="secondary"
-                      className="button-component"
-                      type="reset"
-                      isDisabled={this.state.isAborting}
-                      render={interceptFormClick(this.onAbort)}
+                      type="primary"
+                      htmlType="submit"
+                      disabled={conflictedFiles.length > 0}
                     >
-                      {abortButton}
+                      {submitButton}
                     </Button>
-                    <Tooltip delay={400} isDisabled={!tooltipString}>
-                      <Button
-                        variant="primary"
-                        className="button-component"
-                        type="submit"
-                        isDisabled={conflictedFiles.length > 0}
-                      >
-                        {submitButton}
-                      </Button>
-                      <Tooltip.Content>{tooltipString}</Tooltip.Content>
-                    </Tooltip>
-                  </ButtonGroup>
-                </Modal.Footer>
-              </Fieldset>
+                  </Tooltip>
+                </Flex>
+              </fieldset>
             </Form>
           </>
         )}

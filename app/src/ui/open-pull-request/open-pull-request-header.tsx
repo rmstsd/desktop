@@ -1,12 +1,10 @@
-import { Chip } from '../lib/antd-ui/chip'
-import { Modal } from '../lib/antd-ui/modal'
-import { Button } from '../lib/antd-ui/button'
+import { Button, Flex, Tag, Typography } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import { x as xIcon } from '../octicons/octicons.generated'
 import { Octicon } from '../octicons'
 import * as React from 'react'
 import { Branch } from '../../models/branch'
 import { BranchSelect } from '../branches/branch-select'
-
 
 import { Repository } from '../../models/repository'
 import { IChangesetData } from '../../lib/git'
@@ -69,7 +67,6 @@ export class OpenPullRequestDialogHeader extends React.Component<IOpenPullReques
   }
 
   public render() {
-    const title = __DARWIN__ ? 'Open a Pull Request' : 'Open a pull request'
     const {
       baseBranch,
       currentBranch,
@@ -82,23 +79,32 @@ export class OpenPullRequestDialogHeader extends React.Component<IOpenPullReques
       onDismissed,
     } = this.props
     const { linesAdded, linesDeleted } = changesetData
-    const commits = `${commitCount} commit${commitCount > 1 ? 's' : ''}`
 
     return (
-      <Modal.Header className="dialog-header">
-        <h1 id={OpenPullRequestDialogId}>{title}</h1>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="close"
-          onPress={onDismissed}
-        >
-          <span className="sr-only">关闭</span>
-          <Octicon symbol={xIcon} />
-        </Button>
-        <div className="break pull-request-header-break"></div>
-        <div className="base-branch-details">
-          Merge {commits} into{' '}
+      <Flex
+        vertical
+        gap={token.marginXS}
+        style={{ padding: `${token.paddingSM}px ${token.paddingLG}px` }}
+      >
+        <Flex className="dialog-header" align="center" gap={token.marginXS}>
+          <Typography.Title
+            level={5}
+            id={OpenPullRequestDialogId}
+            style={{ margin: 0, flex: 1 }}
+          >
+            打开拉取请求
+          </Typography.Title>
+          <Button
+            type="text"
+            size="small"
+            className="close"
+            title="关闭"
+            onClick={onDismissed}
+            icon={<Octicon symbol={xIcon} />}
+          />
+        </Flex>
+        <Flex align="center" gap={token.marginXXS} wrap>
+          将 <Tag>{currentBranch.name}</Tag> 的 {commitCount} 个提交合并到
           <BranchSelect
             repository={this.props.repository}
             branch={baseBranch}
@@ -109,20 +115,19 @@ export class OpenPullRequestDialogHeader extends React.Component<IOpenPullReques
             onChange={onBranchChange}
             noBranchesMessage={
               <>
-                <p>Sorry, I can't find that remote branch.</p>
-                <p>You can only open pull requests against remote branches.</p>
+                <p>找不到该远程分支。</p>
+                <p>只能向远程分支发起拉取请求。</p>
               </>
             }
-          />{' '}
-          from <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{currentBranch.name}</Chip>.
-        </div>
+          />
+        </Flex>
         <div className="lines-added-deleted">
-          <span className="sr-only">Lines changed:</span>
-          <span className="lines-added">{linesAdded} added lines</span>
-          <span>, </span>
-          <span className="lines-deleted">{linesDeleted} removed lines</span>
+          <span className="sr-only">更改行数：</span>
+          <span className="lines-added">新增 {linesAdded} 行</span>
+          <span>，</span>
+          <span className="lines-deleted">删除 {linesDeleted} 行</span>
         </div>
-      </Modal.Header>
+      </Flex>
     )
   }
 }

@@ -198,7 +198,7 @@ export class NotificationsStore {
       return
     }
 
-    const title = `@${comment.user.login} commented on your pull request`
+    const title = `@${comment.user.login} 评论了你的拉取请求`
     const body = `${pullRequest.title} #${
       pullRequest.pullRequestNumber
     }\n${truncateWithEllipsis(comment.body, 50)}`
@@ -288,7 +288,7 @@ export class NotificationsStore {
     }
 
     const reviewVerb = getVerbForPullRequestReview(review)
-    const title = `@${review.user.login} ${reviewVerb} your pull request`
+    const title = `@${review.user.login} ${reviewVerb}你的拉取请求`
     const body = `${pullRequest.title} #${
       pullRequest.pullRequestNumber
     }\n${truncateWithEllipsis(review.body, 50)}`
@@ -419,12 +419,9 @@ export class NotificationsStore {
       this.skipCheckRuns.add(check.id)
     }
 
-    const pluralChecks =
-      numberOfFailedChecks === 1 ? 'check was' : 'checks were'
-
     const shortSHA = shortenSHA(commitSHA)
-    const title = 'Pull Request checks failed'
-    const body = `${pullRequest.title} #${pullRequest.pullRequestNumber} (${shortSHA})\n${numberOfFailedChecks} ${pluralChecks} not successful.`
+    const title = '拉取请求检查失败'
+    const body = `${pullRequest.title} #${pullRequest.pullRequestNumber} (${shortSHA})\n有 ${numberOfFailedChecks} 项检查未通过。`
     const onClick = () => {
       this.statsStore.increment('checksFailedNotificationClicked')
 

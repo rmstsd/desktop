@@ -38,6 +38,11 @@ function setup(initial: ReadonlyArray<Repositoryish> = repos) {
   const refresh = (next: ReadonlyArray<Repositoryish>) =>
     ui.rerender(view(next))
   const [a, b, c] = tabs()
+  scroller.style.overflowX = 'auto'
+  Object.defineProperties(scroller, {
+    scrollWidth: { value: 268 },
+    clientWidth: { get: () => scroller.getBoundingClientRect().width },
+  })
   scroller.getBoundingClientRect = () => new window.DOMRect(0, 0, 268, 30)
   a.getBoundingClientRect = () => new window.DOMRect(0, 0, 72, 30)
   b.getBoundingClientRect = () => new window.DOMRect(72, 0, 132, 30)
@@ -71,6 +76,12 @@ const move = (clientX: number) =>
   fireEvent.pointerMove(document.body, { ...pointer, clientX })
 const up = (clientX: number) =>
   fireEvent.pointerUp(document.body, { ...pointer, clientX, buttons: 0 })
+const drag = (element: Element, from: number, to: number) => {
+  down(element, from)
+  move(to)
+}
+const escape = () =>
+  fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' })
 
 describe('仓库标签排序', () => {
   afterEach(() => localStorage.removeItem(orderKey))
@@ -78,7 +89,9 @@ describe('仓库标签排序', () => {
   it('标签间无额外间距或分隔节点，排序后保留选中状态', () => {
     const { a, b, c, strip } = setup()
     const adjacent = () => [
-      ...strip.querySelectorAll('.repository-tab-label + .repository-tab-label'),
+      ...strip.querySelectorAll(
+        '.repository-tab-label + .repository-tab-label'
+      ),
     ]
     assert.equal(strip.style.gap, '')
     assert.deepEqual(adjacent(), [b, c])
@@ -90,10 +103,10 @@ describe('仓库标签排序', () => {
 
   it('拖动标签文字跨过多个标签，预览期间不改顺序，松手后保留当前仓库', () => {
     const { a, b, c, tabs, refresh, select } = setup()
-    down(a.querySelector('.repository-tab-name')!, 36)
-    move(236)
+    drag(a.querySelector('.repository-tab-name')!, 36, 236)
     assert.deepEqual(tabs(), [a, b, c])
     assert.ok(a.classList.contains('dragging'))
+    assert.equal(a.style.borderWidth, '0px')
     assert.equal(b.style.transform, 'translateX(-72px)')
     assert.equal(c.style.transform, 'translateX(-72px)')
     assert.equal(localStorage.getItem(orderKey), null)
@@ -109,12 +122,47 @@ describe('仓库标签排序', () => {
     assert.ok(
       tabs().every(t => !t.style.transform && !t.classList.contains('dragging'))
     )
+    down(c, 164)
+    up(164)
+    fireEvent.click(c, { detail: 1 })
+    assert.equal(select.mock.calls[0].arguments[0], gamma)
+  })
+
+  it('拖动项跟随指针，其他标签平滑让位，取消后拖动项也有归位过渡', () => {
+    const { a, b, c } = setup()
+    drag(a, 36, 236)
+    assert.equal(a.style.transition, 'none')
+    assert.match(b.style.transition, /^transform [1-9]\d*ms /)
+    assert.equal(c.style.transition, b.style.transition)
+    escape()
+    assert.match(a.style.transition, /^transform [1-9]\d*ms /)
+    assert.equal(a.style.transform, '')
+  })
+
+  it('快速松手从实际位置滑到新位置，再次按下时中断归位动画', () => {
+    const { a, b, c, tabs } = setup()
+    const cancel = mock.fn()
+    const slide = mock.fn((_frames: Keyframe[]) => ({ cancel }))
+    Object.assign(a, { animate: slide })
+    drag(a, 36, 212)
+    // jsdom 不计算布局，模拟指针带动标签移动 176px，排序后落在 196px。
+    a.getBoundingClientRect = () =>
+      new window.DOMRect(tabs()[0] === a ? 176 : 196, 0, 72, 30)
+    up(212)
+    assert.deepEqual(tabs(), [b, c, a])
+    assert.equal(slide.mock.callCount(), 1)
+    assert.deepEqual(slide.mock.calls[0].arguments[0], [
+      { transform: 'translateX(-20px)' },
+      { transform: 'none' },
+    ])
+    down(a, 220)
+    assert.equal(cancel.mock.callCount(), 1)
+    up(220)
   })
 
   it('反向移动时收回旧的预览，拖回原位不会保存', () => {
     const { a, b, c, tabs } = setup()
-    down(b, 138)
-    move(262)
+    drag(b, 138, 262)
     assert.equal(c.style.transform, 'translateX(-132px)')
     move(12)
     assert.equal(c.style.transform, '')
@@ -123,10 +171,33 @@ describe('仓库标签排序', () => {
     up(138)
     assert.deepEqual(tabs(), [a, b, c])
     assert.equal(localStorage.getItem(orderKey), null)
-    down(c, 236)
-    move(20)
+    drag(c, 236, 20)
     up(20)
     assert.deepEqual(tabs(), [c, a, b])
+  })
+
+  it('选中标签拖动时隐藏底边，松手或取消后恢复', () => {
+    const { b } = setup()
+    const { borderWidth, borderBottomColor } = b.style
+    for (const finish of [escape, () => up(262)]) {
+      drag(b, 138, 262)
+      assert.equal(b.style.borderWidth, '0px')
+      assert.equal(b.style.borderBottomColor, 'transparent')
+      finish()
+      assert.equal(b.style.borderWidth, borderWidth)
+      assert.equal(b.style.borderBottomColor, borderBottomColor)
+    }
+  })
+
+  it('长标签拖到边界时可移到窄标签之后，标签宽度保持不变', () => {
+    const { a, b, c, tabs } = setup()
+    b.getBoundingClientRect = () => new window.DOMRect(72, 0, 164, 30)
+    c.getBoundingClientRect = () => new window.DOMRect(236, 0, 32, 30)
+    drag(b, 154, 267)
+    assert.equal(b.style.transform, 'translateX(32px)')
+    assert.equal(c.style.transform, 'translateX(-164px)')
+    up(267)
+    assert.deepEqual(tabs(), [a, c, b])
   })
 
   it('轻微抖动仍可点击，右键和添加按钮各自独立', () => {
@@ -152,18 +223,36 @@ describe('仓库标签排序', () => {
     assert.equal(localStorage.getItem(orderKey), null)
   })
 
+  it('仅主指针可排序，其他指针松开不会提前结束拖动', () => {
+    const { a, b, c, tabs } = setup()
+    const secondary = { ...pointer, pointerId: 2, isPrimary: false }
+    fireEvent.pointerDown(a, { ...secondary, clientX: 36 })
+    fireEvent.pointerMove(document.body, { ...secondary, clientX: 236 })
+    assert.ok(!a.classList.contains('dragging'))
+    drag(a, 36, 236)
+    fireEvent.pointerUp(document.body, {
+      ...secondary,
+      buttons: 0,
+      clientX: 36,
+    })
+    assert.ok(a.classList.contains('dragging'))
+    assert.equal(localStorage.getItem(orderKey), null)
+    up(236)
+    assert.deepEqual(tabs(), [b, c, a])
+  })
+
   it('Esc、指针取消、失焦和窗口调整都会复原预览并结束拖动', () => {
     const { a, b, c, tabs } = setup()
     const reveal = mock.fn()
     b.scrollIntoView = reveal
     for (const cancel of [
-      () => fireEvent.keyDown(window, { key: 'Escape' }),
+      escape,
       () => fireEvent.pointerCancel(document.body, pointer),
+      () => fireEvent.lostPointerCapture(c, pointer),
       () => fireEvent.blur(window),
       () => fireEvent.resize(window),
     ]) {
-      down(c, 236)
-      move(36)
+      drag(c, 236, 36)
       assert.ok(c.classList.contains('dragging'))
       cancel()
       assert.ok(
@@ -176,6 +265,22 @@ describe('仓库标签排序', () => {
       assert.equal(localStorage.getItem(orderKey), null)
     }
     assert.equal(reveal.mock.callCount(), 1)
+  })
+
+  it('按 Esc 后延迟在原标签松手不会切换仓库，下一次点击仍有效', t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] })
+    const { a, select } = setup()
+    drag(a, 36, 236)
+    escape()
+    t.mock.timers.tick(100)
+    move(36)
+    up(36)
+    fireEvent.click(a, { detail: 1 })
+    assert.equal(select.mock.callCount(), 0)
+    down(a, 36)
+    up(36)
+    fireEvent.click(a, { detail: 1 })
+    assert.equal(select.mock.callCount(), 1)
   })
 
   it('切换焦点和键盘排序不会切换仓库，移动后保留焦点', () => {
@@ -197,8 +302,7 @@ describe('仓库标签排序', () => {
 
   it('重新挂载时恢复顺序，重名仓库按路径区分，并处理新增、改名和删除', () => {
     const first = setup()
-    down(first.c, 236)
-    move(12)
+    drag(first.c, 236, 12)
     up(12)
     first.ui.unmount()
     const { names, refresh } = setup()
@@ -222,60 +326,43 @@ describe('仓库标签排序', () => {
       'https://example.com/project.git'
     )
     const { c, refresh, names, tabs } = setup([alpha, beta, clone])
-    down(c, 236)
-    move(12)
+    drag(c, 236, 12)
     up(12)
     const completed = new Repository(clone.path, 4, null, false)
     refresh([alpha, beta, completed])
     assert.deepEqual(names(), ['project', 'alpha', 'long beta name'])
     const previous = localStorage.getItem(orderKey)
-    down(tabs()[1], 36)
-    move(237)
+    drag(tabs()[1], 36, 237)
     refresh([alpha, beta])
     up(237)
     assert.deepEqual(names(), ['alpha', 'long beta name'])
     assert.equal(localStorage.getItem(orderKey), previous)
   })
 
-  it('边缘自动滚动时保持标签可见，取消后还原滚动位置并停止后续帧', t => {
+  it('边缘自动滚动时保持标签可见，取消后还原滚动位置并停止滚动', t => {
+    t.mock.timers.enable({ apis: ['setInterval'] })
     const { a, scroller } = setup()
-    Object.defineProperties(scroller, {
-      scrollWidth: { value: 268 },
-      clientWidth: { value: 180 },
-    })
     scroller.getBoundingClientRect = () => new window.DOMRect(0, 0, 180, 30)
-    let frame: FrameRequestCallback
-    const cancel = t.mock.method(globalThis, 'cancelAnimationFrame', () => {})
-    t.mock.method(
-      globalThis,
-      'requestAnimationFrame',
-      (fn: FrameRequestCallback) => {
-        frame = fn
-        return 42
-      }
-    )
-    down(a, 36)
-    move(179)
-    frame(100)
+    scroller.scrollBy = (x: number | ScrollToOptions) => {
+      scroller.scrollLeft += typeof x === 'number' ? x : (x.left ?? 0)
+    }
+    drag(a, 36, 179)
+    t.mock.timers.tick(20)
+    fireEvent.scroll(scroller)
     assert.ok(scroller.scrollLeft > 0)
     const dx = parseFloat(a.style.transform.slice('translateX('.length))
     const right = a.getBoundingClientRect().right + dx - scroller.scrollLeft
     assert.ok(Math.abs(right - scroller.clientWidth) < 0.01)
-    fireEvent.keyDown(window, { key: 'Escape' })
+    escape()
+    t.mock.timers.tick(100)
     assert.equal(scroller.scrollLeft, 0)
-    assert.equal(cancel.mock.calls.at(-1)?.arguments[0], 42)
     assert.equal(a.style.transform, '')
   })
 
   it('拖动期间滚轮移动标签栏，标签仍在鼠标下方，松手按新的位置排序', () => {
     const { a, b, c, scroller, tabs } = setup()
-    Object.defineProperties(scroller, {
-      scrollWidth: { value: 268 },
-      clientWidth: { value: 180 },
-    })
     scroller.getBoundingClientRect = () => new window.DOMRect(0, 0, 180, 30)
-    down(a, 36)
-    move(90)
+    drag(a, 36, 90)
     assert.equal(b.style.transform, '')
     fireEvent.wheel(scroller, { deltaY: 50 })
     fireEvent.wheel(scroller, { deltaY: 50, ctrlKey: true })

@@ -1,6 +1,7 @@
 import { Avatar as AntAvatar, Tooltip } from 'antd'
 import * as React from 'react'
 import { IAvatarUser } from '../../models/avatar'
+import { desktopToken } from './antd-theme'
 import { Octicon, OcticonSymbolVariant } from '../octicons'
 import { API, getDotComAPIEndpoint, getHTMLURL } from '../../lib/api'
 
@@ -154,7 +155,7 @@ interface IAvatarProps {
    */
   readonly title?: string | React.JSX.Element | null
 
-  /** Explicit avatar size. By default request a 64px image for the layout. */
+  /** Display size in CSS pixels, independent of the requested image size. */
   readonly size?: number
 
   readonly accounts: ReadonlyArray<Account>
@@ -167,8 +168,14 @@ interface IAvatarProps {
 
 interface IAvatarState {
   readonly user?: IAvatarUser
+  readonly imageSize: number
   readonly candidates: ReadonlyArray<string>
   readonly avatarToken?: string | Promise<void>
+}
+
+// Share the same 64px image for small avatars, and avoid upscaling on HiDPI displays.
+function getAvatarImageSize(displaySize = desktopToken.controlHeight) {
+  return Math.max(64, Math.ceil(displaySize * window.devicePixelRatio))
 }
 
 /**
@@ -212,7 +219,7 @@ function getEmailAvatarUrl(ep: string) {
 function getAvatarUrlCandidates(
   user: IAvatarUser | undefined,
   avatarToken: string | undefined,
-  size = 64
+  imageSize: number
 ): ReadonlyArray<string> {
   const candidates = new Array<string>()
 
@@ -233,7 +240,7 @@ function getAvatarUrlCandidates(
     // much bigger than what desktop needs so we'll set a size explicitly.
     try {
       const url = new URL(avatarURL)
-      url.searchParams.set('s', `${size}`)
+      url.searchParams.set('s', String(imageSize))
 
       candidates.push(url.toString())
     } catch {
@@ -259,7 +266,7 @@ function getAvatarUrlCandidates(
   const emailAvatarUrl = getEmailAvatarUrl(ep)
 
   emailAvatarUrl.searchParams.set('email', email)
-  emailAvatarUrl.searchParams.set('s', `${size}`)
+  emailAvatarUrl.searchParams.set('s', String(imageSize))
 
   if (isGHE(ep) && avatarToken) {
     emailAvatarUrl.searchParams.set('token', avatarToken)
@@ -273,9 +280,9 @@ function getAvatarUrlCandidates(
 const getInitialStateForUser = (
   user: IAvatarUser | undefined,
   accounts: ReadonlyArray<Account>,
-  size: number | undefined,
+  imageSize: number,
   avatarToken?: string
-): Pick<IAvatarState, 'user' | 'candidates' | 'avatarToken'> => {
+): IAvatarState => {
   if (user && !user.avatarURL) {
     user = botAvatarCache.tryGet({ user, accounts }) ?? user
   }
@@ -284,9 +291,9 @@ const getInitialStateForUser = (
     endpoint && isGHE(endpoint)
       ? avatarTokenCache.tryGet({ endpoint, accounts })
       : undefined
-  const candidates = getAvatarUrlCandidates(user, avatarToken, size)
+  const candidates = getAvatarUrlCandidates(user, avatarToken, imageSize)
 
-  return { user, candidates, avatarToken }
+  return { user, imageSize, candidates, avatarToken }
 }
 
 /** A component for displaying a user avatar. */
@@ -295,14 +302,16 @@ export class Avatar extends React.Component<IAvatarProps, IAvatarState> {
     props: IAvatarProps,
     state: IAvatarState
   ) {
+    const imageSize = getAvatarImageSize(props.size)
     // Explicitly exclude equality checks on avatarURL or else we'll end up
     // infinitely looping when the user gets resolved into a bot account
     if (
       props.user?.email !== state.user?.email ||
       props.user?.endpoint !== state.user?.endpoint ||
-      props.user?.name !== state.user?.name
+      props.user?.name !== state.user?.name ||
+      imageSize !== state.imageSize
     ) {
-      return getInitialStateForUser(props.user, props.accounts, props.size)
+      return getInitialStateForUser(props.user, props.accounts, imageSize)
     }
 
     return null
@@ -316,7 +325,7 @@ export class Avatar extends React.Component<IAvatarProps, IAvatarState> {
 
     const { user, size, accounts } = props
 
-    this.state = getInitialStateForUser(user, accounts, size)
+    this.state = getInitialStateForUser(user, accounts, getAvatarImageSize(size))
   }
 
   private getTitle() {
@@ -471,10 +480,11 @@ export class Avatar extends React.Component<IAvatarProps, IAvatarState> {
   }
 
   private resetAvatarCandidates(avatarToken?: string) {
-    const { user } = this.state
-    const { size, accounts } = this.props
+    const { user, imageSize } = this.state
 
-    this.setState(getInitialStateForUser(user, accounts, size, avatarToken))
+    this.setState(
+      getInitialStateForUser(user, this.props.accounts, imageSize, avatarToken)
+    )
   }
 
   public componentDidMount() {

@@ -121,7 +121,7 @@ export class AccountsStore extends TypedBaseStore<ReadonlyArray<Account>> {
         ? { mode: 'git', identities: [] }
         : JSON.parse(savedIdentities)
     if (!isCommitIdentitySettings(settings)) {
-      throw new Error('Unable to load managed commit identity settings.')
+      throw new Error('无法加载由 GitHub Desktop 管理的提交身份设置。')
     }
     this.commitIdentitySettings = settings
     this.credentials = new CredentialSessions(
@@ -187,7 +187,7 @@ export class AccountsStore extends TypedBaseStore<ReadonlyArray<Account>> {
         (mode === 'desktop' || edit !== undefined) &&
         !isValidManagedCommitIdentity(updated)
       ) {
-        throw new Error('Enter a valid commit name and email for each account.')
+        throw new Error('请为每个账户填写提交时使用的有效姓名和邮箱。')
       }
       return updated
     })
@@ -196,7 +196,7 @@ export class AccountsStore extends TypedBaseStore<ReadonlyArray<Account>> {
         e => !identities.some(i => getAccountKey(i) === getAccountKey(e))
       )
     ) {
-      throw new Error('The account identity is no longer available.')
+      throw new Error('此账户的提交身份已不可用。')
     }
     this.commitIdentitySettings = {
       mode,
@@ -390,12 +390,12 @@ export class AccountsStore extends TypedBaseStore<ReadonlyArray<Account>> {
       if (__DARWIN__ && isKeyChainError(e)) {
         this.emitError(
           new Error(
-            `GitHub Desktop was unable to store the account token in the keychain. Please check you have unlocked access to the 'login' keychain.`
+            'GitHub Desktop 无法将账户令牌保存到钥匙串。请确认已解锁“登录”（login）钥匙串。'
           )
         )
       } else {
         this.emitError(
-          new Error('Unable to save GitHub credentials in secure storage.')
+          new Error('无法将 GitHub 凭据保存到系统安全存储中。')
         )
       }
       return null
@@ -451,7 +451,7 @@ export class AccountsStore extends TypedBaseStore<ReadonlyArray<Account>> {
     } catch {
       log.error('Unable to remove GitHub credentials from secure storage.')
       this.emitError(
-        new Error('Unable to remove GitHub credentials from secure storage.')
+        new Error('无法从系统安全存储中移除 GitHub 凭据。')
       )
     }
   }
@@ -545,7 +545,7 @@ export class AccountsStore extends TypedBaseStore<ReadonlyArray<Account>> {
           } catch {
             log.error('Unable to remove unusable GitHub credentials.')
             this.emitError(
-              new Error('Unable to remove unusable GitHub credentials.')
+              new Error('无法移除已失效的 GitHub 凭据。')
             )
           }
           continue

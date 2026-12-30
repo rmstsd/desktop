@@ -10,11 +10,9 @@ import { desktopToken as token } from '../lib/antd-theme'
 import { dragAndDropManager } from '../../lib/drag-and-drop-manager'
 import { DragType, DropTargetType } from '../../models/drag-drop'
 import { Branch, BranchType } from '../../models/branch'
-import { RelativeTime } from '../relative-time'
 import classNames from 'classnames'
 
 import { enableAccessibleListToolTips } from '../../lib/feature-flag'
-import { getPreferAbsoluteDates } from '../../models/formatting-preferences'
 import { formatDate } from '../../lib/format-date'
 
 interface IBranchListItemProps {
@@ -151,17 +149,9 @@ export class BranchListItem extends React.Component<
             {branch.type === BranchType.Remote && (
               <Typography.Text type="secondary">远程</Typography.Text>
             )}
-            {authorDate &&
-              (getPreferAbsoluteDates() ? (
-                <span className="description">{formatDate(authorDate)}</span>
-              ) : (
-                <RelativeTime
-                  className="description"
-                  date={authorDate}
-                  onlyRelative={true}
-                  tooltip={!enableAccessibleListToolTips()}
-                />
-              ))}
+            {authorDate && (
+              <time className="description">{formatDate(authorDate)}</time>
+            )}
           </Flex>
         )}
       </div>

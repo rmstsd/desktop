@@ -1,15 +1,10 @@
+import { Button, Form, Typography } from 'antd'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
-import { Link } from '../lib/antd-ui/link'
 import { openExternalLink } from '../lib/open-external-link'
 import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
-import { interceptFormClick } from '../dialog/form-actions'
 import * as React from 'react'
 import { Repository } from '../../models/repository'
 
@@ -52,44 +47,28 @@ export class InitializeLFS extends React.Component<IInitializeLFSProps, {}> {
           <>
             <Modal.Header className="dialog-header">
               <Modal.Heading level={1} id={headingId}>
-                Initialize Git LFS
+                初始化 Git LFS
               </Modal.Heading>
               <Button
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
-              >
-                <span className="sr-only">关闭</span>
-                <Octicon symbol={closeIcon} />
-              </Button>
+                title="关闭"
+                icon={<Octicon symbol={closeIcon} />}
+                onClick={dismiss}
+              />
             </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content">
-                  {this.renderRepositories()}
-                </Modal.Body>
+            <Form layout="vertical" onFinish={() => submit()}>
+              <Modal.Body className="dialog-content">
+                {this.renderRepositories()}
+              </Modal.Body>
 
-                <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group">
-                    <Button
-                      variant="secondary"
-                      className="button-component"
-                      type="reset"
-                      render={interceptFormClick(this.props.onDismissed)}
-                    >
-                      {__DARWIN__ ? 'Not Now' : 'Not now'}
-                    </Button>
-                    <Button
-                      variant="primary"
-                      className="button-component"
-                      type="submit"
-                    >
-                      Initialize Git LFS
-                    </Button>
-                  </ButtonGroup>
-                </Modal.Footer>
-              </Fieldset>
+              <Modal.Footer className="dialog-footer">
+                <Button onClick={dismiss}>暂不初始化</Button>
+                <Button type="primary" htmlType="submit">
+                  初始化 Git LFS
+                </Button>
+              </Modal.Footer>
             </Form>
           </>
         )}
@@ -103,47 +82,24 @@ export class InitializeLFS extends React.Component<IInitializeLFSProps, {}> {
   }
 
   private renderRepositories() {
-    if (this.props.repositories.length > MaxRepositoriesToList) {
-      return (
+    const { repositories } = this.props
+    const count = repositories.length
+    return (
+      <div className="lfs-initialization-summary">
         <p>
-          {this.props.repositories.length} repositories use{' '}
-          <Link
-            href={LFSURL}
-            className="link-button-component"
-            onClick={openExternalLink}
-          >
+          {count === 1 ? '此仓库' : `这 ${count} 个仓库`}使用{' '}
+          <Typography.Link href={LFSURL} onClick={openExternalLink}>
             Git LFS
-          </Link>
-          . To contribute to them, Git LFS must first be initialized. Would you
-          like to do so now?
+          </Typography.Link>
+          。提交更改前需要先初始化 Git LFS。是否立即初始化？
         </p>
-      )
-    } else {
-      const plural = this.props.repositories.length !== 1
-      const pluralizedRepositories = plural
-        ? 'The repositories use'
-        : 'This repository uses'
-      const pluralizedUse = plural ? 'them' : 'it'
-      return (
-        <div className="lfs-initialization-summary">
-          <p>
-            {pluralizedRepositories}{' '}
-            <Link
-              href={LFSURL}
-              className="link-button-component"
-              onClick={openExternalLink}
-            >
-              Git LFS
-            </Link>
-            . To contribute to {pluralizedUse}, Git LFS must first be
-            initialized. Would you like to do so now?
-          </p>
+        {count <= MaxRepositoriesToList && (
           <DialogPathList
             className="lfs-repository-list"
-            items={this.props.repositories}
+            items={repositories}
           />
-        </div>
-      )
-    }
+        )}
+      </div>
+    )
   }
 }

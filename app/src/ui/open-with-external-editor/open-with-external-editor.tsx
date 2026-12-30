@@ -1,16 +1,9 @@
+import { Button, Form, Select } from 'antd'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
-import { ListBox } from '../lib/antd-ui/list-box'
-import { Select } from '../lib/antd-ui/select'
-import { Label } from '../lib/antd-ui/label'
 import { Modal } from '../lib/antd-ui/modal'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
-import { interceptFormClick } from '../dialog/form-actions'
 import * as React from 'react'
 
 import { CustomIntegrationForm } from '../preferences/custom-integration-form'
@@ -105,52 +98,26 @@ export class OpenWithExternalEditor extends React.Component<
   }
 
   private renderEditorSelect() {
-    const options = this.state.availableEditors
-
+    const { availableEditors, selectedEditor, useCustomEditor } = this.state
     return (
-      <Select
-        className="select-component"
-        value={
-          (this.state.useCustomEditor
-            ? CustomIntegrationValue
-            : (this.state.selectedEditor ?? undefined)) ?? null
-        }
-        onChange={key => {
-          if (key !== null) {
-            this.onSelectedEditorChanged(String(key))
-          }
-        }}
+      <Form.Item
+        label="选择编辑器"
+        htmlFor="external-editor"
+        style={{ marginBottom: 0 }}
       >
-        <Label>Select an editor</Label>
-        <Select.Trigger>
-          <Select.Value />
-          <Select.Indicator />
-        </Select.Trigger>
-        <Select.Popover>
-          <ListBox>
-            {options.map(n => (
-              <ListBox.Item key={n} id={String(n)} textValue={String(n)}>
-                {n}
-                <ListBox.ItemIndicator />
-              </ListBox.Item>
-            ))}
-            <ListBox.Item
-              key={CustomIntegrationValue}
-              id={String(CustomIntegrationValue)}
-              textValue={String(
-                __DARWIN__
-                  ? 'Configure Custom Editor…'
-                  : 'Configure custom editor…'
-              )}
-            >
-              {__DARWIN__
-                ? 'Configure Custom Editor…'
-                : 'Configure custom editor…'}
-              <ListBox.ItemIndicator />
-            </ListBox.Item>
-          </ListBox>
-        </Select.Popover>
-      </Select>
+        <Select
+          id="external-editor"
+          value={useCustomEditor ? CustomIntegrationValue : selectedEditor}
+          onChange={this.onSelectedEditorChanged}
+          options={[
+            ...availableEditors.map(editor => ({
+              label: editor,
+              value: editor,
+            })),
+            { label: '配置自定义编辑器…', value: CustomIntegrationValue },
+          ]}
+        />
+      </Form.Item>
     )
   }
 
@@ -173,7 +140,6 @@ export class OpenWithExternalEditor extends React.Component<
   }
 
   public render() {
-    const title = __DARWIN__ ? 'Open With…' : 'Open with…'
     const disabled =
       (!this.state.useCustomEditor && this.state.selectedEditor === null) ||
       (this.state.useCustomEditor && !this.state.customEditor.path)
@@ -188,47 +154,30 @@ export class OpenWithExternalEditor extends React.Component<
           <>
             <Modal.Header className="dialog-header">
               <Modal.Heading level={1} id={headingId}>
-                {title}
+                使用外部编辑器打开
               </Modal.Heading>
               <Button
-                variant="ghost"
-                size="sm"
+                type="text"
+                size="small"
                 className="close"
-                onPress={dismiss}
-              >
-                <span className="sr-only">关闭</span>
-                <Octicon symbol={closeIcon} />
-              </Button>
+                title="关闭"
+                icon={<Octicon symbol={closeIcon} />}
+                onClick={dismiss}
+              />
             </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content">
-                  <div className="row-component external-editor-selection">
-                    {this.renderEditorSelect()}
-                  </div>
-                  {this.renderCustomEditor()}
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer">
-                  <ButtonGroup className="button-group">
-                    <Button
-                      variant="secondary"
-                      className="button-component"
-                      type="reset"
-                      render={interceptFormClick(this.props.onDismissed)}
-                    >
-                      取消
-                    </Button>
-                    <Button
-                      variant="primary"
-                      className="button-component"
-                      type="submit"
-                      isDisabled={disabled}
-                    >
-                      Open
-                    </Button>
-                  </ButtonGroup>
-                </Modal.Footer>
-              </Fieldset>
+            <Form layout="vertical" onFinish={() => submit()}>
+              <Modal.Body className="dialog-content">
+                <div className="row-component external-editor-selection">
+                  {this.renderEditorSelect()}
+                </div>
+                {this.renderCustomEditor()}
+              </Modal.Body>
+              <Modal.Footer className="dialog-footer">
+                <Button onClick={dismiss}>取消</Button>
+                <Button type="primary" htmlType="submit" disabled={disabled}>
+                  打开
+                </Button>
+              </Modal.Footer>
             </Form>
           </>
         )}
