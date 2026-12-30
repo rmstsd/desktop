@@ -3,6 +3,8 @@ import { desktopToken as token } from '../lib/antd-theme'
 import * as React from 'react'
 import type { Disposable } from 'event-kit'
 import { Commit } from '../../models/commit'
+import { BranchType } from '../../models/branch'
+import type { Branch } from '../../models/branch'
 import { GitHubRepository } from '../../models/github-repository'
 import { IAvatarUser, getAvatarUsersForCommit } from '../../models/avatar'
 import { RichText } from '../lib/rich-text'
@@ -27,7 +29,7 @@ interface ICommitProps {
   readonly gitHubRepository: GitHubRepository | null
   readonly commit: Commit
   readonly graph?: React.JSX.Element
-  readonly branchNames?: ReadonlyArray<string>
+  readonly branchRefs?: ReadonlyArray<Branch>
   readonly isSearchMatch?: boolean
   readonly compact?: boolean
   readonly selectedCommits: ReadonlyArray<Commit>
@@ -133,7 +135,7 @@ export class CommitListItem extends React.PureComponent<
   }
 
   public render() {
-    const { commit, branchNames, compact } = this.props
+    const { commit, branchRefs, compact } = this.props
     const {
       author: { date },
     } = commit
@@ -194,25 +196,59 @@ export class CommitListItem extends React.PureComponent<
                 text={commitSummary}
                 renderUrlsAsLinks={false}
               />
-              {branchNames && (
-                <span className="branch-tip">
-                  <Octicon symbol={octicons.gitBranch} />
-                  <Typography.Text
-                    className="branch-tip-name"
-                    ellipsis={{
-                      tooltip: {
-                        title: branchNames.join('、'),
-                        mouseEnterDelay: 0.4,
-                      },
-                    }}
-                    style={{ minWidth: 0, color: 'inherit' }}
-                  >
-                    {branchNames[0]}
-                  </Typography.Text>
-                  {branchNames.length > 1 && (
-                    <span>+{branchNames.length - 1}</span>
-                  )}
-                </span>
+              {branchRefs && branchRefs.length > 0 && (
+                <Flex
+                  className="branch-tips"
+                  align="center"
+                  gap={token.marginXXS}
+                  style={{
+                    flex: '0 1 auto',
+                    minWidth: 0,
+                    maxWidth: '50%',
+                    marginLeft: 'auto',
+                    paddingInlineStart: token.paddingXXS,
+                    overflow: 'hidden',
+                  }}
+                >
+                  {branchRefs.map(branch => (
+                    <Tag
+                      key={branch.ref}
+                      variant="outlined"
+                      icon={
+                        <Octicon
+                          symbol={
+                            branch.type === BranchType.Remote
+                              ? octicons.cloud
+                              : octicons.gitBranch
+                          }
+                        />
+                      }
+                      title={branch.name}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        flex: '0 1 auto',
+                        minWidth: 0,
+                        maxWidth: '100%',
+                        marginInlineEnd: 0,
+                        paddingInline: token.paddingXXS,
+                        overflow: 'hidden',
+                        color: token.colorText,
+                        borderColor: token.colorPrimary,
+                      }}
+                    >
+                      <Typography.Text
+                        ellipsis={true}
+                        style={{
+                          minWidth: 0,
+                          color: 'inherit',
+                        }}
+                      >
+                        {branch.name}
+                      </Typography.Text>
+                    </Tag>
+                  ))}
+                </Flex>
               )}
               {this.renderCommitIndicators()}
             </div>

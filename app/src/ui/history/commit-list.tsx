@@ -3,7 +3,7 @@ import { desktopToken as token } from '../lib/antd-theme'
 import * as React from 'react'
 import memoize from 'memoize-one'
 import { GitHubRepository } from '../../models/github-repository'
-import { Branch } from '../../models/branch'
+import { Branch, BranchType } from '../../models/branch'
 import type { IHistorySearchResult } from '../../lib/app-state'
 import { Commit, CommitOneLine, getCommitMessage } from '../../models/commit'
 import { CommitListItem } from './commit-list-item'
@@ -211,11 +211,18 @@ export class CommitList extends React.Component<
       : undefined
   )
   private branchTips = memoizeOne((branches?: ReadonlyArray<Branch>) => {
-    const tips = new Map<string, string[]>()
+    const tips = new Map<string, Branch[]>()
     for (const branch of branches ?? []) {
-      const names = tips.get(branch.tip.sha) ?? []
-      names.push(branch.name)
-      tips.set(branch.tip.sha, names)
+      const branchRefs = tips.get(branch.tip.sha) ?? []
+      branchRefs.push(branch)
+      branchRefs.sort((first, second) => {
+        if (first.type === second.type) {
+          return 0
+        }
+
+        return first.type === BranchType.Remote ? -1 : 1
+      })
+      tips.set(branch.tip.sha, branchRefs)
     }
     return tips
   })
@@ -326,7 +333,7 @@ export class CommitList extends React.Component<
         graph={
           graph && <CommitGraph row={graph.rows[row]} height={RowHeight} />
         }
-        branchNames={this.branchTips(this.props.branches).get(commit.sha)}
+        branchRefs={this.branchTips(this.props.branches).get(commit.sha)}
         gitHubRepository={this.props.gitHubRepository}
         showUnpushedIndicator={showUnpushedIndicator}
         unpushedIndicatorTitle={this.getUnpushedIndicatorTitle(
