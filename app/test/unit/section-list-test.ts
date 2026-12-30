@@ -1,14 +1,10 @@
 import assert from 'node:assert/strict'
 import { createElement, createRef, useState } from 'react'
-import { act, cleanup, fireEvent, render } from '@testing-library/react'
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  it,
-  type TestContext,
-} from 'node:test'
+import '../helpers/ui/setup'
+import { act, fireEvent, render } from '@testing-library/react'
+import { beforeEach, describe, it, type TestContext } from 'node:test'
 
+import { SectionFilterList } from '../../src/ui/lib/section-filter-list'
 import { SectionList } from '../../src/ui/lib/list/section-list'
 import { List } from '../../src/ui/lib/list/list'
 import { mouseScroller } from '../../src/lib/mouse-scroller'
@@ -25,7 +21,6 @@ describe('section-list', () => {
     t.mock.getter(HTMLElement.prototype, 'offsetWidth', () => 320)
     t.mock.getter(HTMLElement.prototype, 'offsetHeight', () => 240)
   })
-  afterEach(cleanup)
 
   const defaults = {
     selectedRows: [],
@@ -115,6 +110,66 @@ describe('section-list', () => {
     assert.ok(view.getByText('0-0'))
   })
 
+  it('reveals a late selection after clearing the filter without moving focus', () => {
+    const items = Array.from({ length: 500 }, (_, index) => {
+      const id = `branch-${index}`
+      return { id, text: [id] }
+    })
+    function Picker() {
+      const [filterText, setFilterText] = useState('')
+      return createElement(SectionFilterList, {
+        groups: [{ identifier: 'branches', items }],
+        selectedItem: items[499],
+        revealSelection: true,
+        rowHeight: 30,
+        renderItem: item => createElement('span', null, item.id),
+        invalidationProps: {},
+        filterText,
+        onFilterTextChanged: setFilterText,
+      })
+    }
+    const view = render(createElement(Picker))
+    const filter = view.getByRole('textbox')
+    assert.ok(view.getByText('branch-499'))
+    fireEvent.change(filter, { target: { value: 'branch-4' } })
+    assert.ok(view.getByText('branch-4'))
+    assert.equal(view.queryByText('branch-499'), null)
+    assert.equal(document.activeElement, filter)
+    fireEvent.change(filter, { target: { value: '' } })
+    assert.ok(view.getByText('branch-499').closest('.list-item.selected'))
+    assert.equal(document.activeElement, filter)
+  })
+
+  it('keeps a visible target in a shorter viewport unless scrolled away', t => {
+    let height = 240
+    t.mock.getter(HTMLElement.prototype, 'offsetHeight', () => height)
+    const resizeObserver = t.mock.method(globalThis, 'ResizeObserver')
+    const view = render(
+      createElement(SectionList, {
+        ...defaults,
+        rowCount: [500],
+        rowHeight: 30,
+        scrollToRow: { section: 0, row: 450 },
+      })
+    )
+    const {
+      arguments: [onResize],
+      result: observer,
+    } = resizeObserver.mock.calls[0]
+    assert.ok(observer)
+    assert.ok(view.getByText('0-450'))
+    height = 120
+    act(() => onResize([], observer))
+    assert.ok(view.getByText('0-450'))
+    assert.equal(view.container.querySelectorAll('.list-item').length, 4)
+    wheel(view.container, -15000)
+    assert.ok(view.getByText('0-0'))
+    height = 60
+    act(() => onResize([], observer))
+    assert.ok(view.getByText('0-0'))
+    assert.equal(view.queryByText('0-450'), null)
+  })
+
   it('refreshes equally sized results during scrolling without restoring twice', () => {
     let scrollTop = 0
     const onScroll = (top: number) => {
@@ -148,7 +203,6 @@ describe('virtual scrolling', () => {
     t.mock.getter(HTMLElement.prototype, 'offsetWidth', () => 320)
     t.mock.getter(HTMLElement.prototype, 'offsetHeight', () => 240)
   })
-  afterEach(cleanup)
 
   it('renders updated history immediately after a fast reversal', () => {
     const history = (branch: string) =>

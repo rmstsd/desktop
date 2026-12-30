@@ -263,7 +263,7 @@ describe('branch sidebar tree', () => {
     )
   })
 
-  it('groups branch operations and keeps their source and destination clear', () => {
+  it('offers branch operations directly in the context menu with clear source and destination', () => {
     render(<ContextMenuHost />)
     const {
       ui,
@@ -273,7 +273,7 @@ describe('branch sidebar tree', () => {
     } = setup()
     const openBranchActions = (name: string) => {
       fireEvent.contextMenu(ui.getByTitle(name))
-      fireEvent.click(ui.getByText('分支操作'))
+      assert.equal(ui.queryByText('分支操作'), null)
     }
 
     openBranchActions(local.name)

@@ -2,14 +2,12 @@ import React from 'react'
 import { Branch } from '../../../models/branch'
 import { ComputedAction } from '../../../models/computed-action'
 import { RebasePreview } from '../../../models/rebase'
-import { ActionStatusIcon } from '../../lib/action-status-icon'
 import { updateRebasePreview } from '../../lib/update-branch'
 import {
   ChooseBranchDialog,
   IBaseChooseBranchDialogProps,
   canStartOperation,
 } from './base-choose-branch-dialog'
-import { truncateWithEllipsis } from '../../../lib/truncate-with-ellipsis'
 
 interface IRebaseChooseBranchDialogState {
   readonly rebasePreview: RebasePreview | null
@@ -80,48 +78,6 @@ export class RebaseChooseBranchDialog extends React.Component<
     this.updateStatus(selectedBranch)
   }
 
-  private getSubmitButtonToolTip = () => {
-    const { currentBranch } = this.props
-    const { selectedBranch, rebasePreview } = this.state
-
-    const selectedBranchIsCurrentBranch =
-      selectedBranch !== null &&
-      currentBranch !== null &&
-      selectedBranch.ref === currentBranch.ref
-
-    const currentBranchIsBehindSelectedBranch =
-      rebasePreview?.kind === ComputedAction.Clean
-        ? rebasePreview.commitsBehind.length > 0
-        : false
-
-    return selectedBranchIsCurrentBranch
-      ? '无法将分支变基到自身。'
-      : !currentBranchIsBehindSelectedBranch
-      ? '当前分支已包含所选分支的所有提交。'
-      : undefined
-  }
-
-  private getDialogTitle = () => {
-    const currentName = truncateWithEllipsis(
-      this.props.currentBranch.name,
-      40
-    )
-    const selectedBranch = this.state.selectedBranch
-    const baseName = selectedBranch
-      ? truncateWithEllipsis(selectedBranch.name, 40)
-      : undefined
-
-    return baseName ? (
-      <>
-        将 <strong>{currentName}</strong> 变基到 <strong>{baseName}</strong>
-      </>
-    ) : (
-      <>
-        选择 <strong>{currentName}</strong> 的变基目标分支
-      </>
-    )
-  }
-
   private updateStatus = async (baseBranch: Branch) => {
     const { currentBranch: targetBranch, repository } = this.props
     updateRebasePreview(baseBranch, targetBranch, repository, rebasePreview => {
@@ -131,89 +87,30 @@ export class RebaseChooseBranchDialog extends React.Component<
     })
   }
 
-  private renderStatusPreviewMessage(): React.JSX.Element | null {
-    const { rebasePreview, selectedBranch: baseBranch } = this.state
-    if (rebasePreview == null || baseBranch == null) {
+  private renderStatusPreview() {
+    const { rebasePreview } = this.state
+    if (rebasePreview === null) {
       return null
     }
 
-    const { currentBranch } = this.props
-
     if (rebasePreview.kind === ComputedAction.Loading) {
-      return this.renderLoadingRebaseMessage()
+      return '正在检查能否自动变基…'
     }
-    if (rebasePreview.kind === ComputedAction.Clean) {
-      return this.renderCleanRebaseMessage(
-        currentBranch,
-        baseBranch,
-        rebasePreview.commitsAhead.length,
-        rebasePreview.commitsBehind.length
-      )
+    if (rebasePreview.kind !== ComputedAction.Clean) {
+      return '无法开始变基，请检查所选分支是否有效。'
     }
 
-    if (rebasePreview.kind === ComputedAction.Invalid) {
-      return this.renderInvalidRebaseMessage()
+    const { commitsAhead, commitsBehind } = rebasePreview
+    if (commitsBehind.length === 0) {
+      return '当前分支已包含所选分支的所有提交。'
     }
-
-    return null
-  }
-
-  private renderLoadingRebaseMessage() {
-    return <>正在检查能否自动变基…</>
-  }
-
-  private renderInvalidRebaseMessage() {
-    return <>无法开始变基，请检查所选分支是否有效。</>
-  }
-
-  private renderCleanRebaseMessage(
-    currentBranch: Branch,
-    baseBranch: Branch,
-    commitsAheadCount: number,
-    commitsBehindCount: number
-  ) {
-    // The current branch is behind the base branch
-    if (commitsBehindCount > 0 && commitsAheadCount <= 0) {
-      return (
-        <>
-          将 <strong>{currentBranch.name}</strong> 快进{' '}
-          <strong>{commitsBehindCount} 个提交</strong>，与{' '}
-          <strong>{baseBranch.name}</strong> 保持一致。
-        </>
-      )
-    }
-
-    // The current branch is behind and ahead of the base branch
-    if (commitsBehindCount > 0 && commitsAheadCount > 0) {
-      return (
-        <>
-          将 <strong>{currentBranch.name}</strong> 的{' '}
-          <strong>{commitsAheadCount} 个提交</strong>重新应用到{' '}
-          <strong>{baseBranch.name}</strong> 之上。
-        </>
-      )
-    }
-
-    // The current branch is a direct child of the base branch
-    // Condition: commitsBehindCount <= 0 && commitsAheadCount >= 0
-    return (
+    return commitsAhead.length === 0 ? (
       <>
-        <strong>{currentBranch.name}</strong> 已包含{' '}
-        <strong>{baseBranch.name}</strong> 的所有提交。
+        当前分支将快进 <strong>{commitsBehind.length} 个提交</strong>。
       </>
-    )
-  }
-
-  private renderStatusPreview() {
-    return (
+    ) : (
       <>
-        <ActionStatusIcon
-          status={this.state.rebasePreview}
-          classNamePrefix="merge-status"
-        />
-        <p className="merge-info" id="merge-status-preview">
-          {this.renderStatusPreviewMessage()}
-        </p>
+        将重新应用当前分支的 <strong>{commitsAhead.length} 个提交</strong>。
       </>
     )
   }
@@ -225,8 +122,7 @@ export class RebaseChooseBranchDialog extends React.Component<
         start={this.start}
         selectedBranch={this.state.selectedBranch}
         canStartOperation={this.canStart()}
-        dialogTitle={this.getDialogTitle()}
-        submitButtonTooltip={this.getSubmitButtonToolTip()}
+        status={this.state.rebasePreview}
         onSelectionChanged={this.onSelectionChanged}
       >
         {this.renderStatusPreview()}

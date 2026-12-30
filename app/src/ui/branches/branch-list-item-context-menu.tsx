@@ -58,25 +58,25 @@ export function generateBranchContextMenuItems(
   if (operations !== undefined) {
     const { dispatcher, repository, onBeforeAction } = operations
     const initialBranch = isCurrent ? undefined : branch
-    const branchActions = new Array<IMenuItem>()
 
-    const beforeAction = () => onBeforeAction?.()
-
+    if (items.length > 0) {
+      items.push({ type: 'separator' })
+    }
     if (!isCurrent) {
-      branchActions.push({
+      items.push({
         label: '与当前分支比较',
         action: () => {
-          beforeAction()
+          onBeforeAction?.()
           dispatcher.showBranchComparison(repository, branch)
         },
       })
     }
 
     const merge = (squash: boolean) => {
-      beforeAction()
+      onBeforeAction?.()
       dispatcher.startMergeBranchOperation(repository, squash, initialBranch)
     }
-    branchActions.push(
+    items.push(
       {
         label: isCurrent ? '合并其他分支…' : '将此分支合并到当前分支',
         action: () => merge(false),
@@ -92,17 +92,12 @@ export function generateBranchContextMenuItems(
           ? '将当前分支变基到其他分支…'
           : '将当前分支变基到此分支',
         action: () => {
-          beforeAction()
+          onBeforeAction?.()
           dispatcher.showRebaseDialog(repository, initialBranch)
         },
-      }
+      },
+      { type: 'separator' }
     )
-
-    if (items.length > 0) {
-      items.push({ type: 'separator' })
-    }
-    items.push({ label: '分支操作', submenu: branchActions })
-    items.push({ type: 'separator' })
   }
 
   if (onRenameBranch !== undefined && branch.type === BranchType.Local) {

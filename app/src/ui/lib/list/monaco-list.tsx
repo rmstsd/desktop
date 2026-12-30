@@ -250,7 +250,17 @@ export class MonacoList extends React.Component<IMonacoListProps> {
   private layout = () => {
     const host = this.host.current
     if (host && this.widget) {
-      this.widget.layout(host.offsetHeight, host.offsetWidth)
+      const height = host.offsetHeight
+      const { scrollToRow } = this.props
+      // A shorter viewport can clip the target. Respect manual scrolling away.
+      if (
+        scrollToRow !== undefined &&
+        height < this.widget.renderHeight &&
+        this.rows.getSnapshot().some(([index]) => index === scrollToRow)
+      ) {
+        this.pendingReveal = true
+      }
+      this.widget.layout(height, host.offsetWidth)
       this.restoreScroll()
       this.rows.publish()
     }

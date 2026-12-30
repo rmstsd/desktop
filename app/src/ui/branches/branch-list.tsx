@@ -6,6 +6,7 @@ import { Branch } from '../../models/branch'
 import { assertNever } from '../../lib/fatal-error'
 
 import { SelectionSource } from '../lib/filter-list'
+import { desktopToken as token } from '../lib/antd-theme'
 import { IMatches } from '../../lib/fuzzy-find'
 
 import {
@@ -25,8 +26,6 @@ import memoizeOne from 'memoize-one'
 import { getAuthors } from '../../lib/git/log'
 import { Repository } from '../../models/repository'
 import { formatDate } from '../../lib/format-date'
-
-const RowHeight = 30
 
 interface IBranchListProps {
   readonly repository: Repository
@@ -55,6 +54,9 @@ interface IBranchListProps {
    * The currently selected branch in the list, see the onSelectionChanged prop.
    */
   readonly selectedBranch: Branch | null
+
+  /** Keep the chosen branch in view when returning to the full list. */
+  readonly revealSelection?: boolean
 
   /**
    * Called when a key down happens in the filter field. Users have a chance to
@@ -259,11 +261,13 @@ export class BranchList extends React.Component<
       <SectionFilterList<IBranchListItem>
         ref={this.onBranchesFilterListRef}
         className="branches-list"
-        rowHeight={RowHeight}
+        rowHeight={token.controlHeight}
+        placeholderText="筛选分支"
         filterText={this.props.filterText}
         onFilterTextChanged={this.props.onFilterTextChanged}
         onFilterKeyDown={this.props.onFilterKeyDown}
         selectedItem={this.selectedItem}
+        revealSelection={this.props.revealSelection}
         renderItem={this.renderItem}
         renderRowFocusTooltip={this.renderRowFocusTooltip}
         renderGroupHeader={this.renderGroupHeader}

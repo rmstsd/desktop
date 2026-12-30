@@ -1,39 +1,47 @@
-import { Dropdown } from '../../lib/antd-ui/dropdown'
-import { ButtonGroup } from '../../lib/antd-ui/button-group'
-import { Label } from '../../lib/antd-ui/label'
-import { triangleDown } from '../../octicons/octicons.generated'
-import { controlAttributes } from '../../lib/aria-types'
-import { Tooltip } from '../../lib/antd-ui/tooltip'
-import { Description } from '../../lib/antd-ui/description'
-import { ModalHost } from '../../window/modal-host'
-import { Form } from '../../lib/antd-ui/form'
-import { Fieldset } from '../../lib/antd-ui/fieldset'
-import { Button } from '../../lib/antd-ui/button'
-import { Octicon } from '../../octicons'
-import { x as closeIcon } from '../../octicons/octicons.generated'
-
-import { Modal } from '../../lib/antd-ui/modal'
 import * as React from 'react'
-import { Branch } from '../../../models/branch'
-import { Repository } from '../../../models/repository'
+import { Button, Dropdown, Flex, Form, Space, Typography } from 'antd'
+import { assertNever } from '../../../lib/fatal-error'
 import { IMatches } from '../../../lib/fuzzy-find'
-
-import {
-  BranchList,
-  IBranchListItem,
-  renderDefaultBranch,
-} from '../../branches'
-import { Dispatcher } from '../../dispatcher'
-import { ClickSource } from '../../lib/list'
-
+import { Branch } from '../../../models/branch'
+import { ComputedAction } from '../../../models/computed-action'
 import {
   MultiCommitOperationKind,
   isIdMultiCommitOperation,
 } from '../../../models/multi-commit-operation'
-import { assertNever } from '../../../lib/fatal-error'
-import { getMergeOptions } from '../../lib/update-branch'
+import { Repository } from '../../../models/repository'
+import { BranchList, BranchListItem, IBranchListItem } from '../../branches'
 import { getDefaultAriaLabelForBranch } from '../../branches/branch-renderer'
-import { ComputedAction } from '../../../models/computed-action'
+import { Dispatcher } from '../../dispatcher'
+import { ActionStatusIcon } from '../../lib/action-status-icon'
+import {
+  desktopToken as token,
+  getPanelPaddingBlock,
+} from '../../lib/antd-theme'
+import { ClickSource } from '../../lib/list'
+import { getMergeOptions } from '../../lib/update-branch'
+import { Octicon } from '../../octicons'
+import { x as closeIcon, triangleDown } from '../../octicons/octicons.generated'
+import { ModalHost } from '../../window/modal-host'
+
+const operations = getMergeOptions()
+const operationItems = operations.map(({ id, label, description }) => ({
+  key: id,
+  label: (
+    <Flex className="choose-branch-method" vertical={true}>
+      <Typography.Text strong={true}>{label}</Typography.Text>
+      <Typography.Text type="secondary" style={{ whiteSpace: 'normal' }}>
+        {description}
+      </Typography.Text>
+    </Flex>
+  ),
+}))
+
+const statusColors = {
+  [ComputedAction.Clean]: token.colorSuccess,
+  [ComputedAction.Conflicts]: token.colorWarning,
+  [ComputedAction.Invalid]: token.colorError,
+  [ComputedAction.Loading]: token.colorTextSecondary,
+}
 
 export function canStartOperation(
   selectedBranch: Branch | null,
@@ -111,8 +119,7 @@ export interface IChooseBranchDialogProps extends IBaseChooseBranchDialogProps {
   readonly children?: React.ReactNode
 
   readonly selectedBranch: Branch | null
-  readonly dialogTitle: string | React.JSX.Element | undefined
-  readonly submitButtonTooltip?: string
+  readonly status: { readonly kind: ComputedAction } | null
   readonly canStartOperation: boolean
   readonly start: () => void
   readonly onSelectionChanged: (selectedBranch: Branch | null) => void
@@ -121,6 +128,23 @@ export interface IChooseBranchDialogProps extends IBaseChooseBranchDialogProps {
 export interface IChooseBranchDialogState {
   /** The filter text to use in the branch selector */
   readonly filterText: string
+}
+
+function BranchName({ name }: { readonly name: string }) {
+  return (
+    <Typography.Text
+      ellipsis={{ tooltip: name }}
+      style={{
+        minWidth: 0,
+        color: token.colorPrimary,
+        fontSize: 'inherit',
+        fontWeight: 'inherit',
+        lineHeight: 'inherit',
+      }}
+    >
+      {name}
+    </Typography.Text>
+  )
 }
 
 export class ChooseBranchDialog extends React.Component<
@@ -182,12 +206,14 @@ export class ChooseBranchDialog extends React.Component<
   }
 
   private onOperationChange = (operationId: string) => {
-    if (!isIdMultiCommitOperation(operationId)) {
+    if (
+      operationId === this.props.operation ||
+      !isIdMultiCommitOperation(operationId)
+    ) {
       return
     }
 
-    const { dispatcher, repository } = this.props
-    const { selectedBranch } = this.props
+    const { dispatcher, repository, selectedBranch } = this.props
     switch (operationId) {
       case MultiCommitOperationKind.Merge:
         dispatcher.startMergeBranchOperation(repository, false, selectedBranch)
@@ -206,14 +232,29 @@ export class ChooseBranchDialog extends React.Component<
     }
   }
 
-  private renderStatusPreview() {
-    const { currentBranch, selectedBranch, children } = this.props
-
-    if (selectedBranch == null || currentBranch.ref === selectedBranch.ref) {
-      return null
+  private renderTitle(label: string) {
+    const { currentBranch, selectedBranch, operation } = this.props
+    const isRebase = operation === MultiCommitOperationKind.Rebase
+    if (!selectedBranch || selectedBranch.ref === currentBranch.ref) {
+      return isRebase ? (
+        <>
+          选择 <BranchName name={currentBranch.name} /> 的变基目标分支
+        </>
+      ) : (
+        <>
+          选择要{label}到 <BranchName name={currentBranch.name} /> 的分支
+        </>
+      )
     }
 
-    return <div className="merge-status-component">{children}</div>
+    const source = isRebase ? currentBranch : selectedBranch
+    const target = isRebase ? selectedBranch : currentBranch
+    return (
+      <>
+        将 <BranchName name={source.name} /> {label}到{' '}
+        <BranchName name={target.name} />
+      </>
+    )
   }
 
   private renderBranch = (
@@ -221,33 +262,36 @@ export class ChooseBranchDialog extends React.Component<
     matches: IMatches,
     authorDate: Date | undefined
   ) => {
-    return renderDefaultBranch(
-      item,
-      matches,
-      this.props.currentBranch,
-      authorDate
+    return (
+      <BranchListItem
+        branch={item.branch}
+        matches={matches}
+        authorDate={authorDate}
+        isCurrentBranch={item.branch.ref === this.props.currentBranch.ref}
+        isSelected={item.branch.ref === this.props.selectedBranch?.ref}
+      />
     )
   }
 
-  private getBranchAriaLabel = (
-    item: IBranchListItem,
-    authorDate: Date | undefined
-  ): string => {
-    return getDefaultAriaLabelForBranch(item, authorDate)
-  }
-
   public render() {
-    const operations = getMergeOptions()
     const {
       selectedBranch,
       currentBranch,
       operation,
-      dialogTitle,
+      allBranches,
+      status,
       canStartOperation,
-      submitButtonTooltip,
       start,
       onSelectionChanged,
     } = this.props
+    const label = operations.find(item => item.id === operation)?.label
+    const isCurrent = currentBranch.ref === selectedBranch?.ref
+    // Reserve space for the filter and up to three group headers. The virtual
+    // list needs a bounded viewport even before it measures its first row.
+    const visibleRows = Math.min(allBranches.length + 3, 12)
+    const listHeight =
+      token.controlHeight * (visibleRows + 1) + token.marginXXS * 2
+    const paddingBlock = getPanelPaddingBlock(token.paddingSM)
 
     return (
       <ModalHost
@@ -257,98 +301,136 @@ export class ChooseBranchDialog extends React.Component<
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
-                {dialogTitle}
-              </Modal.Heading>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="close"
-                onPress={dismiss}
+            <Flex
+              className="dialog-header choose-branch-header"
+              align="center"
+              gap={token.marginXS}
+              style={{
+                paddingBlock,
+                paddingInline: token.paddingLG,
+                background: token.colorBgElevated,
+              }}
+            >
+              <Typography.Title
+                id={headingId}
+                level={5}
+                style={{
+                  display: 'flex',
+                  alignItems: 'baseline',
+                  gap: token.marginXXS,
+                  flex: 1,
+                  minWidth: 0,
+                  margin: 0,
+                  whiteSpace: 'nowrap',
+                }}
               >
-                <span className="sr-only">关闭</span>
-                <Octicon symbol={closeIcon} />
-              </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content">
-                  <BranchList
-                    repository={this.props.repository}
-                    allBranches={this.props.allBranches}
-                    currentBranch={currentBranch}
-                    defaultBranch={this.props.defaultBranch}
-                    recentBranches={this.props.recentBranches}
-                    filterText={this.state.filterText}
-                    onFilterTextChanged={this.onFilterTextChanged}
-                    selectedBranch={selectedBranch}
-                    onSelectionChanged={onSelectionChanged}
-                    canCreateNewBranch={false}
-                    renderBranch={this.renderBranch}
-                    getBranchAriaLabel={this.getBranchAriaLabel}
-                    onItemClick={this.onItemClick}
-                  />
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer">
-                  {this.renderStatusPreview()}
-                  <ButtonGroup className="dropdown-select-button">
-                    <Tooltip delay={400} isDisabled={!submitButtonTooltip}>
+                {this.renderTitle(label)}
+              </Typography.Title>
+              <Button
+                type="text"
+                size="small"
+                className="close"
+                title="关闭"
+                icon={<Octicon symbol={closeIcon} />}
+                onClick={dismiss}
+              />
+            </Flex>
+            <Form
+              className="choose-branch-form"
+              layout="vertical"
+              onFinish={() => submit()}
+              onReset={dismiss}
+            >
+              <Flex
+                className="dialog-content choose-branch-list"
+                style={{
+                  height: listHeight,
+                  minWidth: 0,
+                  minHeight: 0,
+                  overflow: 'hidden',
+                  marginInline: token.marginSM,
+                  marginBottom: token.marginXS,
+                }}
+              >
+                <BranchList
+                  repository={this.props.repository}
+                  allBranches={allBranches}
+                  currentBranch={currentBranch}
+                  defaultBranch={this.props.defaultBranch}
+                  recentBranches={this.props.recentBranches}
+                  filterText={this.state.filterText}
+                  onFilterTextChanged={this.onFilterTextChanged}
+                  selectedBranch={selectedBranch}
+                  revealSelection={true}
+                  onSelectionChanged={onSelectionChanged}
+                  canCreateNewBranch={false}
+                  renderBranch={this.renderBranch}
+                  getBranchAriaLabel={getDefaultAriaLabelForBranch}
+                  onItemClick={this.onItemClick}
+                />
+              </Flex>
+              <Flex
+                className="dialog-footer choose-branch-footer"
+                align="center"
+                justify="end"
+                wrap={true}
+                gap={token.marginXS}
+                style={{
+                  paddingBlock,
+                  paddingInline: token.paddingLG,
+                  background: token.colorBgLayout,
+                  borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
+                }}
+              >
+                <Flex
+                  className="choose-branch-status"
+                  align="center"
+                  gap={token.marginXS}
+                  style={{
+                    flex: '1 1 20em',
+                    minWidth: 0,
+                    minHeight: token.fontSize * token.lineHeight,
+                    color: status ? statusColors[status.kind] : undefined,
+                  }}
+                >
+                  {!isCurrent && (
+                    <ActionStatusIcon
+                      status={status}
+                      classNamePrefix="merge-status"
+                    />
+                  )}
+                  <Typography.Text id="merge-status-preview">
+                    {isCurrent ? '请选择其他分支。' : this.props.children}
+                  </Typography.Text>
+                </Flex>
+                <Flex className="choose-branch-actions" gap={token.marginXS}>
+                  <Button onClick={dismiss}>取消</Button>
+                  <Space.Compact className="choose-branch-submit">
+                    <Button
+                      type="primary"
+                      htmlType="submit"
+                      disabled={!canStartOperation}
+                    >
+                      {label}
+                    </Button>
+                    <Dropdown
+                      trigger={['click']}
+                      placement="topRight"
+                      menu={{
+                        items: operationItems,
+                        selectable: true,
+                        selectedKeys: [operation],
+                        onClick: ({ key }) => this.onOperationChange(key),
+                      }}
+                    >
                       <Button
-                        variant="primary"
-                        className="button-component invoke-button"
-                        type="submit"
-                        isDisabled={!canStartOperation}
-                        {...controlAttributes({
-                          describedby: 'merge-status-preview',
-                        })}
-                      >
-                        {operations.find(item => item.id === operation)?.label}
-                      </Button>
-                      <Tooltip.Content>{submitButtonTooltip}</Tooltip.Content>
-                    </Tooltip>
-                    <Dropdown>
-                      <Button
-                        type="button"
-                        variant="primary"
-                        className="button-component dropdown-button"
-                        {...controlAttributes({ label: '合并方式' })}
-                      >
-                        <Octicon symbol={triangleDown} />
-                      </Button>
-                      <Dropdown.Popover
-                        placement="bottom end"
-                        className="operation-menu"
-                      >
-                        <Dropdown.Menu
-                          key={operation}
-                          selectionMode="single"
-                          disallowEmptySelection
-                          selectedKeys={[operation]}
-                          onAction={value =>
-                            this.onOperationChange(String(value))
-                          }
-                          {...controlAttributes({ label: '合并方式' })}
-                        >
-                          {operations.map(item => (
-                            <Dropdown.Item
-                              key={item.id}
-                              id={item.id}
-                              textValue={item.label}
-                            >
-                              <Dropdown.ItemIndicator />
-                              <div className="merge-strategy-description">
-                                <Label>{item.label}</Label>
-                                <Description>{item.description}</Description>
-                              </div>
-                            </Dropdown.Item>
-                          ))}
-                        </Dropdown.Menu>
-                      </Dropdown.Popover>
+                        title="切换操作方式"
+                        icon={<Octicon symbol={triangleDown} />}
+                      />
                     </Dropdown>
-                  </ButtonGroup>
-                </Modal.Footer>
-              </Fieldset>
+                  </Space.Compact>
+                </Flex>
+              </Flex>
             </Form>
           </>
         )}

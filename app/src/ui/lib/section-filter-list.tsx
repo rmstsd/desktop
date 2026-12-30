@@ -74,6 +74,9 @@ interface ISectionFilterListProps<T extends IFilterListItem, GroupIdentifier> {
   /** The selected item. */
   readonly selectedItem: T | null
 
+  /** Reveal the selected item in the unfiltered list, without taking focus. */
+  readonly revealSelection?: boolean
+
   /** Called to render each visible item. */
   readonly renderItem: (
     item: T,
@@ -259,11 +262,22 @@ export class SectionFilterList<
     this.setState(createStateUpdate(nextProps, this.state))
   }
 
+  private get revealSelection() {
+    return (
+      this.props.revealSelection &&
+      this.state.filterValue === '' &&
+      this.state.selectedRow.row >= 0
+    )
+  }
+
   public componentDidUpdate(
     prevProps: ISectionFilterListProps<T, GroupIdentifier>,
     prevState: IFilterListState<T, GroupIdentifier>
   ) {
-    if (prevState.filterValue !== this.state.filterValue) {
+    if (
+      prevState.filterValue !== this.state.filterValue &&
+      !this.revealSelection
+    ) {
       this.list?.scrollToTop()
     }
 
@@ -440,6 +454,9 @@ export class SectionFilterList<
       return (
         <SectionList
           ref={this.onListRef}
+          scrollToRow={
+            this.revealSelection ? this.state.selectedRow : undefined
+          }
           rowCount={this.state.rows.map(r => r.length)}
           rowRenderer={this.renderRow}
           renderRowFocusTooltip={this.renderRowFocusTooltip}

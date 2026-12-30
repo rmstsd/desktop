@@ -6,13 +6,11 @@ import { ComputedAction } from '../../../models/computed-action'
 import { MergeTreeResult } from '../../../models/merge'
 import { MultiCommitOperationKind } from '../../../models/multi-commit-operation'
 import { PopupType } from '../../../models/popup'
-import { ActionStatusIcon } from '../../lib/action-status-icon'
 import {
   ChooseBranchDialog,
   IBaseChooseBranchDialogProps,
   canStartOperation,
 } from './base-choose-branch-dialog'
-import { truncateWithEllipsis } from '../../../lib/truncate-with-ellipsis'
 import { formatNumber } from '../../../lib/format-number'
 
 interface IMergeChooseBranchDialogState {
@@ -83,32 +81,6 @@ export class MergeChooseBranchDialog extends React.Component<
     }
   }
 
-  private getDialogTitle = () => {
-    const targetName = truncateWithEllipsis(
-      this.props.currentBranch.name,
-      40
-    )
-    const selectedBranch = this.state.selectedBranch
-    const sourceName = selectedBranch
-      ? truncateWithEllipsis(selectedBranch.name, 40)
-      : undefined
-    const operation =
-      this.props.operation === MultiCommitOperationKind.Squash
-        ? '压缩合并'
-        : '合并'
-
-    return sourceName ? (
-      <>
-        将 <strong>{sourceName}</strong> {operation}到{' '}
-        <strong>{targetName}</strong>
-      </>
-    ) : (
-      <>
-        选择要{operation}到 <strong>{targetName}</strong> 的分支
-      </>
-    )
-  }
-
   private updateStatus = async (branch: Branch) => {
     const { currentBranch, repository } = this.props
 
@@ -150,96 +122,40 @@ export class MergeChooseBranchDialog extends React.Component<
     this.setState({ commitCount, mergeStatus })
   }
 
-  private renderStatusPreviewMessage(): React.JSX.Element | null {
-    const { mergeStatus, selectedBranch: branch } = this.state
-    const { currentBranch } = this.props
-
-    if (mergeStatus === null || branch === null) {
+  private renderStatusPreview() {
+    const { mergeStatus, commitCount } = this.state
+    if (mergeStatus === null) {
       return null
     }
 
-    if (mergeStatus.kind === ComputedAction.Loading) {
-      return this.renderLoadingMergeMessage()
+    switch (mergeStatus.kind) {
+      case ComputedAction.Loading:
+        return '正在检查能否自动合并…'
+      case ComputedAction.Invalid:
+        return '这两个分支没有共同的提交历史，无法合并。'
+      case ComputedAction.Conflicts:
+        return (
+          <>
+            预计有{' '}
+            <strong>{formatNumber(mergeStatus.conflictedFiles)} 个文件</strong>
+            会发生冲突。
+          </>
+        )
+      case ComputedAction.Clean:
+        if (commitCount === 0) {
+          return '当前分支已包含所选分支的所有提交。'
+        }
+        return this.props.operation === MultiCommitOperationKind.Squash ? (
+          <>
+            将 <strong>{formatNumber(commitCount)} 个提交</strong>{' '}
+            压缩为一次提交后合并。
+          </>
+        ) : (
+          <>
+            将合并 <strong>{formatNumber(commitCount)} 个提交</strong>。
+          </>
+        )
     }
-
-    if (mergeStatus.kind === ComputedAction.Clean) {
-      return this.renderCleanMergeMessage(
-        branch,
-        currentBranch,
-        this.state.commitCount
-      )
-    }
-
-    if (mergeStatus.kind === ComputedAction.Invalid) {
-      return this.renderInvalidMergeMessage()
-    }
-
-    return this.renderConflictedMergeMessage(
-      branch,
-      currentBranch,
-      mergeStatus.conflictedFiles
-    )
-  }
-
-  private renderLoadingMergeMessage() {
-    return <>正在检查能否自动合并…</>
-  }
-
-  private renderCleanMergeMessage(
-    branch: Branch,
-    currentBranch: Branch,
-    commitCount: number
-  ) {
-    if (commitCount === 0) {
-      return (
-        <>
-          <strong>{currentBranch.name}</strong> 已包含{' '}
-          <strong>{branch.name}</strong> 的所有提交。
-        </>
-      )
-    }
-
-    const isSquash = this.props.operation === MultiCommitOperationKind.Squash
-    return (
-      <>
-        将 <strong>{branch.name}</strong> 的{' '}
-        <strong>{formatNumber(commitCount)} 个提交</strong>
-        {isSquash ? '压缩为一次提交，再合并到 ' : '合并到 '}
-        <strong>{currentBranch.name}</strong>。
-      </>
-    )
-  }
-
-  private renderInvalidMergeMessage() {
-    return <>这两个分支没有共同的提交历史，无法合并。</>
-  }
-
-  private renderConflictedMergeMessage(
-    branch: Branch,
-    currentBranch: Branch,
-    count: number
-  ) {
-    return (
-      <>
-        将 <strong>{branch.name}</strong> 合并到{' '}
-        <strong>{currentBranch.name}</strong> 时，预计有{' '}
-        <strong>{formatNumber(count)} 个文件</strong>会发生冲突。
-      </>
-    )
-  }
-
-  private renderStatusPreview() {
-    return (
-      <>
-        <ActionStatusIcon
-          status={this.state.mergeStatus}
-          classNamePrefix="merge-status"
-        />
-        <p className="merge-info" id="merge-status-preview">
-          {this.renderStatusPreviewMessage()}
-        </p>
-      </>
-    )
   }
 
   public render() {
@@ -249,7 +165,7 @@ export class MergeChooseBranchDialog extends React.Component<
         start={this.start}
         selectedBranch={this.state.selectedBranch}
         canStartOperation={this.canStart()}
-        dialogTitle={this.getDialogTitle()}
+        status={this.state.mergeStatus}
         onSelectionChanged={this.onSelectionChanged}
       >
         {this.renderStatusPreview()}

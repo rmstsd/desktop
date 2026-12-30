@@ -1,4 +1,4 @@
-import { Typography } from 'antd'
+import { Flex, Typography } from 'antd'
 import * as React from 'react'
 
 import { IMatches } from '../../lib/fuzzy-find'
@@ -6,6 +6,7 @@ import { IMatches } from '../../lib/fuzzy-find'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 import { HighlightText } from '../lib/highlight-text'
+import { desktopToken as token } from '../lib/antd-theme'
 import { dragAndDropManager } from '../../lib/drag-and-drop-manager'
 import { DragType, DropTargetType } from '../../models/drag-drop'
 import { Branch, BranchType } from '../../models/branch'
@@ -19,8 +20,9 @@ import { formatDate } from '../../lib/format-date'
 interface IBranchListItemProps {
   readonly branch: Branch
 
-  /** Specifies whether this item is currently selected */
+  /** The checked-out branch and the selection in a picker may differ. */
   readonly isCurrentBranch: boolean
+  readonly isSelected?: boolean
 
   /** The characters in the branch name to highlight */
   readonly matches: IMatches
@@ -104,11 +106,13 @@ export class BranchListItem extends React.Component<
     const icon = isCurrentBranch ? octicons.check : octicons.gitBranch
     const className = classNames('branches-list-item', {
       'drop-target': this.state.isDragInProgress,
+      selected: this.props.isSelected,
     })
 
     return (
       <div
         className={className}
+        style={{ height: '100%', paddingInlineEnd: token.padding }}
         onMouseEnter={this.onMouseEnter}
         onMouseLeave={this.onMouseLeave}
         onMouseUp={this.onMouseUp}
@@ -121,26 +125,33 @@ export class BranchListItem extends React.Component<
               ? false
               : { title: name, mouseEnterDelay: 0.4 },
           }}
-          style={{ minWidth: 0, color: 'inherit' }}
+          style={{ minWidth: 0, maxWidth: 'none', flex: 1, color: 'inherit' }}
         >
           <HighlightText text={name} highlight={this.props.matches.title} />
         </Typography.Text>
-        {branch.type === BranchType.Remote && (
-          <Typography.Text type="secondary" style={{ flexShrink: 0 }}>
-            远程
-          </Typography.Text>
+        {(branch.type === BranchType.Remote || authorDate) && (
+          <Flex
+            className="branch-list-metadata"
+            align="center"
+            gap={token.marginSM}
+            style={{ flex: 'none' }}
+          >
+            {branch.type === BranchType.Remote && (
+              <Typography.Text type="secondary">远程</Typography.Text>
+            )}
+            {authorDate &&
+              (getPreferAbsoluteDates() ? (
+                <span className="description">{formatDate(authorDate)}</span>
+              ) : (
+                <RelativeTime
+                  className="description"
+                  date={authorDate}
+                  onlyRelative={true}
+                  tooltip={!enableAccessibleListToolTips()}
+                />
+              ))}
+          </Flex>
         )}
-        {authorDate &&
-          (getPreferAbsoluteDates() ? (
-            <span className="description">{formatDate(authorDate)}</span>
-          ) : (
-            <RelativeTime
-              className="description"
-              date={authorDate}
-              onlyRelative
-              tooltip={!enableAccessibleListToolTips()}
-            />
-          ))}
       </div>
     )
   }
