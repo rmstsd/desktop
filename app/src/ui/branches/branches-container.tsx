@@ -98,7 +98,8 @@ export class BranchesContainer extends React.Component<
   private renderBranch = (
     item: IBranchListItem,
     matches: IMatches,
-    authorDate: Date | undefined
+    authorDate: Date | undefined,
+    isContextMenuOpen: boolean
   ) => {
     return renderDefaultBranch(
       item,
@@ -106,7 +107,8 @@ export class BranchesContainer extends React.Component<
       this.props.currentBranch,
       authorDate,
       this.onDropOntoBranch,
-      this.onDropOntoCurrentBranch
+      this.onDropOntoCurrentBranch,
+      isContextMenuOpen
     )
   }
 

@@ -249,6 +249,11 @@ const SidebarList = React.memo(function SidebarList({
   const [filter, setFilter] = React.useState('')
   const [collapsed, setCollapsed] = React.useState(allExpanded)
   const [filteredCollapsed, setFilteredCollapsed] = React.useState(allExpanded)
+  const [contextMenuBranch, setContextMenuBranch] = React.useState<{
+    readonly ref: string
+    readonly id: number
+  } | null>(null)
+  const contextMenuSequence = React.useRef(0)
   const onFilterChanged = (text: string) => {
     setFilter(text)
     // Reveal every match without losing the unfiltered tree's folded paths.
@@ -322,7 +327,9 @@ const SidebarList = React.memo(function SidebarList({
       const url = repository.gitHubRepository?.htmlURL
       const upstream = branch.upstreamWithoutRemote
 
-      return showContextualMenu(
+      const contextMenuId = ++contextMenuSequence.current
+      setContextMenuBranch({ ref: branch.ref, id: contextMenuId })
+      const menu = showContextualMenu(
         generateBranchContextMenuItems({
           branch,
           checkoutTarget,
@@ -371,6 +378,12 @@ const SidebarList = React.memo(function SidebarList({
         }),
         event
       )
+      menu.then(() => {
+        setContextMenuBranch(previous =>
+          previous?.id === contextMenuId ? null : previous
+        )
+      })
+      return menu
     },
     [
       canDeleteCurrent,
@@ -381,6 +394,7 @@ const SidebarList = React.memo(function SidebarList({
       locked,
       repository,
       showHistory,
+      contextMenuSequence,
     ]
   )
 
@@ -399,12 +413,20 @@ const SidebarList = React.memo(function SidebarList({
           : typeof scope === 'object' && scope.ref === branch.ref
       return (
         <div
-          className={classNames('branch-entry', { current: active, viewing })}
+          className={classNames('branch-entry', {
+            current: active,
+            viewing,
+            'context-menu-open': contextMenuBranch?.ref === branch.ref,
+          })}
           style={{
             marginInlineStart: token.marginXXS,
             marginInlineEnd: token.marginXS,
             paddingInlineStart: branchIndent(depth, true),
             paddingInlineEnd: token.paddingXXS,
+            boxShadow:
+              contextMenuBranch?.ref === branch.ref
+                ? `inset 0 0 0 2px ${token.colorPrimary}`
+                : undefined,
           }}
         >
           <BranchName name={branch.name} matches={matches} />
@@ -421,7 +443,7 @@ const SidebarList = React.memo(function SidebarList({
         </div>
       )
     },
-    [current, scope]
+    [contextMenuBranch, current, scope]
   )
 
   const renderEmpty = React.useCallback(

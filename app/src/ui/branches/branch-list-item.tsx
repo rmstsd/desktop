@@ -23,6 +23,7 @@ interface IBranchListItemProps {
   /** The checked-out branch and the selection in a picker may differ. */
   readonly isCurrentBranch: boolean
   readonly isSelected?: boolean
+  readonly isContextMenuOpen?: boolean
 
   /** The characters in the branch name to highlight */
   readonly matches: IMatches
@@ -100,7 +101,12 @@ export class BranchListItem extends React.Component<
   }
 
   public render() {
-    const { authorDate, isCurrentBranch, branch } = this.props
+    const {
+      authorDate,
+      isCurrentBranch,
+      branch,
+      isContextMenuOpen,
+    } = this.props
     const { name } = branch
 
     const icon = isCurrentBranch ? octicons.check : octicons.gitBranch
@@ -112,7 +118,13 @@ export class BranchListItem extends React.Component<
     return (
       <div
         className={className}
-        style={{ height: '100%', paddingInlineEnd: token.padding }}
+        style={{
+          height: '100%',
+          paddingInlineEnd: token.padding,
+          boxShadow: isContextMenuOpen
+            ? `inset 0 0 0 2px ${token.colorPrimary}`
+            : undefined,
+        }}
         onMouseEnter={this.onMouseEnter}
         onMouseLeave={this.onMouseLeave}
         onMouseUp={this.onMouseUp}

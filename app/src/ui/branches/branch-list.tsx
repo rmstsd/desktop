@@ -113,7 +113,8 @@ interface IBranchListProps {
   readonly renderBranch: (
     item: IBranchListItem,
     matches: IMatches,
-    authorDate: Date | undefined
+    authorDate: Date | undefined,
+    isContextMenuOpen: boolean
   ) => React.JSX.Element
 
   /**
@@ -145,6 +146,8 @@ interface IBranchListProps {
 
 interface IBranchListState {
   readonly commitAuthorDates: ReadonlyMap<string, Date>
+  readonly contextMenuBranchRef?: string
+  readonly contextMenuId: number
 }
 
 const commitDateCache = new Map<string, Date>()
@@ -155,6 +158,7 @@ export class BranchList extends React.Component<
   IBranchListState
 > {
   private branchFilterList: SectionFilterList<IBranchListItem> | null = null
+  private contextMenuSequence = 0
 
   private getGroups = memoizeOne(groupBranches)
   private getSelectedItem = memoizeOne(
@@ -179,12 +183,17 @@ export class BranchList extends React.Component<
   private getInvalidationProp = memoizeOne(
     (
       _groups: ReturnType<typeof groupBranches>,
-      _commitAuthorDates: IBranchListState['commitAuthorDates']
+      _commitAuthorDates: IBranchListState['commitAuthorDates'],
+      _contextMenuBranchRef: IBranchListState['contextMenuBranchRef']
     ) => ({})
   )
 
   private get invalidationProp() {
-    return this.getInvalidationProp(this.groups, this.state.commitAuthorDates)
+    return this.getInvalidationProp(
+      this.groups,
+      this.state.commitAuthorDates,
+      this.state.contextMenuBranchRef
+    )
   }
 
   private get groups() {
@@ -204,6 +213,7 @@ export class BranchList extends React.Component<
     super(props)
     this.state = {
       commitAuthorDates: new Map<string, Date>(),
+      contextMenuId: 0,
     }
   }
 
@@ -323,7 +333,15 @@ export class BranchList extends React.Component<
       onCheckoutInNewWorktree,
     })
 
-    showContextualMenu(items, event)
+    const contextMenuId = ++this.contextMenuSequence
+    this.setState({ contextMenuBranchRef: branch.ref, contextMenuId })
+    showContextualMenu(items, event).then(() => {
+      this.setState(state =>
+        state.contextMenuId === contextMenuId
+          ? { contextMenuBranchRef: undefined }
+          : null
+      )
+    })
   }
 
   private onBranchesFilterListRef = (
@@ -336,7 +354,8 @@ export class BranchList extends React.Component<
     return this.props.renderBranch(
       item,
       matches,
-      this.state.commitAuthorDates.get(item.branch.tip.sha)
+      this.state.commitAuthorDates.get(item.branch.tip.sha),
+      this.state.contextMenuBranchRef === item.branch.ref
     )
   }
 

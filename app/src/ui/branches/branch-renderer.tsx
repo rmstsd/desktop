@@ -14,7 +14,8 @@ export function renderDefaultBranch(
   currentBranch: Branch | null,
   authorDate: Date | undefined,
   onDropOntoBranch?: (branch: Branch) => void,
-  onDropOntoCurrentBranch?: () => void
+  onDropOntoCurrentBranch?: () => void,
+  isContextMenuOpen: boolean = false
 ): React.JSX.Element {
   const branch = item.branch
   return (
@@ -23,6 +24,7 @@ export function renderDefaultBranch(
       isCurrentBranch={branch.ref === currentBranch?.ref}
       authorDate={authorDate}
       matches={matches}
+      isContextMenuOpen={isContextMenuOpen}
       onDropOntoBranch={onDropOntoBranch}
       onDropOntoCurrentBranch={onDropOntoCurrentBranch}
     />
