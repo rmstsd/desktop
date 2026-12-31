@@ -119,7 +119,7 @@ const isCopyOrRename = (
  */
 export async function getCommits(
   repository: Repository,
-  revisionRange?: string,
+  revisionRange?: string | ReadonlyArray<string>,
   limit?: number,
   skip?: number,
   additionalArgs: ReadonlyArray<string> = [],
@@ -157,6 +157,10 @@ export async function getCommits(
     ...additionalArgs
   )
 
+  if (Array.isArray(revisionRange) && revisionRange.length > 1) {
+    args.push('--ignore-missing')
+  }
+
   // The explicit revision originally preceded additionalArgs, so it must not
   // inherit an exclusion toggle left active by options such as --not --remotes.
   if (revisionRange !== undefined) {
@@ -166,7 +170,9 @@ export async function getCommits(
       args.push('--not')
     }
 
-    args.push('--end-of-options', revisionRange)
+    const revisions =
+      typeof revisionRange === 'string' ? [revisionRange] : revisionRange
+    args.push('--end-of-options', ...revisions)
   }
 
   args.push('--')

@@ -265,6 +265,7 @@ export class AppMenu extends React.Component<IAppMenuProps, {}> {
         style={{
           minHeight: 0,
           maxHeight: `calc(100vh - ${token.controlHeight + token.marginLG}px)`,
+          color: token.colorText,
         }}
       >
         {panes}

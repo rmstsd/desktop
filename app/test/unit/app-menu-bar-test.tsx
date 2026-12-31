@@ -73,6 +73,13 @@ describe('应用菜单栏', () => {
     }
     fireEvent.click(file, { detail: 1 })
     assert.ok(ui.getByText('新建仓库'))
+    const expectedColor = document.createElement('span')
+    expectedColor.style.color = token.colorText
+    assert.equal(
+      ui.container.querySelector<HTMLElement>('.application-menu-foldout')
+        ?.style.color,
+      expectedColor.style.color
+    )
     fireEvent.mouseEnter(edit)
     assert.equal(ui.queryByText('新建仓库'), null)
     assert.ok(ui.getByText('撤销'))

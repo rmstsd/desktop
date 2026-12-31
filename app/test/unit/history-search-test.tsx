@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it, mock } from 'node:test'
+import type * as React from 'react'
+import { Button } from 'antd'
 import '../helpers/ui/setup'
 import { fireEvent, render, waitFor } from '@testing-library/react'
 import { HistorySearch } from '../../src/ui/history/history-search'
@@ -20,7 +22,10 @@ const result: IHistorySearchResult = {
   matches: ['a', 'c'],
 }
 
-function setup(initial?: IHistorySearchResult) {
+function setup(
+  initial?: IHistorySearchResult,
+  scopeControl?: React.ReactNode
+) {
   const onSearch = mock.fn(
     async (_query: IHistorySearchQuery | undefined, _signal: AbortSignal) => {}
   )
@@ -29,6 +34,7 @@ function setup(initial?: IHistorySearchResult) {
     <HistorySearch
       result={result}
       selectedSHA="a"
+      scopeControl={scopeControl}
       onSearch={onSearch}
       onSelect={onSelect}
     />
@@ -41,6 +47,12 @@ function setup(initial?: IHistorySearchResult) {
 }
 
 describe('History search controls', () => {
+  it('renders the supplied history scope control alongside search', () => {
+    const { ui } = setup(undefined, <Button>所有分支</Button>)
+    assert.ok(ui.getByRole('button', { name: '所有分支' }))
+    assert.ok(ui.getByRole('textbox'))
+  })
+
   it('submits the full history only on Enter, after composition has ended', () => {
     const { ui, type, input, key, onSearch } = setup()
     assert.ok(input.closest('.history-scope-controls'))

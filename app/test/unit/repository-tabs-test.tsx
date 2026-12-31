@@ -200,7 +200,7 @@ describe('仓库标签排序', () => {
     assert.deepEqual(tabs(), [a, c, b])
   })
 
-  it('轻微抖动仍可点击，右键和添加按钮各自独立', () => {
+  it('轻微抖动仍可点击，右键和添加按钮各自独立', async () => {
     const { ui, a, b, c, select, context, add } = setup()
     down(a, 36)
     move(38)
@@ -218,8 +218,13 @@ describe('仓库标签排序', () => {
     move(12)
     assert.equal(fireEvent.contextMenu(c, { button: 2 }), false)
     assert.equal(context.mock.calls[0].arguments[0], gamma)
-    fireEvent.click(ui.container.querySelector('.repository-add-tab')!)
+    const addButton = ui.container.querySelector('.repository-add-tab')!
+    assert.equal(addButton.getAttribute('title'), null)
+    fireEvent.click(addButton)
+    assert.equal(add.mock.callCount(), 0)
+    fireEvent.click(await ui.findByRole('button', { name: '新建仓库' }))
     assert.equal(add.mock.callCount(), 1)
+    assert.equal(add.mock.calls[0].arguments[0], 'create')
     assert.equal(localStorage.getItem(orderKey), null)
   })
 

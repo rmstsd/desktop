@@ -1993,10 +1993,13 @@ export class AppStore extends TypedBaseStore<IAppState> {
         this.repositoryStateCache.get(repository)
       const { formState, commitSHAs } = compareState
       const { scope, tip } = resolveHistoryScope(action.scope, branchesState)
-      const revision = getHistoryRevision(scope)
+      const revision = getHistoryRevisions(scope, branchesState)
       const scopeChanged =
         formState.kind !== HistoryTabMode.History ||
-        getHistoryRevision(formState.scope) !== revision
+        !historyRevisionsEqual(
+          getHistoryRevisions(formState.scope, branchesState),
+          revision
+        )
 
       if (
         !scopeChanged &&
@@ -2259,13 +2262,16 @@ export class AppStore extends TypedBaseStore<IAppState> {
     }
     if (formState.kind === HistoryTabMode.History) {
       const commits = state.compareState.commitSHAs
-      const revision = getHistoryRevision(formState.scope)
+      const revision = getHistoryRevisions(
+        formState.scope,
+        state.branchesState
+      )
       const tip = state.branchesState.tip
 
       // Local commits can interleave with published commits in a merge.
       // Refresh the indicators separately and page through the original graph.
       if (
-        revision === 'HEAD' &&
+        (formState.scope === undefined || formState.scope === 'current') &&
         commits.length > 0 &&
         tip.kind === TipState.Valid &&
         gitStore.localCommitSHAs.includes(commits[commits.length - 1])
@@ -12926,9 +12932,73 @@ export class AppStore extends TypedBaseStore<IAppState> {
   }
 }
 
+/** Resolve both sides of a local branch and its remote tracking branch. */
+function getHistoryBranchPair(
+  branch: Branch,
+  branches: IRepositoryState['branchesState']
+): ReadonlyArray<Branch> {
+  if (branch.type === BranchType.Remote) {
+    return [branch]
+  }
+
+  const historyBranches = branches.historyBranches ?? branches.allBranches
+  const relatedBranch = historyBranches.find(
+    candidate =>
+      candidate.type === BranchType.Remote && candidate.name === branch.upstream
+  )
+
+  return relatedBranch ? [branch, relatedBranch] : [branch]
+}
+
 /** Git's branch selectors must be passed as options, not as a revision. */
-function getHistoryRevision(scope: HistoryScope = 'current') {
-  return scope === 'current' ? 'HEAD' : scope === 'all' ? undefined : scope.ref
+function getHistoryRevisions(
+  scope: HistoryScope = 'current',
+  branches: IRepositoryState['branchesState']
+): string | ReadonlyArray<string> | undefined {
+  if (scope === 'current') {
+    return 'HEAD'
+  }
+  if (scope === 'all') {
+    return undefined
+  }
+
+  const historyBranches = branches.historyBranches ?? branches.allBranches
+  const branch = historyBranches.find(candidate => candidate.ref === scope.ref)
+  if (!branch) {
+    return 'HEAD'
+  }
+
+  const revisions = getHistoryBranchPair(branch, branches).map(
+    candidate => candidate.ref
+  )
+  if (
+    revisions.length === 1 &&
+    branch.type === BranchType.Local &&
+    branch.upstream !== null &&
+    branches.historyBranches === undefined
+  ) {
+    return [branch.ref, `refs/remotes/${branch.upstream}`]
+  }
+  return revisions.length === 1 ? revisions[0] : revisions
+}
+
+function historyRevisionsEqual(
+  first: string | ReadonlyArray<string> | undefined,
+  second: string | ReadonlyArray<string> | undefined
+) {
+  if (first === second) {
+    return true
+  }
+  if (typeof first === 'string' || typeof second === 'string') {
+    return false
+  }
+  if (first === undefined || second === undefined) {
+    return false
+  }
+  return (
+    first.length === second.length &&
+    first.every((revision, index) => revision === second[index])
+  )
 }
 
 function resolveHistoryScope(
@@ -12945,7 +13015,10 @@ function resolveHistoryScope(
   if (typeof requested === 'object') {
     const branch = historyBranches.find(b => b.ref === requested.ref)
     if (branch) {
-      return { scope: requested, tip: branch.tip.sha }
+      const pairedTips = getHistoryBranchPair(branch, branches).map(
+        candidate => candidate.tip.sha
+      )
+      return { scope: requested, tip: pairedTips.join(',') }
     }
     // A branch selected earlier may have disappeared during a refresh.
   }

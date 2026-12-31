@@ -275,15 +275,18 @@ export class GitStore extends BaseStore {
     this.emitUpdate()
   }
 
-  /** Load commits from a given revision, or from all local and remote branches when omitted. */
-  public async loadCommitBatch(commitish: string | undefined, skip: number) {
+  /** Load commits from one or more revisions, or all local and remote branches when omitted. */
+  public async loadCommitBatch(
+    commitish: string | ReadonlyArray<string> | undefined,
+    skip: number
+  ) {
     return withRepositoryGitOperation(this.repository.path, 'read', () =>
       this.loadCommitBatchReadCore(commitish, skip)
     )
   }
 
   private async loadCommitBatchReadCore(
-    commitish: string | undefined,
+    commitish: string | ReadonlyArray<string> | undefined,
     skip: number
   ) {
     if (this.requestsInFight.has(LoadingHistoryRequestKey)) {
@@ -310,7 +313,10 @@ export class GitStore extends BaseStore {
     }
   }
 
-  private async readCommitBatch(commitish: string | undefined, skip: number) {
+  private async readCommitBatch(
+    commitish: string | ReadonlyArray<string> | undefined,
+    skip: number
+  ) {
     const args =
       commitish === undefined
         ? ['--branches', '--remotes', HistoryOrder]

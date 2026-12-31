@@ -136,22 +136,40 @@ describe('GitStore', () => {
         return sha
       }
       const local = await addCommitToRef('refs/heads/topic')
+      const localRef = 'refs/heads/topic'
       const remoteRef = 'refs/remotes/origin/topic'
       const remote = await addCommitToRef(remoteRef)
       await addCommitToRef('refs/tags/isolated')
       await addCommitToRef('refs/stash')
 
       const gitStore = new GitStore(repo, shell, new TestStatsStore())
-      const [all, upstream, current] = await Promise.all([
+      const [all, upstream, current, paired] = await Promise.all([
         gitStore.loadCommitBatch(undefined, 0),
         gitStore.loadCommitBatch(remoteRef, 0),
         gitStore.loadCommitBatch('HEAD', 0),
+        gitStore.loadCommitBatch([localRef, remoteRef], 0),
       ])
 
       assert(all !== null)
+      assert(paired !== null)
       assert.deepStrictEqual([...all].sort(), [local, remote, head.sha].sort())
       assert.deepStrictEqual(upstream, [remote, head.sha])
       assert.deepStrictEqual(current, [head.sha])
+      assert.deepStrictEqual(
+        [...paired].sort(),
+        [local, remote, head.sha].sort()
+      )
+      assert.deepStrictEqual(
+        await gitStore.loadCommitBatch([localRef, remoteRef], 1),
+        paired.slice(1)
+      )
+      assert.deepStrictEqual(
+        await gitStore.loadCommitBatch(
+          [localRef, 'refs/remotes/origin/missing'],
+          0
+        ),
+        await gitStore.loadCommitBatch(localRef, 0)
+      )
     })
   })
 

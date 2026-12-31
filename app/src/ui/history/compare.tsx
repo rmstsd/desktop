@@ -1,4 +1,5 @@
-import { Segmented, Typography } from 'antd'
+import { Button, Dropdown, Segmented, Typography } from 'antd'
+import type { MenuProps } from 'antd'
 import * as React from 'react'
 
 import { Commit, CommitOneLine, ICommitContext } from '../../models/commit'
@@ -27,6 +28,8 @@ import { doMergeCommitsExistAfterCommit } from '../../lib/git'
 import { KeyboardInsertionData } from '../lib/list'
 import { Account } from '../../models/account'
 import { formatNumber } from '../../lib/format-number'
+import { desktopToken as token } from '../lib/antd-theme'
+import { Octicon, chevronDown, gitBranch } from '../octicons'
 
 interface ICompareSidebarProps {
   readonly repository: Repository
@@ -121,12 +124,67 @@ export class CompareSidebar extends React.Component<
           compact={this.props.compact}
           result={this.props.compareState.search}
           selectedSHA={this.props.selectedCommitShas[0]}
+          scopeControl={this.renderHistoryScopeControl()}
           onSearch={this.onSearch}
           onSelect={this.onSelectMatch}
         />
 
         {this.renderCommits()}
       </div>
+    )
+  }
+
+  private renderHistoryScopeControl(): React.JSX.Element | undefined {
+    const { formState } = this.props.compareState
+    if (formState.kind !== HistoryTabMode.History) {
+      return undefined
+    }
+
+    const scope = formState.scope ?? 'current'
+    const isAllBranches = scope === 'all'
+    const selectedBranch =
+      typeof scope === 'object'
+        ? this.props.historyBranches.find(branch => branch.ref === scope.ref)
+        : undefined
+    const label = isAllBranches
+      ? '所有分支'
+      : scope === 'current'
+        ? '当前分支'
+        : (selectedBranch?.name ?? '分支历史')
+    const menu: MenuProps = {
+      selectable: true,
+      selectedKeys: isAllBranches
+        ? ['all']
+        : scope === 'current'
+          ? ['current']
+          : [],
+      items: [
+        { key: 'current', label: '当前分支' },
+        { key: 'all', label: '所有分支' },
+      ],
+      onClick: ({ key }) => {
+        if (key === 'current' || key === 'all') {
+          this.loadChangedFilesScheduler.clear()
+          this.props.dispatcher.showBranchHistory(
+            this.props.repository,
+            key === 'all' ? 'all' : 'current'
+          )
+        }
+      },
+    }
+
+    return (
+      <Dropdown menu={menu} trigger={['click']} placement="bottomLeft">
+        <Button
+          size="small"
+          title={selectedBranch?.name ?? label}
+          style={{ gap: token.marginXXS }}
+        >
+          <Octicon symbol={gitBranch} height={token.fontSize} />
+          {label}
+          <Octicon symbol={chevronDown} height={token.fontSizeSM} />
+        </Button>
+      </Dropdown>
     )
   }
 

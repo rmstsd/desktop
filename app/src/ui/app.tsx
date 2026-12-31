@@ -48,7 +48,11 @@ import { CloningRepository } from '../models/cloning-repository'
 import { TitleBar, ZoomInfo, FullScreenInfo } from './window'
 
 import { RepositoryTabs } from './repositories-list/repository-tabs'
-import { showAddRepositoryMenu } from './repositories-list/add-repository-menu'
+import {
+  showAddRepositoryAction,
+  showAddRepositoryMenu,
+  type AddRepositoryAction,
+} from './repositories-list/add-repository-menu'
 import { RepositoryView } from './repository'
 import { RenameBranch } from './rename-branch'
 import { DeleteBranch, DeleteRemoteBranch } from './delete-branch'
@@ -3444,8 +3448,12 @@ export class App extends React.Component<IAppProps, IAppState> {
     this.props.dispatcher.selectRepository(repository)
   }
 
-  private onAddRepositoryTab = () => {
-    showAddRepositoryMenu(this.props.dispatcher)
+  private onAddRepositoryTab = (action?: AddRepositoryAction) => {
+    if (action) {
+      showAddRepositoryAction(this.props.dispatcher, action)
+    } else {
+      showAddRepositoryMenu(this.props.dispatcher)
+    }
   }
 
   private onRepositoryTabContextMenu = (
@@ -3751,7 +3759,7 @@ export class App extends React.Component<IAppProps, IAppState> {
                     height={token.fontSizeLG}
                   />
                 }
-                onClick={this.onAddRepositoryTab}
+                onClick={() => this.onAddRepositoryTab()}
               />
               <ActionButton
                 label="克隆仓库"

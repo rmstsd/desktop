@@ -326,16 +326,13 @@ describe('AppStore history', () => {
         await setupScopedHistory(t)
       const scope = branch ? { ref: branch.ref } : 'all'
       const first = branch?.tip.sha ?? 'remote'
-      if (branch === topic) {
-        // Local branches remain available before the full ref list is loaded.
-        cache.updateBranchesState(repository, () => ({
-          historyBranches: undefined,
-        }))
-      }
       const load = t.mock.method(
         gitStore,
         'loadCommitBatch',
-        async (_ref: string | undefined, skip: number) =>
+        async (
+          _ref: string | ReadonlyArray<string> | undefined,
+          skip: number
+        ) =>
           skip === 0 ? [first, 'initial'] : ['older']
       )
       t.mock.getter(gitStore, 'localCommitSHAs', () => ['initial'])
@@ -355,11 +352,18 @@ describe('AppStore history', () => {
 
       await appStore._loadNextCommitBatch(repository)
 
+      const revisions =
+        branch === undefined
+          ? undefined
+          : branch === topic
+            ? [topic.ref, remoteTopic.ref]
+            : remoteTopic.ref
+
       assert.deepStrictEqual(
         load.mock.calls.map(call => call.arguments),
         [
-          [branch?.ref, 0],
-          [branch?.ref, 2],
+          [revisions, 0],
+          [revisions, 2],
         ]
       )
       assert.strictEqual(localLoad.mock.callCount(), 0)
@@ -374,6 +378,53 @@ describe('AppStore history', () => {
       })
     })
   }
+
+  it('reloads paired branch history when the remote tip changes', async t => {
+    const { repository, cache, gitStore, show } = await setupScopedHistory(t)
+    const load = t.mock.method(gitStore, 'loadCommitBatch', async () => [
+      'second',
+      'initial',
+    ])
+
+    await show({ ref: topic.ref })
+    cache.updateBranchesState(repository, () => ({
+      historyBranches: [
+        main,
+        topic,
+        new Branch(
+          remoteTopic.name,
+          null,
+          { sha: 'remote-updated' },
+          BranchType.Remote,
+          remoteTopic.ref
+        ),
+      ],
+    }))
+    await appStore._initializeCompare(repository)
+
+    assert.strictEqual(load.mock.callCount(), 2)
+    assert.deepStrictEqual(load.mock.calls.map(call => call.arguments), [
+      [[topic.ref, remoteTopic.ref], 0],
+      [[topic.ref, remoteTopic.ref], 0],
+    ])
+  })
+
+  it('uses a local branch upstream before the remote branch list is loaded', async t => {
+    const { repository, cache, gitStore, show } = await setupScopedHistory(t)
+    cache.updateBranchesState(repository, () => ({
+      historyBranches: undefined,
+    }))
+    const load = t.mock.method(gitStore, 'loadCommitBatch', async () => [
+      'second',
+    ])
+
+    await show({ ref: topic.ref })
+
+    assert.deepStrictEqual(load.mock.calls[0]?.arguments, [
+      [topic.ref, 'refs/remotes/origin/topic'],
+      0,
+    ])
+  })
 
   it('restores HEAD history when switching back from all branches', async t => {
     const { repository, cache, gitStore, show, getScope } =
@@ -406,8 +457,13 @@ describe('AppStore history', () => {
     const { repository, cache, gitStore, show, getScope } =
       await setupScopedHistory(t)
     const scope = { ref: remoteTopic.ref }
-    t.mock.method(gitStore, 'loadCommitBatch', async (ref?: string) =>
-      ref === remoteTopic.ref ? ['remote'] : ['second']
+    t.mock.method(
+      gitStore,
+      'loadCommitBatch',
+      async (ref?: string | ReadonlyArray<string>) => {
+        const first = typeof ref === 'string' ? ref : ref?.[0]
+        return first === remoteTopic.ref ? ['remote'] : ['second']
+      }
     )
 
     await show(scope)

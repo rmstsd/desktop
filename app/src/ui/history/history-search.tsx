@@ -47,6 +47,7 @@ interface IHistorySearchProps {
   readonly result?: IHistorySearchResult
   readonly compact?: boolean
   readonly selectedSHA?: string
+  readonly scopeControl?: React.ReactNode
   readonly onSearch: (
     query: IHistorySearchQuery | undefined,
     signal: AbortSignal
@@ -89,6 +90,7 @@ export function HistorySearch({
   result,
   compact,
   selectedSHA,
+  scopeControl,
   onSearch,
   onSelect,
 }: IHistorySearchProps) {
@@ -284,6 +286,7 @@ export function HistorySearch({
       }}
     >
       <Space.Compact className="history-search-bar" block={true} size="small">
+        {scopeControl}
         <Dropdown
           menu={menu}
           open={open}

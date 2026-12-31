@@ -16,7 +16,7 @@ import {
   SortableContext,
   useSortable,
 } from '@dnd-kit/sortable'
-import { Button, Flex, Tooltip } from 'antd'
+import { Button, Flex, Popover } from 'antd'
 import classNames from 'classnames'
 
 import { getStringArray, setStringArray } from '../../lib/local-storage'
@@ -28,6 +28,7 @@ import * as octicons from '../octicons/octicons.generated'
 
 import type { Repositoryish } from './group-repositories'
 import { RepositoryTabSensor } from './repository-tab-sensor'
+import type { AddRepositoryAction } from './add-repository-menu'
 
 interface IRepositoryTabsProps {
   readonly repositories: ReadonlyArray<Repositoryish>
@@ -41,7 +42,7 @@ interface IRepositoryTabsProps {
     repository: Repositoryish,
     event: React.MouseEvent
   ) => void
-  readonly onAdd: () => void
+  readonly onAdd: (action: AddRepositoryAction) => void
 }
 
 function scrollTabs(this: HTMLDivElement, event: WheelEvent) {
@@ -238,6 +239,8 @@ export function RepositoryTabs(props: IRepositoryTabsProps) {
   const [order, setOrder] = React.useState<RepositoryTabOrder>(() =>
     getStringArray(orderKey)
   )
+  const [addRepositoryPopoverOpen, setAddRepositoryPopoverOpen] =
+    React.useState(false)
   const repositories = React.useMemo(
     () => orderTabs(props.repositories, order),
     [props.repositories, order]
@@ -253,6 +256,23 @@ export function RepositoryTabs(props: IRepositoryTabsProps) {
     [repositories]
   )
   const layout = tabIds.join(',')
+  const selectAddAction = (action: AddRepositoryAction) => {
+    setAddRepositoryPopoverOpen(false)
+    props.onAdd(action)
+  }
+  const addRepositoryPopover = (
+    <Flex vertical={true} gap={token.marginXXS}>
+      <Button type="text" block={true} onClick={() => selectAddAction('clone')}>
+        克隆仓库
+      </Button>
+      <Button type="text" block={true} onClick={() => selectAddAction('create')}>
+        新建仓库
+      </Button>
+      <Button type="text" block={true} onClick={() => selectAddAction('add')}>
+        添加本地仓库
+      </Button>
+    </Flex>
+  )
 
   React.useLayoutEffect(() => {
     const container = scroller.current
@@ -420,7 +440,14 @@ export function RepositoryTabs(props: IRepositoryTabsProps) {
           </div>
         </SortableContext>
       </DndContext>
-      <Tooltip title="添加仓库" placement="bottomRight">
+      <Popover
+        title="添加仓库"
+        content={addRepositoryPopover}
+        trigger="click"
+        placement="bottomRight"
+        open={addRepositoryPopoverOpen}
+        onOpenChange={setAddRepositoryPopoverOpen}
+      >
         <Button
           className="repository-add-tab"
           size="small"
@@ -437,9 +464,8 @@ export function RepositoryTabs(props: IRepositoryTabsProps) {
               <span className="sr-only">添加仓库</span>
             </>
           }
-          onClick={props.onAdd}
         />
-      </Tooltip>
+      </Popover>
     </>
   )
 }
