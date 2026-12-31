@@ -1,10 +1,14 @@
-import { Alert, Button, Flex, Form, Spin, Tabs } from 'antd'
-import { desktopToken as token } from '../lib/antd-theme'
+import { Alert, Button, Flex, Form, Spin, Tabs, Typography } from 'antd'
+import {
+  desktopToken as token,
+  dialogStyles,
+  getPanelPaddingBlock,
+} from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
 import { Octicon } from '../octicons'
-import { Modal } from '../lib/antd-ui/modal'
+
 import * as Path from 'path'
 import * as React from 'react'
 import { Dispatcher } from '../dispatcher'
@@ -174,6 +178,8 @@ interface ICloneRequest {
   readonly account: Account | null
 }
 
+const paddingBlock = getPanelPaddingBlock(token.paddingSM)
+
 /** The component for cloning a repository. */
 export class CloneRepository extends React.Component<
   ICloneRepositoryProps,
@@ -302,10 +308,17 @@ export class CloneRepository extends React.Component<
       >
         {({ headingId, dismiss }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex
+              className="dialog-header"
+              style={{ ...dialogStyles.header, paddingBlock }}
+            >
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 克隆仓库
-              </Modal.Heading>
+              </Typography.Title>
               {this.state.loading && <Spin size="small" />}
               <Button
                 type="text"
@@ -315,35 +328,49 @@ export class CloneRepository extends React.Component<
                 icon={<Octicon symbol={closeIcon} />}
                 onClick={dismiss}
               />
-            </Modal.Header>
-            <Form layout="vertical" onFinish={this.clone} onReset={dismiss}>
-              <fieldset
-                disabled={this.state.loading}
-                style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
+            </Flex>
+            <Form
+              className="clone-repository-form"
+              layout="vertical"
+              disabled={this.state.loading}
+              onFinish={this.clone}
+              onReset={dismiss}
+            >
+              <Tabs
+                className="clone-repository-source-tabs"
+                activeKey={String(this.props.selectedTab)}
+                onChange={key => this.onTabClicked(Number(key))}
+                style={{ flex: 'none' }}
+                styles={{
+                  header: { margin: 0, paddingInline: token.paddingLG },
+                }}
+                items={[
+                  { key: String(CloneRepositoryTab.GitHub), label: 'GitHub' },
+                  {
+                    key: String(CloneRepositoryTab.Generic),
+                    label: '仓库 URL',
+                  },
+                ]}
+              />
+              <Flex
+                className="dialog-content clone-repository-content"
+                vertical
+                style={{
+                  ...dialogStyles.body,
+                  paddingBlock: getPanelPaddingBlock(token.padding),
+                }}
               >
-                <Tabs
-                  className="clone-repository-source-tabs"
-                  activeKey={String(this.props.selectedTab)}
-                  onChange={key => this.onTabClicked(Number(key))}
-                  styles={{
-                    header: { margin: 0, paddingInline: token.paddingLG },
-                  }}
-                  items={[
-                    { key: String(CloneRepositoryTab.GitHub), label: 'GitHub' },
-                    { key: String(CloneRepositoryTab.Generic), label: '仓库 URL' },
-                  ]}
-                />
                 {error && (
                   <Alert
                     type="error"
-                    showIcon={true}
+                    showIcon
                     title={error.message}
-                    style={{ margin: token.marginLG, marginBottom: 0 }}
+                    style={{ flex: 'none' }}
                   />
                 )}
                 {this.renderActiveTab()}
-                {this.renderFooter()}
-              </fieldset>
+              </Flex>
+              {this.renderFooter()}
             </Form>
           </>
         )}
@@ -391,22 +418,15 @@ export class CloneRepository extends React.Component<
     const disabled = this.checkIfCloningDisabled()
 
     return (
-      <Modal.Footer className="dialog-footer">
-        <Flex
-          className="clone-repository-actions"
-          gap={token.marginXS}
-          justify="end"
-        >
-          <Button htmlType="reset">取消</Button>
-          <Button
-            type="primary"
-            htmlType="submit"
-            disabled={disabled}
-          >
-            克隆
-          </Button>
-        </Flex>
-      </Modal.Footer>
+      <Flex
+        className="dialog-footer clone-repository-actions"
+        style={{ ...dialogStyles.footer, paddingBlock }}
+      >
+        <Button htmlType="reset">取消</Button>
+        <Button type="primary" htmlType="submit" disabled={disabled}>
+          克隆
+        </Button>
+      </Flex>
     )
   }
 
@@ -439,11 +459,7 @@ export class CloneRepository extends React.Component<
         const selectedAccount = this.getSelectedAccount()
 
         if (selectedAccount === null) {
-          return (
-            <Modal.Body className="dialog-content">
-              {this.renderSignIn()}
-            </Modal.Body>
-          )
+          return this.renderSignIn()
         }
 
         const accountState = this.props.apiRepositories.get(selectedAccount)
@@ -606,9 +622,11 @@ export class CloneRepository extends React.Component<
           gap={token.marginSM}
           align="center"
           justify="space-between"
-          wrap={true}
+          wrap
         >
-          <div className="clone-github-sign-in-prompt">登录 GitHub.com 以查看你的仓库。</div>
+          <div className="clone-github-sign-in-prompt">
+            登录 GitHub.com 以查看你的仓库。
+          </div>
           <Button type="primary" onClick={this.signInDotCom}>
             登录
           </Button>

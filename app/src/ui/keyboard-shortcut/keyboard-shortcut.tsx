@@ -1,4 +1,3 @@
-import { Kbd } from '../lib/antd-ui/kbd'
 import * as React from 'react'
 
 interface IKeyboardShortCutProps {
@@ -17,7 +16,7 @@ export class KeyboardShortcut extends React.Component<IKeyboardShortCutProps> {
         {keys.map((k, i) => {
           return (
             <React.Fragment key={k + i}>
-              <Kbd>{k}</Kbd>
+              <kbd>{k}</kbd>
               {!__DARWIN__ && i < keys.length - 1 ? <>+</> : null}
             </React.Fragment>
           )

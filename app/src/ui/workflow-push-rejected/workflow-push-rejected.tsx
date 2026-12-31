@@ -12,6 +12,7 @@ import { Dispatcher } from '../dispatcher'
 
 import { RepositoryWithGitHubRepository } from '../../models/repository'
 
+import { formatPath } from '../../lib/path'
 import { SignInResult } from '../../lib/stores'
 
 const okButtonText = '在浏览器中继续'
@@ -96,7 +97,7 @@ export class WorkflowPushRejectedDialog extends React.Component<
                   <p>
                     此次推送修改了工作流文件{' '}
                     <Typography.Text code={true}>
-                      {this.props.rejectedPath}
+                      {formatPath(this.props.rejectedPath)}
                     </Typography.Text>
                     ，因此被服务器拒绝。GitHub Desktop
                     需要获得额外权限，才能推送对工作流文件的更改。

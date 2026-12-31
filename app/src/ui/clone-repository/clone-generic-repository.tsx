@@ -1,7 +1,7 @@
 import * as React from 'react'
-import { Flex, Form, Input, Typography } from 'antd'
-import { desktopToken as token } from '../lib/antd-theme'
+import { Form, Input, Typography } from 'antd'
 import { showEditMenu } from '../lib/edit-menu'
+import { DialogPreferredFocusClassName } from '../window/modal-host'
 import { LocalPathField } from './local-path-field'
 
 interface ICloneGenericRepositoryProps {
@@ -16,23 +16,22 @@ interface ICloneGenericRepositoryProps {
 export class CloneGenericRepository extends React.Component<ICloneGenericRepositoryProps> {
   public render() {
     return (
-      <Flex
-        className="clone-repository-url-panel"
-        vertical={true}
-        gap={token.marginLG}
-        style={{ padding: token.paddingLG }}
-      >
+      <>
         <Form.Item
           className="clone-repository-url-field"
           label="仓库 URL 或用户名/仓库名"
+          htmlFor="clone-repository-url"
           extra={
             <>
-              例如 <Typography.Text code={true}>hubot/cool-repo</Typography.Text>
+              例如{' '}
+              <Typography.Text code={true}>hubot/cool-repo</Typography.Text>
             </>
           }
           style={{ marginBottom: 0 }}
         >
           <Input
+            id="clone-repository-url"
+            className={DialogPreferredFocusClassName}
             autoFocus={true}
             value={this.props.url}
             placeholder="仓库 URL 或用户名/仓库名"
@@ -46,7 +45,7 @@ export class CloneGenericRepository extends React.Component<ICloneGenericReposit
           onPathChanged={this.props.onPathChanged}
           onChooseDirectory={this.props.onChooseDirectory}
         />
-      </Flex>
+      </>
     )
   }
 }

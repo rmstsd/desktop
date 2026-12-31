@@ -1,4 +1,4 @@
-import { Button } from '../lib/antd-ui/button'
+import { Button } from 'antd'
 import * as React from 'react'
 import { encodePathAsUrl } from '../../lib/path'
 
@@ -25,20 +25,19 @@ export class NoBranches extends React.Component<INoBranchesProps> {
         <div className="no-branches">
           <img src={BlankSlateImage} className="blankslate-image" alt="" />
 
-          <div className="title branch-search-empty-title">未找到匹配的分支</div>
+          <div className="title branch-search-empty-title">
+            未找到匹配的分支
+          </div>
 
-          <div className="subtitle branch-search-create-prompt">要新建分支吗？</div>
+          <div className="subtitle branch-search-create-prompt">
+            要新建分支吗？
+          </div>
 
           <Button
-            variant="primary"
+            type="primary"
+            htmlType="submit"
             className="button-component create-branch-button"
-            type="submit"
-            render={props => (
-              <button
-                {...props}
-                onClickCapture={this.props.onCreateNewBranch}
-              />
-            )}
+            onClickCapture={this.props.onCreateNewBranch}
           >
             新建分支
           </Button>

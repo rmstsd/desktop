@@ -1,10 +1,7 @@
+import { Form, Input, Select, type InputRef } from 'antd'
+import { formStyles } from './antd-theme'
 import { showEditMenu } from './edit-menu'
-import { TextField } from './antd-ui/textfield'
-import { Input } from './antd-ui/input'
-import { controlAttributes } from './aria-types'
-import { ListBox } from './antd-ui/list-box'
-import { Select } from './antd-ui/select'
-import { Label } from './antd-ui/label'
+
 import * as React from 'react'
 
 import {
@@ -66,7 +63,7 @@ export class GitConfigUserForm extends React.Component<
   IGitConfigUserFormProps,
   IGitConfigUserFormState
 > {
-  private emailInputRef = React.createRef<HTMLInputElement>()
+  private emailInputRef = React.createRef<InputRef>()
 
   private getAccountEmailsFromAccounts = memoizeOne(
     (accounts: ReadonlyArray<Account>) => {
@@ -118,7 +115,7 @@ export class GitConfigUserForm extends React.Component<
   ) {
     const isEmailInputFocused =
       this.emailInputRef.current !== null &&
-      this.emailInputRef.current === document.activeElement
+      this.emailInputRef.current.input === document.activeElement
 
     // If the email coming from the props has changed, it means a new config
     // was loaded into the form. In that case, make sure to only select the
@@ -151,15 +148,23 @@ export class GitConfigUserForm extends React.Component<
     return (
       <div className="git-identity-fields">
         <div className="row-component git-identity-name-field">
-          <TextField
-            className="text-box-component"
-            onChange={this.props.onNameChanged}
-            isDisabled={this.props.disabled}
-            value={this.props.name}
+          <Form.Item
+            layout="vertical"
+            label="姓名"
+            htmlFor="git-user-name"
+            style={formStyles.item}
           >
-            <Label>姓名</Label>
-            <Input spellCheck={false} onContextMenu={showEditMenu} />
-          </TextField>
+            <Input
+              spellCheck={false}
+              onContextMenu={showEditMenu}
+              disabled={this.props.disabled}
+              value={this.props.name}
+              onChange={event =>
+                this.props.onNameChanged(event.currentTarget.value)
+              }
+              id="git-user-name"
+            />
+          </Form.Item>
         </div>
         {this.renderEmailDropdown()}
         {this.renderEmailTextBox()}
@@ -189,53 +194,33 @@ export class GitConfigUserForm extends React.Component<
 
     return (
       <div className="row-component git-identity-email-picker">
-        <Select
-          className="select-component"
-          value={
-            (this.state.emailIsOther
-              ? OtherEmailSelectValue
-              : this.props.email) ?? null
-          }
-          isDisabled={this.props.disabled}
-          onChange={key => {
-            if (key !== null) {
-              this.onEmailSelectChange(String(key))
-            }
-          }}
+        <Form.Item
+          layout="vertical"
+          htmlFor="git-user-email-select"
+          label="邮箱"
+          style={formStyles.item}
         >
-          <Label>邮箱</Label>
-          <Select.Trigger>
-            <Select.Value />
-            <Select.Indicator />
-          </Select.Trigger>
-          <Select.Popover>
-            <ListBox>
-              {this.accountEmails.map(e => (
-                <ListBox.Item
-                  key={e.email}
-                  id={String(e.email)}
-                  textValue={[
-                    e.email,
-                    shouldShowAccountType && accountSuffix(e.account),
-                  ]
-                    .filter(Boolean)
-                    .join('')}
-                >
-                  {e.email} {shouldShowAccountType && accountSuffix(e.account)}
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-              ))}
-              <ListBox.Item
-                key={OtherEmailSelectValue}
-                id={String(OtherEmailSelectValue)}
-                textValue="其他邮箱"
-              >
-                其他邮箱
-                <ListBox.ItemIndicator />
-              </ListBox.Item>
-            </ListBox>
-          </Select.Popover>
-        </Select>
+          <Select
+            className="select-component"
+            disabled={this.props.disabled}
+            size="small"
+            style={{ minWidth: '10em' }}
+            value={
+              this.state.emailIsOther ? OtherEmailSelectValue : this.props.email
+            }
+            onChange={this.onEmailSelectChange}
+            options={[
+              ...this.accountEmails.map(({ email, account }) => ({
+                value: email,
+                label: shouldShowAccountType
+                  ? email + ' ' + accountSuffix(account)
+                  : email,
+              })),
+              { value: OtherEmailSelectValue, label: '其他邮箱' },
+            ]}
+            id="git-user-email-select"
+          />
+        </Form.Item>
       </div>
     )
   }
@@ -248,31 +233,28 @@ export class GitConfigUserForm extends React.Component<
     // Only show the "Email" label above the textbox when the textbox is
     // presented independently, without the email dropdown, not when presented
     // as a consequence of the option "Other" selected in the dropdown.
-    const label = this.state.emailIsOther ? undefined : '邮箱'
-    // If there is not a label, provide a screen reader announcement.
-    const ariaLabel = label ? undefined : '邮箱'
+    const label = this.accountEmails.length === 0 ? '邮箱' : undefined
 
     return (
       <div className="row-component git-identity-email-field">
-        <TextField
-          className="text-box-component"
-          type="email"
-          onChange={this.props.onEmailChanged}
-          isDisabled={this.props.disabled}
-          value={this.props.email}
-          {...controlAttributes({
-            label: ariaLabel,
-            describedby: 'git-email-not-found-warning-for-screen-readers',
-            controls: 'git-email-not-found-warning-for-screen-readers',
-          })}
+        <Form.Item
+          layout="vertical"
+          label={label}
+          htmlFor="git-user-email"
+          style={formStyles.item}
         >
-          <Label>{label}</Label>
           <Input
             ref={this.emailInputRef}
             spellCheck={false}
             onContextMenu={showEditMenu}
+            disabled={this.props.disabled}
+            value={this.props.email}
+            onChange={event =>
+              this.props.onEmailChanged(event.currentTarget.value)
+            }
+            id="git-user-email"
           />
-        </TextField>
+        </Form.Item>
       </div>
     )
   }
@@ -289,7 +271,7 @@ export class GitConfigUserForm extends React.Component<
     // If the dropdown selection is "Other", the email address itself didn't
     // change, technically, so no need to emit an update notification.
     if (value !== OtherEmailSelectValue) {
-      this.props.onEmailChanged?.(value)
+      this.props.onEmailChanged(value)
     }
   }
 }

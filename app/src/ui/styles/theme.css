@@ -1,5 +1,10 @@
 /* 沿用原有布局选择器，外观直接读取 ConfigProvider 生成的 token。 */
 
+::selection {
+  color: var(--ant-color-text);
+  background-color: var(--ant-color-primary-bg-hover);
+}
+
 /* ───────────── 外壳 ───────────── */
 
 #desktop-app-chrome {
@@ -91,7 +96,7 @@
 
 .desktop-app-toolbar :is(.repository-command-bar, .repository-toolbar-tools) {
   flex: 1;
-  min-width: max-content;
+  min-width: fit-content;
   gap: var(--ant-margin-xxs);
 }
 
@@ -153,32 +158,6 @@
 .toolbar-branch-name {
   color: var(--ant-color-text-secondary);
   font-size: var(--ant-font-size-sm);
-}
-
-.desktop-app-toolbar :is(.toolbar-action-button, .toolbar-repository-indicator).compact {
-  height: var(--ant-control-height);
-}
-
-.toolbar-repository-indicator.compact {
-  width: 19vw;
-  gap: var(--ant-margin-xs);
-}
-
-.toolbar-repository-indicator.compact .toolbar-repository-name {
-  max-width: 45%;
-}
-
-.toolbar-repository-separator {
-  color: var(--ant-color-text-tertiary);
-}
-
-.desktop-app-toolbar .toolbar-action-button.compact {
-  min-width: var(--ant-control-height);
-  padding-inline: 0;
-}
-
-.desktop-app-toolbar .toolbar-action-button.narrow {
-  min-width: var(--ant-control-height-sm);
 }
 
 .desktop-app-toolbar :is(.toolbar-push-action, .toolbar-pull-action) {
@@ -366,21 +345,12 @@
   touch-action: none;
 }
 
-/* 分隔线不占布局宽度，标签拖到首位时尺寸保持不变。 */
-.repository-switcher-tabs .repository-tab-label + .repository-tab-label:not(.dragging)::after {
-  content: '';
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0;
-  border-inline-start: var(--ant-line-width) solid var(--ant-color-border);
-}
-
 .repository-switcher-tabs .repository-tab-label.ant-btn.selected {
   background: var(--ant-color-fill-secondary);
 }
 
 .repository-switcher-tabs .repository-tab-label.ant-btn.dragging {
-  z-index: 1;
+  z-index: 2;
   cursor: grabbing;
   color: var(--ant-color-primary);
   background: var(--ant-color-bg-elevated);

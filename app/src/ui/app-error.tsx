@@ -20,6 +20,7 @@ import { RetryActionType, RetryAction } from '../models/retry-actions'
 import { GitError as DugiteError } from 'dugite'
 
 import { getFileFromExceedsError } from '../lib/helpers/regex'
+import { formatFileError, formatPath } from '../lib/path'
 import { CopilotError, getCopilotErrorDisplayInfo } from '../lib/copilot-error'
 import { Terminal } from './terminal'
 import { coerceToString } from '../lib/git/coerce-to-string'
@@ -107,7 +108,7 @@ export class AppError extends React.Component<IAppErrorProps, IAppErrorState> {
               <p>超过大小限制的文件</p>
               <ul>
                 {files.map(file => (
-                  <li key={file}>{file}</li>
+                  <li key={file}>{formatPath(file)}</li>
                 ))}
               </ul>
             </>
@@ -155,7 +156,7 @@ export class AppError extends React.Component<IAppErrorProps, IAppErrorState> {
       }
     }
 
-    return <p>{e.message}</p>
+    return <p>{formatFileError(e)}</p>
   }
 
   private getTitle(error: Error) {

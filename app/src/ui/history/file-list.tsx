@@ -1,5 +1,6 @@
 import * as React from 'react'
 import memoizeOne from 'memoize-one'
+import { formatPath } from '../../lib/path'
 import { mapStatus } from '../../lib/status'
 
 import { CommittedFileChange } from '../../models/status'
@@ -18,7 +19,6 @@ interface IFileListProps {
   readonly selectedFile: CommittedFileChange | null
   readonly onSelectedFileChanged: (file: CommittedFileChange) => void
   readonly onRowDoubleClick: (row: number, source: ClickSource) => void
-  readonly availableWidth: number
   readonly onContextMenu?: (
     file: CommittedFileChange,
     event: React.MouseEvent<HTMLDivElement>
@@ -99,7 +99,6 @@ export class FileList extends React.Component<IFileListProps, IFileListState> {
       <CommittedFileItem
         file={entry.item}
         treeDepth={this.props.treeView ? entry.depth : undefined}
-        availableWidth={this.props.availableWidth}
         focused={this.state.focusedRow === row}
       />
     )
@@ -134,7 +133,7 @@ export class FileList extends React.Component<IFileListProps, IFileListState> {
     }
     const { path, status } = entry.item
     const fileStatus = mapStatus(status)
-    return `${path} ${fileStatus}`
+    return `${formatPath(path)} ${fileStatus}`
   }
 
   public render() {

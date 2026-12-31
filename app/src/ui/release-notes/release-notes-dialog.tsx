@@ -1,4 +1,4 @@
-import { Button as HeroButton, Flex, Form, Typography } from 'antd'
+import { Button, Flex, Form, Typography } from 'antd'
 import { desktopToken as token } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
 
@@ -146,13 +146,13 @@ export class ReleaseNotes extends React.Component<IReleaseNotesProps, {}> {
     const latestVersion = this.props.newReleases[0].latestVersion
     if (latestVersion === __APP_VERSION__) {
       return (
-        <HeroButton
+        <Button
           type="primary"
           htmlType="submit"
           onClickCapture={this.onDismissed}
         >
           关闭
-        </HeroButton>
+        </Button>
       )
     }
 
@@ -163,16 +163,16 @@ export class ReleaseNotes extends React.Component<IReleaseNotesProps, {}> {
         justify="end"
         wrap={true}
       >
-        <HeroButton
+        <Button
           type="default"
           htmlType="submit"
           onClickCapture={cancelOnSubmit}
         >
           关闭
-        </HeroButton>
-        <HeroButton type="primary" htmlType="button" onClick={confirmAction}>
+        </Button>
+        <Button type="primary" htmlType="button" onClick={confirmAction}>
           {'安装并重启'}
-        </HeroButton>
+        </Button>
       </Flex>
     )
   }
@@ -228,7 +228,7 @@ export class ReleaseNotes extends React.Component<IReleaseNotesProps, {}> {
               >
                 {dialogHeader}
               </Typography.Title>
-              <HeroButton
+              <Button
                 type="text"
                 size="small"
                 className="close"
@@ -237,7 +237,7 @@ export class ReleaseNotes extends React.Component<IReleaseNotesProps, {}> {
               >
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
-              </HeroButton>
+              </Button>
             </Flex>
             <Form onFinish={() => submit()} onReset={dismiss} layout="vertical">
               <Flex
@@ -270,9 +270,9 @@ export class ReleaseNotes extends React.Component<IReleaseNotesProps, {}> {
                     borderTop: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
                   }}
                 >
-                  <HeroButton type="link" onClick={this.showAllReleaseNotes}>
+                  <Button type="link" onClick={this.showAllReleaseNotes}>
                     查看全部发行说明
-                  </HeroButton>
+                  </Button>
                   {this.renderButtons()}
                 </Flex>
               </Flex>

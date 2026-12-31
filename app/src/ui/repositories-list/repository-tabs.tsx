@@ -19,9 +19,11 @@ import {
 import { Button, Flex, Popover } from 'antd'
 import classNames from 'classnames'
 
+import { formatPath } from '../../lib/path'
 import { getStringArray, setStringArray } from '../../lib/local-storage'
 import { ILocalRepositoryState, Repository } from '../../models/repository'
 
+import { friendlyAcceleratorText } from '../app-menu/menu-list-item'
 import { desktopToken as token } from '../lib/antd-theme'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
@@ -56,6 +58,12 @@ function scrollTabs(this: HTMLDivElement, event: WheelEvent) {
   }
   event.preventDefault()
   this.scrollLeft += event.deltaY
+}
+
+function getTabButtons(strip: HTMLDivElement) {
+  return Array.from(
+    strip.querySelectorAll<HTMLButtonElement>('.repository-tab-label')
+  )
 }
 
 /** Include just enough of each path to distinguish repositories with the same name. */
@@ -187,7 +195,13 @@ const RepositoryTab = React.memo(function RepositoryTab({
     transition: tabMotion,
   })
 
-  return (
+  const motion = {
+    transform: transform?.x ? `translateX(${transform.x}px)` : undefined,
+    // 拖动项紧跟指针，未跨过其他标签时松手也要平滑归位。
+    transition: dragging ? 'none' : transition ?? returnTransition,
+  }
+
+  const button = (
     <Button
       ref={setNodeRef}
       onPointerDown={event => {
@@ -197,18 +211,16 @@ const RepositoryTab = React.memo(function RepositoryTab({
       role="tab"
       className={classNames('repository-tab-label', { selected, dragging })}
       style={{
+        ...motion,
         // 拖动时用等高的内边距替代底边，保持文字位置不变。
         borderWidth: dragging ? 0 : `0 0 ${token.lineWidthBold}px`,
         paddingBlock: dragging ? `0 ${token.lineWidthBold}px` : undefined,
         borderBottomColor:
           selected && !dragging ? token.colorPrimary : 'transparent',
-        transform: transform?.x ? `translateX(${transform.x}px)` : undefined,
-        // 拖动项紧跟指针，未跨过其他标签时松手也要平滑归位。
-        transition: dragging ? 'none' : transition ?? returnTransition,
       }}
       tabIndex={tabIndex}
       data-repository-id={repository.id}
-      title={dragging ? undefined : repository.path}
+      title={dragging ? undefined : formatPath(repository.path)}
       onClick={() => {
         if (!selected) onSelect(repository)
       }}
@@ -221,7 +233,49 @@ const RepositoryTab = React.memo(function RepositoryTab({
       {changes > 0 && <span className="repository-tab-modified" />}
     </Button>
   )
+
+  return (
+    <>
+      {button}
+      {!dragging && (
+        <div
+          className="repository-tab-divider"
+          style={{
+            ...motion,
+            // 分隔线不额外占宽，拖动时隐藏它不会挤动其他标签。
+            width: token.lineWidth,
+            marginInlineStart: -token.lineWidth,
+            marginBlockEnd: token.lineWidthBold,
+            backgroundColor: token.colorBorder,
+            zIndex: 1,
+            pointerEvents: 'none',
+          }}
+        />
+      )}
+    </>
+  )
 })
+
+const addRepositoryActions = [
+  {
+    action: 'clone',
+    label: '克隆仓库',
+    icon: octicons.repoClone,
+    accelerator: 'CmdOrCtrl+Shift+O',
+  },
+  {
+    action: 'create',
+    label: '新建仓库',
+    icon: octicons.plusCircle,
+    accelerator: 'CmdOrCtrl+N',
+  },
+  {
+    action: 'add',
+    label: '添加本地仓库',
+    icon: octicons.fileDirectory,
+    accelerator: 'CmdOrCtrl+O',
+  },
+] as const
 
 /** The order belongs to the tab strip, independently of the recent repository list. */
 export function RepositoryTabs(props: IRepositoryTabsProps) {
@@ -261,16 +315,33 @@ export function RepositoryTabs(props: IRepositoryTabsProps) {
     props.onAdd(action)
   }
   const addRepositoryPopover = (
-    <Flex vertical={true} gap={token.marginXXS}>
-      <Button type="text" block={true} onClick={() => selectAddAction('clone')}>
-        克隆仓库
-      </Button>
-      <Button type="text" block={true} onClick={() => selectAddAction('create')}>
-        新建仓库
-      </Button>
-      <Button type="text" block={true} onClick={() => selectAddAction('add')}>
-        添加本地仓库
-      </Button>
+    <Flex className="repository-add-actions" vertical={true}>
+      {addRepositoryActions.map(({ action, label, icon, accelerator }) => (
+        <Button
+          key={action}
+          type="text"
+          icon={<Octicon symbol={icon} height={token.size} />}
+          onClick={() => selectAddAction(action)}
+          style={{
+            justifyContent: 'flex-start',
+            paddingInline: token.paddingXS,
+            gap: token.marginXS,
+          }}
+          styles={{ icon: { display: 'flex', color: token.colorPrimary } }}
+        >
+          <span>{label}</span>
+          <span
+            style={{
+              marginInlineStart: 'auto',
+              paddingInlineStart: token.paddingLG,
+              color: token.colorTextTertiary,
+              fontWeight: 400,
+            }}
+          >
+            {friendlyAcceleratorText(accelerator)}
+          </span>
+        </Button>
+      ))}
     </Flex>
   )
 
@@ -295,7 +366,7 @@ export function RepositoryTabs(props: IRepositoryTabsProps) {
     const move = pendingMove.current
     if (!move) return
     pendingMove.current = null
-    const focused = strip.current.children[move.to] as HTMLElement
+    const focused = getTabButtons(strip.current)[move.to]
     focused?.focus({ preventScroll: true })
     focused?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
 
@@ -306,12 +377,12 @@ export function RepositoryTabs(props: IRepositoryTabsProps) {
     }))
     for (const { tab, x } of offsets) {
       if (Math.abs(x) < 0.5) continue
-      slideAnimations.current.push(
-        tab.animate(
-          [{ transform: `translateX(${x}px)` }, { transform: 'none' }],
-          tabMotion
-        )
-      )
+      const frames = [{ transform: `translateX(${x}px)` }, { transform: 'none' }]
+      slideAnimations.current.push(tab.animate(frames, tabMotion))
+      const divider = tab.nextElementSibling
+      if (divider?.classList.contains('repository-tab-divider')) {
+        slideAnimations.current.push(divider.animate(frames, tabMotion))
+      }
     }
     return stopSlides
   }, [order, stopSlides])
@@ -334,7 +405,7 @@ export function RepositoryTabs(props: IRepositoryTabsProps) {
     const next = arrayMove(repositories.map(tabKey), from, to)
     const positions = new Map<Element, number>()
     if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      for (const tab of strip.current.children) {
+      for (const tab of getTabButtons(strip.current)) {
         positions.set(tab, tab.getBoundingClientRect().left)
       }
     }
@@ -345,8 +416,8 @@ export function RepositoryTabs(props: IRepositoryTabsProps) {
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (cancelDrag.current || event.altKey) return
-    const tabs = event.currentTarget.children
-    const index = Array.from(tabs).indexOf(event.target as Element)
+    const tabs = getTabButtons(event.currentTarget)
+    const index = tabs.findIndex(tab => tab === event.target)
     if (index === -1) return
     const step =
       event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0
@@ -365,8 +436,7 @@ export function RepositoryTabs(props: IRepositoryTabsProps) {
       : event.key === 'Home'
         ? 0
         : tabs.length - 1
-    const tab = tabs[next] as HTMLElement
-    tab.focus()
+    tabs[next].focus()
   }
 
   return (
@@ -441,10 +511,19 @@ export function RepositoryTabs(props: IRepositoryTabsProps) {
         </SortableContext>
       </DndContext>
       <Popover
-        title="添加仓库"
         content={addRepositoryPopover}
+        arrow={false}
+        align={{ offset: [0, token.marginXS] }}
+        styles={{
+          root: { filter: 'none' },
+          container: {
+            padding: token.paddingXXS,
+            border: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
+            boxShadow: token.boxShadowSecondary,
+          },
+        }}
         trigger="click"
-        placement="bottomRight"
+        placement="bottomLeft"
         open={addRepositoryPopoverOpen}
         onOpenChange={setAddRepositoryPopoverOpen}
       >

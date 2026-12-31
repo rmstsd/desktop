@@ -58,7 +58,6 @@ interface IChangesSidebarProps {
   readonly branch: string | null
   readonly mostRecentLocalCommit: Commit | null
   readonly issuesStore: IssuesStore
-  readonly availableWidth: number
   readonly isCommitting: boolean
   readonly hookProgress: HookProgress | null
   readonly onShowCommitProgress: (() => void) | undefined
@@ -490,7 +489,6 @@ export class ChangesSidebar extends React.Component<IChangesSidebarProps, {}> {
           isShowingModal={this.props.isShowingModal}
           isShowingFoldout={this.props.isShowingFoldout}
           autocompletionProviders={this.autocompletionProviders!}
-          availableWidth={this.props.availableWidth}
           onIgnoreFile={this.onIgnoreFile}
           onIgnorePattern={this.onIgnorePattern}
           isCommitting={this.props.isCommitting}

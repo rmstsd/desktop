@@ -1,9 +1,6 @@
+import { Input, type InputRef } from 'antd'
 import { showEditMenu } from './edit-menu'
-import { TextField } from './antd-ui/textfield'
-import { Input } from './antd-ui/input'
-import { Button } from './antd-ui/button'
-import { x as clearIcon } from '../octicons/octicons.generated'
-import { Octicon } from '../octicons'
+
 import * as React from 'react'
 import classnames from 'classnames'
 
@@ -279,41 +276,24 @@ export class FilterList<
 
   public renderTextBox() {
     return (
-      <TextField
-        className="text-box-component filter-list-filter-field display-clear-button"
-        onChange={this.onFilterValueChanged}
+      <Input
+        ref={this.onTextBoxRef}
+        placeholder={this.props.placeholderText || 'Filter'}
+        spellCheck={false}
+        onKeyDown={event => {
+          if (event.key === 'Enter' && event.currentTarget.value) {
+            this.onEnterPressed(event.currentTarget.value)
+          }
+          this.onKeyDown(event)
+        }}
+        onContextMenu={showEditMenu}
         autoFocus
-        isDisabled={this.props.disabled}
+        disabled={this.props.disabled}
         value={this.props.filterText}
-      >
-        <Input
-          ref={this.onTextBoxRef}
-          placeholder={this.props.placeholderText || 'Filter'}
-          spellCheck={false}
-          onKeyDown={event => {
-            if (event.key === 'Enter' && event.currentTarget.value) {
-              this.onEnterPressed(event.currentTarget.value)
-            }
-            this.onKeyDown(event)
-          }}
-          onContextMenu={showEditMenu}
-        />
-        {this.props.filterText && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="clear-button"
-            onPress={event => {
-              const input = event.target.parentElement?.querySelector('input')
-              this.onFilterValueChanged('')
-              input?.focus()
-            }}
-          >
-            <span className="sr-only">清空</span>
-            <Octicon symbol={clearIcon} />
-          </Button>
-        )}
-      </TextField>
+        onChange={event => this.props.onFilterTextChanged?.(event.target.value)}
+        allowClear
+        style={{ flex: 1, minWidth: 0 }}
+      />
     )
   }
 
@@ -440,18 +420,12 @@ export class FilterList<
     }
   }
 
-  private onTextBoxRef = (component: HTMLInputElement | null) => {
-    this.filterTextBox = component
+  private onTextBoxRef = (component: InputRef | null) => {
+    this.filterTextBox = component?.input ?? null
   }
 
   private onListRef = (instance: List | null) => {
     this.list = instance
-  }
-
-  private onFilterValueChanged = (text: string) => {
-    if (this.props.onFilterTextChanged) {
-      this.props.onFilterTextChanged(text)
-    }
   }
 
   private onEnterPressed = (text: string) => {

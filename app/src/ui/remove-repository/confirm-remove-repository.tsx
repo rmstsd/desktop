@@ -1,16 +1,13 @@
-import { Button } from 'antd'
-import { Chip } from '../lib/antd-ui/chip'
+import { Button, Flex, Form, Spin, Typography } from 'antd'
+import { formatPath } from '../../lib/path'
+import { dialogStyles, formStyles } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
-import { Spinner } from '../lib/antd-ui/spinner'
 
-import { Modal } from '../lib/antd-ui/modal'
 import { cancelOnSubmit, confirmAction } from '../dialog/form-actions'
 import * as React from 'react'
-
 
 import { Repository } from '../../models/repository'
 
@@ -29,7 +26,6 @@ interface IConfirmRemoveRepositoryProps {
 }
 
 interface IConfirmRemoveRepositoryState {
-  readonly deleteRepoFromDisk: boolean
   readonly isRemovingRepository: boolean
 }
 
@@ -41,7 +37,6 @@ export class ConfirmRemoveRepository extends React.Component<
     super(props)
 
     this.state = {
-      deleteRepoFromDisk: false,
       isRemovingRepository: false,
     }
   }
@@ -49,10 +44,7 @@ export class ConfirmRemoveRepository extends React.Component<
   private onSubmit = async () => {
     this.setState({ isRemovingRepository: true })
 
-    await this.props.onConfirmation(
-      this.props.repository,
-      this.state.deleteRepoFromDisk
-    )
+    await this.props.onConfirmation(this.props.repository, false)
 
     this.props.onDismissed()
   }
@@ -71,11 +63,15 @@ export class ConfirmRemoveRepository extends React.Component<
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 移除仓库
-              </Modal.Heading>
-              {isRemovingRepository && <Spinner className="icon" size="sm" />}
+              </Typography.Title>
+              {isRemovingRepository && <Spin size="small" />}
               {!isRemovingRepository && (
                 <Button
                   type="text"
@@ -87,14 +83,17 @@ export class ConfirmRemoveRepository extends React.Component<
                   <Octicon symbol={closeIcon} />
                 </Button>
               )}
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset
-                render={props => (
-                  <fieldset {...props} disabled={isRemovingRepository} />
-                )}
+            </Flex>
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
+              <fieldset
+                disabled={isRemovingRepository}
+                style={formStyles.fieldset}
               >
-                <Modal.Body className="dialog-content">
+                <Flex
+                  className="dialog-content"
+                  vertical
+                  style={dialogStyles.body}
+                >
                   <p>
                     确定要从 GitHub Desktop 中移除仓库“
                     {this.props.repository.name}”吗？
@@ -102,41 +101,26 @@ export class ConfirmRemoveRepository extends React.Component<
                   <div className="description remove-repository-location">
                     <p>仓库的本地路径</p>
                     <p>
-                      <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{this.props.repository.path}</Chip>
+                      <em>{formatPath(this.props.repository.path)}</em>
                     </p>
                   </div>
-
-                  {/* <div>
-            <Checkbox
-              label={`同时将本地仓库移至${TrashNameLabel}`}
-              value={
-                this.state.deleteRepoFromDisk
-                  ? CheckboxValue.On
-                  : CheckboxValue.Off
-              }
-              onChange={this.onConfirmRepositoryDeletion}
-            />
-          </div> */}
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer button-group destructive">
+                </Flex>
+                <Flex
+                  className="dialog-footer button-group destructive"
+                  style={dialogStyles.footer}
+                >
                   <Button htmlType="submit" onClickCapture={cancelOnSubmit}>
                     取消
                   </Button>
-                  <Button type="primary" onClick={confirmAction}>移除</Button>
-                </Modal.Footer>
-              </Fieldset>
+                  <Button type="primary" onClick={confirmAction}>
+                    移除
+                  </Button>
+                </Flex>
+              </fieldset>
             </Form>
           </>
         )}
       </ModalHost>
     )
-  }
-
-  private onConfirmRepositoryDeletion = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    const value = event.currentTarget.checked
-
-    this.setState({ deleteRepoFromDisk: value })
   }
 }

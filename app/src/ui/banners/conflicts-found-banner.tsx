@@ -1,4 +1,4 @@
-import { Button } from '../lib/antd-ui/button'
+import { Button } from 'antd'
 import * as React from 'react'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
@@ -45,7 +45,7 @@ export class ConflictsFoundBanner extends React.Component<
         <div className="banner-message">
           <span>解决冲突后，才能继续{this.props.operationDescription}。</span>
           <Button
-            variant="ghost"
+            type="text"
             className="link-button-component"
             onClick={this.openDialog}
           >

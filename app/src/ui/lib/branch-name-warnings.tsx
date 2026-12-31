@@ -1,9 +1,7 @@
-import { Chip } from './antd-ui/chip'
 import { Branch, BranchType } from '../../models/branch'
 
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
-
 
 export function renderBranchHasRemoteWarning(branch: Branch) {
   if (branch.upstream != null) {
@@ -11,7 +9,7 @@ export function renderBranchHasRemoteWarning(branch: Branch) {
       <div className="row-component warning-helper-text">
         <Octicon symbol={octicons.alert} />
         <p>
-          此分支正在跟踪 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{branch.upstream}</Chip>
+          此分支正在跟踪 <em>{branch.upstream}</em>
           。重命名本地分支不会更改远程分支的名称。
         </p>
       </div>
@@ -38,7 +36,7 @@ export function renderBranchNameExistsOnRemoteWarning(
     <div className="row-component warning-helper-text">
       <Octicon symbol={octicons.alert} />
       <p>
-        远程仓库中已存在名为 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{sanitizedName}</Chip> 的分支。
+        远程仓库中已存在名为 <em>{sanitizedName}</em> 的分支。
       </p>
     </div>
   )

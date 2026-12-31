@@ -1,19 +1,15 @@
-import { Button } from 'antd'
-import { Chip } from '../lib/antd-ui/chip'
+import { Button, Flex, Form, Spin, Typography } from 'antd'
+import { dialogStyles, formStyles } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
-import { Spinner } from '../lib/antd-ui/spinner'
 
-import { Modal } from '../lib/antd-ui/modal'
 import * as React from 'react'
 import { Dispatcher } from '../dispatcher'
 import { Branch } from '../../models/branch'
 
 import { Repository } from '../../models/repository'
-
 
 interface IPushBranchCommitsProps {
   readonly dispatcher: Dispatcher
@@ -81,13 +77,15 @@ export class PushBranchCommits extends React.Component<
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 {this.renderDialogTitle()}
-              </Modal.Heading>
-              {this.state.isPushingOrPublishing && (
-                <Spinner className="icon" size="sm" />
-              )}
+              </Typography.Title>
+              {this.state.isPushingOrPublishing && <Spin size="small" />}
               <Button
                 type="text"
                 size="small"
@@ -97,22 +95,18 @@ export class PushBranchCommits extends React.Component<
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset
-                render={props => (
-                  <fieldset
-                    {...props}
-                    disabled={this.state.isPushingOrPublishing}
-                  />
-                )}
+            </Flex>
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
+              <fieldset
+                disabled={this.state.isPushingOrPublishing}
+                style={formStyles.fieldset}
               >
                 {this.renderDialogContent()}
 
-                <Modal.Footer className="dialog-footer">
+                <Flex className="dialog-footer" style={dialogStyles.footer}>
                   {this.renderButtonGroup()}
-                </Modal.Footer>
-              </Fieldset>
+                </Flex>
+              </fieldset>
             </Form>
           </>
         )}
@@ -123,25 +117,25 @@ export class PushBranchCommits extends React.Component<
   private renderDialogContent() {
     if (renderPublishView(this.props.unPushedCommits)) {
       return (
-        <Modal.Body className="dialog-content">
+        <Flex className="dialog-content" vertical style={dialogStyles.body}>
           <p id="push-branch-commits-title">创建拉取请求前需要先发布分支。</p>
           <p id="push-branch-commits-message">
-            要立即发布 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{this.props.branch.name}</Chip> 并创建拉取请求吗？
+            要立即发布 <em>{this.props.branch.name}</em> 并创建拉取请求吗？
           </p>
-        </Modal.Body>
+        </Flex>
       )
     }
 
     return (
-      <Modal.Body className="dialog-content">
+      <Flex className="dialog-content" vertical style={dialogStyles.body}>
         <p id="push-branch-commits-title">
           还有 {this.props.unPushedCommits} 个本地提交尚未推送到远程仓库。
         </p>
         <p id="push-branch-commits-message">
-          要在创建拉取请求之前将更改推送到 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{this.props.branch.name}</Chip>{' '}
+          要在创建拉取请求之前将更改推送到 <em>{this.props.branch.name}</em>{' '}
           吗？
         </p>
-      </Modal.Body>
+      </Flex>
     )
   }
 

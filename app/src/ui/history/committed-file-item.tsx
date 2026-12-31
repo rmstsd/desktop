@@ -4,7 +4,6 @@ import { CommittedFileChange } from '../../models/status'
 import { fileTreeIndent, FileListLabel } from '../lib/file-tree'
 
 interface ICommittedFileItemProps {
-  readonly availableWidth: number
   readonly file: CommittedFileChange
   readonly treeDepth?: number
   readonly focused: boolean
@@ -12,7 +11,7 @@ interface ICommittedFileItemProps {
 
 export class CommittedFileItem extends React.Component<ICommittedFileItemProps> {
   public render() {
-    const { file, focused, treeDepth, availableWidth } = this.props
+    const { file, focused, treeDepth } = this.props
 
     return (
       <div
@@ -23,7 +22,6 @@ export class CommittedFileItem extends React.Component<ICommittedFileItemProps> 
           path={file.path}
           status={file.status}
           treeView={treeDepth !== undefined}
-          availableWidth={availableWidth}
           focused={focused}
         />
       </div>

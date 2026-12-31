@@ -1,24 +1,18 @@
-import { Button } from 'antd'
-import { Chip } from '../lib/antd-ui/chip'
+import { Button, Flex, Form, Progress, Spin, Typography } from 'antd'
+import { dialogStyles, formStyles } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
-import { Spinner } from '../lib/antd-ui/spinner'
 
-import { Link } from '../lib/antd-ui/link'
 import { openExternalLink } from '../lib/open-external-link'
-import { ProgressBar } from '../lib/antd-ui/progress-bar'
-import { Modal } from '../lib/antd-ui/modal'
 
 import * as React from 'react'
 
 import { Account } from '../../models/account'
 import { getHTMLURL } from '../../lib/api'
 
-
-import { Progress } from '../../models/progress'
+import type { Progress as RepositoryProgress } from '../../models/progress'
 
 interface ICreateTutorialRepositoryDialogProps {
   /**
@@ -46,7 +40,7 @@ interface ICreateTutorialRepositoryDialogProps {
    * The current progress in creating the tutorial repository. Undefined
    * until the creation process starts.
    */
-  readonly progress?: Progress
+  readonly progress?: RepositoryProgress
 }
 
 /**
@@ -65,21 +59,22 @@ export class CreateTutorialRepositoryDialog extends React.Component<ICreateTutor
     }
 
     const description = progress.description ? (
-      <div className="description tutorial-repository-progress-description">{progress.description}</div>
+      <div className="description tutorial-repository-progress-description">
+        {progress.description}
+      </div>
     ) : null
 
     return (
       <div className="progress-container tutorial-repository-progress">
-        <div className="tutorial-repository-progress-title">{progress.title}</div>
-        <ProgressBar
-          value={progress.value}
-          maxValue={1}
-          isIndeterminate={progress.value == null}
-        >
-          <ProgressBar.Track>
-            <ProgressBar.Fill />
-          </ProgressBar.Track>
-        </ProgressBar>
+        <div className="tutorial-repository-progress-title">
+          {progress.title}
+        </div>
+        <Progress
+          percent={progress.value == null ? 50 : progress.value * 100}
+          showInfo={false}
+          size="small"
+          status={progress.value == null ? 'active' : 'normal'}
+        />
         {description}
       </div>
     )
@@ -99,11 +94,15 @@ export class CreateTutorialRepositoryDialog extends React.Component<ICreateTutor
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 开始入门教程
-              </Modal.Heading>
-              {loading && <Spinner className="icon" size="sm" />}
+              </Typography.Title>
+              {loading && <Spin size="small" />}
               {!loading && (
                 <Button
                   type="text"
@@ -115,31 +114,34 @@ export class CreateTutorialRepositoryDialog extends React.Component<ICreateTutor
                   <Octicon symbol={closeIcon} />
                 </Button>
               )}
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset
-                render={props => <fieldset {...props} disabled={loading} />}
-              >
-                <Modal.Body className="dialog-content">
+            </Flex>
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
+              <fieldset disabled={loading} style={formStyles.fieldset}>
+                <Flex
+                  className="dialog-content"
+                  vertical
+                  style={dialogStyles.body}
+                >
                   <div className="tutorial-repository-creation-summary">
                     这会在本机创建一个仓库，并将其推送到账户{' '}
-                    <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>@{this.props.account.login}</Chip>（
-                    <Link
+                    <em>@{this.props.account.login}</em>（
+                    <Typography.Link
                       href={getHTMLURL(account.endpoint)}
-                      className="link-button-component"
                       onClick={openExternalLink}
                     >
                       {account.friendlyEndpoint}
-                    </Link>
+                    </Typography.Link>
                     ）。此仓库仅对你可见，不会公开显示。
                   </div>
                   {this.renderProgress()}
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer">
+                </Flex>
+                <Flex className="dialog-footer" style={dialogStyles.footer}>
                   <Button htmlType="reset">取消</Button>
-                  <Button type="primary" htmlType="submit">继续</Button>
-                </Modal.Footer>
-              </Fieldset>
+                  <Button type="primary" htmlType="submit">
+                    继续
+                  </Button>
+                </Flex>
+              </fieldset>
             </Form>
           </>
         )}

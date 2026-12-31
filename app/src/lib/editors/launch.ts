@@ -1,4 +1,5 @@
 import { spawn, SpawnOptions } from 'child_process'
+import { formatPath } from '../path'
 import { pathExists } from '../path-exists'
 import { ExternalEditorError, FoundEditor } from './shared'
 import {
@@ -17,7 +18,7 @@ async function launchEditor(
   const label = __DARWIN__ ? '设置' : '选项'
   if (!exists) {
     throw new ExternalEditorError(
-      `找不到${editorName}的可执行文件（${editorPath}）。请打开“${label}”，选择可用的编辑器。`,
+      `找不到${editorName}的可执行文件（${formatPath(editorPath)}）。请打开“${label}”，选择可用的编辑器。`,
       { openPreferences: true }
     )
   }
@@ -43,7 +44,7 @@ async function launchEditor(
       `Error while launching ${editorName}`,
       e instanceof Error ? e : undefined
     )
-    const target = `${editorName}（${editorPath}）`
+    const target = `${editorName}（${formatPath(editorPath)}）`
     throw new ExternalEditorError(
       e && typeof e === 'object' && 'code' in e && e.code === 'EACCES'
         ? `GitHub Desktop 没有权限启动${target}。请打开“${label}”，选择其他编辑器。`

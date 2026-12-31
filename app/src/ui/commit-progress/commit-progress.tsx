@@ -1,9 +1,9 @@
-import { Button, Form } from 'antd'
+import { Button, Flex, Form, Typography } from 'antd'
+import { dialogStyles } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
-import { Modal } from '../lib/antd-ui/modal'
 import * as React from 'react'
 
 import { TerminalOutputListener } from '../../lib/git'
@@ -46,10 +46,14 @@ export class CommitProgress extends React.Component<ICommitProgressProps> {
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 正在提交更改
-              </Modal.Heading>
+              </Typography.Title>
               <Button
                 type="text"
                 size="small"
@@ -58,22 +62,26 @@ export class CommitProgress extends React.Component<ICommitProgressProps> {
                 icon={<Octicon symbol={closeIcon} />}
                 onClick={dismiss}
               />
-            </Modal.Header>
+            </Flex>
             <Form layout="vertical" onFinish={() => submit()}>
-              <Modal.Body className="dialog-content">
+              <Flex
+                className="dialog-content"
+                vertical
+                style={dialogStyles.body}
+              >
                 <Terminal
                   ref={this.terminalRef}
                   hideCursor
                   cols={80}
                   rows={20}
                 />
-              </Modal.Body>
+              </Flex>
 
-              <Modal.Footer className="dialog-footer">
+              <Flex className="dialog-footer" style={dialogStyles.footer}>
                 <Button type="primary" htmlType="submit">
                   关闭
                 </Button>
-              </Modal.Footer>
+              </Flex>
             </Form>
           </>
         )}

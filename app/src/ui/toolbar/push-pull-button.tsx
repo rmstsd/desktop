@@ -32,7 +32,6 @@ export interface IPushPullButtonsProps {
   readonly repositoryState: IRepositoryState
   readonly dispatcher: Dispatcher
   readonly disabled: boolean
-  readonly compact: boolean
   readonly shouldNudge: boolean
   readonly isDropdownOpen: boolean
   readonly askForConfirmationOnForcePush: boolean
@@ -47,7 +46,6 @@ export function PushPullButtons({
   repository,
   repositoryState,
   dispatcher,
-  compact,
   disabled,
   shouldNudge,
   isDropdownOpen,
@@ -117,7 +115,6 @@ export function PushPullButtons({
     return (
       <ActionButton
         label={label}
-        compact={compact}
         disabled={disabled}
         title={count > 0 ? `${label} ${formatNumber(count)}` : undefined}
         onClick={onClick}

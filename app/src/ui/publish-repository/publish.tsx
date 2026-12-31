@@ -1,14 +1,11 @@
-import { Button } from 'antd'
+import { Alert, Button, Flex, Form, Spin, Typography } from 'antd'
+import { dialogStyles, formStyles } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
-import { x as closeIcon } from '../octicons/octicons.generated'
-import { Spinner } from '../lib/antd-ui/spinner'
 
-import { Alert } from '../lib/antd-ui/alert'
-import { stop as stopIcon } from '../octicons/octicons.generated'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
 import { Octicon } from '../octicons'
-import { Modal } from '../lib/antd-ui/modal'
+
 import * as React from 'react'
 import { PublishRepository } from './publish-repository'
 import { Dispatcher } from '../dispatcher'
@@ -137,11 +134,15 @@ export class Publish extends React.Component<IPublishProps, IPublishState> {
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 发布仓库
-              </Modal.Heading>
-              {this.state.publishing && <Spinner className="icon" size="sm" />}
+              </Typography.Title>
+              {this.state.publishing && <Spin size="small" />}
               <Button
                 type="text"
                 size="small"
@@ -151,27 +152,23 @@ export class Publish extends React.Component<IPublishProps, IPublishState> {
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset
-                render={props => (
-                  <fieldset {...props} disabled={this.state.publishing} />
-                )}
+            </Flex>
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
+              <fieldset
+                disabled={this.state.publishing}
+                style={formStyles.fieldset}
               >
                 {this.state.error ? (
                   <Alert
-                    status="danger"
-                    className="dialog-banner dialog-error"
-                    role="alert"
-                  >
-                    <Octicon symbol={stopIcon} />
-                    <Alert.Content>{this.state.error.message}</Alert.Content>
-                  </Alert>
+                    type="error"
+                    showIcon
+                    description={this.state.error.message}
+                  />
                 ) : null}
 
                 {this.renderContent()}
                 {this.renderFooter()}
-              </Fieldset>
+              </fieldset>
             </Form>
           </>
         )}
@@ -228,9 +225,9 @@ export class Publish extends React.Component<IPublishProps, IPublishState> {
   private renderContent() {
     if (this.props.accounts.length === 0) {
       return (
-        <Modal.Body className="dialog-content">
+        <Flex className="dialog-content" vertical style={dialogStyles.body}>
           {this.renderSignIn()}
-        </Modal.Body>
+        </Flex>
       )
     }
 
@@ -257,7 +254,9 @@ export class Publish extends React.Component<IPublishProps, IPublishState> {
     return (
       <>
         <div className="row-component call-to-action publish-github-sign-in">
-          <div className="publish-github-sign-in-prompt">请登录 GitHub.com 账户以发布仓库。</div>
+          <div className="publish-github-sign-in-prompt">
+            请登录 GitHub.com 账户以发布仓库。
+          </div>
           <Button
             type="primary"
             className="button-component action-button"
@@ -288,12 +287,12 @@ export class Publish extends React.Component<IPublishProps, IPublishState> {
       !this.state.settings.name.length || this.getSelectedAccount() === null
 
     return (
-      <Modal.Footer className="dialog-footer">
+      <Flex className="dialog-footer" style={dialogStyles.footer}>
         <Button htmlType="reset">取消</Button>
         <Button type="primary" htmlType="submit" disabled={disabled}>
           发布仓库
         </Button>
-      </Modal.Footer>
+      </Flex>
     )
   }
 

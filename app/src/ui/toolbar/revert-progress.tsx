@@ -1,6 +1,4 @@
-import { Button } from '../lib/antd-ui/button'
-import { ProgressBar } from '../lib/antd-ui/progress-bar'
-import { Spinner } from '../lib/antd-ui/spinner'
+import { Button, Progress, Spin } from 'antd'
 import classNames from 'classnames'
 import * as React from 'react'
 import { IRevertProgress } from '../../models/progress'
@@ -61,22 +59,22 @@ export class RevertProgress extends React.Component<IRevertProgressProps, {}> {
             'has-progress': progress.value !== undefined,
           })}
         >
-          <Button variant="ghost" isDisabled>
+          <Button type="text" disabled={true}>
             {progress.value !== undefined && (
-              <ProgressBar
+              <Progress
                 className="progress"
-                maxValue={1}
-                value={progress.value}
-              >
-                <ProgressBar.Track>
-                  <ProgressBar.Fill />
-                </ProgressBar.Track>
-              </ProgressBar>
+                percent={progress.value * 100}
+                showInfo={false}
+                size="small"
+                status="normal"
+              />
             )}
-            <Spinner size="sm" color="current" className="icon" />
+            <Spin size="small" />
             <div className="text revert-progress-summary">
               <div className="title revert-progress-title">正在还原更改…</div>
-              <div className="description revert-progress-description">{title}</div>
+              <div className="description revert-progress-description">
+                {title}
+              </div>
             </div>
           </Button>
         </div>

@@ -1,13 +1,10 @@
-import { Button } from 'antd'
+import { Button, Checkbox, Flex, Form, Typography } from 'antd'
+import { dialogStyles } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
-import { Checkbox } from '../lib/antd-ui/checkbox'
-import { Label } from '../lib/antd-ui/label'
-import { Modal } from '../lib/antd-ui/modal'
 import { cancelOnSubmit, confirmAction } from '../dialog/form-actions'
 import * as React from 'react'
 
@@ -46,10 +43,14 @@ export class ConfirmCommitFilteredChanges extends React.Component<
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 仍要提交筛选后的更改吗？
-              </Modal.Heading>
+              </Typography.Title>
               <Button
                 type="text"
                 size="small"
@@ -59,46 +60,49 @@ export class ConfirmCommitFilteredChanges extends React.Component<
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content">
-                  <p id="confirm-commit-filtered-changes-message">
-                    当前已启用筛选条件。以下{' '}
-                    <Button
-                      type="text"
-                      className="link-button-component"
-                      onClick={this.showFilesToBeCommitted}
-                    >
-                      被隐藏的更改
-                    </Button>{' '}
-                    将会被提交。确定要提交这些更改吗？
-                  </p>
-                  <div className="row-component filtered-commit-preference">
-                    <Checkbox
-                      className="checkbox-component"
-                      isSelected={
-                        !this.state.askForConfirmationOnCommitFilteredChanges
-                      }
-                      onChange={this.onShowMessageChange}
-                      onDoubleClick={event => event.stopPropagation()}
-                    >
-                      <Checkbox.Content>
-                        <Checkbox.Control>
-                          <Checkbox.Indicator />
-                        </Checkbox.Control>
-                        <Label>不再显示此提示</Label>
-                      </Checkbox.Content>
-                    </Checkbox>
-                  </div>
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer button-group destructive">
-                  <Button htmlType="submit" onClickCapture={cancelOnSubmit}>
-                    取消
-                  </Button>
-                  <Button type="primary" onClick={confirmAction}>仍然提交</Button>
-                </Modal.Footer>
-              </Fieldset>
+            </Flex>
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
+              <Flex
+                className="dialog-content"
+                vertical
+                style={dialogStyles.body}
+              >
+                <p id="confirm-commit-filtered-changes-message">
+                  当前已启用筛选条件。以下{' '}
+                  <Button
+                    type="text"
+                    className="link-button-component"
+                    onClick={this.showFilesToBeCommitted}
+                  >
+                    被隐藏的更改
+                  </Button>{' '}
+                  将会被提交。确定要提交这些更改吗？
+                </p>
+                <div className="row-component filtered-commit-preference">
+                  <Checkbox
+                    className="checkbox-component"
+                    checked={
+                      !this.state.askForConfirmationOnCommitFilteredChanges
+                    }
+                    onChange={event =>
+                      this.onShowMessageChange(event.target.checked)
+                    }
+                  >
+                    不再显示此提示
+                  </Checkbox>
+                </div>
+              </Flex>
+              <Flex
+                className="dialog-footer button-group destructive"
+                style={dialogStyles.footer}
+              >
+                <Button htmlType="submit" onClickCapture={cancelOnSubmit}>
+                  取消
+                </Button>
+                <Button type="primary" onClick={confirmAction}>
+                  仍然提交
+                </Button>
+              </Flex>
             </Form>
           </>
         )}

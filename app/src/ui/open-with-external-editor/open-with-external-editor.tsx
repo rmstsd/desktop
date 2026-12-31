@@ -1,9 +1,9 @@
-import { Button, Form, Select } from 'antd'
+import { Button, Flex, Form, Select, Typography } from 'antd'
+import { dialogStyles } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
-import { Modal } from '../lib/antd-ui/modal'
 import * as React from 'react'
 
 import { CustomIntegrationForm } from '../preferences/custom-integration-form'
@@ -152,10 +152,14 @@ export class OpenWithExternalEditor extends React.Component<
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 使用外部编辑器打开
-              </Modal.Heading>
+              </Typography.Title>
               <Button
                 type="text"
                 size="small"
@@ -164,20 +168,24 @@ export class OpenWithExternalEditor extends React.Component<
                 icon={<Octicon symbol={closeIcon} />}
                 onClick={dismiss}
               />
-            </Modal.Header>
+            </Flex>
             <Form layout="vertical" onFinish={() => submit()}>
-              <Modal.Body className="dialog-content">
+              <Flex
+                className="dialog-content"
+                vertical
+                style={dialogStyles.body}
+              >
                 <div className="row-component external-editor-selection">
                   {this.renderEditorSelect()}
                 </div>
                 {this.renderCustomEditor()}
-              </Modal.Body>
-              <Modal.Footer className="dialog-footer">
+              </Flex>
+              <Flex className="dialog-footer" style={dialogStyles.footer}>
                 <Button onClick={dismiss}>取消</Button>
                 <Button type="primary" htmlType="submit" disabled={disabled}>
                   打开
                 </Button>
-              </Modal.Footer>
+              </Flex>
             </Form>
           </>
         )}

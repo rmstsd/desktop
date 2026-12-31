@@ -1,3 +1,4 @@
+import { Tooltip } from 'antd'
 import * as React from 'react'
 import * as Path from 'path'
 import {
@@ -6,7 +7,7 @@ import {
 } from '../../lib/markdown-filters/node-filter'
 import { GitHubRepository } from '../../models/github-repository'
 import { readFile } from 'fs/promises'
-import { Tooltip } from './antd-ui/tooltip'
+
 import debounce from 'lodash/debounce'
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
@@ -250,6 +251,11 @@ export class SandboxedMarkdown extends React.PureComponent<
 
       ${css}
 
+      ::selection {
+        color: ${docStyle.getPropertyValue('--ant-color-text')};
+        background-color: ${docStyle.getPropertyValue('--ant-color-primary-bg-hover')};
+      }
+
       .markdown-body a {
         text-decoration: ${this.props.underlineLinks ? 'underline' : 'inherit'};
       }
@@ -384,10 +390,30 @@ export class SandboxedMarkdown extends React.PureComponent<
     }
   }
 
+  private renderTooltip() {
+    const target = this.state.tooltipTarget
+    if (!target) return null
+    const { left, top, width, height } = target.getBoundingClientRect()
+    return (
+      <Tooltip open={true} title={target.ariaLabel}>
+        <span
+          style={{
+            position: 'absolute',
+            left,
+            top,
+            width,
+            height,
+            pointerEvents: 'none',
+          }}
+        />
+      </Tooltip>
+    )
+  }
   public render() {
     return (
       <div
         className="sandboxed-markdown-iframe-container"
+        style={{ position: 'relative' }}
         ref={this.frameContainingDivRef}
       >
         <iframe
@@ -410,14 +436,7 @@ export class SandboxedMarkdown extends React.PureComponent<
           ref={this.onFrameRef}
           onLoad={this.refreshHeight}
         />
-        {this.state.tooltipTarget && (
-          <Tooltip.Content
-            isOpen
-            triggerRef={{ current: this.state.tooltipTarget }}
-          >
-            {this.state.tooltipTarget.ariaLabel}
-          </Tooltip.Content>
-        )}
+        {this.renderTooltip()}
       </div>
     )
   }

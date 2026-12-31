@@ -21,7 +21,6 @@ import { FileTreeToggle, getTreeView, setTreeView } from '../lib/file-tree'
 import { SeamlessDiffSwitcher } from '../diff/seamless-diff-switcher'
 import { IChangesetData } from '../../lib/git'
 import { IConstrainedValue } from '../../lib/app-state'
-import { clamp } from '../../lib/clamp'
 import { UnreachableCommitsTab } from './unreachable-commits-dialog'
 import { ExpandableCommitSummary } from './expandable-commit-summary'
 import { DiffHeader } from '../diff/diff-header'
@@ -229,12 +228,9 @@ export class SelectedCommits extends React.Component<
       )
     }
 
-    // -1 for right hand side border
-    const availableWidth = clamp(this.props.commitSummaryWidth) - 1
-
     return (
       <>
-        {this.renderFileHeader(availableWidth)}
+        {this.renderFileHeader()}
         <FileList
           key={
             this.state.treeView
@@ -245,7 +241,6 @@ export class SelectedCommits extends React.Component<
           files={files}
           onSelectedFileChanged={this.onFileSelected}
           selectedFile={this.props.selectedFile}
-          availableWidth={availableWidth}
           onContextMenu={this.onContextMenu}
           onDirectoryContextMenu={this.onDirectoryContextMenu}
           onRowDoubleClick={this.onRowDoubleClick}
@@ -254,10 +249,9 @@ export class SelectedCommits extends React.Component<
     )
   }
 
-  private renderFileHeader(availableWidth: number) {
+  private renderFileHeader() {
     const fileCount = this.props.changesetData.files.length
     const label = `共 ${fileCount} 个已更改文件`
-    const compact = availableWidth < 215
     return (
       <Flex
         className="file-list-header"
@@ -272,11 +266,10 @@ export class SelectedCommits extends React.Component<
           color: token.colorTextSecondary,
         }}
       >
-        {availableWidth >= 130 && (
-          <Tooltip title={compact ? label : null}>
-            <span className="file-count">{compact ? fileCount : label}</span>
-          </Tooltip>
-        )}
+        <span className="file-count file-count-full">{label}</span>
+        <Tooltip title={label}>
+          <span className="file-count file-count-compact">{fileCount}</span>
+        </Tooltip>
         <FileTreeToggle
           treeView={this.state.treeView}
           onToggle={this.onToggleTreeView}

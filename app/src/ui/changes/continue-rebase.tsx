@@ -1,6 +1,4 @@
-import { Button } from '../lib/antd-ui/button'
-import { Tooltip } from '../lib/antd-ui/tooltip'
-import { Spinner } from '../lib/antd-ui/spinner'
+import { Button, Spin, Tooltip } from 'antd'
 import * as React from 'react'
 
 import { RebaseConflictState } from '../../lib/app-state'
@@ -49,9 +47,7 @@ export class ContinueRebase extends React.Component<IContinueRebaseProps, {}> {
 
     const buttonEnabled = canCommit && !this.props.isCommitting
 
-    const loading = this.props.isCommitting ? (
-      <Spinner size="sm" color="current" />
-    ) : undefined
+    const loading = this.props.isCommitting ? <Spin size="small" /> : undefined
 
     const warnAboutUntrackedFiles = this.props.hasUntrackedChanges ? (
       <div className="warning-untracked-files">
@@ -61,20 +57,17 @@ export class ContinueRebase extends React.Component<IContinueRebaseProps, {}> {
 
     return (
       <div id="continue-rebase" className="continue-rebase-actions">
-        <Tooltip delay={400} isDisabled={!tooltip}>
+        <Tooltip title={tooltip} mouseEnterDelay={0.4}>
           <Button
-            variant="primary"
+            type="primary"
+            htmlType="submit"
             className="button-component commit-button"
-            type="submit"
-            isDisabled={!buttonEnabled}
-            render={props => (
-              <button {...props} onClickCapture={this.onSubmit} />
-            )}
+            disabled={!buttonEnabled}
+            onClickCapture={this.onSubmit}
           >
             {loading}
             <span>{loading !== undefined ? '正在变基…' : '继续变基'}</span>
           </Button>
-          <Tooltip.Content>{tooltip}</Tooltip.Content>
         </Tooltip>
 
         {warnAboutUntrackedFiles}

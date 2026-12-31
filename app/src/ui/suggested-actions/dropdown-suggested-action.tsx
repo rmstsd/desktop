@@ -1,7 +1,5 @@
-import { Dropdown } from '../lib/antd-ui/dropdown'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
-import { Label } from '../lib/antd-ui/label'
+import { Button, Dropdown, Flex } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import { Octicon } from '../octicons'
 import { triangleDown } from '../octicons/octicons.generated'
 import { controlAttributes } from '../lib/aria-types'
@@ -146,7 +144,11 @@ export class DropdownSuggestedAction extends React.Component<
 
     return (
       <div className={className}>
-        {image && <div className="image-wrapper suggested-action-illustration">{image}</div>}
+        {image && (
+          <div className="image-wrapper suggested-action-illustration">
+            {image}
+          </div>
+        )}
         <div className="text-wrapper suggested-action-description">
           <h2>{title}</h2>
           {description && <p className="description">{description}</p>}
@@ -154,53 +156,42 @@ export class DropdownSuggestedAction extends React.Component<
             <p className="discoverability">{discoverabilityContent}</p>
           )}
         </div>
-        <ButtonGroup className="dropdown-select-button">
+        <Flex
+          className="action-button-group"
+          wrap
+          gap={token.marginXS}
+          justify="end"
+        >
           <Button
-            variant="primary"
+            type="primary"
             className="button-component invoke-button"
-            type="button"
-            isDisabled={disabled}
+            disabled={disabled}
             onClick={this.onActionSubmitted}
           >
             {this.selectedAction.label}
           </Button>
-          <Dropdown>
+          <Dropdown
+            trigger={['click']}
+            placement="bottomRight"
+            menu={{
+              selectable: true,
+              selectedKeys: [id],
+              items: this.props.suggestedActions.map(item => ({
+                key: item.id,
+                label: item.label,
+              })),
+              onClick: ({ key }) => this.onActionSelectionChange(key),
+            }}
+          >
             <Button
-              type="button"
-              variant="primary"
+              type="primary"
               className="button-component dropdown-button"
               {...controlAttributes({ label: '此分支的建议操作' })}
             >
               <Octicon symbol={triangleDown} />
             </Button>
-            <Dropdown.Popover placement="bottom end" className="operation-menu">
-              <Dropdown.Menu
-                key={JSON.stringify([
-                  id,
-                  this.props.suggestedActions.map(action => action.id),
-                ])}
-                selectionMode="single"
-                disallowEmptySelection
-                selectedKeys={[id]}
-                onAction={value => this.onActionSelectionChange(String(value))}
-                {...controlAttributes({ label: '此分支的建议操作' })}
-              >
-                {this.props.suggestedActions.map(item => (
-                  <Dropdown.Item
-                    key={item.id}
-                    id={item.id}
-                    textValue={item.label}
-                  >
-                    <Dropdown.ItemIndicator />
-                    <div className="suggested-action-option">
-                      <Label>{item.label}</Label>
-                    </div>
-                  </Dropdown.Item>
-                ))}
-              </Dropdown.Menu>
-            </Dropdown.Popover>
           </Dropdown>
-        </ButtonGroup>
+        </Flex>
       </div>
     )
   }

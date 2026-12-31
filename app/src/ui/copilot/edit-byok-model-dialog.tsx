@@ -1,16 +1,13 @@
+import { Alert, Button, Flex, Form, Input, Select, Typography } from 'antd'
+import { dialogStyles, formStyles } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Button, Form, Select } from 'antd'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+
 import { x as closeIcon } from '../octicons/octicons.generated'
 
 import { showEditMenu } from '../lib/edit-menu'
-import { TextField } from '../lib/antd-ui/textfield'
-import { Input } from '../lib/antd-ui/input'
-import { Label } from '../lib/antd-ui/label'
-import { Alert } from '../lib/antd-ui/alert'
-import { stop as stopIcon } from '../octicons/octicons.generated'
+
 import { Octicon } from '../octicons'
-import { Modal } from '../lib/antd-ui/modal'
+
 import * as React from 'react'
 
 import { IBYOKModel } from '../../lib/copilot/byok'
@@ -72,10 +69,14 @@ export class EditCopilotBYOKModelDialog extends React.Component<
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 {title}
-              </Modal.Heading>
+              </Typography.Title>
               <Button
                 type="text"
                 size="small"
@@ -85,95 +86,103 @@ export class EditCopilotBYOKModelDialog extends React.Component<
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
-            </Modal.Header>
+            </Flex>
             <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
-              <Fieldset>
-                {this.state.errorMessage !== null && (
-                  <Alert
-                    status="danger"
-                    className="dialog-banner dialog-error"
-                    role="alert"
+              {this.state.errorMessage !== null && (
+                <Alert
+                  type="error"
+                  showIcon
+                  description={this.state.errorMessage}
+                />
+              )}
+              <Flex
+                className="dialog-content"
+                vertical
+                style={dialogStyles.body}
+              >
+                <div className="row-component copilot-byok-field">
+                  <Form.Item
+                    layout="vertical"
+                    label="显示名称"
+                    htmlFor="edit-byok-model-dialog-name"
+                    style={formStyles.item}
                   >
-                    <Octicon symbol={stopIcon} />
-                    <Alert.Content>{this.state.errorMessage}</Alert.Content>
-                  </Alert>
-                )}
-                <Modal.Body className="dialog-content">
-                  <div className="row-component copilot-byok-field">
-                    <TextField
-                      className="text-box-component"
-                      onChange={this.onNameChanged}
+                    <Input
+                      placeholder="GPT-4o"
+                      spellCheck={false}
+                      onContextMenu={showEditMenu}
                       autoFocus
                       value={this.state.name}
-                    >
-                      <Label>显示名称</Label>
-                      <Input
-                        placeholder="GPT-4o"
-                        spellCheck={false}
-                        onContextMenu={showEditMenu}
-                      />
-                    </TextField>
-                    <p className="copilot-byok-field-hint">
-                      在 Copilot 模型列表中显示的名称。
-                    </p>
-                  </div>
-                  <div className="row-component copilot-byok-field">
-                    <TextField
-                      className="text-box-component"
-                      onChange={this.onIdChanged}
-                      isRequired
+                      onChange={event =>
+                        this.onNameChanged(event.currentTarget.value)
+                      }
+                      id="edit-byok-model-dialog-name"
+                    />
+                  </Form.Item>
+                  <p className="copilot-byok-field-hint">
+                    在 Copilot 模型列表中显示的名称。
+                  </p>
+                </div>
+                <div className="row-component copilot-byok-field">
+                  <Form.Item
+                    layout="vertical"
+                    label="模型标识符"
+                    htmlFor="edit-byok-model-dialog-id"
+                    style={formStyles.item}
+                  >
+                    <Input
+                      placeholder="gpt-4o"
+                      spellCheck={false}
+                      onContextMenu={showEditMenu}
                       value={this.state.id}
-                    >
-                      <Label>模型标识符</Label>
-                      <Input
-                        placeholder="gpt-4o"
-                        spellCheck={false}
-                        onContextMenu={showEditMenu}
-                      />
-                    </TextField>
-                    <p className="copilot-byok-field-hint">
-                      必须与提供商指定的名称完全一致，例如 <code>gpt-4o</code>{' '}
-                      或 <code>llama3</code>。
-                    </p>
-                  </div>
-                  <div className="row-component copilot-byok-field">
-                    <Form.Item
-                      label="推理强度"
-                      htmlFor="copilot-model-reasoning-effort"
-                      style={{ marginBottom: 0 }}
-                    >
-                      <Select
-                        id="copilot-model-reasoning-effort"
-                        size="small"
-                        value={this.state.reasoningEffort}
-                        onChange={this.onReasoningEffortChanged}
-                        options={[
-                          {
-                            value: NoReasoningEffort,
-                            label: '默认（由提供商决定）',
-                          },
-                          ...ReasoningEffortOrder.map(effort => ({
-                            value: effort,
-                            label: formatReasoningEffort(effort),
-                          })),
-                        ]}
-                      />
-                    </Form.Item>
-                    <p className="copilot-byok-field-hint">
-                      o1、o3 和 GPT-5 推理版等模型会在回答前进行推理。
-                      推理强度越高，响应越慢，但处理复杂任务时回答通常更准确。
-                      如果模型不支持推理，或希望由提供商决定，请保留
-                      <em>默认</em>设置。
-                    </p>
-                  </div>
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer">
-                  <Button htmlType="reset">取消</Button>
-                  <Button type="primary" htmlType="submit">
-                    {isEditing ? '保存' : '添加'}
-                  </Button>
-                </Modal.Footer>
-              </Fieldset>
+                      onChange={event =>
+                        this.onIdChanged(event.currentTarget.value)
+                      }
+                      id="edit-byok-model-dialog-id"
+                    />
+                  </Form.Item>
+                  <p className="copilot-byok-field-hint">
+                    必须与提供商指定的名称完全一致，例如 <code>gpt-4o</code> 或{' '}
+                    <code>llama3</code>。
+                  </p>
+                </div>
+                <div className="row-component copilot-byok-field">
+                  <Form.Item
+                    label="推理强度"
+                    htmlFor="copilot-model-reasoning-effort"
+                    style={{ marginBottom: 0 }}
+                  >
+                    <Select
+                      id="copilot-model-reasoning-effort"
+                      size="small"
+                      value={this.state.reasoningEffort}
+                      onChange={this.onReasoningEffortChanged}
+                      options={[
+                        {
+                          value: NoReasoningEffort,
+                          label: '默认（由提供商决定）',
+                        },
+                        ...ReasoningEffortOrder.map(effort => ({
+                          value: effort,
+                          label: formatReasoningEffort(effort),
+                        })),
+                      ]}
+                    />
+                  </Form.Item>
+                  <p className="copilot-byok-field-hint">
+                    o1、o3 和 GPT-5 推理版等模型会在回答前进行推理。
+                    推理强度越高，响应越慢，但处理复杂任务时回答通常更准确。
+                    如果模型不支持推理，或希望由提供商决定，请保留
+                    <em>默认</em>设置。
+                  </p>
+                </div>
+              </Flex>
+              <Flex className="dialog-footer" style={dialogStyles.footer}>
+                <Button htmlType="reset">取消</Button>
+                <Button type="primary" htmlType="submit">
+                  {isEditing ? '保存' : '添加'}
+                </Button>
+              </Flex>
             </Form>
           </>
         )}

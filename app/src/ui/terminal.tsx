@@ -5,6 +5,7 @@ import {
 } from '@xterm/xterm'
 import React from 'react'
 import { getMonospaceFontFamily } from './get-monospace-font-family'
+import { desktopToken as token } from './lib/antd-theme'
 import { TerminalOutput } from '../lib/git'
 
 export const defaultTerminalOptions: Readonly<ITerminalOptions> = {
@@ -12,6 +13,11 @@ export const defaultTerminalOptions: Readonly<ITerminalOptions> = {
   fontFamily: getMonospaceFontFamily(),
   fontSize: 12,
   screenReaderMode: true,
+  theme: {
+    selectionBackground: token.colorPrimaryBgHover,
+    selectionInactiveBackground: token.colorPrimaryBg,
+    selectionForeground: token.colorText,
+  },
 }
 
 export type TerminalProps = ITerminalOptions &

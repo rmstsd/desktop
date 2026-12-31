@@ -6,7 +6,7 @@ import { Account, isSameAccount } from '../../models/account'
 import { IMenuItem } from '../../lib/menu-item'
 import { getOpenInShellLabel } from '../../lib/shells/labels'
 import { Repositoryish } from './group-repositories'
-import { writeClipboardText } from '../main-process-proxy'
+import { writeClipboardPaths, writeClipboardText } from '../main-process-proxy'
 import {
   RevealInFileManagerLabel,
   DefaultEditorLabel,
@@ -53,7 +53,7 @@ export const generateRepositoryListContextMenu = (
     },
     {
       label: '复制仓库路径',
-      action: () => writeClipboardText(repository.path),
+      action: () => writeClipboardPaths(repository.path),
     },
     { type: 'separator' },
     {

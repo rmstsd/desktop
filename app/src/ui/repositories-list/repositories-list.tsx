@@ -24,7 +24,7 @@ import * as octicons from '../octicons/octicons.generated'
 import { showContextualMenu } from '../../lib/menu-item'
 import { showAddRepositoryMenu } from './add-repository-menu'
 import { PopupType } from '../../models/popup'
-import { encodePathAsUrl } from '../../lib/path'
+import { encodePathAsUrl, formatPath } from '../../lib/path'
 
 import memoizeOne from 'memoize-one'
 import { KeyboardShortcut } from '../keyboard-shortcut/keyboard-shortcut'
@@ -212,7 +212,7 @@ export class RepositoriesList extends React.Component<
         </div>
         <div className="repository-tooltip-path">
           <div className="label repository-tooltip-path-label">本地路径</div>
-          {repository.path}
+          {formatPath(repository.path)}
         </div>
         {aheadBehindTooltip && (
           <div className="repository-tooltip-sync-status">

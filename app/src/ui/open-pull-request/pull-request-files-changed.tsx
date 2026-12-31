@@ -10,7 +10,6 @@ import { Resizable } from '../resizable'
 import { FileList } from '../history/file-list'
 import { showCommittedFileMenu } from '../history/committed-file-menu'
 import { IConstrainedValue } from '../../lib/app-state'
-import { clamp } from '../../lib/clamp'
 import { createCommitURL } from '../../lib/commit-url'
 import { DiffOptions } from '../diff/diff-options'
 
@@ -195,7 +194,6 @@ export class PullRequestFilesChanged extends React.Component<
           files={files}
           onSelectedFileChanged={this.onFileSelected}
           selectedFile={selectedFile}
-          availableWidth={clamp(fileListWidth)}
           onContextMenu={this.onFileContextMenu}
           onRowDoubleClick={this.onRowDoubleClick}
         />

@@ -1,4 +1,4 @@
-import { Button } from '../lib/antd-ui/button'
+import { Button } from 'antd'
 import * as React from 'react'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
@@ -45,7 +45,7 @@ export class RebaseConflictsBanner extends React.Component<
             变基。
           </span>
           <Button
-            variant="ghost"
+            type="text"
             className="link-button-component"
             onClick={this.openDialog}
           >

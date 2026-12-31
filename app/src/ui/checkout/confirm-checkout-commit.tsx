@@ -1,14 +1,10 @@
-import { Button } from 'antd'
+import { Button, Checkbox, Flex, Form, Spin, Typography } from 'antd'
+import { dialogStyles, formStyles } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
-import { Spinner } from '../lib/antd-ui/spinner'
 
-import { Checkbox } from '../lib/antd-ui/checkbox'
-import { Label } from '../lib/antd-ui/label'
-import { Modal } from '../lib/antd-ui/modal'
 import { cancelOnSubmit, confirmAction } from '../dialog/form-actions'
 import * as React from 'react'
 
@@ -57,13 +53,15 @@ export class ConfirmCheckoutCommitDialog extends React.Component<
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 检出此提交？
-              </Modal.Heading>
-              {this.state.isCheckingOut && (
-                <Spinner className="icon" size="sm" />
-              )}
+              </Typography.Title>
+              {this.state.isCheckingOut && <Spin size="small" />}
               <Button
                 type="text"
                 size="small"
@@ -73,14 +71,17 @@ export class ConfirmCheckoutCommitDialog extends React.Component<
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset
-                render={props => (
-                  <fieldset {...props} disabled={this.state.isCheckingOut} />
-                )}
+            </Flex>
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
+              <fieldset
+                disabled={this.state.isCheckingOut}
+                style={formStyles.fieldset}
               >
-                <Modal.Body className="dialog-content">
+                <Flex
+                  className="dialog-content"
+                  vertical
+                  style={dialogStyles.body}
+                >
                   <div
                     id="checking-out-commit-confirmation"
                     className="row-component detached-head-warning"
@@ -91,28 +92,29 @@ export class ConfirmCheckoutCommitDialog extends React.Component<
                   <div className="row-component checkout-confirmation-preference">
                     <Checkbox
                       className="checkbox-component"
-                      isSelected={!this.state.confirmCheckoutCommit}
-                      onChange={
-                        this.onaskForConfirmationOnCheckoutCommitChanged
+                      checked={!this.state.confirmCheckoutCommit}
+                      onChange={event =>
+                        this.onaskForConfirmationOnCheckoutCommitChanged(
+                          event.target.checked
+                        )
                       }
-                      onDoubleClick={event => event.stopPropagation()}
                     >
-                      <Checkbox.Content>
-                        <Checkbox.Control>
-                          <Checkbox.Indicator />
-                        </Checkbox.Control>
-                        <Label>不再显示此提示</Label>
-                      </Checkbox.Content>
+                      不再显示此提示
                     </Checkbox>
                   </div>
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer button-group destructive">
+                </Flex>
+                <Flex
+                  className="dialog-footer button-group destructive"
+                  style={dialogStyles.footer}
+                >
                   <Button htmlType="submit" onClickCapture={cancelOnSubmit}>
                     取消
                   </Button>
-                  <Button type="primary" onClick={confirmAction}>检出</Button>
-                </Modal.Footer>
-              </Fieldset>
+                  <Button type="primary" onClick={confirmAction}>
+                    检出
+                  </Button>
+                </Flex>
+              </fieldset>
             </Form>
           </>
         )}

@@ -1,7 +1,7 @@
-import { Checkbox } from '../lib/antd-ui/checkbox'
-import { Label } from '../lib/antd-ui/label'
+import { Checkbox, Flex } from 'antd'
+import { dialogStyles } from '../lib/antd-theme'
 import { controlAttributes } from '../lib/aria-types'
-import { Modal } from '../lib/antd-ui/modal'
+
 import * as React from 'react'
 
 interface IAccessibilityPreferencesProps {
@@ -16,30 +16,22 @@ export class Accessibility extends React.Component<
   IAccessibilityPreferencesProps,
   {}
 > {
-  public constructor(props: IAccessibilityPreferencesProps) {
-    super(props)
-  }
-
   public render() {
     return (
-      <Modal.Body className="dialog-content">
+      <Flex className="dialog-content" vertical style={dialogStyles.body}>
         <div className="accessibility-section">
           <h2>辅助功能</h2>
           <Checkbox
             className="checkbox-component"
-            isSelected={this.props.underlineLinks}
-            onChange={this.onUnderlineLinksChanged}
-            onDoubleClick={event => event.stopPropagation()}
+            checked={this.props.underlineLinks}
             {...controlAttributes({
               describedby: 'underline-setting-description',
             })}
+            onChange={event =>
+              this.props.onUnderlineLinksChanged(event.target.checked)
+            }
           >
-            <Checkbox.Content>
-              <Checkbox.Control>
-                <Checkbox.Indicator />
-              </Checkbox.Control>
-              <Label>为链接添加下划线</Label>
-            </Checkbox.Content>
+            为链接添加下划线
           </Checkbox>
           <p
             id="underline-setting-description"
@@ -52,19 +44,15 @@ export class Accessibility extends React.Component<
 
           <Checkbox
             className="checkbox-component"
-            isSelected={this.props.showDiffCheckMarks}
-            onChange={this.onShowDiffCheckMarksChanged}
-            onDoubleClick={event => event.stopPropagation()}
+            checked={this.props.showDiffCheckMarks}
             {...controlAttributes({
               describedby: 'diff-checkmarks-setting-description',
             })}
+            onChange={event =>
+              this.props.onShowDiffCheckMarksChanged(event.target.checked)
+            }
           >
-            <Checkbox.Content>
-              <Checkbox.Control>
-                <Checkbox.Indicator />
-              </Checkbox.Control>
-              <Label>在差异视图中显示勾选框</Label>
-            </Checkbox.Content>
+            在差异视图中显示勾选框
           </Checkbox>
           <p
             id="diff-checkmarks-setting-description"
@@ -73,7 +61,7 @@ export class Accessibility extends React.Component<
             启用后，提交时会在差异视图的行号旁显示勾选框。关闭后，行号控件会变得不那么醒目。
           </p>
         </div>
-      </Modal.Body>
+      </Flex>
     )
   }
 
@@ -89,13 +77,5 @@ export class Accessibility extends React.Component<
         这是示例链接
       </span>
     )
-  }
-
-  private onUnderlineLinksChanged = (checked: boolean) => {
-    this.props.onUnderlineLinksChanged(checked)
-  }
-
-  private onShowDiffCheckMarksChanged = (checked: boolean) => {
-    this.props.onShowDiffCheckMarksChanged(checked)
   }
 }

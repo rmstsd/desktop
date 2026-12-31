@@ -393,7 +393,6 @@ export class CopilotConflictsChanges extends React.Component<
               files={files}
               onSelectedFileChanged={this.onSelectedFileChanged}
               selectedFile={selectedFile}
-              availableWidth={200}
               onRowDoubleClick={this.onRowDoubleClick}
             />
           </div>

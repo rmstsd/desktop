@@ -1,4 +1,3 @@
-import { Surface } from '../lib/antd-ui/surface'
 import * as React from 'react'
 import { encodePathAsUrl } from '../../lib/path'
 
@@ -18,13 +17,15 @@ export class MultipleSelection extends React.Component<
 > {
   public render() {
     return (
-      <Surface
-        className="panel blankslate selected-files-overview"
+      <div
+        className="content-surface panel blankslate selected-files-overview"
         id="no-changes"
       >
         <img src={BlankSlateImage} className="blankslate-image" alt="" />
-        <div className="selected-files-count">已选择 {this.props.count} 个文件</div>
-      </Surface>
+        <div className="selected-files-count">
+          已选择 {this.props.count} 个文件
+        </div>
+      </div>
     )
   }
 }

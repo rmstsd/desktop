@@ -7,6 +7,7 @@ import { Octicon, iconForRepository } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 import { Repositoryish } from './group-repositories'
 import { HighlightText } from '../lib/highlight-text'
+import { formatPath } from '../../lib/path'
 import { IMatches } from '../../lib/fuzzy-find'
 import { IAheadBehind } from '../../models/branch'
 import classNames from 'classnames'
@@ -111,7 +112,7 @@ export class RepositoryListItem extends React.Component<
           <strong>{realName}</strong>
           {alias && <>（{alias}）</>}
         </div>
-        <div className="repository-tooltip-path">{repo.path}</div>
+        <div className="repository-tooltip-path">{formatPath(repo.path)}</div>
       </>
     )
   }

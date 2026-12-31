@@ -1,4 +1,5 @@
 import { theme, type ConfigProviderProps, type ThemeConfig } from 'antd'
+import type { CSSProperties } from 'react'
 import zhCN from 'antd/locale/zh_CN'
 
 const fontFamily = "system-ui, 'Segoe UI', 'Microsoft YaHei UI', sans-serif"
@@ -176,6 +177,50 @@ export const desktopConfigProviderProps: ConfigProviderProps = {
 
 // 类组件使用与根 ConfigProvider 相同的浅色主题。
 export const desktopToken = theme.getDesignToken(antdTheme)
+
+/** Shared spacing for the content rendered inside ModalHost. */
+export const dialogStyles = {
+  header: {
+    alignItems: 'center',
+    gap: desktopToken.marginXS,
+    padding: `${desktopToken.paddingSM}px ${desktopToken.paddingLG}px`,
+    background: desktopToken.colorBgElevated,
+  },
+  heading: {
+    margin: 0,
+    flex: '1 1 auto',
+    fontSize: desktopToken.fontSizeHeading5,
+    fontWeight: desktopToken.fontWeightStrong,
+  },
+  body: {
+    gap: desktopToken.marginSM,
+    padding: desktopToken.paddingLG,
+    paddingTop: desktopToken.paddingXS,
+    overflow: 'auto',
+  },
+  footer: {
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    flexWrap: 'wrap',
+    gap: desktopToken.marginXS,
+    padding: `${desktopToken.paddingSM}px ${desktopToken.paddingLG}px`,
+    background: desktopToken.colorBgLayout,
+    borderTop: `${desktopToken.lineWidth}px solid ${desktopToken.colorBorderSecondary}`,
+  },
+} satisfies Record<string, CSSProperties>
+
+export const formStyles = {
+  fieldset: { border: 0, margin: 0, padding: 0, minWidth: 0 },
+  legend: {
+    padding: 0,
+    marginBottom: desktopToken.marginXS,
+    fontWeight: desktopToken.fontWeightStrong,
+    fontSize: desktopToken.fontSize,
+    color: desktopToken.colorTextSecondary,
+  },
+  item: { flex: '1 1 auto', minWidth: 0, marginBottom: 0 },
+  label: { fontWeight: 500, color: desktopToken.colorText },
+} satisfies Record<string, CSSProperties>
 
 // 仅为分隔条启用按钮的颜色过渡，按下拖动时仍使用主色。
 export const resizeHandleTheme: ThemeConfig = {

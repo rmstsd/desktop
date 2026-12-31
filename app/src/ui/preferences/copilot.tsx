@@ -1,5 +1,5 @@
-import { Modal } from '../lib/antd-ui/modal'
-import { Button } from '../lib/antd-ui/button'
+import { Button, Flex } from 'antd'
+import { dialogStyles } from '../lib/antd-theme'
 import classNames from 'classnames'
 import * as React from 'react'
 import type { IBYOKProvider } from '../../lib/copilot/byok'
@@ -60,30 +60,42 @@ export class CopilotPreferences extends React.Component<ICopilotPreferencesProps
 
     if (accounts.length === 1) {
       return (
-        <Modal.Body className="dialog-content copilot-tab">
+        <Flex
+          className="dialog-content copilot-tab"
+          vertical
+          style={dialogStyles.body}
+        >
           {this.renderUserSettings(accounts[0])}
-        </Modal.Body>
+        </Flex>
       )
     }
 
     if (accounts.length > 1) {
       return (
-        <Modal.Body className="dialog-content copilot-tab">
+        <Flex
+          className="dialog-content copilot-tab"
+          vertical
+          style={dialogStyles.body}
+        >
           {this.renderAccountSnapshotCards(accounts)}
-        </Modal.Body>
+        </Flex>
       )
     }
 
     const accessState = this.getCopilotAccessState()
 
     return (
-      <Modal.Body className="dialog-content copilot-tab">
+      <Flex
+        className="dialog-content copilot-tab"
+        vertical
+        style={dialogStyles.body}
+      >
         <div className="copilot-tab-content">
           <div className="copilot-access-state">
             {this.renderAccessState(accessState)}
           </div>
         </div>
-      </Modal.Body>
+      </Flex>
     )
   }
 
@@ -271,12 +283,12 @@ export class CopilotPreferences extends React.Component<ICopilotPreferencesProps
         <div className="row-component call-to-action copilot-access-actions">
           <div className="copilot-access-message">{message}</div>
           <Button
-            variant="primary"
+            type="primary"
             className={classNames(
               'button-component action-button',
               buttonClassName
             )}
-            onPress={onAction}
+            onClick={onAction}
           >
             {actionTitle}
           </Button>

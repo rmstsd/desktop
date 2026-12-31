@@ -1,12 +1,7 @@
-import { Alert } from './antd-ui/alert'
-
-import { Label } from './antd-ui/label'
+import { Alert, Button, Form, Input, Spin } from 'antd'
+import { formStyles } from './antd-theme'
 import { showEditMenu } from './edit-menu'
-import { TextField } from './antd-ui/textfield'
-import { Input } from './antd-ui/input'
-import { Button } from './antd-ui/button'
-import { Spinner } from './antd-ui/spinner'
-import { Form } from './antd-ui/form'
+
 import * as React from 'react'
 
 interface IEnterpriseServerEntryProps {
@@ -57,41 +52,42 @@ export class EnterpriseServerEntry extends React.Component<
 
     return (
       <Form
+        layout="vertical"
+        onFinish={this.onSubmit}
         className="form-component"
-        onSubmit={event => {
-          event.preventDefault()
-          this.onSubmit()
-        }}
       >
-        <TextField
-          className="text-box-component"
-          onChange={this.onServerAddressChanged}
-          autoFocus
-          isDisabled={disableEntry}
+        <Form.Item
+          layout="vertical"
+          label="企业服务器地址"
+          htmlFor="enterprise-server-address"
+          style={formStyles.item}
         >
-          <Label>企业服务器地址</Label>
           <Input
             placeholder="https://example.ghe.com"
             spellCheck={false}
             onContextMenu={showEditMenu}
+            autoFocus
+            value={this.state.serverAddress}
+            disabled={disableEntry}
+            onChange={event =>
+              this.onServerAddressChanged(event.currentTarget.value)
+            }
+            id="enterprise-server-address"
           />
-        </TextField>
+        </Form.Item>
 
         {this.props.error ? (
-          <Alert status="danger" className="errors-component" role="alert">
-            {this.props.error.message}
-          </Alert>
+          <Alert type="error" showIcon description={this.props.error.message} />
         ) : null}
 
         <div className="actions enterprise-server-actions">
           <Button
-            variant="primary"
+            type="primary"
+            htmlType="submit"
             className="button-component"
-            type="submit"
-            isDisabled={disableSubmission}
+            disabled={disableSubmission}
           >
-            {this.props.loading ? <Spinner size="sm" color="current" /> : null}{' '}
-            继续
+            {this.props.loading ? <Spin size="small" /> : null} 继续
           </Button>
           {this.props.additionalButtons}
         </div>

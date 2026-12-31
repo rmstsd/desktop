@@ -1,9 +1,10 @@
-import { mergeRefs } from './merge-utils'
+import { Tooltip } from 'antd'
+
 import * as React from 'react'
 import * as Path from 'path'
 import { clamp } from '../../lib/clamp'
-import { Tooltip } from './antd-ui/tooltip'
-import { createObservableRef } from './observable-ref'
+import { formatPath } from '../../lib/path'
+
 import { IMatches } from '../../lib/fuzzy-find'
 import { HighlightText } from './highlight-text'
 
@@ -14,23 +15,12 @@ interface IPathTextProps {
    */
   readonly path: string
 
-  /**
-   * An optional maximum width that the path should fit.
-   * If omitted the available width is calculated at render
-   * though never updated after the initial measurement.
-   */
-  readonly availableWidth?: number
-
   /** The characters in the file path to highlight */
   readonly matches?: IMatches
 }
 
 interface IPathDisplayState {
-  /**
-   * The normalized version of the path prop. Normalization in this
-   * instance refers to formatting of the path in a platform specific
-   * way, see Path.normalize for more information.
-   */
+  /** The normalized display path, always using forward slashes. */
   readonly normalizedPath: string
 
   readonly directoryText: string
@@ -44,11 +34,7 @@ interface IPathDisplayState {
 }
 
 interface IPathTextState extends IPathDisplayState {
-  /**
-   * The maximum available width for the path. This corresponds
-   * to the availableWidth prop if one was specified, if not it's
-   * calculated at render time.
-   */
+  /** Width used by the current truncation search. */
   readonly availableWidth?: number
 
   /**
@@ -105,7 +91,8 @@ export function truncateMid(value: string, length: number) {
  * to the exact number of characters specified by the length
  * parameter.
  */
-export function truncatePath(path: string, length: number) {
+export function truncatePath(value: string, length: number) {
+  const path = formatPath(value)
   if (path.length <= length) {
     return path
   }
@@ -118,7 +105,7 @@ export function truncatePath(path: string, length: number) {
     return '…'
   }
 
-  const lastSeparator = path.lastIndexOf(Path.sep)
+  const lastSeparator = path.lastIndexOf('/')
 
   // No directory prefix, fall back to middle ellipsis
   if (lastSeparator === -1) {
@@ -142,20 +129,18 @@ export function truncatePath(path: string, length: number) {
 /**
  * Extract the filename and directory from a given normalized path
  *
- * @param normalizedPath The normalized path (i.e. no '.' or '..' characters in path)
+ * @param path The normalized path (i.e. no '.' or '..' characters in path)
  */
-export function extract(normalizedPath: string): {
+export function extract(path: string): {
   normalizedFileName: string
   normalizedDirectory: string
 } {
   // for untracked submodules the status entry is returned as a path with a
   // trailing path separator which causes the directory to be trimmed in a weird
   // way below. let's try to resolve this here
-  normalizedPath = normalizedPath.endsWith(Path.sep)
-    ? normalizedPath.substring(0, normalizedPath.length - 1)
-    : normalizedPath
+  const normalizedPath = formatPath(path).replace(/\/$/, '')
 
-  const normalizedFileName = Path.basename(normalizedPath)
+  const normalizedFileName = Path.posix.basename(normalizedPath)
   const normalizedDirectory = normalizedPath.substring(
     0,
     normalizedPath.length - normalizedFileName.length
@@ -213,7 +198,7 @@ function createPathDisplayState(
 
         // Do we have one more character to read? Is is a path separator?
         if (truncatedPath.length > nextTruncatedIx) {
-          if (truncatedPath[nextTruncatedIx] === Path.sep) {
+          if (truncatedPath[nextTruncatedIx] === '/') {
             directoryLength++
           }
         }
@@ -229,7 +214,7 @@ function createPathDisplayState(
 }
 
 function createState(path: string, length?: number): IPathTextState {
-  const normalizedPath = Path.normalize(path)
+  const normalizedPath = formatPath(Path.normalize(path))
   return {
     longestFit: 0,
     shortestNonFit: undefined,
@@ -250,8 +235,14 @@ export class PathText extends React.PureComponent<
   IPathTextProps,
   IPathTextState
 > {
-  private pathElementRef = createObservableRef<HTMLDivElement>()
-  private pathInnerElement: HTMLSpanElement | null = null
+  // Virtual lists mount many paths. Share one observer and measure each
+  // segment after flex layout has allocated space for icons and controls.
+  private static readonly paths = new WeakMap<Element, PathText>()
+  private static observer?: ResizeObserver
+  private readonly pathElementRef = React.createRef<HTMLDivElement>()
+  private readonly textRef = React.createRef<HTMLSpanElement>()
+  private measuredWidth?: number
+  private measuredTextWidth?: number
 
   public constructor(props: IPathTextProps) {
     super(props)
@@ -265,33 +256,46 @@ export class PathText extends React.PureComponent<
   }
 
   public componentDidMount() {
-    this.resizeIfNecessary()
-    document.addEventListener('dialog-show', this.onDialogShow)
-  }
-
-  public componentWillUnmount() {
-    document.removeEventListener('dialog-show', this.onDialogShow)
-  }
-
-  public componentDidUpdate() {
-    this.resizeIfNecessary()
-  }
-
-  // In case this component is contained within a <dialog>, make sure to resize
-  // it after the dialog element is shown in order to apply correct layout.
-  // https://github.com/desktop/desktop/issues/6666
-  private onDialogShow = (event: Event) => {
-    const dialogElement = event.target
-    if (
-      dialogElement instanceof Element &&
-      dialogElement.contains(this.pathElementRef.current)
-    ) {
-      this.resizeIfNecessary()
+    PathText.observer ??= new ResizeObserver(entries => {
+      for (const { target, contentRect } of entries) {
+        PathText.paths.get(target)?.onResize(target, contentRect.width)
+      }
+    })
+    for (const element of [this.pathElementRef.current, this.textRef.current]) {
+      if (!element) continue
+      PathText.paths.set(element, this)
+      PathText.observer.observe(element)
     }
   }
 
-  private onPathInnerElementRef = (element: HTMLSpanElement | null) => {
-    this.pathInnerElement = element
+  public componentWillUnmount() {
+    for (const element of [this.pathElementRef.current, this.textRef.current]) {
+      if (!element) continue
+      PathText.observer?.unobserve(element)
+      PathText.paths.delete(element)
+    }
+  }
+
+  public componentDidUpdate(_: IPathTextProps, previous: IPathTextState) {
+    if (
+      previous.normalizedPath !== this.state.normalizedPath ||
+      previous.length !== this.state.length
+    ) {
+      this.measuredTextWidth = undefined
+    }
+    this.resizeIfNecessary()
+  }
+
+  private onResize(target: Element, width: number) {
+    if (target === this.textRef.current) {
+      if (width !== this.measuredTextWidth) this.resizeIfNecessary()
+      return
+    }
+
+    // Hidden dialogs will be measured again when they become visible.
+    if (width === this.measuredWidth) return
+    this.measuredWidth = width > 0 ? width : undefined
+    this.resizeIfNecessary()
   }
 
   public render() {
@@ -319,6 +323,7 @@ export class PathText extends React.PureComponent<
         <span className="dirname">{directoryElementText}</span>
       ) : null
 
+    const { fullTextWidth } = this.state
     const truncated = this.state.length < this.state.normalizedPath.length
 
     const fileText = matchesNotInDirectoryText ? (
@@ -340,41 +345,52 @@ export class PathText extends React.PureComponent<
     )
 
     return (
-      <Tooltip delay={400} isDisabled={!truncated}>
-        <Tooltip.Trigger
+      <Tooltip
+        title={
+          !truncated ? null : (
+            <div className="tooltip-content">{tooltipText}</div>
+          )
+        }
+        mouseEnterDelay={0.4}
+      >
+        <div
           role="presentation"
           tabIndex={-1}
-          render={props => (
-            <div
-              {...props}
-              className="path-text-component"
-              ref={mergeRefs(props.ref, this.pathElementRef)}
-            />
-          )}
+          className="path-text-component"
+          style={{
+            width: '100%',
+            minWidth: 0,
+            // 为重命名的另一段留出空间，向上取整避免小数像素触发误截断。
+            maxWidth: fullTextWidth && Math.ceil(fullTextWidth),
+          }}
+          ref={this.pathElementRef}
         >
-          <span ref={this.onPathInnerElementRef}>
+          <span ref={this.textRef} style={{ display: 'inline-block' }}>
             {directoryElement}
             <span className="filename">{fileText}</span>
           </span>
-        </Tooltip.Trigger>
-        <Tooltip.Content className="selectable path-text">
-          <div className="tooltip-content">{tooltipText}</div>
-        </Tooltip.Content>
+        </div>
       </Tooltip>
     )
   }
 
   private resizeIfNecessary() {
-    if (!this.pathElementRef.current || !this.pathInnerElement) {
+    const availableWidth = this.measuredWidth
+    const text = this.textRef.current
+    if (availableWidth === undefined || !text) {
       return
     }
 
-    const computedAvailableWidth =
-      this.props.availableWidth !== undefined
-        ? this.props.availableWidth
-        : this.pathElementRef.current.getBoundingClientRect().width
+    const actualWidth = text.getBoundingClientRect().width
+    if (actualWidth === 0 && this.state.length > 0) return
 
-    const availableWidth = Math.max(computedAvailableWidth, 0)
+    // 同一段文字的实际宽度改变时，旧的完整宽度和截断范围都已失效。
+    const previousWidth = this.measuredTextWidth
+    this.measuredTextWidth = actualWidth
+    if (previousWidth !== undefined && previousWidth !== actualWidth) {
+      this.setState(createState(this.props.path))
+      return
+    }
 
     // Can we fit the entire path in the available width?
     if (
@@ -438,23 +454,6 @@ export class PathText extends React.PureComponent<
 
       return
     }
-
-    // Optimization, if we know that we can't fit anything we can avoid a reflow
-    // by not measuring the actual width.
-    if (availableWidth === 0) {
-      if (this.state.length !== 0) {
-        this.setState({
-          ...this.state,
-          ...createPathDisplayState(this.state.normalizedPath, 0),
-          availableWidth,
-          longestFit: 0,
-          shortestNonFit: 1,
-        })
-      }
-      return
-    }
-
-    const actualWidth = this.pathInnerElement.getBoundingClientRect().width
 
     // Did we just measure the full path? If so let's persist it in state, if
     // not we'll just take what we've got (could be nothing) and persist that

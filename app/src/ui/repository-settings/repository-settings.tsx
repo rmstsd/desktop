@@ -1,10 +1,14 @@
 import { Alert, Button, Flex, Form, Select, Typography } from 'antd'
+import {
+  desktopToken as token,
+  dialogStyles,
+  formStyles,
+} from '../lib/antd-theme'
 import { SettingsTabs } from '../lib/settings-tabs'
-import { desktopToken as token } from '../lib/antd-theme'
+
 import { ModalHost } from '../window/modal-host'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
-import { Modal } from '../lib/antd-ui/modal'
 import * as React from 'react'
 
 import { Remote } from './remote'
@@ -178,7 +182,7 @@ export class RepositorySettings extends React.Component<
     }
 
     return errors.map((err, ix) => (
-      <Alert key={ix} type="error" showIcon={true} title={err} />
+      <Alert key={ix} type="error" showIcon title={err} />
     ))
   }
 
@@ -200,11 +204,18 @@ export class RepositorySettings extends React.Component<
         icon: <Octicon symbol={octicons.gitCommit} />,
       },
       ...(isRepositoryWithForkedGitHubRepository(this.props.repository)
-        ? [{
-            key: RepositorySettingsTab.ForkSettings,
-            label: <><ForkLabel />用途</>,
-            icon: <Octicon symbol={octicons.repoForked} />,
-          }]
+        ? [
+            {
+              key: RepositorySettingsTab.ForkSettings,
+              label: (
+                <>
+                  <ForkLabel />
+                  用途
+                </>
+              ),
+              icon: <Octicon symbol={octicons.repoForked} />,
+            },
+          ]
         : []),
     ]
 
@@ -218,10 +229,14 @@ export class RepositorySettings extends React.Component<
       >
         {({ headingId, dismiss }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 仓库设置
-              </Modal.Heading>
+              </Typography.Title>
               <Button
                 type="text"
                 size="small"
@@ -230,21 +245,22 @@ export class RepositorySettings extends React.Component<
                 icon={<Octicon symbol={closeIcon} />}
                 onClick={dismiss}
               />
-            </Modal.Header>
+            </Flex>
             <Form layout="vertical" onFinish={this.onSubmit} onReset={dismiss}>
               <fieldset
                 disabled={this.state.disabled}
-                style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}
+                style={formStyles.fieldset}
               >
                 {this.renderErrors()}
                 <SettingsTabs
+                  compact
                   activeKey={this.state.selectedTab}
                   onChange={this.onTabClicked}
                   items={items}
                 >
                   {this.renderActiveTab()}
                 </SettingsTabs>
-                <Modal.Footer className="dialog-footer">
+                <Flex className="dialog-footer" style={dialogStyles.footer}>
                   <Flex
                     className="repository-settings-actions"
                     gap={token.marginXS}
@@ -259,7 +275,7 @@ export class RepositorySettings extends React.Component<
                       保存
                     </Button>
                   </Flex>
-                </Modal.Footer>
+                </Flex>
               </fieldset>
             </Form>
           </>
@@ -274,7 +290,7 @@ export class RepositorySettings extends React.Component<
       case RepositorySettingsTab.Remote: {
         const remote = this.state.remote
         return (
-          <Modal.Body className="dialog-content">
+          <Flex className="dialog-content" vertical style={dialogStyles.body}>
             {remote ? (
               <Remote
                 remote={remote}
@@ -284,7 +300,7 @@ export class RepositorySettings extends React.Component<
               <NoRemote onPublish={this.onPublish} />
             )}
             {this.renderAccount()}
-          </Modal.Body>
+          </Flex>
         )
       }
       case RepositorySettingsTab.IgnoredFiles: {
@@ -418,11 +434,13 @@ export class RepositorySettings extends React.Component<
     const options = [
       { value: '', label: '未关联账户' },
       ...(identity !== null && signedOut
-        ? [{
-            value: this.getAccountOptionValue(identity),
-            label: `${this.getAccountLabel(identity)}（已退出登录）`,
-            disabled: true,
-          }]
+        ? [
+            {
+              value: this.getAccountOptionValue(identity),
+              label: `${this.getAccountLabel(identity)}（已退出登录）`,
+              disabled: true,
+            },
+          ]
         : []),
       ...this.eligibleAccounts.map(account => ({
         value: this.getAccountOptionValue(account),
@@ -431,33 +449,31 @@ export class RepositorySettings extends React.Component<
     ]
 
     return (
-      <Flex
-        className="repository-account-settings"
-        vertical={true}
-        gap={token.marginXS}
+      <Form.Item
+        className="repository-account-field"
+        label="账户"
+        htmlFor="repository-account-select"
+        style={{ marginBottom: 0 }}
+        extra={
+          <>
+            此账户用于 GitHub API 请求和 HTTPS 身份验证。
+            {this.props.commitIdentitySettings?.mode === 'desktop'
+              ? '选择账户也会决定 GitHub Desktop 使用的提交身份。'
+              : '选择账户不会更改 Git 提交作者的姓名或邮箱。'}
+          </>
+        }
       >
-        <Form.Item
-          className="repository-account-field"
-          label="账户"
-          style={{ marginBottom: 0 }}
-        >
-          <Select
-            value={
-              identity === null
-                ? ''
-                : this.getAccountOptionValue(this.selectedAccount ?? identity)
-            }
-            onChange={this.onAccountChanged}
-            options={options}
-          />
-        </Form.Item>
-        <Typography.Text type="secondary">
-          此账户用于 GitHub API 请求和 HTTPS 身份验证。
-          {this.props.commitIdentitySettings?.mode === 'desktop'
-            ? '选择账户也会决定 GitHub Desktop 使用的提交身份。'
-            : '选择账户不会更改 Git 提交作者的姓名或邮箱。'}
-        </Typography.Text>
-      </Flex>
+        <Select
+          id="repository-account-select"
+          value={
+            identity === null
+              ? ''
+              : this.getAccountOptionValue(this.selectedAccount ?? identity)
+          }
+          onChange={this.onAccountChanged}
+          options={options}
+        />
+      </Form.Item>
     )
   }
 

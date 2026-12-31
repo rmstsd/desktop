@@ -1,8 +1,7 @@
-import { Radio } from '../lib/antd-ui/radio'
-import { Label } from '../lib/antd-ui/label'
-import { RadioGroup } from '../lib/antd-ui/radio-group'
+import { Flex, Radio } from 'antd'
+import { dialogStyles } from '../lib/antd-theme'
 import { controlAttributes } from '../lib/aria-types'
-import { Modal } from '../lib/antd-ui/modal'
+
 import * as React from 'react'
 
 import { Account } from '../../models/account'
@@ -41,9 +40,6 @@ export class GitConfig extends React.Component<IGitConfigProps> {
     account ? [account] : []
   )
 
-  private onGitConfigLocationChanged = (value: GitConfigLocation) => {
-    this.props.onGitConfigLocationChanged(value)
-  }
   private renderConfigOptionLabel = (key: GitConfigLocation) => {
     switch (key) {
       case GitConfigLocation.Global:
@@ -59,7 +55,7 @@ export class GitConfig extends React.Component<IGitConfigProps> {
     const identity = this.props.managedCommitIdentity
     if (this.props.managedCommitIdentityEnabled) {
       return (
-        <Modal.Body className="dialog-content">
+        <Flex className="dialog-content" vertical style={dialogStyles.body}>
           <h2>GitHub Desktop 负责管理此仓库的提交身份</h2>
           {identity === undefined ? (
             <p role="alert">请先登录此仓库关联的账户，以初始化提交身份。</p>
@@ -73,7 +69,7 @@ export class GitConfig extends React.Component<IGitConfigProps> {
             ”的“Git”选项卡中编辑此账户的提交身份。外部应用仍会使用此仓库现有的
             Git 配置。
           </p>
-        </Modal.Body>
+        </Flex>
       )
     }
     const configOptions = [GitConfigLocation.Global, GitConfigLocation.Local]
@@ -82,40 +78,28 @@ export class GitConfig extends React.Component<IGitConfigProps> {
       GitConfigLocation.Global
 
     return (
-      <Modal.Body className="dialog-content">
+      <Flex className="dialog-content" vertical style={dialogStyles.body}>
         <div className="advanced-section repository-git-config-settings">
           <h2 id="git-config-heading">此仓库使用的 Git 配置</h2>
           <div className="row-component repository-git-config-options">
-            <RadioGroup
-              value={String(selectionOption)}
-              onChange={value => {
-                const selected = configOptions.find(
-                  option => String(option) === value
-                )
-                if (selected !== undefined) {
-                  this.onGitConfigLocationChanged(selected)
-                }
-              }}
+            <Radio.Group
+              value={selectionOption}
               {...controlAttributes({ labelledby: 'git-config-heading' })}
+              onChange={event =>
+                this.props.onGitConfigLocationChanged(event.target.value)
+              }
             >
               {configOptions.map(key => (
                 <Radio
                   className="radio-button-component"
                   key={key}
-                  value={String(key)}
-                  inputRef={input => {
-                    if (input) input.tabIndex = key === selectionOption ? 0 : -1
-                  }}
+                  value={key}
+                  tabIndex={key === selectionOption ? 0 : -1}
                 >
-                  <Radio.Content>
-                    <Radio.Control>
-                      <Radio.Indicator />
-                    </Radio.Control>
-                    <Label>{this.renderConfigOptionLabel(key)}</Label>
-                  </Radio.Content>
+                  {this.renderConfigOptionLabel(key)}
                 </Radio>
               ))}
-            </RadioGroup>
+            </Radio.Group>
           </div>
           <GitConfigUserForm
             email={
@@ -135,7 +119,7 @@ export class GitConfig extends React.Component<IGitConfigProps> {
             isLoadingGitConfig={this.props.isLoadingGitConfig}
           />
         </div>
-      </Modal.Body>
+      </Flex>
     )
   }
 }

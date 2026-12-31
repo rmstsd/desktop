@@ -1,9 +1,9 @@
-import { Button, Form } from 'antd'
+import { Button, Flex, Form, Typography } from 'antd'
+import { dialogStyles } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
-import { Modal } from '../lib/antd-ui/modal'
 import * as React from 'react'
 
 interface IAddSSHHostProps {
@@ -29,10 +29,14 @@ export class AddSSHHost extends React.Component<IAddSSHHostProps> {
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 验证 SSH 主机身份
-              </Modal.Heading>
+              </Typography.Title>
               <Button
                 type="text"
                 size="small"
@@ -41,9 +45,13 @@ export class AddSSHHost extends React.Component<IAddSSHHostProps> {
                 icon={<Octicon symbol={closeIcon} />}
                 onClick={dismiss}
               />
-            </Modal.Header>
+            </Flex>
             <Form layout="vertical" onFinish={() => submit()}>
-              <Modal.Body className="dialog-content">
+              <Flex
+                className="dialog-content"
+                vertical
+                style={dialogStyles.body}
+              >
                 <p>
                   无法验证主机“{this.props.host}”（{this.props.ip}）的身份。
                 </p>
@@ -51,13 +59,13 @@ export class AddSSHHost extends React.Component<IAddSSHHostProps> {
                   {this.props.keyType} 密钥指纹为 {this.props.fingerprint}。
                 </p>
                 <p>确定要继续连接吗？</p>
-              </Modal.Body>
-              <Modal.Footer className="dialog-footer">
+              </Flex>
+              <Flex className="dialog-footer" style={dialogStyles.footer}>
                 <Button onClick={dismiss}>取消</Button>
                 <Button type="primary" htmlType="submit">
                   继续连接
                 </Button>
-              </Modal.Footer>
+              </Flex>
             </Form>
           </>
         )}

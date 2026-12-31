@@ -1,4 +1,4 @@
-import { Disclosure } from '../lib/antd-ui/disclosure'
+import { Collapse, Flex } from 'antd'
 import * as React from 'react'
 import {
   ValidTutorialStep,
@@ -35,17 +35,26 @@ export class TutorialStepInstructions extends React.Component<ITutorialStepInstr
   public render() {
     return (
       <li key={this.props.sectionId}>
-        <Disclosure
-          isExpanded={
+        <Collapse
+          ghost
+          activeKey={
             this.props.sectionId === this.props.currentlyOpenSectionId
+              ? ['step']
+              : []
           }
-          onExpandedChange={this.onExpandedChange}
-        >
-          {this.renderSummary()}
-          <Disclosure.Content>
-            <div className="contents tutorial-step-content">{this.props.children}</div>
-          </Disclosure.Content>
-        </Disclosure>
+          onChange={keys => this.onExpandedChange(keys.length > 0)}
+          items={[
+            {
+              key: 'step',
+              label: this.renderSummary(),
+              children: (
+                <div className="contents tutorial-step-content">
+                  {this.props.children}
+                </div>
+              ),
+            },
+          ]}
+        />
       </li>
     )
   }
@@ -60,14 +69,12 @@ export class TutorialStepInstructions extends React.Component<ITutorialStepInstr
       this.props.currentlyOpenSectionId === this.props.sectionId &&
       this.props.isNextStepTodo(this.props.sectionId)
     return (
-      <Disclosure.Heading className="step-heading">
-        <Disclosure.Trigger>
-          {this.renderTutorialStepIcon()}
-          <span className="summary-text">{this.props.summaryText}</span>
-          {!shouldShowSkipLink && <Disclosure.Indicator />}
-        </Disclosure.Trigger>
+      <Flex className="step-heading" align="center">
+        {this.renderTutorialStepIcon()}
+        <span className="summary-text">{this.props.summaryText}</span>
+
         {shouldShowSkipLink && this.props.skipLinkButton}
-      </Disclosure.Heading>
+      </Flex>
     )
   }
 

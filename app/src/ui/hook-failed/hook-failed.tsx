@@ -1,9 +1,9 @@
-import { Button, Form } from 'antd'
+import { Button, Flex, Form, Typography } from 'antd'
+import { dialogStyles } from '../lib/antd-theme'
 import { DialogPreferredFocusClassName, ModalHost } from '../window/modal-host'
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
-import { Modal } from '../lib/antd-ui/modal'
 import * as React from 'react'
 
 import { Terminal } from '../terminal'
@@ -39,10 +39,14 @@ export class HookFailed extends React.Component<IHookFailedProps> {
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 {this.props.hookName} 钩子执行失败
-              </Modal.Heading>
+              </Typography.Title>
               <Button
                 type="text"
                 size="small"
@@ -51,9 +55,13 @@ export class HookFailed extends React.Component<IHookFailedProps> {
                 icon={<Octicon symbol={closeIcon} />}
                 onClick={dismiss}
               />
-            </Modal.Header>
+            </Flex>
             <Form layout="vertical">
-              <Modal.Body className="dialog-content">
+              <Flex
+                className="dialog-content"
+                vertical
+                style={dialogStyles.body}
+              >
                 <p id="hook-failure-message">
                   要中止当前操作，还是忽略钩子错误并继续？
                 </p>
@@ -62,9 +70,9 @@ export class HookFailed extends React.Component<IHookFailedProps> {
                   rows={15}
                   cols={80}
                 />
-              </Modal.Body>
+              </Flex>
 
-              <Modal.Footer className="dialog-footer">
+              <Flex className="dialog-footer" style={dialogStyles.footer}>
                 <Button
                   className={DialogPreferredFocusClassName}
                   onClick={dismiss}
@@ -74,7 +82,7 @@ export class HookFailed extends React.Component<IHookFailedProps> {
                 <Button type="primary" onClick={() => submit()}>
                   忽略并继续
                 </Button>
-              </Modal.Footer>
+              </Flex>
             </Form>
           </>
         )}

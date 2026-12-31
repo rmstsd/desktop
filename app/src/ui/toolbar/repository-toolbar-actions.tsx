@@ -1,4 +1,4 @@
-import { Divider, Flex, Grid } from 'antd'
+import { Divider, Flex } from 'antd'
 import { ActionButton } from './action-button'
 import { desktopToken as token } from '../lib/antd-theme'
 import { Octicon } from '../octicons'
@@ -12,7 +12,7 @@ import { IPushPullButtonsProps, PushPullButtons } from './push-pull-button'
 
 interface IRepositoryToolbarActionsProps extends Omit<
   IPushPullButtonsProps,
-  'disabled' | 'compact'
+  'disabled'
 > {
   readonly onCreateBranch: () => void
 }
@@ -22,7 +22,6 @@ export function RepositoryToolbarActions({
   ...props
 }: IRepositoryToolbarActionsProps) {
   const { dispatcher, repository, repositoryState } = props
-  const compact = !Grid.useBreakpoint().lg
   const { branchesState, changesState } = repositoryState
   const { workingDirectory } = changesState
   const locked = areBranchActionsLocked(repository, repositoryState)
@@ -38,28 +37,19 @@ export function RepositoryToolbarActions({
 
   return (
     <Flex className="repository-toolbar-actions" align="center">
-      <PushPullButtons
-        {...props}
-        key={repository.id}
-        compact={compact}
-        disabled={locked}
-      />
+      <PushPullButtons {...props} key={repository.id} disabled={locked} />
       <Divider className="toolbar-divider" orientation="vertical" />
       <ActionButton
         label="新建分支"
-        compact={compact}
         icon={<Octicon symbol={octicons.gitBranch} height={token.fontSizeLG} />}
         disabled={locked || branchesState.tip.kind === TipState.Unborn}
         onClick={onCreateBranch}
-        title={compact ? '新建分支' : undefined}
       />
       <ActionButton
         label="贮藏"
-        compact={compact}
         icon={<Octicon symbol={octicons.archive} height={token.fontSizeLG} />}
         disabled={!canStash}
         onClick={stash}
-        title={compact ? '贮藏' : undefined}
       />
     </Flex>
   )

@@ -1,9 +1,7 @@
-import { Button } from '../lib/antd-ui/button'
-import { Link } from '../lib/antd-ui/link'
+import { Button, Checkbox, Flex, Typography } from 'antd'
+import { dialogStyles } from '../lib/antd-theme'
 import { openExternalLink } from '../lib/open-external-link'
-import { Checkbox } from '../lib/antd-ui/checkbox'
-import { Label } from '../lib/antd-ui/label'
-import { Modal } from '../lib/antd-ui/modal'
+
 import * as React from 'react'
 
 import {
@@ -45,33 +43,25 @@ export class Notifications extends React.Component<
     this.updateNotificationsState()
   }
 
-  private onNotificationsEnabledChanged = (checked: boolean) => {
-    this.props.onNotificationsEnabledChanged(checked)
-  }
-
   public render() {
     return (
-      <Modal.Body className="dialog-content">
+      <Flex className="dialog-content" vertical style={dialogStyles.body}>
         <div className="advanced-section preferences-notification-settings">
           <h2>通知</h2>
           <Checkbox
             className="checkbox-component"
-            isSelected={this.props.notificationsEnabled}
-            onChange={this.onNotificationsEnabledChanged}
-            onDoubleClick={event => event.stopPropagation()}
+            checked={this.props.notificationsEnabled}
+            onChange={event =>
+              this.props.onNotificationsEnabledChanged(event.target.checked)
+            }
           >
-            <Checkbox.Content>
-              <Checkbox.Control>
-                <Checkbox.Indicator />
-              </Checkbox.Control>
-              <Label>启用通知</Label>
-            </Checkbox.Content>
+            启用通知
           </Checkbox>
           <p className="settings-description">
             在当前仓库发生重要事件时显示通知。{this.renderNotificationHint()}
           </p>
         </div>
-      </Modal.Body>
+      </Flex>
     )
   }
 
@@ -109,7 +99,7 @@ export class Notifications extends React.Component<
         <>
           要接收 GitHub Desktop 的通知，请先
           <Button
-            variant="ghost"
+            type="text"
             className="link-button-component"
             onClick={this.onGrantNotificationPermission}
           >
@@ -129,14 +119,14 @@ export class Notifications extends React.Component<
     if (warnNotificationsDenied) {
       return (
         <span className="setting-hint-warning preferences-notification-permission-warning">
-          <span className="warning-icon">⚠️</span> GitHub Desktop 无权发送通知。请在
-          <Link
+          <span className="warning-icon">⚠️</span> GitHub Desktop
+          无权发送通知。请在
+          <Typography.Link
             href={notificationSettingsURL}
-            className="link-button-component"
             onClick={openExternalLink}
           >
             通知设置
-          </Link>
+          </Typography.Link>
           中允许发送通知。
         </span>
       )
@@ -147,13 +137,12 @@ export class Notifications extends React.Component<
     return (
       <>
         请在
-        <Link
+        <Typography.Link
           href={notificationSettingsURL}
-          className="link-button-component"
           onClick={openExternalLink}
         >
           通知设置
-        </Link>
+        </Typography.Link>
         中确认 GitHub Desktop 的通知{verb}。
       </>
     )

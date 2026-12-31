@@ -1,6 +1,4 @@
-import { Tooltip } from './lib/antd-ui/tooltip'
-import { ProgressBar } from './lib/antd-ui/progress-bar'
-
+import { Progress, Tooltip } from 'antd'
 import * as React from 'react'
 
 import { CloningRepository } from '../models/cloning-repository'
@@ -30,28 +28,25 @@ export class CloningRepositoryView extends React.Component<
           <Octicon symbol={octicons.desktopDownload} />
           <div className="title">正在克隆 {this.props.repository.name}</div>
         </div>
-        <ProgressBar
-          value={progressValue}
-          maxValue={1}
-          isIndeterminate={progressValue == null}
+        <Progress
+          percent={progressValue == null ? 50 : progressValue * 100}
+          showInfo={false}
+          size="small"
+          status={progressValue == null ? 'active' : 'normal'}
+        />
+        <Tooltip
+          title={
+            !this.props.progress.description ? null : (
+              <div className="tooltip-content">
+                {this.props.progress.description}
+              </div>
+            )
+          }
+          mouseEnterDelay={0.4}
         >
-          <ProgressBar.Track>
-            <ProgressBar.Fill />
-          </ProgressBar.Track>
-        </ProgressBar>
-        <Tooltip delay={400} isDisabled={!this.props.progress.description}>
-          <Tooltip.Trigger
-            role="presentation"
-            tabIndex={-1}
-            className="details"
-          >
+          <span role="presentation" tabIndex={-1} className="details">
             {this.props.progress.description}
-          </Tooltip.Trigger>
-          <Tooltip.Content>
-            <div className="tooltip-content">
-              {this.props.progress.description}
-            </div>
-          </Tooltip.Content>
+          </span>
         </Tooltip>
       </UiView>
     )

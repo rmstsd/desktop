@@ -1,15 +1,12 @@
-import { Button } from 'antd'
-import { Chip } from '../lib/antd-ui/chip'
+import { Button, Flex, Form, Typography } from 'antd'
+import { dialogStyles } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
-import { Modal } from '../lib/antd-ui/modal'
 import { cancelOnSubmit, confirmAction } from '../dialog/form-actions'
 import * as React from 'react'
-
 
 import { IBYOKProvider } from '../../lib/copilot/byok'
 
@@ -37,10 +34,14 @@ export class ConfirmDeleteCopilotBYOKProviderDialog extends React.Component<ICon
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 移除自定义提供商
-              </Modal.Heading>
+              </Typography.Title>
               <Button
                 type="text"
                 size="small"
@@ -50,31 +51,31 @@ export class ConfirmDeleteCopilotBYOKProviderDialog extends React.Component<ICon
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content">
-                  <p id="confirm-delete-copilot-byok-provider-message">
-                    确定要移除自定义提供商
-                    <Chip
-                      className="ref-component"
-                      size="sm"
-                      variant="soft"
-                      render={props => <em {...props} />}
-                    >
-                      {this.props.provider.name}
-                    </Chip>
-                    吗？
-                    {this.renderSecretConsequence()}
-                  </p>
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer button-group destructive">
-                  <Button htmlType="submit" onClickCapture={cancelOnSubmit}>
-                    取消
-                  </Button>
-                  <Button type="primary" onClick={confirmAction}>移除</Button>
-                </Modal.Footer>
-              </Fieldset>
+            </Flex>
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
+              <Flex
+                className="dialog-content"
+                vertical
+                style={dialogStyles.body}
+              >
+                <p id="confirm-delete-copilot-byok-provider-message">
+                  确定要移除自定义提供商
+                  <em>{this.props.provider.name}</em>
+                  吗？
+                  {this.renderSecretConsequence()}
+                </p>
+              </Flex>
+              <Flex
+                className="dialog-footer button-group destructive"
+                style={dialogStyles.footer}
+              >
+                <Button htmlType="submit" onClickCapture={cancelOnSubmit}>
+                  取消
+                </Button>
+                <Button type="primary" onClick={confirmAction}>
+                  移除
+                </Button>
+              </Flex>
             </Form>
           </>
         )}

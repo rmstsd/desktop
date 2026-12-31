@@ -1,6 +1,5 @@
-import { mergeRefs } from '../lib/merge-utils'
-import { Tooltip } from '../lib/antd-ui/tooltip'
-import { whenClipped } from '../lib/when-clipped'
+import { Tooltip } from 'antd'
+
 import * as React from 'react'
 import { IAutocompletionProvider } from './index'
 import { IssuesStore, IIssueHit } from '../../lib/stores/issues-store'
@@ -13,9 +12,7 @@ import { ThrottledScheduler } from '../lib/throttled-scheduler'
 const UpdateIssuesThrottleInterval = 1000 * 60
 
 /** The autocompletion provider for issues in a GitHub repository. */
-export class IssuesAutocompletionProvider
-  implements IAutocompletionProvider<IIssueHit>
-{
+export class IssuesAutocompletionProvider implements IAutocompletionProvider<IIssueHit> {
   public readonly kind = 'issue'
 
   private readonly issuesStore: IssuesStore
@@ -85,35 +82,24 @@ function IssueSuggestion({
   React.useLayoutEffect(() => {
     const el = title.current
     setTitleClipped(!!el && el.scrollWidth > el.clientWidth)
-  }, [item.title, selected])
+  }, [item.title, selected, hovered])
   return (
     <div className="issue" key={item.number}>
       <span className="number">#{item.number}</span>&nbsp;
       <Tooltip
-        delay={400}
-        isDisabled={!item.title}
-        isOpen={selected ? isTitleClipped : hovered}
+        title={item.title}
+        mouseEnterDelay={0.4}
+        open={isTitleClipped && (selected || hovered)}
         onOpenChange={setHovered}
       >
-        <Tooltip.Trigger
+        <div
           role="presentation"
           tabIndex={-1}
-          render={props => (
-            <div
-              {...props}
-              className="title issue-suggestion-title"
-              ref={mergeRefs(props.ref, title)}
-              onMouseEnter={whenClipped(props.onMouseEnter)}
-              onPointerEnter={whenClipped(props.onPointerEnter)}
-              onFocus={whenClipped(props.onFocus)}
-            />
-          )}
+          className="title issue-suggestion-title"
+          ref={title}
         >
           {item.title}
-        </Tooltip.Trigger>
-        <Tooltip.Content>
-          <div className="tooltip-content">{item.title}</div>
-        </Tooltip.Content>
+        </div>
       </Tooltip>
     </div>
   )

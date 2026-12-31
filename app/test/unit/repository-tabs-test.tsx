@@ -86,19 +86,34 @@ const escape = () =>
 describe('仓库标签排序', () => {
   afterEach(() => localStorage.removeItem(orderKey))
 
-  it('标签间无额外间距或分隔节点，排序后保留选中状态', () => {
-    const { a, b, c, strip } = setup()
-    const adjacent = () => [
-      ...strip.querySelectorAll(
-        '.repository-tab-label + .repository-tab-label'
-      ),
-    ]
+  it('悬浮提示始终显示正斜杠路径', () => {
+    const repo = new Repository('C:\\work/alpha', 4, null, false)
+    const { a } = setup([repo, beta, gamma])
+    assert.equal(a.title, 'C:/work/alpha')
+  })
+
+  it('每个仓库标签后都有独立的 div 分隔线，排序后保留选中状态', () => {
+    const { a, b, c, strip, refresh } = setup()
+    const checkDividers = (...tabs: Element[]) => {
+      const dividers = strip.querySelectorAll(
+        ':scope > div.repository-tab-divider'
+      )
+      assert.equal(dividers.length, tabs.length)
+      assert.deepEqual(
+        [...strip.children],
+        tabs.flatMap((tab, i) => [tab, dividers[i]])
+      )
+    }
     assert.equal(strip.style.gap, '')
-    assert.deepEqual(adjacent(), [b, c])
+    checkDividers(a, b, c)
     assert.ok(b.classList.contains('selected'))
     fireEvent.keyDown(b, { key: 'ArrowLeft', ctrlKey: true, shiftKey: true })
-    assert.deepEqual(adjacent(), [a, c])
+    checkDividers(b, a, c)
     assert.ok(b.classList.contains('selected'))
+    refresh([beta])
+    checkDividers(b)
+    refresh([])
+    checkDividers()
   })
 
   it('拖动标签文字跨过多个标签，预览期间不改顺序，松手后保留当前仓库', () => {
@@ -139,24 +154,33 @@ describe('仓库标签排序', () => {
     assert.equal(a.style.transform, '')
   })
 
-  it('快速松手从实际位置滑到新位置，再次按下时中断归位动画', () => {
+  it('快速松手时标签和分隔线一起归位，再次按下时中断动画', t => {
     const { a, b, c, tabs } = setup()
     const cancel = mock.fn()
     const slide = mock.fn((_frames: Keyframe[]) => ({ cancel }))
-    Object.assign(a, { animate: slide })
+    // jsdom 没有 Web Animations API，分隔线在排序后才会挂载。
+    Object.assign(HTMLElement.prototype, { animate: slide })
+    t.after(() => {
+      Reflect.deleteProperty(HTMLElement.prototype, 'animate')
+    })
     drag(a, 36, 212)
     // jsdom 不计算布局，模拟指针带动标签移动 176px，排序后落在 196px。
     a.getBoundingClientRect = () =>
       new window.DOMRect(tabs()[0] === a ? 176 : 196, 0, 72, 30)
     up(212)
     assert.deepEqual(tabs(), [b, c, a])
-    assert.equal(slide.mock.callCount(), 1)
-    assert.deepEqual(slide.mock.calls[0].arguments[0], [
-      { transform: 'translateX(-20px)' },
-      { transform: 'none' },
-    ])
+    assert.deepEqual(
+      slide.mock.calls.map(call => call.this),
+      [a, a.nextElementSibling]
+    )
+    for (const call of slide.mock.calls) {
+      assert.deepEqual(call.arguments[0], [
+        { transform: 'translateX(-20px)' },
+        { transform: 'none' },
+      ])
+    }
     down(a, 220)
-    assert.equal(cancel.mock.callCount(), 1)
+    assert.equal(cancel.mock.callCount(), 2)
     up(220)
   })
 
@@ -222,7 +246,9 @@ describe('仓库标签排序', () => {
     assert.equal(addButton.getAttribute('title'), null)
     fireEvent.click(addButton)
     assert.equal(add.mock.callCount(), 0)
-    fireEvent.click(await ui.findByRole('button', { name: '新建仓库' }))
+    const create = await ui.findByRole('button', { name: /^新建仓库/ })
+    assert.ok(create.textContent.includes(__DARWIN__ ? '⌘N' : 'Ctrl+N'))
+    fireEvent.click(create)
     assert.equal(add.mock.callCount(), 1)
     assert.equal(add.mock.calls[0].arguments[0], 'create')
     assert.equal(localStorage.getItem(orderKey), null)

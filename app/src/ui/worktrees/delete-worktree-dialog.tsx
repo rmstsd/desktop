@@ -1,20 +1,13 @@
-import { Button } from 'antd'
-import { Chip } from '../lib/antd-ui/chip'
+import { Button, Checkbox, Flex, Form, Spin, Typography } from 'antd'
+import { dialogStyles, formStyles } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
-import { Spinner } from '../lib/antd-ui/spinner'
 
-import { Checkbox } from '../lib/antd-ui/checkbox'
-import { Label } from '../lib/antd-ui/label'
-import { Modal } from '../lib/antd-ui/modal'
 import { cancelOnSubmit, confirmAction } from '../dialog/form-actions'
 import * as React from 'react'
 import * as Path from 'path'
-
-
 
 import { Repository } from '../../models/repository'
 import { IDeleteWorktreeOptions } from '../../models/worktree'
@@ -68,11 +61,15 @@ export class DeleteWorktreeDialog extends React.Component<
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 {title}
-              </Modal.Heading>
-              {this.state.isDeleting && <Spinner className="icon" size="sm" />}
+              </Typography.Title>
+              {this.state.isDeleting && <Spin size="small" />}
               <Button
                 type="text"
                 size="small"
@@ -82,51 +79,55 @@ export class DeleteWorktreeDialog extends React.Component<
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset
-                render={props => (
-                  <fieldset {...props} disabled={this.state.isDeleting} />
-                )}
+            </Flex>
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
+              <fieldset
+                disabled={this.state.isDeleting}
+                style={formStyles.fieldset}
               >
-                <Modal.Body className="dialog-content">
+                <Flex
+                  className="dialog-content"
+                  vertical
+                  style={dialogStyles.body}
+                >
                   <p id="delete-worktree-confirmation">
                     {isMissing ? (
                       <>
-                        工作树 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{name}</Chip>{' '}
+                        工作树 <em>{name}</em>{' '}
                         的文件夹已不存在。要将它从此仓库移除吗？
                       </>
                     ) : (
                       <>
-                        确定要删除工作树 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{name}</Chip> 吗？
+                        确定要删除工作树 <em>{name}</em> 吗？
                       </>
                     )}
                   </p>
                   {!isMissing && (
                     <Checkbox
                       className="checkbox-component"
-                      isSelected={!this.state.confirmWorktreeRemoval}
-                      onChange={this.onConfirmWorktreeRemovalChanged}
-                      onDoubleClick={event => event.stopPropagation()}
+                      checked={!this.state.confirmWorktreeRemoval}
+                      onChange={event =>
+                        this.onConfirmWorktreeRemovalChanged(
+                          event.target.checked
+                        )
+                      }
                     >
-                      <Checkbox.Content>
-                        <Checkbox.Control>
-                          <Checkbox.Indicator />
-                        </Checkbox.Control>
-                        <Label>不再显示此提示</Label>
-                      </Checkbox.Content>
+                      不再显示此提示
                     </Checkbox>
                   )}
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer button-group destructive">
+                </Flex>
+                <Flex
+                  className="dialog-footer button-group destructive"
+                  style={dialogStyles.footer}
+                >
                   <Button htmlType="submit" onClickCapture={cancelOnSubmit}>
                     取消
                   </Button>
                   <Button type="primary" onClick={confirmAction}>
                     {isMissing ? '移除' : '删除'}
                   </Button>
-                </Modal.Footer>
-              </Fieldset>
+                </Flex>
+              </fieldset>
             </Form>
           </>
         )}

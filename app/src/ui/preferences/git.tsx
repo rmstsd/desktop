@@ -1,27 +1,25 @@
-import { Chip } from '../lib/antd-ui/chip'
+import {
+  Button,
+  Checkbox,
+  Flex,
+  Form,
+  Input,
+  Radio,
+  Select,
+  Tabs,
+  Typography,
+} from 'antd'
+import { dialogStyles, formStyles } from '../lib/antd-theme'
 import { stop as errorIcon } from '../octicons/octicons.generated'
 import { AriaLiveContainer } from '../accessibility/aria-live-container'
 
-import { Tabs } from '../lib/antd-ui/tabs'
-import { Tooltip } from '../lib/antd-ui/tooltip'
-import { whenClipped } from '../lib/when-clipped'
 import { showEditMenu } from '../lib/edit-menu'
-import { TextField } from '../lib/antd-ui/textfield'
-import { Input } from '../lib/antd-ui/input'
-import { Button } from '../lib/antd-ui/button'
-import { Checkbox } from '../lib/antd-ui/checkbox'
-import { Label } from '../lib/antd-ui/label'
+
 import { controlAttributes } from '../lib/aria-types'
-import { ListBox } from '../lib/antd-ui/list-box'
-import { Select } from '../lib/antd-ui/select'
-import { Radio } from '../lib/antd-ui/radio'
-import { RadioGroup } from '../lib/antd-ui/radio-group'
-import { Description } from '../lib/antd-ui/description'
-import { Modal } from '../lib/antd-ui/modal'
+
 import * as React from 'react'
 
 import { RefNameTextBox } from '../lib/ref-name-text-box'
-
 
 import {
   Account,
@@ -107,34 +105,18 @@ export class Git extends React.Component<IGitProps, IGitState> {
     this.props.onSelectedTabIndexChanged?.(index)
   }
 
-  private onEnableGitHookEnvChanged = (checked: boolean) => {
-    this.props.onEnableGitHookEnvChanged(checked)
-  }
-
-  private onCacheGitHookEnvChanged = (checked: boolean) => {
-    this.props.onCacheGitHookEnvChanged(checked)
-  }
-
-  private onSelectedShellChanged = (value: string) => {
-    this.props.onSelectedShellChanged(value)
-  }
-
   private renderHooksSettings() {
     return (
       <>
         <Checkbox
           className="checkbox-component"
-          isSelected={this.props.enableGitHookEnv}
-          onChange={this.onEnableGitHookEnvChanged}
-          onDoubleClick={event => event.stopPropagation()}
+          checked={this.props.enableGitHookEnv}
           {...controlAttributes({ describedby: 'git-hooks-env-description' })}
+          onChange={event =>
+            this.props.onEnableGitHookEnvChanged(event.target.checked)
+          }
         >
-          <Checkbox.Content>
-            <Checkbox.Control>
-              <Checkbox.Indicator />
-            </Checkbox.Control>
-            <Label>从 Shell 加载 Git 钩子所需的环境变量</Label>
-          </Checkbox.Content>
+          从 Shell 加载 Git 钩子所需的环境变量
         </Checkbox>
         <p id="git-hooks-env-description" className="settings-description">
           启用后，GitHub Desktop 会在执行 Git 钩子时尝试从 Shell
@@ -143,58 +125,40 @@ export class Git extends React.Component<IGitProps, IGitState> {
         </p>
 
         {this.props.enableGitHookEnv && __WIN32__ && (
-          <>
+          <Form.Item
+            layout="vertical"
+            htmlFor="selected-shell-select"
+            label="加载环境变量时使用的 Shell"
+            style={formStyles.item}
+          >
             <Select
               className="select-component git-hook-shell-select"
-              value={this.props.selectedShell ?? null}
-              onChange={key => {
-                if (key !== null) {
-                  this.onSelectedShellChanged(String(key))
-                }
-              }}
-            >
-              <Label>加载环境变量时使用的 Shell</Label>
-              <Select.Trigger>
-                <Select.Value />
-                <Select.Indicator />
-              </Select.Trigger>
-              <Select.Popover>
-                <ListBox>
-                  {windowsShells
-                    .map(s => ({ key: s, title: shellFriendlyNames[s] }))
-                    .map(s => (
-                      <ListBox.Item
-                        key={s.key}
-                        id={String(s.key)}
-                        textValue={String(s.title)}
-                      >
-                        {s.title}
-                        <ListBox.ItemIndicator />
-                      </ListBox.Item>
-                    ))}
-                </ListBox>
-              </Select.Popover>
-            </Select>
-          </>
+              size="small"
+              style={{ minWidth: '10em' }}
+              value={this.props.selectedShell}
+              onChange={this.props.onSelectedShellChanged}
+              options={windowsShells.map(shell => ({
+                value: shell,
+                label: shellFriendlyNames[shell],
+              }))}
+              id="selected-shell-select"
+            />
+          </Form.Item>
         )}
 
         {this.props.enableGitHookEnv && (
           <>
             <Checkbox
               className="checkbox-component"
-              isSelected={this.props.cacheGitHookEnv}
-              onChange={this.onCacheGitHookEnvChanged}
-              onDoubleClick={event => event.stopPropagation()}
+              checked={this.props.cacheGitHookEnv}
               {...controlAttributes({
                 describedby: 'git-hooks-cache-description',
               })}
+              onChange={event =>
+                this.props.onCacheGitHookEnvChanged(event.target.checked)
+              }
             >
-              <Checkbox.Content>
-                <Checkbox.Control>
-                  <Checkbox.Indicator />
-                </Checkbox.Control>
-                <Label>缓存 Git 钩子的环境变量</Label>
-              </Checkbox.Content>
+              缓存 Git 钩子的环境变量
             </Checkbox>
 
             <div
@@ -211,27 +175,24 @@ export class Git extends React.Component<IGitProps, IGitState> {
 
   public render() {
     return (
-      <Modal.Body className="dialog-content git-preferences">
+      <Flex
+        className="dialog-content git-preferences"
+        vertical
+        style={dialogStyles.body}
+      >
         <Tabs
-          className="desktop-tabs git-preferences-tabs"
-          orientation="horizontal"
-          selectedKey={this.selectedTabIndex}
-          onSelectionChange={key => this.onTabClicked(Number(key))}
-        >
-          <Tabs.List className="tab-bar tabs">
-            <Tabs.Tab id={0} className="tab-bar-item">
-              <span>作者</span>
-            </Tabs.Tab>
-            <Tabs.Tab id={1} className="tab-bar-item">
-              <span>默认分支</span>
-            </Tabs.Tab>
-            <Tabs.Tab id={2} className="tab-bar-item">
-              <span>钩子</span>
-            </Tabs.Tab>
-          </Tabs.List>
-        </Tabs>
+          className="tabbed-content desktop-tabs git-preferences-tabs"
+          size="small"
+          activeKey={String(this.selectedTabIndex)}
+          onChange={key => this.onTabClicked(Number(key))}
+          items={[
+            { key: '0', label: '作者' },
+            { key: '1', label: '默认分支' },
+            { key: '2', label: '钩子' },
+          ]}
+        />
         <div className="git-preferences-content">{this.renderCurrentTab()}</div>
-      </Modal.Body>
+      </Flex>
     )
   }
 
@@ -251,44 +212,33 @@ export class Git extends React.Component<IGitProps, IGitState> {
     return (
       <>
         <h2 id="commit-identity-management">提交时使用的姓名和邮箱</h2>
-        <RadioGroup
+        <Radio.Group
           className="commit-identity-mode"
-          value={String(this.props.commitIdentityMode)}
-          onChange={value => {
-            const selected = (['git', 'desktop'] as const).find(
-              option => String(option) === value
-            )
-            if (selected !== undefined) {
-              this.props.onCommitIdentityModeChanged(selected)
-            }
-          }}
+          value={this.props.commitIdentityMode}
           {...controlAttributes({ labelledby: 'commit-identity-management' })}
+          onChange={event =>
+            this.props.onCommitIdentityModeChanged(event.target.value)
+          }
         >
           {(['git', 'desktop'] as const).map(key => (
             <Radio
               className="radio-button-component"
               key={key}
-              value={String(key)}
-              inputRef={input => {
-                if (input)
-                  input.tabIndex =
-                    key === this.props.commitIdentityMode ? 0 : -1
-              }}
+              value={key}
+              tabIndex={key === this.props.commitIdentityMode ? 0 : -1}
             >
-              <Radio.Content>
-                <Radio.Control>
-                  <Radio.Indicator />
-                </Radio.Control>
-                <Label>{this.renderIdentityModeLabel(key)}</Label>
-              </Radio.Content>
+              {this.renderIdentityModeLabel(key)}
               {this.renderIdentityModeDescription(key) && (
-                <Description className="radio-button-description">
+                <Typography.Text
+                  type="secondary"
+                  className="radio-button-description"
+                >
                   {this.renderIdentityModeDescription(key)}
-                </Description>
+                </Typography.Text>
               )}
             </Radio>
           ))}
-        </RadioGroup>
+        </Radio.Group>
         {this.props.commitIdentityMode === 'desktop'
           ? this.renderManagedIdentities()
           : this.renderGitIdentity()}
@@ -304,28 +254,20 @@ export class Git extends React.Component<IGitProps, IGitState> {
       ? '提交时使用 Git 配置中的姓名和邮箱，优先使用仓库的本地配置。这里的更改会更新全局 Git 配置，其他应用也会使用该配置。'
       : '提交时使用仓库关联账户的提交身份。未关联账户的仓库仍使用 Git 配置。'
 
-  private onManageExternalApplicationsChanged = (checked: boolean) => {
-    this.props.onManageExternalApplicationsChanged(checked)
-  }
-
   private renderManagedIdentities() {
     return (
       <>
         <Checkbox
           className="checkbox-component"
-          isSelected={this.props.manageExternalApplications}
-          onChange={this.onManageExternalApplicationsChanged}
-          onDoubleClick={event => event.stopPropagation()}
+          checked={this.props.manageExternalApplications}
           {...controlAttributes({
             describedby: 'external-authorship-description',
           })}
+          onChange={event =>
+            this.props.onManageExternalApplicationsChanged(event.target.checked)
+          }
         >
-          <Checkbox.Content>
-            <Checkbox.Control>
-              <Checkbox.Indicator />
-            </Checkbox.Control>
-            <Label>为外部应用管理提交身份</Label>
-          </Checkbox.Content>
+          为外部应用管理提交身份
         </Checkbox>
         <p
           id="external-authorship-description"
@@ -396,10 +338,9 @@ export class Git extends React.Component<IGitProps, IGitState> {
               </div>
             </div>
             <Button
-              variant="secondary"
+              size="small"
               className="button-component small-button"
-              size="sm"
-              isDisabled={this.props.isLoadingGitConfig}
+              disabled={this.props.isLoadingGitConfig}
               onClick={this.onToggleGitIdentityExpanded}
               {...controlAttributes({
                 expanded: expanded,
@@ -455,9 +396,9 @@ export class Git extends React.Component<IGitProps, IGitState> {
         />
 
         <p id="default-branch-description" className="settings-description">
-          GitHub 的默认分支名称是 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>main</Chip>
+          GitHub 的默认分支名称是 <em>main</em>
           。你可以根据工作流程更改这个名称。如果集成工具仍要求使用原来的默认分支名称，也可以改为{' '}
-          <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>master</Chip>。
+          <em>master</em>。
         </p>
 
         {this.renderEditGlobalGitConfigInfo()}
@@ -470,7 +411,7 @@ export class Git extends React.Component<IGitProps, IGitState> {
       <p className="settings-description">
         这些设置会修改你的
         <Button
-          variant="ghost"
+          type="text"
           className="link-button-component"
           onClick={this.props.onEditGlobalGitConfig}
         >
@@ -545,9 +486,8 @@ function ManagedIdentityRow({
           )}
         </div>
         <Button
-          variant="secondary"
+          size="small"
           className="button-component small-button"
-          size="sm"
           onClick={onToggle}
           {...controlAttributes({
             expanded: expanded,
@@ -597,50 +537,42 @@ function IdentityNameAndEmail({
 }: Pick<IManagedCommitIdentity, 'name' | 'email'>) {
   return (
     <div className="managed-identity-primary">
-      <Tooltip delay={400} isDisabled={!name}>
-        <Tooltip.Trigger
-          role="presentation"
-          tabIndex={-1}
-          className={classNames('managed-identity-name', {
-            missing: name.trim().length === 0,
-          })}
-          render={props => (
-            <span
-              {...props}
-              onMouseEnter={whenClipped(props.onMouseEnter)}
-              onPointerEnter={whenClipped(props.onPointerEnter)}
-              onFocus={whenClipped(props.onFocus)}
-            />
-          )}
-        >
-          {name.trim().length > 0 ? name : '未设置姓名'}
-        </Tooltip.Trigger>
-        <Tooltip.Content>
-          <div className="tooltip-content git-identity-name-tooltip">{name}</div>
-        </Tooltip.Content>
-      </Tooltip>
-      <Tooltip delay={400} isDisabled={!email}>
-        <Tooltip.Trigger
-          role="presentation"
-          tabIndex={-1}
-          className={classNames('managed-identity-email', {
-            missing: email.trim().length === 0,
-          })}
-          render={props => (
-            <span
-              {...props}
-              onMouseEnter={whenClipped(props.onMouseEnter)}
-              onPointerEnter={whenClipped(props.onPointerEnter)}
-              onFocus={whenClipped(props.onFocus)}
-            />
-          )}
-        >
-          {email.trim().length > 0 ? email : '未设置邮箱'}
-        </Tooltip.Trigger>
-        <Tooltip.Content>
-          <div className="tooltip-content git-identity-email-tooltip">{email}</div>
-        </Tooltip.Content>
-      </Tooltip>
+      <Typography.Text
+        className={classNames('managed-identity-name', {
+          missing: name.trim().length === 0,
+        })}
+        ellipsis={{
+          tooltip: {
+            title: (
+              <div className="tooltip-content git-identity-name-tooltip">
+                {name}
+              </div>
+            ),
+            mouseEnterDelay: 0.4,
+          },
+        }}
+        style={{ minWidth: 0, color: 'inherit' }}
+      >
+        {name.trim().length > 0 ? name : '未设置姓名'}
+      </Typography.Text>
+      <Typography.Text
+        className={classNames('managed-identity-email', {
+          missing: email.trim().length === 0,
+        })}
+        ellipsis={{
+          tooltip: {
+            title: (
+              <div className="tooltip-content git-identity-email-tooltip">
+                {email}
+              </div>
+            ),
+            mouseEnterDelay: 0.4,
+          },
+        }}
+        style={{ minWidth: 0, color: 'inherit' }}
+      >
+        {email.trim().length > 0 ? email : '未设置邮箱'}
+      </Typography.Text>
     </div>
   )
 }
@@ -667,41 +599,44 @@ function ManagedIdentityField({
   const descriptionId = `${id}-description`
   return (
     <div className="managed-identity-field">
-      <TextField
-        className="text-box-component"
-        onChange={onValueChanged}
-        isRequired
-        value={value}
-        {...controlAttributes({ describedby: descriptionId })}
+      <Form.Item
+        layout="vertical"
+        label={label}
+        htmlFor={`${id}-input`}
+        style={formStyles.item}
       >
-        <Label>{label}</Label>
         <Input
           autoFocus={autoFocus}
           spellCheck={false}
           onContextMenu={showEditMenu}
+          value={value}
+          onChange={event => onValueChanged(event.currentTarget.value)}
+          id={`${id}-input`}
         />
-      </TextField>
+      </Form.Item>
       {error !== undefined ? (
         <>
           {' '}
-          <Description
+          <Typography.Text
+            type="secondary"
             id={descriptionId}
             className="input-description input-description-error"
           >
             <Octicon symbol={errorIcon} />
             <span className="input-description-content">{error}</span>
-          </Description>
+          </Typography.Text>
           <AriaLiveContainer message={error} trackedUserInput={value} />
         </>
       ) : (
-        <Description
+        <Typography.Text
+          type="secondary"
           id={descriptionId}
           className="input-description input-description-caption"
         >
           <span className="input-description-content">
             {overridden ? '自定义' : '来自个人资料'}
           </span>
-        </Description>
+        </Typography.Text>
       )}
     </div>
   )

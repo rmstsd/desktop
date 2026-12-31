@@ -352,8 +352,6 @@ export class RepositoryView extends React.Component<
         ? this.props.state.commitLookup.get(mostRecentLocalCommitSHA)
         : null) || null
 
-    const availableWidth = this.workspaceListWidth - token.lineWidth
-
     const scrollTop =
       this.previousSection === RepositorySectionTab.History
         ? this.changesListScrollTop
@@ -373,7 +371,6 @@ export class RepositoryView extends React.Component<
         commitAuthor={this.props.state.commitAuthor}
         mostRecentLocalCommit={mostRecentLocalCommit}
         issuesStore={this.props.issuesStore}
-        availableWidth={availableWidth}
         gitHubUserStore={this.props.gitHubUserStore}
         isCommitting={
           this.props.state.isCommitting ||

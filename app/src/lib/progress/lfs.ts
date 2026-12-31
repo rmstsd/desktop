@@ -1,4 +1,5 @@
 import { getTempFilePath } from '../file-system'
+import { formatPath } from '../path'
 import { IGitProgress, IGitProgressInfo, IGitOutput } from './git'
 import { formatBytes } from '../../ui/lib/bytes'
 import { open } from 'fs/promises'
@@ -97,13 +98,14 @@ export class GitLFSProgressParser {
     )} / ${formatBytes(totalEstimated, 1)}`
 
     const verb = this.directionToHumanFacingVerb(direction)
+    const displayPath = formatPath(fileName)
     const info: IGitProgressInfo = {
-      title: `${verb} "${fileName}"`,
+      title: `${verb} "${displayPath}"`,
       value: totalTransferred,
       total: totalEstimated,
       percent: 0,
       done: false,
-      text: `${verb} ${fileName} (${finishedFiles} out of an estimated ${fileCount} completed, ${transferProgress})`,
+      text: `${verb} ${displayPath} (${finishedFiles} out of an estimated ${fileCount} completed, ${transferProgress})`,
     }
 
     return {

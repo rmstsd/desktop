@@ -16,7 +16,7 @@ import * as Path from 'path'
 import { Dispatcher } from '../dispatcher'
 import { IMenuItem } from '../../lib/menu-item'
 import { revealInFileManager } from '../../lib/app-shell'
-import { encodePathAsUrl } from '../../lib/path'
+import { encodePathAsUrl, formatPath } from '../../lib/path'
 import {
   WorkingDirectoryStatus,
   WorkingDirectoryFileChange,
@@ -52,7 +52,7 @@ import { ChangedFile } from './changed-file'
 import { IAutocompletionProvider } from '../autocompletion'
 import { showContextualMenu } from '../../lib/menu-item'
 import { arrayEquals } from '../../lib/equality'
-import { writeClipboardText } from '../main-process-proxy'
+import { writeClipboardPaths } from '../main-process-proxy'
 import { basename } from 'path'
 import { Commit, ICommitContext } from '../../models/commit'
 import {
@@ -69,7 +69,6 @@ import { hasWritePermission } from '../../models/github-repository'
 import { hasConflictedFiles } from '../../lib/status'
 import { createObservableRef } from '../lib/observable-ref'
 import { Popup, PopupType } from '../../models/popup'
-import { EOL } from 'os'
 import { RepoRulesInfo } from '../../models/repo-rules'
 import { IAheadBehind } from '../../models/branch'
 import { StashDiffViewerId } from '../stashing'
@@ -180,7 +179,6 @@ interface IFilterChangesListProps {
   readonly branch: string | null
   readonly commitAuthor: CommitIdentity | null
   readonly dispatcher: Dispatcher
-  readonly availableWidth: number
   readonly isCommitting: boolean
   readonly hookProgress: HookProgress | null
   readonly onShowCommitProgress?: (() => void) | undefined
@@ -287,7 +285,7 @@ function getSelectedItemsFromProps(
     }
 
     selectedItems.push({
-      text: [file.path, file.status.kind.toString()],
+      text: [formatPath(file.path), file.status.kind.toString()],
       id: file.id,
       change: file,
     })
@@ -491,7 +489,7 @@ export class FilterChangesList extends React.Component<
     files: ReadonlyArray<WorkingDirectoryFileChange>
   ): IFilterListGroup<IChangesListItem> {
     const items = files.map(file => ({
-      text: [file.path],
+      text: [formatPath(file.path)],
       id: file.id,
       change: file,
     }))
@@ -527,7 +525,7 @@ export class FilterChangesList extends React.Component<
     matches: IMatches,
     treeDepth?: number
   ): React.JSX.Element | null => {
-    const { rebaseConflictState, onIncludeChanged, availableWidth } = this.props
+    const { rebaseConflictState, onIncludeChanged } = this.props
 
     const file = changeListItem.change
     const selection = file.selection.getSelectionType()
@@ -578,7 +576,6 @@ export class FilterChangesList extends React.Component<
         include={isPartiallyCommittableSubmodule && include ? null : include}
         key={file.id}
         onIncludeChanged={onIncludeChanged}
-        availableWidth={availableWidth}
         disableSelection={disableSelection}
         checkboxTooltip={checkboxTooltip}
         focused={this.state.focusedRow === changeListItem.id}
@@ -678,7 +675,7 @@ export class FilterChangesList extends React.Component<
       label: CopyFilePathLabel,
       action: () => {
         const fullPath = Path.join(this.props.repository.path, file.path)
-        writeClipboardText(fullPath)
+        writeClipboardPaths(fullPath)
       },
     }
   }
@@ -688,7 +685,7 @@ export class FilterChangesList extends React.Component<
   ): IMenuItem => {
     return {
       label: CopyRelativeFilePathLabel,
-      action: () => writeClipboardText(Path.normalize(file.path)),
+      action: () => writeClipboardPaths(file.path),
     }
   }
 
@@ -701,7 +698,7 @@ export class FilterChangesList extends React.Component<
         const fullPaths = files.map(file =>
           Path.join(this.props.repository.path, file.path)
         )
-        writeClipboardText(fullPaths.join(EOL))
+        writeClipboardPaths(fullPaths)
       },
     }
   }
@@ -711,10 +708,7 @@ export class FilterChangesList extends React.Component<
   ): IMenuItem => {
     return {
       label: CopySelectedRelativePathsLabel,
-      action: () => {
-        const paths = files.map(file => Path.normalize(file.path))
-        writeClipboardText(paths.join(EOL))
-      },
+      action: () => writeClipboardPaths(files.map(file => file.path)),
     }
   }
 
@@ -972,10 +966,13 @@ export class FilterChangesList extends React.Component<
     )
     items.push(
       { type: 'separator' },
-      { label: '复制文件夹路径', action: () => writeClipboardText(fullPath) },
+      {
+        label: '复制文件夹路径',
+        action: () => writeClipboardPaths(fullPath),
+      },
       {
         label: '复制文件夹相对路径',
-        action: () => writeClipboardText(Path.normalize(path)),
+        action: () => writeClipboardPaths(path),
       },
       { type: 'separator' },
       {

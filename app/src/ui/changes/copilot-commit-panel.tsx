@@ -1,5 +1,4 @@
-import { Alert } from '../lib/antd-ui/alert'
-import { Button as HeroButton } from '../lib/antd-ui/button'
+import { Alert, Button } from 'antd'
 import * as React from 'react'
 import classNames from 'classnames'
 import {
@@ -221,57 +220,61 @@ export class CopilotCommitPanel extends React.Component<
     const state = this.props.runState
     if (state?.kind === 'error') {
       return (
-        <Alert status="danger" className="assisted-commit-error" role="alert">
-          <div className="title">提交流程已停止</div>
-          <div className="description">
-            {state.retry === 'recovery'
-              ? '需要先处理恢复操作，然后才能继续。'
-              : state.retry === 'refresh'
-                ? '请先刷新仓库，然后继续。'
-                : '打开详情查看更多信息。'}
-          </div>
-          {state.settling && (
-            <div className="description">正在完成仓库刷新…</div>
-          )}
-          {state.selectionNeedsReview && (
-            <div className="description">
-              部分已选更改的位置或内容发生了变化。请检查并重新选择。
-            </div>
-          )}
-          <div className="assisted-commit-actions">
-            {state.retry !== null &&
-              this.props.onRetryRecovery !== undefined && (
-                <HeroButton
-                  variant="secondary"
-                  className="button-component"
-                  isDisabled={state.settling}
-                  onClick={this.props.onRetryRecovery}
-                >
-                  {state.retry === 'recovery' ? '重试回滚' : '重试刷新'}
-                </HeroButton>
+        <Alert
+          className="assisted-commit-error"
+          type="error"
+          showIcon
+          title="提交流程已停止"
+          description={
+            <>
+              <div className="description">
+                {state.retry === 'recovery'
+                  ? '需要先处理恢复操作，然后才能继续。'
+                  : state.retry === 'refresh'
+                    ? '请先刷新仓库，然后继续。'
+                    : '打开详情查看更多信息。'}
+              </div>
+              {state.settling && (
+                <div className="description">正在完成仓库刷新…</div>
               )}
-            {state.retry === null &&
-              this.props.onDismissError !== undefined && (
-                <HeroButton
-                  variant="secondary"
-                  className="button-component"
-                  isDisabled={state.settling}
-                  onClick={this.props.onDismissError}
-                >
-                  忽略
-                </HeroButton>
+              {state.selectionNeedsReview && (
+                <div className="description">
+                  部分已选更改的位置或内容发生了变化。请检查并重新选择。
+                </div>
               )}
-            {this.props.onErrorDetails !== undefined && (
-              <HeroButton
-                variant="secondary"
-                className="button-component"
-                onClick={this.props.onErrorDetails}
-              >
-                详情
-              </HeroButton>
-            )}
-          </div>
-        </Alert>
+              <div className="assisted-commit-actions">
+                {state.retry !== null &&
+                  this.props.onRetryRecovery !== undefined && (
+                    <Button
+                      className="button-component"
+                      disabled={state.settling}
+                      onClick={this.props.onRetryRecovery}
+                    >
+                      {state.retry === 'recovery' ? '重试回滚' : '重试刷新'}
+                    </Button>
+                  )}
+                {state.retry === null &&
+                  this.props.onDismissError !== undefined && (
+                    <Button
+                      className="button-component"
+                      disabled={state.settling}
+                      onClick={this.props.onDismissError}
+                    >
+                      忽略
+                    </Button>
+                  )}
+                {this.props.onErrorDetails !== undefined && (
+                  <Button
+                    className="button-component"
+                    onClick={this.props.onErrorDetails}
+                  >
+                    详情
+                  </Button>
+                )}
+              </div>
+            </>
+          }
+        />
       )
     }
     if (state !== undefined && state.kind !== 'idle') {
@@ -283,10 +286,9 @@ export class CopilotCommitPanel extends React.Component<
           )}
           {this.props.onCancel !== undefined && (
             <div className="assisted-commit-actions">
-              <HeroButton
-                variant="secondary"
+              <Button
                 className="button-component"
-                isDisabled={
+                disabled={
                   state.kind === 'rolling-back' ||
                   state.kind === 'refreshing' ||
                   state.kind === 'closing'
@@ -294,7 +296,7 @@ export class CopilotCommitPanel extends React.Component<
                 onClick={this.props.onCancel}
               >
                 取消
-              </HeroButton>
+              </Button>
             </div>
           )}
         </>
@@ -356,10 +358,9 @@ export class CopilotCommitPanel extends React.Component<
         {this.props.children}
         <div className="copilot-stage">
           {this.renderSparkles()}
-          <HeroButton
-            variant="ghost"
-            size="sm"
-            type="button"
+          <Button
+            type="text"
+            size="small"
             className={headClassName}
             ref={this.headRef}
             aria-label="播放 Copilot 动画"
@@ -375,7 +376,7 @@ export class CopilotCommitPanel extends React.Component<
               size={48}
               onAnimationEnd={this.onAnimationEnd}
             />
-          </HeroButton>
+          </Button>
           <div className="copilot-shadow" aria-hidden />
         </div>
         <div className="caption">{this.renderCaption()}</div>

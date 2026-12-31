@@ -91,7 +91,6 @@ describe('File and directory icons', () => {
         status={{ kind: Kind.Renamed, ...source }}
         treeView={treeView}
         focused={false}
-        availableWidth={320}
         matches={{ title: [4, 5, 6], subtitle: [] }}
       />
     )

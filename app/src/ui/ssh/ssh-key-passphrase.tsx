@@ -1,9 +1,11 @@
-import { Button, Checkbox, Form, Input } from 'antd'
+import { Button, Checkbox, Flex, Form, Input, Typography } from 'antd'
+import { formatPath } from '../../lib/path'
+import { dialogStyles } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
 import { showEditMenu } from '../lib/edit-menu'
 import { x as closeIcon, eye, eyeClosed } from '../octicons/octicons.generated'
 import { Octicon } from '../octicons'
-import { Modal } from '../lib/antd-ui/modal'
+
 import * as React from 'react'
 
 interface ISSHKeyPassphraseProps {
@@ -42,10 +44,14 @@ export class SSHKeyPassphrase extends React.Component<
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 SSH 密钥口令
-              </Modal.Heading>
+              </Typography.Title>
               <Button
                 type="text"
                 size="small"
@@ -54,11 +60,15 @@ export class SSHKeyPassphrase extends React.Component<
                 icon={<Octicon symbol={closeIcon} />}
                 onClick={dismiss}
               />
-            </Modal.Header>
+            </Flex>
             <Form layout="vertical" onFinish={() => submit()}>
-              <Modal.Body className="dialog-content">
+              <Flex
+                className="dialog-content"
+                vertical
+                style={dialogStyles.body}
+              >
                 <Form.Item
-                  label={`请输入密钥“${this.props.keyPath}”的口令`}
+                  label={`请输入密钥“${formatPath(this.props.keyPath)}”的口令`}
                   htmlFor="ssh-key-passphrase-field"
                   style={{ marginBottom: 0 }}
                 >
@@ -85,8 +95,8 @@ export class SSHKeyPassphrase extends React.Component<
                     记住口令
                   </Checkbox>
                 </div>
-              </Modal.Body>
-              <Modal.Footer className="dialog-footer">
+              </Flex>
+              <Flex className="dialog-footer" style={dialogStyles.footer}>
                 <Button onClick={dismiss}>取消</Button>
                 <Button
                   type="primary"
@@ -95,7 +105,7 @@ export class SSHKeyPassphrase extends React.Component<
                 >
                   确定
                 </Button>
-              </Modal.Footer>
+              </Flex>
             </Form>
           </>
         )}

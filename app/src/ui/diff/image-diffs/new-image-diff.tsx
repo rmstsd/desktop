@@ -1,4 +1,3 @@
-import { Surface } from '../../lib/antd-ui/surface'
 import * as React from 'react'
 
 import { Image } from '../../../models/diff'
@@ -12,12 +11,12 @@ interface INewImageDiffProps {
 export class NewImageDiff extends React.Component<INewImageDiffProps, {}> {
   public render() {
     return (
-      <Surface className="panel image new-image-diff" id="diff">
+      <div className="content-surface panel image new-image-diff" id="diff">
         <div className="image-diff-current">
           <div className="image-diff-header">已新增</div>
           <ImageContainer image={this.props.current} />
         </div>
-      </Surface>
+      </div>
     )
   }
 }

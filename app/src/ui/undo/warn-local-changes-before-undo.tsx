@@ -1,15 +1,12 @@
-import { Button } from 'antd'
+import { Button, Checkbox, Flex, Form, Spin, Typography } from 'antd'
+import { dialogStyles, formStyles } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
-import { Spinner } from '../lib/antd-ui/spinner'
 
-import { Checkbox } from '../lib/antd-ui/checkbox'
-import { Label } from '../lib/antd-ui/label'
 import { cancelOnSubmit, confirmAction } from '../dialog/form-actions'
-import { Modal } from '../lib/antd-ui/modal'
+
 import * as React from 'react'
 
 import { Repository } from '../../models/repository'
@@ -61,11 +58,15 @@ export class WarnLocalChangesBeforeUndo extends React.Component<
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 {title}
-              </Modal.Heading>
-              {this.state.isLoading && <Spinner className="icon" size="sm" />}
+              </Typography.Title>
+              {this.state.isLoading && <Spin size="small" />}
               <Button
                 type="text"
                 size="small"
@@ -75,21 +76,25 @@ export class WarnLocalChangesBeforeUndo extends React.Component<
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset
-                render={props => (
-                  <fieldset {...props} disabled={this.state.isLoading} />
-                )}
+            </Flex>
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
+              <fieldset
+                disabled={this.state.isLoading}
+                style={formStyles.fieldset}
               >
                 {this.getWarningDialog()}
-                <Modal.Footer className="dialog-footer button-group destructive">
+                <Flex
+                  className="dialog-footer button-group destructive"
+                  style={dialogStyles.footer}
+                >
                   <Button htmlType="submit" onClickCapture={cancelOnSubmit}>
                     取消
                   </Button>
-                  <Button type="primary" onClick={confirmAction}>继续</Button>
-                </Modal.Footer>
-              </Fieldset>
+                  <Button type="primary" onClick={confirmAction}>
+                    继续
+                  </Button>
+                </Flex>
+              </fieldset>
             </Form>
           </>
         )}
@@ -102,44 +107,43 @@ export class WarnLocalChangesBeforeUndo extends React.Component<
       return this.getMergeCommitWarningDialog()
     }
     return (
-      <Modal.Body className="dialog-content">
-        <div id="undo-warning-message" className="row-component undo-local-changes-warning">
+      <Flex className="dialog-content" vertical style={dialogStyles.body}>
+        <div
+          id="undo-warning-message"
+          className="row-component undo-local-changes-warning"
+        >
           你有尚未提交的更改。撤销此提交可能会丢失部分更改。确定要继续吗？
         </div>
         <div className="row-component undo-warning-preference">
           <Checkbox
             className="checkbox-component"
-            isSelected={!this.state.confirmUndoCommit}
-            onChange={this.onConfirmUndoCommitChanged}
-            onDoubleClick={event => event.stopPropagation()}
+            checked={!this.state.confirmUndoCommit}
+            onChange={event =>
+              this.onConfirmUndoCommitChanged(event.target.checked)
+            }
           >
-            <Checkbox.Content>
-              <Checkbox.Control>
-                <Checkbox.Indicator />
-              </Checkbox.Control>
-              <Label>不再显示此提示</Label>
-            </Checkbox.Content>
+            不再显示此提示
           </Checkbox>
         </div>
-      </Modal.Body>
+      </Flex>
     )
   }
 
   private getMergeCommitWarningDialog() {
     if (this.props.isWorkingDirectoryClean) {
       return (
-        <Modal.Body className="dialog-content">
+        <Flex className="dialog-content" vertical style={dialogStyles.body}>
           <p>{this.getMergeCommitUndoWarningText()}</p>
           <p>确定要继续吗？</p>
-        </Modal.Body>
+        </Flex>
       )
     }
     return (
-      <Modal.Body className="dialog-content">
+      <Flex className="dialog-content" vertical style={dialogStyles.body}>
         <p>你有尚未提交的更改。撤销此合并提交可能会丢失部分更改。</p>
         <p>{this.getMergeCommitUndoWarningText()}</p>
         <p>确定要继续吗？</p>
-      </Modal.Body>
+      </Flex>
     )
   }
 

@@ -1,15 +1,12 @@
-import { Button } from 'antd'
+import { Button, Flex, Form, Input, Typography } from 'antd'
+import { dialogStyles } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
 import { showEditMenu } from '../lib/edit-menu'
-import { TextField } from '../lib/antd-ui/textfield'
-import { Input } from '../lib/antd-ui/input'
-import { controlAttributes } from '../lib/aria-types'
-import { Modal } from '../lib/antd-ui/modal'
+
 import * as React from 'react'
 
 import { Dispatcher } from '../dispatcher'
@@ -48,11 +45,12 @@ export class ChangeRepositoryAlias extends React.Component<
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading
-                level={1}
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
                 id={headingId}
-              >{`${verb}仓库别名`}</Modal.Heading>
+                level={4}
+                style={dialogStyles.heading}
+              >{`${verb}仓库别名`}</Typography.Title>
               <Button
                 type="text"
                 size="small"
@@ -62,39 +60,41 @@ export class ChangeRepositoryAlias extends React.Component<
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content">
-                  <p id="change-repository-alias-description">
-                    为仓库“{nameOf(repository)}”设置一个新别名。
+            </Flex>
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
+              <Flex
+                className="dialog-content"
+                vertical
+                style={dialogStyles.body}
+              >
+                <p id="change-repository-alias-description">
+                  为仓库“{nameOf(repository)}”设置一个新别名。
+                </p>
+                <p>
+                  <Input
+                    spellCheck={false}
+                    onContextMenu={showEditMenu}
+                    value={this.state.newAlias}
+                    onChange={event =>
+                      this.onNameChanged(event.currentTarget.value)
+                    }
+                  />
+                </p>
+                {repository.gitHubRepository !== null && (
+                  <p className="description">
+                    设置别名不会更改 GitHub 上的仓库名称。
                   </p>
-                  <p>
-                    <TextField
-                      className="text-box-component"
-                      onChange={this.onNameChanged}
-                      value={this.state.newAlias}
-                      {...controlAttributes({ label: '别名' })}
-                    >
-                      <Input spellCheck={false} onContextMenu={showEditMenu} />
-                    </TextField>
-                  </p>
-                  {repository.gitHubRepository !== null && (
-                    <p className="description">
-                      设置别名不会更改 GitHub 上的仓库名称。
-                    </p>
-                  )}
-                </Modal.Body>
+                )}
+              </Flex>
 
-                <Modal.Footer className="dialog-footer">
-                  <Button htmlType="reset">取消</Button>
-                  <Button
-                    type="primary"
-                    htmlType="submit"
-                    disabled={this.state.newAlias.length === 0}
-                  >{`${verb}别名`}</Button>
-                </Modal.Footer>
-              </Fieldset>
+              <Flex className="dialog-footer" style={dialogStyles.footer}>
+                <Button htmlType="reset">取消</Button>
+                <Button
+                  type="primary"
+                  htmlType="submit"
+                  disabled={this.state.newAlias.length === 0}
+                >{`${verb}别名`}</Button>
+              </Flex>
             </Form>
           </>
         )}

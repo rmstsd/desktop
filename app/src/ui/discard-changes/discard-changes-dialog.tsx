@@ -1,14 +1,10 @@
-import { Button } from 'antd'
+import { Button, Checkbox, Flex, Form, Spin, Typography } from 'antd'
+import { dialogStyles, formStyles } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
-import { Spinner } from '../lib/antd-ui/spinner'
 
-import { Checkbox } from '../lib/antd-ui/checkbox'
-import { Label } from '../lib/antd-ui/label'
-import { Modal } from '../lib/antd-ui/modal'
 import { cancelOnSubmit, confirmAction } from '../dialog/form-actions'
 import * as React from 'react'
 
@@ -95,11 +91,15 @@ export class DiscardChanges extends React.Component<
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 {this.getDialogTitle()}
-              </Modal.Heading>
-              {isDiscardingChanges && <Spinner className="icon" size="sm" />}
+              </Typography.Title>
+              {isDiscardingChanges && <Spin size="small" />}
               {!isDiscardingChanges && (
                 <Button
                   type="text"
@@ -111,22 +111,28 @@ export class DiscardChanges extends React.Component<
                   <Octicon symbol={closeIcon} />
                 </Button>
               )}
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset
-                render={props => (
-                  <fieldset {...props} disabled={isDiscardingChanges} />
-                )}
+            </Flex>
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
+              <fieldset
+                disabled={isDiscardingChanges}
+                style={formStyles.fieldset}
               >
-                <Modal.Body className="dialog-content">
+                <Flex
+                  className="dialog-content"
+                  vertical
+                  style={dialogStyles.body}
+                >
                   {this.renderFileList()}
                   <p id="discard-changes-confirmation-message">
                     你可以从{TrashNameLabel}中还原文件，恢复这些更改。
                   </p>
                   {this.renderConfirmDiscardChanges()}
-                </Modal.Body>
+                </Flex>
 
-                <Modal.Footer className="dialog-footer button-group destructive">
+                <Flex
+                  className="dialog-footer button-group destructive"
+                  style={dialogStyles.footer}
+                >
                   <Button
                     htmlType="submit"
                     disabled={isDiscardingChanges}
@@ -141,8 +147,8 @@ export class DiscardChanges extends React.Component<
                   >
                     {this.getOkButtonLabel()}
                   </Button>
-                </Modal.Footer>
-              </Fieldset>
+                </Flex>
+              </fieldset>
             </Form>
           </>
         )}
@@ -155,16 +161,12 @@ export class DiscardChanges extends React.Component<
       return (
         <Checkbox
           className="checkbox-component"
-          isSelected={!this.state.confirmDiscardChanges}
-          onChange={this.onConfirmDiscardChangesChanged}
-          onDoubleClick={event => event.stopPropagation()}
+          checked={!this.state.confirmDiscardChanges}
+          onChange={event =>
+            this.onConfirmDiscardChangesChanged(event.target.checked)
+          }
         >
-          <Checkbox.Content>
-            <Checkbox.Control>
-              <Checkbox.Indicator />
-            </Checkbox.Control>
-            <Label>不再显示此提示</Label>
-          </Checkbox.Content>
+          不再显示此提示
         </Checkbox>
       )
     } else {

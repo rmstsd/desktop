@@ -1,3 +1,4 @@
+import { formatPath } from '../../lib/path'
 import { Button, Typography } from 'antd'
 import * as React from 'react'
 
@@ -43,7 +44,7 @@ export class ConfigLockFileExists extends React.Component<IConfigLockFileExistsP
         <p>
           无法更新 Git 配置文件。锁文件
           <Typography.Text code={true}>
-            {this.props.lockFilePath}
+            {formatPath(this.props.lockFilePath)}
           </Typography.Text>
           已存在。
         </p>

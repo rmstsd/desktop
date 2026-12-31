@@ -1,6 +1,11 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
-import { encodePathAsUrl, resolveWithin } from '../../src/lib/path'
+import {
+  encodePathAsUrl,
+  formatFileError,
+  formatPath,
+  resolveWithin,
+} from '../../src/lib/path'
 import { resolve, basename, join } from 'path'
 import { promises } from 'fs'
 import { tmpdir } from 'os'
@@ -8,6 +13,30 @@ import { tmpdir } from 'os'
 const { rmdir, mkdtemp, symlink, unlink } = promises
 
 describe('path', () => {
+  it('展示和复制只替换路径分隔符，保留盘符、共享目录和末尾斜杠', () => {
+    assert.equal(
+      formatPath('C:\\工作区/demo\\a #1.ts'),
+      'C:/工作区/demo/a #1.ts'
+    )
+    assert.equal(
+      formatPath('\\\\server\\share\\repo\\'),
+      '//server/share/repo/'
+    )
+    assert.equal(formatPath('../src/index.ts'), '../src/index.ts')
+    assert.equal(formatPath(''), '')
+  })
+
+  it('文件系统错误只转换源和目标路径', () => {
+    const error = Object.assign(
+      new Error('rename C:\\dir\\file -> D:\\a$&\\file (\\n)'),
+      { path: 'C:\\dir\\file', dest: 'D:\\a$&\\file' }
+    )
+    assert.equal(
+      formatFileError(error),
+      'rename C:/dir/file -> D:/a$&/file (\\n)'
+    )
+  })
+
   describe('encodePathAsUrl', () => {
     if (__WIN32__) {
       it('normalizes path separators on Windows', () => {

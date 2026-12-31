@@ -1,14 +1,10 @@
-import { Button } from 'antd'
+import { Button, Flex, Form, Radio, Typography } from 'antd'
+import { dialogStyles, formStyles } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
+
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
-import { Radio } from '../lib/antd-ui/radio'
-import { Label } from '../lib/antd-ui/label'
-import { RadioGroup } from '../lib/antd-ui/radio-group'
-import { Fieldset } from '../lib/antd-ui/fieldset'
-import { Modal } from '../lib/antd-ui/modal'
 import * as React from 'react'
 
 import {
@@ -90,13 +86,17 @@ export class ChooseForkSettings extends React.Component<
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 <>
                   你打算如何使用这个
                   <ForkLabel />？
                 </>
-              </Modal.Heading>
+              </Typography.Title>
               <Button
                 type="text"
                 size="small"
@@ -106,75 +106,65 @@ export class ChooseForkSettings extends React.Component<
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content">
-                  <div className="row-component fork-contribution-options">
-                    <Fieldset className="vertical-segmented-control">
-                      <Fieldset.Legend id="vertical-segment-control-label">
-                        请选择此仓库的用途
-                      </Fieldset.Legend>
-                      <RadioGroup
-                        className="vertical-segmented-control"
-                        value={String(this.state.forkContributionTarget)}
-                        onChange={value => {
-                          const selected = items.find(
-                            option => String(option.key) === value
-                          )
-                          if (selected !== undefined) {
-                            this.onSelectionChanged(selected.key)
+            </Flex>
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
+              <Flex
+                className="dialog-content"
+                vertical
+                style={dialogStyles.body}
+              >
+                <div className="row-component fork-contribution-options">
+                  <fieldset
+                    className="vertical-segmented-control"
+                    style={formStyles.fieldset}
+                  >
+                    <legend
+                      id="vertical-segment-control-label"
+                      style={formStyles.legend}
+                    >
+                      请选择此仓库的用途
+                    </legend>
+                    <Radio.Group
+                      className="vertical-segmented-control"
+                      value={this.state.forkContributionTarget}
+                      onChange={event =>
+                        this.onSelectionChanged(event.target.value)
+                      }
+                    >
+                      {items.map(item => (
+                        <Radio
+                          className="radio-button-component"
+                          key={item.key}
+                          value={item.key}
+                          tabIndex={
+                            item.key === this.state.forkContributionTarget
+                              ? 0
+                              : -1
                           }
-                        }}
-                      >
-                        {items.map(item => (
-                          <Radio
-                            className="radio-button-component"
-                            key={item.key}
-                            value={String(item.key)}
-                            inputRef={input => {
-                              if (input)
-                                input.tabIndex =
-                                  item.key === this.state.forkContributionTarget
-                                    ? 0
-                                    : -1
-                            }}
-                          >
-                            <Radio.Content
-                              onDoubleClick={event =>
-                                event.currentTarget
-                                  .closest('form')
-                                  ?.requestSubmit()
-                              }
-                            >
-                              <Radio.Control>
-                                <Radio.Indicator />
-                              </Radio.Control>
-                              <Label>
-                                <div className="title">{item.title}</div>
-                                {'description' in item && item.description && (
-                                  <p>{item.description}</p>
-                                )}
-                              </Label>
-                            </Radio.Content>
-                          </Radio>
-                        ))}
-                      </RadioGroup>
-                    </Fieldset>
-                  </div>
-                  <div className="row-component fork-settings-explanation">
-                    <ForkSettingsDescription
-                      repository={this.props.repository}
-                      forkContributionTarget={this.state.forkContributionTarget}
-                    />
-                  </div>
-                </Modal.Body>
+                        >
+                          <div className="title">{item.title}</div>
+                          {'description' in item && item.description && (
+                            <p>{item.description}</p>
+                          )}
+                        </Radio>
+                      ))}
+                    </Radio.Group>
+                  </fieldset>
+                </div>
+                <div className="row-component fork-settings-explanation">
+                  <ForkSettingsDescription
+                    repository={this.props.repository}
+                    forkContributionTarget={this.state.forkContributionTarget}
+                  />
+                </div>
+              </Flex>
 
-                <Modal.Footer className="dialog-footer">
-                  <Button htmlType="reset">取消</Button>
-                  <Button type="primary" htmlType="submit">继续</Button>
-                </Modal.Footer>
-              </Fieldset>
+              <Flex className="dialog-footer" style={dialogStyles.footer}>
+                <Button htmlType="reset">取消</Button>
+                <Button type="primary" htmlType="submit">
+                  继续
+                </Button>
+              </Flex>
             </Form>
           </>
         )}

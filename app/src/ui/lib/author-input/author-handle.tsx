@@ -1,13 +1,11 @@
-import { mergeRefs } from '../merge-utils'
-import { Button as HeroButton } from '../antd-ui/button'
+import { Button, Tooltip } from 'antd'
+
 import classNames from 'classnames'
 import React from 'react'
 import { Author, isKnownAuthor } from '../../../models/author'
 import { Octicon, syncClockwise } from '../../octicons'
 import * as octicons from '../../octicons/octicons.generated'
 import { getFullTextForAuthor, getDisplayTextForAuthor } from './author-text'
-import { Tooltip } from '../antd-ui/tooltip'
-import { createObservableRef } from '../observable-ref'
 
 interface IAuthorHandleProps {
   /** Author to render */
@@ -60,8 +58,6 @@ interface IAuthorHandleProps {
 }
 
 export class AuthorHandle extends React.Component<IAuthorHandleProps> {
-  private readonly containerRef = createObservableRef<HTMLDivElement>()
-
   private getAriaLabel() {
     const { author } = this.props
     const instruction = this.props.readOnly
@@ -131,9 +127,15 @@ export class AuthorHandle extends React.Component<IAuthorHandleProps> {
     const title = this.getTitle()
 
     return (
-      <Tooltip delay={400} isDisabled={!title}>
-        <Tooltip.Trigger
-          className={this.getClassName()}
+      <Tooltip
+        title={
+          !title ? null : (
+            <div className="tooltip-content">{this.getTitle()}</div>
+          )
+        }
+        mouseEnterDelay={0.4}
+      >
+        <div
           role="option"
           aria-label={this.getAriaLabel()}
           aria-selected={isFocused}
@@ -142,13 +144,7 @@ export class AuthorHandle extends React.Component<IAuthorHandleProps> {
           onClick={this.onHandleClick}
           tabIndex={this.getTabIndex()}
           onFocus={this.onFocus}
-          render={props => (
-            <div
-              {...props}
-              className={classNames('author-handle', props.className)}
-              ref={mergeRefs(props.ref, this.containerRef)}
-            />
-          )}
+          className={classNames('author-handle', this.getClassName())}
         >
           <span aria-hidden="true">{getDisplayTextForAuthor(author)}</span>
           {!isKnownAuthor(author) && (
@@ -157,20 +153,17 @@ export class AuthorHandle extends React.Component<IAuthorHandleProps> {
               symbol={author.state === 'error' ? octicons.stop : syncClockwise}
             />
           )}
-          <HeroButton
-            variant="ghost"
-            size="sm"
+          <Button
+            type="text"
+            size="small"
             onClick={this.onRemoveClick}
-            excludeFromTabOrder
-            isDisabled={this.props.readOnly}
+            disabled={this.props.readOnly}
             aria-label={`Remove ${getDisplayTextForAuthor(author)}`}
+            tabIndex={-1}
           >
             <Octicon className="delete" symbol={octicons.x} />
-          </HeroButton>
-        </Tooltip.Trigger>
-        <Tooltip.Content>
-          <div className="tooltip-content">{this.getTitle()}</div>
-        </Tooltip.Content>
+          </Button>
+        </div>
       </Tooltip>
     )
   }

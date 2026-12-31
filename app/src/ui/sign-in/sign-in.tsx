@@ -1,18 +1,11 @@
-import { Button } from 'antd'
-import { Chip } from '../lib/antd-ui/chip'
+import { Alert, Button, Flex, Form, Input, Spin, Typography } from 'antd'
+import { dialogStyles, formStyles } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
-import { x as closeIcon } from '../octicons/octicons.generated'
-import { Spinner } from '../lib/antd-ui/spinner'
 
-import { Label } from '../lib/antd-ui/label'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
 import { showEditMenu } from '../lib/edit-menu'
-import { TextField } from '../lib/antd-ui/textfield'
-import { Input } from '../lib/antd-ui/input'
-import { Modal } from '../lib/antd-ui/modal'
-import { Alert } from '../lib/antd-ui/alert'
-import { stop as stopIcon } from '../octicons/octicons.generated'
+
 import { Octicon } from '../octicons'
 import * as React from 'react'
 import { Dispatcher } from '../dispatcher'
@@ -23,7 +16,6 @@ import {
   IAuthenticationState,
 } from '../../lib/stores'
 import { assertNever } from '../../lib/fatal-error'
-
 
 import { PopupType } from '../../models/popup'
 import { getHTMLURL } from '../../lib/api'
@@ -141,7 +133,7 @@ export class SignIn extends React.Component<ISignInProps, ISignInState> {
     }
 
     return (
-      <Modal.Footer className="dialog-footer">
+      <Flex className="dialog-footer" style={dialogStyles.footer}>
         <Button htmlType="reset">取消</Button>
         <Button
           type="primary"
@@ -150,51 +142,56 @@ export class SignIn extends React.Component<ISignInProps, ISignInState> {
         >
           {primaryButtonText}
         </Button>
-      </Modal.Footer>
+      </Flex>
     )
   }
 
   private renderEndpointEntryStep(state: IEndpointEntryState) {
     return (
-      <Modal.Body className="dialog-content">
+      <Flex className="dialog-content" vertical style={dialogStyles.body}>
         <div className="row-component enterprise-endpoint-field">
-          <TextField
-            className="text-box-component"
-            onChange={this.onEndpointChanged}
-            value={this.state.endpoint}
+          <Form.Item
+            layout="vertical"
+            label="企业服务器地址"
+            htmlFor="sign-in-endpoint"
+            style={formStyles.item}
           >
-            <Label>企业服务器地址</Label>
             <Input
               placeholder="https://example.ghe.com"
               spellCheck={false}
               onContextMenu={showEditMenu}
+              value={this.state.endpoint}
+              onChange={event =>
+                this.onEndpointChanged(event.currentTarget.value)
+              }
+              id="sign-in-endpoint"
             />
-          </TextField>
+          </Form.Item>
         </div>
-      </Modal.Body>
+      </Flex>
     )
   }
 
   private renderAuthenticationStep(state: IAuthenticationState) {
     if (state.isUnrecognizedEnterpriseServer) {
       return (
-        <Modal.Body className="dialog-content">
+        <Flex className="dialog-content" vertical style={dialogStyles.body}>
           <EnterpriseServerConfirmation endpoint={state.endpoint} />
           {browserSignInInfoContent}
-        </Modal.Body>
+        </Flex>
       )
     }
 
     return (
-      <Modal.Body className="dialog-content">
+      <Flex className="dialog-content" vertical style={dialogStyles.body}>
         {state.expectedLogin !== undefined && (
           <p>
-            请使用账户 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{state.expectedLogin}</Chip> 登录{' '}
-            <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{new URL(getHTMLURL(state.endpoint)).host}</Chip> 以继续。
+            请使用账户 <em>{state.expectedLogin}</em> 登录{' '}
+            <em>{new URL(getHTMLURL(state.endpoint)).host}</em> 以继续。
           </p>
         )}
         {browserSignInInfoContent}
-      </Modal.Body>
+      </Flex>
     )
   }
 
@@ -227,14 +224,7 @@ export class SignIn extends React.Component<ISignInProps, ISignInState> {
     }
 
     const errors = state.error ? (
-      <Alert
-        status="danger"
-        className="dialog-banner dialog-error"
-        role="alert"
-      >
-        <Octicon symbol={stopIcon} />
-        <Alert.Content>{state.error.message}</Alert.Content>
-      </Alert>
+      <Alert type="error" showIcon description={state.error.message} />
     ) : null
 
     const title =
@@ -261,11 +251,15 @@ export class SignIn extends React.Component<ISignInProps, ISignInState> {
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 {title}
-              </Modal.Heading>
-              {state.loading && <Spinner className="icon" size="sm" />}
+              </Typography.Title>
+              {state.loading && <Spin size="small" />}
               <Button
                 type="text"
                 size="small"
@@ -275,13 +269,11 @@ export class SignIn extends React.Component<ISignInProps, ISignInState> {
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                {errors}
-                {this.renderStep()}
-                {this.renderFooter()}
-              </Fieldset>
+            </Flex>
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
+              {errors}
+              {this.renderStep()}
+              {this.renderFooter()}
             </Form>
           </>
         )}

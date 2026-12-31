@@ -1,13 +1,10 @@
-import { Button } from 'antd'
+import { Button, Flex, Form, Spin, Tooltip, Typography } from 'antd'
+import { dialogStyles, formStyles } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
-import { Spinner } from '../lib/antd-ui/spinner'
 
-import { Modal } from '../lib/antd-ui/modal'
-import { Tooltip } from '../lib/antd-ui/tooltip'
 import * as React from 'react'
 
 import { Repository } from '../../models/repository'
@@ -67,11 +64,15 @@ export class LocalChangesOverwrittenDialog extends React.Component<
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 本地更改将被覆盖
-              </Modal.Heading>
-              {this.state.stashing && <Spinner className="icon" size="sm" />}
+              </Typography.Title>
+              {this.state.stashing && <Spin size="small" />}
               <Button
                 type="text"
                 size="small"
@@ -81,14 +82,17 @@ export class LocalChangesOverwrittenDialog extends React.Component<
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset
-                render={props => (
-                  <fieldset {...props} disabled={this.state.stashing} />
-                )}
+            </Flex>
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
+              <fieldset
+                disabled={this.state.stashing}
+                style={formStyles.fieldset}
               >
-                <Modal.Body className="dialog-content">
+                <Flex
+                  className="dialog-content"
+                  vertical
+                  style={dialogStyles.body}
+                >
                   <div
                     className="local-changes-overwrite-warning"
                     id="local-changes-error-description"
@@ -103,9 +107,9 @@ export class LocalChangesOverwrittenDialog extends React.Component<
                     />
                     {this.renderStashText()}
                   </div>
-                </Modal.Body>
+                </Flex>
                 {this.renderFooter()}
-              </Fieldset>
+              </fieldset>
             </Form>
           </>
         )}
@@ -132,22 +136,26 @@ export class LocalChangesOverwrittenDialog extends React.Component<
   private renderFooter() {
     if (!this.canStashChanges) {
       return (
-        <Modal.Footer className="dialog-footer">
-          <Button type="primary" htmlType="submit">关闭</Button>
-        </Modal.Footer>
+        <Flex className="dialog-footer" style={dialogStyles.footer}>
+          <Button type="primary" htmlType="submit">
+            关闭
+          </Button>
+        </Flex>
       )
     }
 
     return (
-      <Modal.Footer className="dialog-footer">
+      <Flex className="dialog-footer" style={dialogStyles.footer}>
         <Button htmlType="reset">关闭</Button>
-        <Tooltip delay={400}>
-          <Button type="primary" htmlType="submit">贮藏更改并继续</Button>
-          <Tooltip.Content>
-            将当前更改保存到贮藏中，稍后可以恢复。
-          </Tooltip.Content>
+        <Tooltip
+          title="将当前更改保存到贮藏中，稍后可以恢复。"
+          mouseEnterDelay={0.4}
+        >
+          <Button type="primary" htmlType="submit">
+            贮藏更改并继续
+          </Button>
         </Tooltip>
-      </Modal.Footer>
+      </Flex>
     )
   }
 

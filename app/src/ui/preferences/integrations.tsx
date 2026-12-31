@@ -1,10 +1,7 @@
-import { Link } from '../lib/antd-ui/link'
+import { Flex, Select, Typography } from 'antd'
+import { dialogStyles, formStyles } from '../lib/antd-theme'
 import { openExternalLink } from '../lib/open-external-link'
-import { ListBox } from '../lib/antd-ui/list-box'
-import { Select } from '../lib/antd-ui/select'
-import { Label } from '../lib/antd-ui/label'
-import { Modal } from '../lib/antd-ui/modal'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+
 import * as React from 'react'
 
 import { Shell, parse as parseShell } from '../../lib/shells'
@@ -132,14 +129,6 @@ export class Integrations extends React.Component<
     }
   }
 
-  private onSelectedEditorChanged = (value: string) => {
-    if (!value) {
-      return
-    }
-
-    this.setSelectedEditor(value)
-  }
-
   private setSelectedEditor = (editor: string) => {
     if (editor === CustomIntegrationValue) {
       this.setState({ useCustomEditor: true })
@@ -152,14 +141,6 @@ export class Integrations extends React.Component<
       this.props.onUseCustomEditorChanged(false)
       this.props.onSelectedEditorChanged(editor)
     }
-  }
-
-  private onSelectedShellChanged = (value: string) => {
-    if (!value) {
-      return
-    }
-
-    this.setSelectedShell(value)
   }
 
   private setSelectedShell = (shell: string) => {
@@ -184,41 +165,19 @@ export class Integrations extends React.Component<
     return (
       <Select
         className="select-component"
+        size="small"
+        style={{ minWidth: '10em' }}
         value={
-          (useCustomEditor
+          useCustomEditor
             ? CustomIntegrationValue
-            : (selectedExternalEditor ?? undefined)) ?? null
+            : (selectedExternalEditor ?? undefined)
         }
-        onChange={key => {
-          if (key !== null) {
-            this.onSelectedEditorChanged(String(key))
-          }
-        }}
-      >
-        <Label className="sr-only">外部编辑器</Label>
-        <Select.Trigger>
-          <Select.Value />
-          <Select.Indicator />
-        </Select.Trigger>
-        <Select.Popover>
-          <ListBox>
-            {options.map(n => (
-              <ListBox.Item key={n} id={String(n)} textValue={String(n)}>
-                {n}
-                <ListBox.ItemIndicator />
-              </ListBox.Item>
-            ))}
-            <ListBox.Item
-              key={CustomIntegrationValue}
-              id={String(CustomIntegrationValue)}
-              textValue="配置自定义编辑器…"
-            >
-              配置自定义编辑器…
-              <ListBox.ItemIndicator />
-            </ListBox.Item>
-          </ListBox>
-        </Select.Popover>
-      </Select>
+        onChange={this.setSelectedEditor}
+        options={[
+          ...options.map(editor => ({ value: editor, label: editor })),
+          { value: CustomIntegrationValue, label: '配置自定义编辑器…' },
+        ]}
+      />
     )
   }
 
@@ -233,13 +192,12 @@ export class Integrations extends React.Component<
         <div className="no-options-found preferences-editor-not-found">
           <span>
             未检测到其他编辑器。
-            <Link
+            <Typography.Link
               href={suggestedExternalEditor.url}
-              className="link-button-component"
               onClick={openExternalLink}
             >
               安装 {suggestedExternalEditor.name}
-            </Link>
+            </Typography.Link>
           </span>
         </div>
       </div>
@@ -290,43 +248,18 @@ export class Integrations extends React.Component<
     return (
       <Select
         className="select-component"
-        value={
-          (useCustomShell ? CustomIntegrationValue : selectedShell) ?? null
-        }
-        onChange={key => {
-          if (key !== null) {
-            this.onSelectedShellChanged(String(key))
-          }
-        }}
-      >
-        <Label className="sr-only">终端</Label>
-        <Select.Trigger>
-          <Select.Value />
-          <Select.Indicator />
-        </Select.Trigger>
-        <Select.Popover>
-          <ListBox>
-            {options.map(n => (
-              <ListBox.Item
-                key={n}
-                id={String(n)}
-                textValue={String(getShellDisplayName(n))}
-              >
-                {getShellDisplayName(n)}
-                <ListBox.ItemIndicator />
-              </ListBox.Item>
-            ))}
-            <ListBox.Item
-              key={CustomIntegrationValue}
-              id={String(CustomIntegrationValue)}
-              textValue="配置自定义终端…"
-            >
-              配置自定义终端…
-              <ListBox.ItemIndicator />
-            </ListBox.Item>
-          </ListBox>
-        </Select.Popover>
-      </Select>
+        size="small"
+        style={{ minWidth: '10em' }}
+        value={useCustomShell ? CustomIntegrationValue : selectedShell}
+        onChange={this.setSelectedShell}
+        options={[
+          ...options.map(shell => ({
+            value: shell,
+            label: getShellDisplayName(shell),
+          })),
+          { value: CustomIntegrationValue, label: '配置自定义终端…' },
+        ]}
+      />
     )
   }
 
@@ -369,23 +302,27 @@ export class Integrations extends React.Component<
 
   public render() {
     return (
-      <Modal.Body className="dialog-content">
-        <Fieldset>
-          <Fieldset.Legend>
+      <Flex className="dialog-content" vertical style={dialogStyles.body}>
+        <fieldset style={formStyles.fieldset}>
+          <legend style={formStyles.legend}>
             <h2>外部编辑器</h2>
-          </Fieldset.Legend>
-          <div className="row-component preferences-editor-picker">{this.renderExternalEditor()}</div>
+          </legend>
+          <div className="row-component preferences-editor-picker">
+            {this.renderExternalEditor()}
+          </div>
           {this.state.useCustomEditor && this.renderCustomExternalEditor()}
           {this.renderNoExternalEditorHint()}
-        </Fieldset>
-        <Fieldset>
-          <Fieldset.Legend>
+        </fieldset>
+        <fieldset style={formStyles.fieldset}>
+          <legend style={formStyles.legend}>
             <h2>终端</h2>
-          </Fieldset.Legend>
-          <div className="row-component preferences-shell-picker">{this.renderSelectedShell()}</div>
+          </legend>
+          <div className="row-component preferences-shell-picker">
+            {this.renderSelectedShell()}
+          </div>
           {this.state.useCustomShell && this.renderCustomShell()}
-        </Fieldset>
-      </Modal.Body>
+        </fieldset>
+      </Flex>
     )
   }
 }

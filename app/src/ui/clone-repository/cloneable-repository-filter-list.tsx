@@ -1,9 +1,8 @@
-import { Chip } from '../lib/antd-ui/chip'
-import { whenClipped } from '../lib/when-clipped'
-import { Button } from '../lib/antd-ui/button'
+import { Button, Flex, Tooltip, Typography } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
+
 import { controlAttributes } from '../lib/aria-types'
-import { Tooltip } from '../lib/antd-ui/tooltip'
-import { Surface } from '../lib/antd-ui/surface'
+
 import * as React from 'react'
 import { Account } from '../../models/account'
 import { IFilterListGroup } from '../lib/filter-list'
@@ -19,7 +18,6 @@ import { IMatches } from '../../lib/fuzzy-find'
 import { Octicon, syncClockwise } from '../octicons'
 import { HighlightText } from '../lib/highlight-text'
 import { ClickSource } from '../lib/list'
-
 
 import { SectionFilterList } from '../lib/section-filter-list'
 
@@ -249,27 +247,25 @@ export class CloneableRepositoryFilterList extends React.PureComponent<ICloneabl
     return (
       <div className="clone-repository-list-item">
         <Octicon className="icon" symbol={item.icon} />
-        <Tooltip delay={400} isDisabled={!item.text[0]}>
-          <Tooltip.Trigger
-            role="presentation"
-            tabIndex={-1}
-            render={props => (
-              <div
-                {...props}
-                className="name clone-repository-item-name"
-                onMouseEnter={whenClipped(props.onMouseEnter)}
-                onPointerEnter={whenClipped(props.onPointerEnter)}
-                onFocus={whenClipped(props.onFocus)}
-              />
-            )}
-          >
-            <HighlightText text={item.text[0]} highlight={matches.title} />
-          </Tooltip.Trigger>
-          <Tooltip.Content>
-            <div className="tooltip-content clone-repository-name-tooltip">{item.text[0]}</div>
-          </Tooltip.Content>
-        </Tooltip>
-        {item.archived && <div className="archived clone-repository-archive-status">已归档</div>}
+        <Typography.Text
+          className="name clone-repository-item-name"
+          ellipsis={{
+            tooltip: {
+              title: (
+                <div className="tooltip-content clone-repository-name-tooltip">
+                  {item.text[0]}
+                </div>
+              ),
+              mouseEnterDelay: 0.4,
+            },
+          }}
+          style={{ minWidth: 0, color: 'inherit' }}
+        >
+          <HighlightText text={item.text[0]} highlight={matches.title} />
+        </Typography.Text>
+        {item.archived && (
+          <div className="archived clone-repository-archive-status">已归档</div>
+        )}
       </div>
     )
   }
@@ -278,11 +274,10 @@ export class CloneableRepositoryFilterList extends React.PureComponent<ICloneabl
     const tooltip = '刷新仓库列表'
 
     return (
-      <Tooltip delay={400} isDisabled={!tooltip}>
+      <Tooltip title={tooltip} mouseEnterDelay={0.4}>
         <Button
-          variant="secondary"
           className="button-component"
-          isDisabled={this.props.loading}
+          disabled={this.props.loading}
           onClick={this.refreshRepositories}
           {...controlAttributes({ label: tooltip })}
         >
@@ -291,45 +286,56 @@ export class CloneableRepositoryFilterList extends React.PureComponent<ICloneabl
             className={this.props.loading ? 'spin' : undefined}
           />
         </Button>
-        <Tooltip.Content>{tooltip}</Tooltip.Content>
       </Tooltip>
     )
   }
 
   private renderNoItems = () => {
-    const { loading, repositories, account } = this.props
+    const { loading, repositories, account, filterText } = this.props
+    let message: React.ReactNode
 
     if (loading && (repositories === null || repositories.length === 0)) {
-      return (
-        <Surface className="no-items loading clone-repositories-loading">{`正在从 ${account.friendlyEndpoint} 加载仓库…`}</Surface>
+      message = `正在从 ${account.friendlyEndpoint} 加载仓库…`
+    } else if (filterText.length !== 0) {
+      message = (
+        <>
+          找不到与以下内容匹配的仓库：
+          <Typography.Text italic ellipsis style={{ display: 'block' }}>
+            {filterText}
+          </Typography.Text>
+        </>
       )
-    }
-
-    if (this.props.filterText.length !== 0) {
-      return (
-        <Surface className="no-items no-results-found clone-repositories-no-results">
-          <div className="clone-repositories-no-results-message">
-            找不到与以下内容匹配的仓库： <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{this.props.filterText}</Chip>
-          </div>
-        </Surface>
+    } else {
+      message = (
+        <>
+          <em>{account.login}</em> 在 {account.friendlyEndpoint}{' '}
+          上似乎没有仓库。
+          <Button type="link" size="small" onClick={this.refreshRepositories}>
+            刷新列表
+          </Button>
+        </>
       )
     }
 
     return (
-      <Surface className="no-items empty-repository-list clone-account-empty-state">
-        <div className="clone-account-empty-message">
-          <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{this.props.account.login}</Chip> 在 {account.friendlyEndpoint}{' '}
-          上似乎没有仓库。{' '}
-          <Button
-            variant="ghost"
-            className="link-button-component"
-            onClick={this.refreshRepositories}
-          >
-            刷新列表
-          </Button>{' '}
-          如果你最近创建了仓库，请刷新列表。
-        </div>
-      </Surface>
+      <Flex
+        className="clone-repository-list-message"
+        vertical
+        style={{
+          flex: 1,
+          minWidth: 0,
+          overflow: 'auto',
+          paddingInline: token.padding,
+          textAlign: 'center',
+        }}
+      >
+        <Typography.Text
+          type="secondary"
+          style={{ marginBlock: 'auto', overflowWrap: 'anywhere' }}
+        >
+          {message}
+        </Typography.Text>
+      </Flex>
     )
   }
 }

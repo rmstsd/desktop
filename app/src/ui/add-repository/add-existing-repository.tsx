@@ -1,367 +1,231 @@
-import { Button } from 'antd'
-import { Chip } from '../lib/antd-ui/chip'
-import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
-import { x as closeIcon } from '../octicons/octicons.generated'
-import { Spinner } from '../lib/antd-ui/spinner'
-import { Description } from '../lib/antd-ui/description'
-import { Octicon } from '../octicons'
-import { stop as errorIcon } from '../octicons/octicons.generated'
-
-import { Label } from '../lib/antd-ui/label'
-import { showEditMenu } from '../lib/edit-menu'
-import { TextField } from '../lib/antd-ui/textfield'
-import { Input } from '../lib/antd-ui/input'
-import { controlAttributes } from '../lib/aria-types'
-import { Modal } from '../lib/antd-ui/modal'
 import * as React from 'react'
 import * as Path from 'path'
-import { Dispatcher } from '../dispatcher'
-import { addSafeDirectory, getRepositoryType } from '../../lib/git'
-
-import { PopupType } from '../../models/popup'
-
-
+import { Button, Flex, Form, Input, Spin, Typography } from 'antd'
 import untildify from 'untildify'
+
+import {
+  addSafeDirectory,
+  getRepositoryType,
+  type RepositoryType,
+} from '../../lib/git'
+import { formatPath } from '../../lib/path'
+import { PopupType } from '../../models/popup'
+import type { Dispatcher } from '../dispatcher'
+import {
+  desktopToken as token,
+  dialogStyles,
+  formStyles,
+} from '../lib/antd-theme'
+import { showEditMenu } from '../lib/edit-menu'
 import { showOpenDialog } from '../main-process-proxy'
-
-
-import { IAccessibleMessage } from '../../models/accessible-message'
+import { Octicon } from '../octicons'
+import { x as closeIcon } from '../octicons/octicons.generated'
+import { ModalHost } from '../window/modal-host'
 
 interface IAddExistingRepositoryProps {
   readonly dispatcher: Dispatcher
   readonly onDismissed: () => void
-
-  /** An optional path to prefill the path text box with.
-   * Defaults to the empty string if not defined.
-   */
   readonly path?: string
 }
 
-interface IAddExistingRepositoryState {
+interface IPathForm {
   readonly path: string
-
-  /**
-   * Indicates whether or not to render a warning message about the entered path
-   * not containing a valid Git repository. This value differs from `isGitRepository` in that it holds
-   * its value when the path changes until we've gotten a definitive answer from the asynchronous
-   * method that the path is, or isn't, a valid repository path. Separating the two means that
-   * we don't toggle visibility of the warning message until it's really necessary, preventing
-   * flickering for our users as they type in a path.
-   */
-  readonly showNonGitRepositoryWarning: boolean
-  readonly isRepositoryBare: boolean
-  readonly isRepositoryUnsafe: boolean
-  readonly repositoryUnsafePath?: string
-  readonly isTrustingRepository: boolean
 }
 
-/** The component for adding an existing local repository. */
-export class AddExistingRepository extends React.Component<
-  IAddExistingRepositoryProps,
-  IAddExistingRepositoryState
-> {
-  private pathTextBoxRef = React.createRef<HTMLInputElement>()
+function unquotePath(path: string) {
+  return path.startsWith('"') && path.endsWith('"') ? path.slice(1, -1) : path
+}
 
-  public constructor(props: IAddExistingRepositoryProps) {
-    super(props)
+function resolvedPath(path: string) {
+  return Path.resolve('/', untildify(unquotePath(path)))
+}
 
-    const path = this.props.path ? this.props.path : ''
+export function AddExistingRepository({
+  dispatcher,
+  onDismissed,
+  path: initialPath = '',
+}: IAddExistingRepositoryProps) {
+  const [form] = Form.useForm<IPathForm>()
+  const [problem, setProblem] =
+    React.useState<Exclude<RepositoryType, { kind: 'regular' }>>()
+  const [trusting, setTrusting] = React.useState(false)
 
-    this.state = {
-      path,
-      showNonGitRepositoryWarning: false,
-      isRepositoryBare: false,
-      isRepositoryUnsafe: false,
-      isTrustingRepository: false,
-    }
-  }
-
-  private onTrustDirectory = async () => {
-    this.setState({ isTrustingRepository: true })
-    const { repositoryUnsafePath, path } = this.state
-    try {
-      if (repositoryUnsafePath) {
-        await addSafeDirectory(repositoryUnsafePath)
-      }
-      await this.validatePath(path)
-    } catch (error) {
-      this.props.dispatcher.postError(error)
-    } finally {
-      this.setState({ isTrustingRepository: false })
-    }
-  }
-
-  private async updatePath(path: string) {
-    this.setState({ path })
-  }
-
-  private async validatePath(path: string): Promise<boolean> {
-    const repositoryPath = this.unquotePath(path)
-
-    if (repositoryPath.length === 0) {
-      this.setState({
-        isRepositoryBare: false,
-        showNonGitRepositoryWarning: false,
-      })
-      return false
-    }
-
-    const type = await getRepositoryType(repositoryPath)
-
-    const isRepository = type.kind !== 'missing' && type.kind !== 'unsafe'
-    const isRepositoryUnsafe = type.kind === 'unsafe'
-    const isRepositoryBare = type.kind === 'bare'
-    const showNonGitRepositoryWarning = !isRepository || isRepositoryBare
-    const repositoryUnsafePath = type.kind === 'unsafe' ? type.path : undefined
-
-    this.setState(state =>
-      path === state.path
-        ? {
-            isRepositoryBare,
-            isRepositoryUnsafe,
-            showNonGitRepositoryWarning,
-            repositoryUnsafePath,
-          }
-        : null
-    )
-
-    return path.length > 0 && isRepository && !isRepositoryBare
-  }
-
-  private buildBareRepositoryError() {
-    if (
-      !this.state.path.length ||
-      !this.state.showNonGitRepositoryWarning ||
-      !this.state.isRepositoryBare
-    ) {
-      return null
-    }
-
-    const msg = '此目录似乎是一个裸仓库。GitHub Desktop 暂不支持裸仓库。'
-
-    return { screenReaderMessage: msg, displayedMessage: msg }
-  }
-
-  private buildRepositoryUnsafeError() {
-    const { repositoryUnsafePath, path } = this.state
-    if (
-      !this.state.path.length ||
-      !this.state.showNonGitRepositoryWarning ||
-      !this.state.isRepositoryUnsafe ||
-      repositoryUnsafePath === undefined
-    ) {
-      return null
-    }
-
-    // Git for Windows will replace backslashes with slashes in the error
-    // message so we'll do the same to not show "the repo at path c:/repo"
-    // when the entered path is `c:\repo`.
-    const convertedPath = __WIN32__ ? path.replaceAll('\\', '/') : path
-
-    const displayedMessage = (
-      <>
-        <p>
-          此 Git 仓库
-          {repositoryUnsafePath !== convertedPath && (
-            <>
-              （<Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{repositoryUnsafePath}</Chip>）
-            </>
-          )}
-          似乎属于这台计算机上的其他用户。添加不受信任的仓库可能会自动执行其中的文件。
-        </p>
-        <p>
-          如果你信任该目录的所有者，可以
-          <Button
-            type="text"
-            className="link-button-component"
-            onClick={this.onTrustDirectory}
-          >
-            将此目录添加到例外列表
-          </Button>
-          后继续。
-        </p>
-      </>
-    )
-
-    const screenReaderMessage = `Git 仓库 ${repositoryUnsafePath} 似乎属于这台计算机上的其他用户。添加不受信任的仓库可能会自动执行其中的文件。如果你信任该目录的所有者，可以将此目录添加到例外列表后继续。`
-
-    return { screenReaderMessage, displayedMessage }
-  }
-
-  private buildNotAGitRepositoryError(): IAccessibleMessage | null {
-    if (!this.state.path.length || !this.state.showNonGitRepositoryWarning) {
-      return null
-    }
-
-    const displayedMessage = (
-      <>
-        <p>此目录似乎不是 Git 仓库。</p>
-        <p>
-          要在此处
-          <Button
-            type="text"
-            className="link-button-component"
-            onClick={this.onCreateRepositoryClicked}
-          >
-            新建仓库
-          </Button>
-          吗？
-        </p>
-      </>
-    )
-
-    const screenReaderMessage = '此目录似乎不是 Git 仓库。要在此处新建仓库吗？'
-
-    return { screenReaderMessage, displayedMessage }
-  }
-
-  private renderErrors() {
-    const msg: IAccessibleMessage | null =
-      this.buildBareRepositoryError() ??
-      this.buildRepositoryUnsafeError() ??
-      this.buildNotAGitRepositoryError()
-
-    if (msg === null) {
-      return null
-    }
-
-    return (
-      <div className="row-component add-repository-path-error">
-        <Description
-          id="add-existing-repository-path-error"
-          className="input-description input-description-error"
-          role="alert"
-        >
-          <Octicon symbol={errorIcon} />
-          <span className="input-description-content">
-            {msg.displayedMessage}
-          </span>
-        </Description>
-      </div>
-    )
-  }
-
-  public render() {
-    return (
-      <ModalHost
-        className="add-existing-repository-dialog"
-        id="add-existing-repository"
-        onDismissed={this.props.onDismissed}
-        onSubmit={this.addRepository}
-      >
-        {({ headingId, dismiss, submit }) => (
-          <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
-                添加本地仓库
-              </Modal.Heading>
-              {this.state.isTrustingRepository && (
-                <Spinner className="icon" size="sm" />
-              )}
-              <Button
-                type="text"
-                size="small"
-                className="close"
-                onClick={dismiss}
-              >
-                <span className="sr-only">关闭</span>
-                <Octicon symbol={closeIcon} />
-              </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content">
-                  <div className="row-component add-repository-path-picker">
-                    <TextField
-                      className="text-box-component"
-                      onChange={this.onPathChanged}
-                      value={this.state.path}
-                      {...controlAttributes({
-                        describedby: 'add-existing-repository-path-error',
-                      })}
-                    >
-                      <Label>本地路径</Label>
-                      <Input
-                        ref={this.pathTextBoxRef}
-                        placeholder="仓库路径"
-                        spellCheck={false}
-                        onContextMenu={showEditMenu}
-                      />
-                    </TextField>
-                    <Button onClick={this.showFilePicker}>选择</Button>
-                  </div>
-                  {this.renderErrors()}
-                </Modal.Body>
-
-                <Modal.Footer className="dialog-footer">
-                  <Button htmlType="reset">取消</Button>
-                  <Button type="primary" htmlType="submit">添加仓库</Button>
-                </Modal.Footer>
-              </Fieldset>
-            </Form>
-          </>
-        )}
-      </ModalHost>
-    )
-  }
-
-  private onPathChanged = async (path: string) => {
-    if (this.state.path !== path) {
-      this.updatePath(path)
-    }
-  }
-
-  private showFilePicker = async () => {
+  const showFilePicker = async () => {
     const path = await showOpenDialog({
       properties: ['createDirectory', 'openDirectory'],
     })
-
-    if (path === null) {
-      return
+    if (path !== null) {
+      form.setFieldValue('path', path)
+      setProblem(undefined)
     }
-
-    this.updatePath(path)
   }
 
-  private resolvedPath(path: string): string {
-    return Path.resolve('/', untildify(this.unquotePath(path)))
-  }
+  const checkRepository = async (path: string) => {
+    const type = await getRepositoryType(unquotePath(path))
+    // 检查期间用户可能已经输入或选择了另一个目录。
+    if (form.getFieldValue('path') !== path) return false
 
-  private unquotePath(path: string): string {
-    return path.startsWith('"') && path.endsWith('"') ? path.slice(1, -1) : path
-  }
-
-  private addRepository = async () => {
-    const { path } = this.state
-    const isValidPath = await this.validatePath(path)
-
-    if (!isValidPath) {
-      this.pathTextBoxRef.current?.focus()
-      return
+    if (type.kind !== 'regular') {
+      setProblem(type)
+      form.focusField('path')
+      return false
     }
+    setProblem(undefined)
+    return true
+  }
 
-    this.props.onDismissed()
-    const { dispatcher } = this.props
+  const addRepository = async ({ path }: IPathForm) => {
+    if (!(await checkRepository(path))) return
 
-    const resolvedPath = this.resolvedPath(path)
-    const repositories = await dispatcher.addRepositories([resolvedPath])
-
+    onDismissed()
+    const repositories = await dispatcher.addRepositories([resolvedPath(path)])
     if (repositories.length > 0) {
       dispatcher.selectRepository(repositories[0])
       dispatcher.recordAddExistingRepository()
     }
   }
 
-  private onCreateRepositoryClicked = () => {
-    this.props.onDismissed()
-
-    const resolvedPath = this.resolvedPath(this.state.path)
-
-    return this.props.dispatcher.showPopup({
-      type: PopupType.CreateRepository,
-      path: resolvedPath,
-    })
+  const trustDirectory = async () => {
+    if (problem?.kind !== 'unsafe' || trusting) return
+    const path = form.getFieldValue('path')
+    setTrusting(true)
+    try {
+      await addSafeDirectory(problem.path)
+      await checkRepository(path)
+    } catch (error) {
+      dispatcher.postError(error)
+    } finally {
+      setTrusting(false)
+    }
   }
+
+  const createRepository = () => {
+    const path = resolvedPath(form.getFieldValue('path'))
+    onDismissed()
+    dispatcher.showPopup({ type: PopupType.CreateRepository, path })
+  }
+
+  const renderPathError = () => {
+    switch (problem?.kind) {
+      case 'bare':
+        return '此目录似乎是一个裸仓库。GitHub Desktop 暂不支持裸仓库。'
+      case 'missing':
+        return (
+          <>
+            此目录似乎不是 Git 仓库。要在此处
+            <Button type="link" size="small" onClick={createRepository}>
+              新建仓库
+            </Button>
+            吗？
+          </>
+        )
+      case 'unsafe': {
+        const path = unquotePath(form.getFieldValue('path'))
+        const unsafePath = formatPath(problem.path)
+        const samePath = unsafePath === formatPath(path)
+        return (
+          <>
+            此 Git 仓库
+            {!samePath && (
+              <>
+                （<em>{unsafePath}</em>）
+              </>
+            )}
+            似乎属于这台计算机上的其他用户。添加不受信任的仓库可能会自动执行其中的文件。
+            如果你信任该目录的所有者，可以
+            <Button type="link" size="small" onClick={trustDirectory}>
+              将此目录添加到例外列表
+            </Button>
+            后继续。
+          </>
+        )
+      }
+    }
+  }
+
+  return (
+    <ModalHost
+      className="add-existing-repository-dialog"
+      id="add-existing-repository"
+      onDismissed={onDismissed}
+    >
+      {({ headingId, dismiss }) => (
+        <>
+          <Flex className="dialog-header" style={dialogStyles.header}>
+            <Typography.Title
+              id={headingId}
+              level={4}
+              style={dialogStyles.heading}
+            >
+              添加本地仓库
+            </Typography.Title>
+            {trusting && <Spin size="small" />}
+            <Button
+              type="text"
+              size="small"
+              className="close"
+              onClick={dismiss}
+            >
+              <span className="sr-only">关闭</span>
+              <Octicon symbol={closeIcon} />
+            </Button>
+          </Flex>
+          <Form
+            className="add-repository-form"
+            form={form}
+            layout="vertical"
+            initialValues={{ path: initialPath }}
+            onValuesChange={() => setProblem(undefined)}
+            onFinish={addRepository}
+            onFinishFailed={() => form.focusField('path')}
+            onReset={dismiss}
+          >
+            <Flex className="dialog-content" vertical style={dialogStyles.body}>
+              <Form.Item
+                label="本地路径"
+                htmlFor="add-existing-repository-path"
+                style={formStyles.item}
+                validateStatus={problem ? 'error' : undefined}
+                help={renderPathError()}
+              >
+                <Flex
+                  className="add-repository-path-picker"
+                  align="center"
+                  gap={token.marginXS}
+                >
+                  <Form.Item
+                    name="path"
+                    noStyle
+                    getValueProps={path => ({ value: formatPath(path ?? '') })}
+                    rules={[
+                      {
+                        required: true,
+                        transform: unquotePath,
+                        message: '请输入或选择仓库路径。',
+                      },
+                    ]}
+                  >
+                    <Input
+                      id="add-existing-repository-path"
+                      placeholder="仓库路径"
+                      style={{ flex: 1, minWidth: 0 }}
+                      spellCheck={false}
+                      onContextMenu={showEditMenu}
+                    />
+                  </Form.Item>
+                  <Button onClick={showFilePicker}>选择</Button>
+                </Flex>
+              </Form.Item>
+            </Flex>
+            <Flex className="dialog-footer" style={dialogStyles.footer}>
+              <Button htmlType="reset">取消</Button>
+              <Button type="primary" htmlType="submit">
+                添加仓库
+              </Button>
+            </Flex>
+          </Form>
+        </>
+      )}
+    </ModalHost>
+  )
 }

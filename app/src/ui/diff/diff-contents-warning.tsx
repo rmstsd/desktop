@@ -1,4 +1,4 @@
-import { Link } from '../lib/antd-ui/link'
+import { Typography } from 'antd'
 import { openExternalLink } from '../lib/open-external-link'
 import React from 'react'
 import { Octicon } from '../octicons'
@@ -72,13 +72,12 @@ export class DiffContentsWarning extends React.Component<IDiffContentsWarningPro
             此差异包含双向 Unicode
             文本，其显示效果可能与下方内容不同，也可能以不同方式编译。请使用能够显示隐藏
             Unicode 字符的编辑器打开文件进行检查。{' '}
-            <Link
+            <Typography.Link
               href="https://github.co/hiddenchars"
-              className="link-button-component"
               onClick={openExternalLink}
             >
               详细了解双向 Unicode 字符
-            </Link>
+            </Typography.Link>
           </>
         )
 
@@ -87,13 +86,12 @@ export class DiffContentsWarning extends React.Component<IDiffContentsWarningPro
         return (
           <>
             此文件使用“{lineEndingsChange.from}”换行符，但{' '}
-            <Link
+            <Typography.Link
               href="https://docs.github.com/get-started/git-basics/configuring-git-to-handle-line-endings"
-              className="link-button-component"
               onClick={openExternalLink}
             >
               Git 已配置为转换换行符
-            </Link>{' '}
+            </Typography.Link>{' '}
             下次检出文件时会转换为“{lineEndingsChange.to}”。
           </>
         )

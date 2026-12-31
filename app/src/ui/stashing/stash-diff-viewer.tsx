@@ -9,7 +9,6 @@ import { Resizable } from '../resizable'
 import { StashDiffHeader } from './stash-diff-header'
 import { SeamlessDiffSwitcher } from '../diff/seamless-diff-switcher'
 import { IConstrainedValue } from '../../lib/app-state'
-import { clamp } from '../../lib/clamp'
 
 interface IStashDiffViewerProps {
   /** The stash in question. */
@@ -109,8 +108,6 @@ export class StashDiffViewer extends React.PureComponent<IStashDiffViewerProps> 
         />
       ) : null
 
-    const availableWidth = clamp(fileListWidth)
-
     return (
       <section id={StashDiffViewerId}>
         <StashDiffHeader
@@ -135,7 +132,6 @@ export class StashDiffViewer extends React.PureComponent<IStashDiffViewerProps> 
               files={files}
               onSelectedFileChanged={this.onSelectedFileChanged}
               selectedFile={selectedStashedFile}
-              availableWidth={availableWidth}
               onRowDoubleClick={this.onRowDoubleClick}
             />
           </Resizable>

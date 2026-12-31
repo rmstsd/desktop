@@ -1,4 +1,4 @@
-import { Link } from '../lib/antd-ui/link'
+import { Typography } from 'antd'
 import { openExternalLink } from '../lib/open-external-link'
 import * as React from 'react'
 import { GitHubRepository } from '../../models/github-repository'
@@ -24,13 +24,9 @@ export class RepoRulesetLink extends React.Component<
     const link = `${repository.htmlURL}/rules/${rulesetId}`
 
     return (
-      <Link
-        href={link}
-        className="link-button-component repo-ruleset-link"
-        onClick={openExternalLink}
-      >
+      <Typography.Link href={link} onClick={openExternalLink}>
         {children}
-      </Link>
+      </Typography.Link>
     )
   }
 }

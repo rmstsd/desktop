@@ -1,6 +1,6 @@
-import { Link } from '../lib/antd-ui/link'
+import { Button, Typography } from 'antd'
 import { openExternalLink } from '../lib/open-external-link'
-import { Button } from '../lib/antd-ui/button'
+
 import * as React from 'react'
 
 const HelpURL = 'https://help.github.com/articles/about-remote-repositories/'
@@ -17,18 +17,14 @@ export class NoRemote extends React.Component<INoRemoteProps, {}> {
       <div className="row-component call-to-action repository-remote-publish-prompt">
         <div className="no-remote-publish-message">
           将此仓库发布到 GitHub。需要帮助？
-          <Link
-            href={HelpURL}
-            className="link-button-component"
-            onClick={openExternalLink}
-          >
+          <Typography.Link href={HelpURL} onClick={openExternalLink}>
             了解远程仓库
-          </Link>
+          </Typography.Link>
         </div>
         <Button
-          variant="primary"
+          type="primary"
           className="button-component action-button"
-          onPress={this.props.onPublish}
+          onClick={this.props.onPublish}
         >
           发布
         </Button>

@@ -1,10 +1,11 @@
-import { Button, Form, Typography } from 'antd'
+import { Button, Flex, Form, Typography } from 'antd'
+import { dialogStyles } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
 import { openExternalLink } from '../lib/open-external-link'
-import { Modal } from '../lib/antd-ui/modal'
+
 import * as React from 'react'
 import { Repository } from '../../models/repository'
 
@@ -45,10 +46,14 @@ export class InitializeLFS extends React.Component<IInitializeLFSProps, {}> {
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 初始化 Git LFS
-              </Modal.Heading>
+              </Typography.Title>
               <Button
                 type="text"
                 size="small"
@@ -57,18 +62,22 @@ export class InitializeLFS extends React.Component<IInitializeLFSProps, {}> {
                 icon={<Octicon symbol={closeIcon} />}
                 onClick={dismiss}
               />
-            </Modal.Header>
+            </Flex>
             <Form layout="vertical" onFinish={() => submit()}>
-              <Modal.Body className="dialog-content">
+              <Flex
+                className="dialog-content"
+                vertical
+                style={dialogStyles.body}
+              >
                 {this.renderRepositories()}
-              </Modal.Body>
+              </Flex>
 
-              <Modal.Footer className="dialog-footer">
+              <Flex className="dialog-footer" style={dialogStyles.footer}>
                 <Button onClick={dismiss}>暂不初始化</Button>
                 <Button type="primary" htmlType="submit">
                   初始化 Git LFS
                 </Button>
-              </Modal.Footer>
+              </Flex>
             </Form>
           </>
         )}

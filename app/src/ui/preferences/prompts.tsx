@@ -1,9 +1,7 @@
-import { Radio } from '../lib/antd-ui/radio'
-import { Label } from '../lib/antd-ui/label'
-import { RadioGroup } from '../lib/antd-ui/radio-group'
+import { Checkbox, Flex, Radio } from 'antd'
+import { dialogStyles } from '../lib/antd-theme'
 import { controlAttributes } from '../lib/aria-types'
-import { Checkbox } from '../lib/antd-ui/checkbox'
-import { Modal } from '../lib/antd-ui/modal'
+
 import * as React from 'react'
 import { UncommittedChangesStrategy } from '../../models/uncommitted-changes-strategy'
 
@@ -124,10 +122,6 @@ export class Prompts extends React.Component<
     this.props.onUncommittedChangesStrategyChanged(value)
   }
 
-  private onShowCommitLengthWarningChanged = (checked: boolean) => {
-    this.props.onShowCommitLengthWarningChanged(checked)
-  }
-
   private renderSwitchBranchOptionLabel = (key: UncommittedChangesStrategy) => {
     switch (key) {
       case UncommittedChangesStrategy.AskForConfirmation:
@@ -156,34 +150,24 @@ export class Prompts extends React.Component<
       <div className="advanced-section preferences-branch-switch-prompts">
         <h2 id="switch-branch-heading">切换分支时，如果我有未提交的更改…</h2>
 
-        <RadioGroup
-          value={String(selectedKey)}
-          onChange={value => {
-            const selected = options.find(option => String(option) === value)
-            if (selected !== undefined) {
-              this.onUncommittedChangesStrategyChanged(selected)
-            }
-          }}
+        <Radio.Group
+          value={selectedKey}
           {...controlAttributes({ labelledby: 'switch-branch-heading' })}
+          onChange={event =>
+            this.onUncommittedChangesStrategyChanged(event.target.value)
+          }
         >
           {options.map(key => (
             <Radio
               className="radio-button-component"
               key={key}
-              value={String(key)}
-              inputRef={input => {
-                if (input) input.tabIndex = key === selectedKey ? 0 : -1
-              }}
+              value={key}
+              tabIndex={key === selectedKey ? 0 : -1}
             >
-              <Radio.Content>
-                <Radio.Control>
-                  <Radio.Indicator />
-                </Radio.Control>
-                <Label>{this.renderSwitchBranchOptionLabel(key)}</Label>
-              </Radio.Content>
+              {this.renderSwitchBranchOptionLabel(key)}
             </Radio>
           ))}
-        </RadioGroup>
+        </Radio.Group>
       </div>
     )
   }
@@ -192,23 +176,19 @@ export class Prompts extends React.Component<
     return (
       <Checkbox
         className="checkbox-component"
-        isSelected={this.state.askForConfirmationOnCommitFilteredChanges}
-        onChange={this.onAskForConfirmationOnCommitFilteredChanges}
-        onDoubleClick={event => event.stopPropagation()}
+        checked={this.state.askForConfirmationOnCommitFilteredChanges}
+        onChange={event =>
+          this.onAskForConfirmationOnCommitFilteredChanges(event.target.checked)
+        }
       >
-        <Checkbox.Content>
-          <Checkbox.Control>
-            <Checkbox.Indicator />
-          </Checkbox.Control>
-          <Label>提交被筛选条件隐藏的更改</Label>
-        </Checkbox.Content>
+        提交被筛选条件隐藏的更改
       </Checkbox>
     )
   }
 
   public render() {
     return (
-      <Modal.Body className="dialog-content">
+      <Flex className="dialog-content" vertical style={dialogStyles.body}>
         <div className="advanced-section preferences-confirmation-prompts">
           <h2 id="show-confirm-dialog-heading">
             执行以下操作前显示确认对话框…
@@ -220,107 +200,77 @@ export class Prompts extends React.Component<
           >
             <Checkbox
               className="checkbox-component"
-              isSelected={this.state.confirmRepositoryRemoval}
-              onChange={this.onConfirmRepositoryRemovalChanged}
-              onDoubleClick={event => event.stopPropagation()}
+              checked={this.state.confirmRepositoryRemoval}
+              onChange={event =>
+                this.onConfirmRepositoryRemovalChanged(event.target.checked)
+              }
             >
-              <Checkbox.Content>
-                <Checkbox.Control>
-                  <Checkbox.Indicator />
-                </Checkbox.Control>
-                <Label>移除仓库</Label>
-              </Checkbox.Content>
+              移除仓库
             </Checkbox>
             <Checkbox
               className="checkbox-component"
-              isSelected={this.state.confirmDiscardChanges}
-              onChange={this.onConfirmDiscardChangesChanged}
-              onDoubleClick={event => event.stopPropagation()}
+              checked={this.state.confirmDiscardChanges}
+              onChange={event =>
+                this.onConfirmDiscardChangesChanged(event.target.checked)
+              }
             >
-              <Checkbox.Content>
-                <Checkbox.Control>
-                  <Checkbox.Indicator />
-                </Checkbox.Control>
-                <Label>丢弃更改</Label>
-              </Checkbox.Content>
+              丢弃更改
             </Checkbox>
             <Checkbox
               className="checkbox-component"
-              isSelected={this.state.confirmDiscardChangesPermanently}
-              onChange={this.onConfirmDiscardChangesPermanentlyChanged}
-              onDoubleClick={event => event.stopPropagation()}
+              checked={this.state.confirmDiscardChangesPermanently}
+              onChange={event =>
+                this.onConfirmDiscardChangesPermanentlyChanged(
+                  event.target.checked
+                )
+              }
             >
-              <Checkbox.Content>
-                <Checkbox.Control>
-                  <Checkbox.Indicator />
-                </Checkbox.Control>
-                <Label>永久丢弃更改</Label>
-              </Checkbox.Content>
+              永久丢弃更改
             </Checkbox>
             <Checkbox
               className="checkbox-component"
-              isSelected={this.state.confirmDiscardStash}
-              onChange={this.onConfirmDiscardStashChanged}
-              onDoubleClick={event => event.stopPropagation()}
+              checked={this.state.confirmDiscardStash}
+              onChange={event =>
+                this.onConfirmDiscardStashChanged(event.target.checked)
+              }
             >
-              <Checkbox.Content>
-                <Checkbox.Control>
-                  <Checkbox.Indicator />
-                </Checkbox.Control>
-                <Label>丢弃贮藏</Label>
-              </Checkbox.Content>
+              丢弃贮藏
             </Checkbox>
             <Checkbox
               className="checkbox-component"
-              isSelected={this.state.confirmCheckoutCommit}
-              onChange={this.onConfirmCheckoutCommitChanged}
-              onDoubleClick={event => event.stopPropagation()}
+              checked={this.state.confirmCheckoutCommit}
+              onChange={event =>
+                this.onConfirmCheckoutCommitChanged(event.target.checked)
+              }
             >
-              <Checkbox.Content>
-                <Checkbox.Control>
-                  <Checkbox.Indicator />
-                </Checkbox.Control>
-                <Label>检出提交</Label>
-              </Checkbox.Content>
+              检出提交
             </Checkbox>
             <Checkbox
               className="checkbox-component"
-              isSelected={this.state.confirmForcePush}
-              onChange={this.onConfirmForcePushChanged}
-              onDoubleClick={event => event.stopPropagation()}
+              checked={this.state.confirmForcePush}
+              onChange={event =>
+                this.onConfirmForcePushChanged(event.target.checked)
+              }
             >
-              <Checkbox.Content>
-                <Checkbox.Control>
-                  <Checkbox.Indicator />
-                </Checkbox.Control>
-                <Label>强制推送</Label>
-              </Checkbox.Content>
+              强制推送
             </Checkbox>
             <Checkbox
               className="checkbox-component"
-              isSelected={this.state.confirmUndoCommit}
-              onChange={this.onConfirmUndoCommitChanged}
-              onDoubleClick={event => event.stopPropagation()}
+              checked={this.state.confirmUndoCommit}
+              onChange={event =>
+                this.onConfirmUndoCommitChanged(event.target.checked)
+              }
             >
-              <Checkbox.Content>
-                <Checkbox.Control>
-                  <Checkbox.Indicator />
-                </Checkbox.Control>
-                <Label>撤销提交</Label>
-              </Checkbox.Content>
+              撤销提交
             </Checkbox>
             <Checkbox
               className="checkbox-component"
-              isSelected={this.state.confirmWorktreeRemoval}
-              onChange={this.onConfirmWorktreeRemovalChanged}
-              onDoubleClick={event => event.stopPropagation()}
+              checked={this.state.confirmWorktreeRemoval}
+              onChange={event =>
+                this.onConfirmWorktreeRemovalChanged(event.target.checked)
+              }
             >
-              <Checkbox.Content>
-                <Checkbox.Control>
-                  <Checkbox.Indicator />
-                </Checkbox.Control>
-                <Label>移除工作树</Label>
-              </Checkbox.Content>
+              移除工作树
             </Checkbox>
             {this.renderCommittingFilteredChangesPrompt()}
           </div>
@@ -330,19 +280,15 @@ export class Prompts extends React.Component<
           <h2>提交长度</h2>
           <Checkbox
             className="checkbox-component"
-            isSelected={this.props.showCommitLengthWarning}
-            onChange={this.onShowCommitLengthWarningChanged}
-            onDoubleClick={event => event.stopPropagation()}
+            checked={this.props.showCommitLengthWarning}
+            onChange={event =>
+              this.props.onShowCommitLengthWarningChanged(event.target.checked)
+            }
           >
-            <Checkbox.Content>
-              <Checkbox.Control>
-                <Checkbox.Indicator />
-              </Checkbox.Control>
-              <Label>显示提交长度警告</Label>
-            </Checkbox.Content>
+            显示提交长度警告
           </Checkbox>
         </div>
-      </Modal.Body>
+      </Flex>
     )
   }
 }

@@ -1,6 +1,7 @@
 import { Button, Flex, Segmented, Typography } from 'antd'
 import * as React from 'react'
 import { basename } from 'path'
+import { formatPath } from '../../lib/path'
 import { IFileTreeDirectory } from '../../lib/file-tree'
 import { getBoolean, setBoolean } from '../../lib/local-storage'
 import { IMatches } from '../../lib/fuzzy-find'
@@ -139,7 +140,9 @@ export function FileTreeDirectory({
       {showFolderIcon && <FolderIcon expanded={!collapsed} />}
       <Typography.Text
         className="folder-name"
-        ellipsis={{ tooltip: { title: path, mouseEnterDelay: 0.4 } }}
+        ellipsis={{
+          tooltip: { title: formatPath(path), mouseEnterDelay: 0.4 },
+        }}
         style={{ minWidth: 0, color: 'inherit' }}
       >
         {highlight ? <HighlightText text={name} highlight={highlight} /> : name}
@@ -164,7 +167,6 @@ interface IFileListLabelProps extends IFileTreeLabelProps {
   readonly treeView: boolean
   readonly focused: boolean
   readonly manualResolution?: ManualConflictResolution
-  readonly availableWidth: number
 }
 
 /** Keep the same leading status icon when switching between paths and a tree. */
@@ -175,12 +177,7 @@ export function FileListLabel({
   treeView,
   focused,
   manualResolution,
-  availableWidth,
 }: IFileListLabelProps) {
-  const rowPadding = 10 * 2
-  const pathMargin = 5
-  const pathWidth =
-    availableWidth - rowPadding - pathMargin - token.size - token.marginXXS
   return (
     <Flex
       className="file-list-label"
@@ -197,25 +194,21 @@ export function FileListLabel({
       {treeView ? (
         <FileTreeLabel path={path} status={status} matches={matches} />
       ) : (
-        <PathLabel
-          path={path}
-          status={status}
-          availableWidth={pathWidth}
-          matches={matches}
-        />
+        <PathLabel path={path} status={status} matches={matches} />
       )}
     </Flex>
   )
 }
 
 function FileTreeLabel({ path, status, matches }: IFileTreeLabelProps) {
-  const name = basename(path)
-  const start = path.lastIndexOf(name)
+  const displayPath = formatPath(path)
+  const name = basename(displayPath)
+  const start = displayPath.lastIndexOf(name)
   const highlight = matches?.title.filter(i => i >= start).map(i => i - start)
   const oldPath =
     status.kind === AppFileStatusKind.Renamed ||
     status.kind === AppFileStatusKind.Copied
-      ? status.oldPath
+      ? formatPath(status.oldPath)
       : undefined
   const oldName = oldPath && basename(oldPath)
   return (
@@ -223,7 +216,7 @@ function FileTreeLabel({ path, status, matches }: IFileTreeLabelProps) {
       <Typography.Text
         ellipsis={{
           tooltip: {
-            title: oldPath ? `${oldPath} → ${path}` : path,
+            title: oldPath ? `${oldPath} → ${displayPath}` : displayPath,
             mouseEnterDelay: 0.4,
           },
         }}

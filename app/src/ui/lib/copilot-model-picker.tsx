@@ -1,10 +1,10 @@
-import { Popover } from './antd-ui/popover'
-import { Button } from './antd-ui/button'
+import { Button, Popover, Typography } from 'antd'
+import { formStyles } from './antd-theme'
 import { Octicon } from '../octicons'
 import { x as closeIcon, triangleDown } from '../octicons/octicons.generated'
-import { Label } from './antd-ui/label'
+
 import { controlAttributes } from './aria-types'
-import { Surface } from './antd-ui/surface'
+
 import * as React from 'react'
 import memoizeOne from 'memoize-one'
 
@@ -441,7 +441,9 @@ export class CopilotModelPicker extends React.Component<
 
   private renderNoItems = () => {
     return (
-      <Surface className="copilot-model-list-empty">未找到匹配的模型。</Surface>
+      <div className="content-surface copilot-model-list-empty">
+        未找到匹配的模型。
+      </div>
     )
   }
 
@@ -478,14 +480,69 @@ export class CopilotModelPicker extends React.Component<
     return (
       <div className="popover-dropdown-component copilot-model-picker">
         {this.props.label && (
-          <Label htmlFor={this.pickerId}>{this.props.label}</Label>
+          <label htmlFor={this.pickerId} style={formStyles.label}>
+            {this.props.label}
+          </label>
         )}
         <Popover
-          isOpen={this.state.pickerOpen}
+          classNames={{
+            container: 'popover-dropdown-popover',
+            content: 'popover-content',
+          }}
+          styles={{
+            container: { padding: 0, maxHeight: this.props.maxHeight },
+          }}
+          trigger="click"
+          placement="bottomLeft"
+          open={this.state.pickerOpen}
           onOpenChange={pickerOpen => this.setState({ pickerOpen })}
+          content={
+            <div className="popover-dropdown-wrapper">
+              <div className="popover-dropdown-header">
+                <Typography.Text strong>选择模型</Typography.Text>
+                {this.props.onConfigureCustomProviders ===
+                undefined ? undefined : (
+                  <Button
+                    type="text"
+                    className="link-button-component"
+                    onClick={this.onConfigureCustomProviders}
+                  >
+                    配置自定义提供商…
+                  </Button>
+                )}
+                <Button
+                  type="text"
+                  size="small"
+                  className="close"
+                  onClick={() => this.setState({ pickerOpen: false })}
+                >
+                  <span className="sr-only">关闭</span>
+                  <Octicon symbol={closeIcon} />
+                </Button>
+              </div>
+              <div className="popover-dropdown-content">
+                <SectionFilterList<ICopilotModelListItem>
+                  className="copilot-model-list"
+                  rowHeight={this.getRowHeight}
+                  groups={groups}
+                  selectedItem={selectedItem}
+                  renderItem={this.renderModel}
+                  renderGroupHeader={this.renderGroupHeader}
+                  filterText={this.state.filterText}
+                  onFilterTextChanged={this.onFilterTextChanged}
+                  invalidationProps={groups}
+                  onItemClick={this.onItemClick}
+                  onSelectionChanged={this.onSelectionChanged}
+                  getItemAriaLabel={this.getItemAriaLabel}
+                  getGroupAriaLabel={this.getGroupAriaLabel}
+                  placeholderText="筛选模型"
+                  renderNoItems={this.renderNoItems}
+                />
+              </div>
+            </div>
+          }
         >
           <Button
-            variant="secondary"
             id={this.pickerId}
             className="button-component"
             {...controlAttributes({
@@ -498,57 +555,6 @@ export class CopilotModelPicker extends React.Component<
             </div>
             <Octicon symbol={triangleDown} />
           </Button>
-          <Popover.Content
-            placement="bottom start"
-            className="popover-component popover-dropdown-popover"
-            maxHeight={this.props.maxHeight ?? 500}
-          >
-            <Popover.Dialog className="popover-content">
-              <div className="popover-dropdown-wrapper">
-                <div className="popover-dropdown-header">
-                  <Popover.Heading level={3}>选择模型</Popover.Heading>
-                  {this.props.onConfigureCustomProviders ===
-                  undefined ? undefined : (
-                    <Button
-                      variant="ghost"
-                      className="link-button-component"
-                      onClick={this.onConfigureCustomProviders}
-                    >
-                      配置自定义提供商…
-                    </Button>
-                  )}
-                  <Button
-                    slot="close"
-                    variant="ghost"
-                    size="sm"
-                    className="close"
-                  >
-                    <span className="sr-only">关闭</span>
-                    <Octicon symbol={closeIcon} />
-                  </Button>
-                </div>
-                <div className="popover-dropdown-content">
-                  <SectionFilterList<ICopilotModelListItem>
-                    className="copilot-model-list"
-                    rowHeight={this.getRowHeight}
-                    groups={groups}
-                    selectedItem={selectedItem}
-                    renderItem={this.renderModel}
-                    renderGroupHeader={this.renderGroupHeader}
-                    filterText={this.state.filterText}
-                    onFilterTextChanged={this.onFilterTextChanged}
-                    invalidationProps={groups}
-                    onItemClick={this.onItemClick}
-                    onSelectionChanged={this.onSelectionChanged}
-                    getItemAriaLabel={this.getItemAriaLabel}
-                    getGroupAriaLabel={this.getGroupAriaLabel}
-                    placeholderText="筛选模型"
-                    renderNoItems={this.renderNoItems}
-                  />
-                </div>
-              </div>
-            </Popover.Dialog>
-          </Popover.Content>
         </Popover>
       </div>
     )

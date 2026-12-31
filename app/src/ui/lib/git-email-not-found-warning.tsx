@@ -1,4 +1,4 @@
-import { Link } from './antd-ui/link'
+import { Typography } from 'antd'
 import { openExternalLink } from './open-external-link'
 import { controlAttributes } from './aria-types'
 import * as React from 'react'
@@ -32,14 +32,13 @@ export class GitEmailNotFoundWarning extends React.Component<IGitEmailNotFoundWa
     )
 
     const learnMore = !isAttributableEmail ? (
-      <Link
+      <Typography.Link
         href="https://docs.github.com/en/github/committing-changes-to-your-project/why-are-my-commits-linked-to-the-wrong-user"
-        className="link-button-component"
         onClick={openExternalLink}
         {...controlAttributes({ label: '详细了解提交归属' })}
       >
         了解详情
-      </Link>
+      </Typography.Link>
     ) : null
 
     return (

@@ -1,12 +1,10 @@
-import { Button } from 'antd'
-import { Chip } from '../lib/antd-ui/chip'
+import { Button, Flex, Form, Typography } from 'antd'
+import { dialogStyles } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
-import { Modal } from '../lib/antd-ui/modal'
 import { cancelOnSubmit, confirmAction } from '../dialog/form-actions'
 import * as React from 'react'
 
@@ -15,8 +13,6 @@ import { Dispatcher } from '../dispatcher'
 import { Repository } from '../../models/repository'
 import { Branch } from '../../models/branch'
 import { PullRequest } from '../../models/pull-request'
-
-
 
 interface IDeleteBranchProps {
   readonly dispatcher: Dispatcher
@@ -37,10 +33,14 @@ export class DeletePullRequest extends React.Component<IDeleteBranchProps, {}> {
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 删除分支
-              </Modal.Heading>
+              </Typography.Title>
               <Button
                 type="text"
                 size="small"
@@ -50,34 +50,41 @@ export class DeletePullRequest extends React.Component<IDeleteBranchProps, {}> {
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content">
-                  <p>
-                    确定要删除本地分支 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{this.props.branch.name}</Chip> 吗？
-                  </p>
-                  <p>此操作无法撤销。</p>
-                  <p>
-                    此分支关联的拉取请求{' '}
-                    <Button
-                      type="text"
-                      className="link-button-component"
-                      onClick={this.openPullRequest}
-                    >
-                      #{this.props.pullRequest.pullRequestNumber}
-                    </Button>{' '}
-                    可能仍处于打开状态。若已合并，你也可以在 GitHub
-                    上删除远程分支。
-                  </p>
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer button-group destructive">
-                  <Button htmlType="submit" onClickCapture={cancelOnSubmit}>
-                    取消
-                  </Button>
-                  <Button type="primary" onClick={confirmAction}>删除</Button>
-                </Modal.Footer>
-              </Fieldset>
+            </Flex>
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
+              <Flex
+                className="dialog-content"
+                vertical
+                style={dialogStyles.body}
+              >
+                <p>
+                  确定要删除本地分支 <em>{this.props.branch.name}</em> 吗？
+                </p>
+                <p>此操作无法撤销。</p>
+                <p>
+                  此分支关联的拉取请求{' '}
+                  <Button
+                    type="text"
+                    className="link-button-component"
+                    onClick={this.openPullRequest}
+                  >
+                    #{this.props.pullRequest.pullRequestNumber}
+                  </Button>{' '}
+                  可能仍处于打开状态。若已合并，你也可以在 GitHub
+                  上删除远程分支。
+                </p>
+              </Flex>
+              <Flex
+                className="dialog-footer button-group destructive"
+                style={dialogStyles.footer}
+              >
+                <Button htmlType="submit" onClickCapture={cancelOnSubmit}>
+                  取消
+                </Button>
+                <Button type="primary" onClick={confirmAction}>
+                  删除
+                </Button>
+              </Flex>
             </Form>
           </>
         )}

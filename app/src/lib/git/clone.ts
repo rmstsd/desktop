@@ -1,6 +1,7 @@
 import { git, IGitStringExecutionOptions } from './core'
 import { ICloneProgress } from '../../models/progress'
 import { CloneOptions } from '../../models/clone-options'
+import { formatPath } from '../path'
 import { CloneProgressParser, executionOptionsWithProgress } from '../progress'
 import { getDefaultBranch } from '../helpers/default-branch'
 import { envForRemoteOperation } from './environment'
@@ -195,7 +196,7 @@ export async function clone(
 
   if (isClonePathSensitive(path)) {
     throw new Error(
-      `克隆目标“${path}”位于系统敏感目录，禁止克隆到此位置。`
+      `克隆目标“${formatPath(path)}”位于系统敏感目录，禁止克隆到此位置。`
     )
   }
 
@@ -249,7 +250,7 @@ async function cloneCore(
   if (progressCallback) {
     args.push('--progress')
 
-    const title = `Cloning into ${path}`
+    const title = `Cloning into ${formatPath(path)}`
     const kind = 'clone'
 
     opts = await executionOptionsWithProgress(

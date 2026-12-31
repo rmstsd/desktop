@@ -1,4 +1,4 @@
-import { Button } from '../lib/antd-ui/button'
+import { Button } from 'antd'
 import * as React from 'react'
 
 import { ICompareBranch, HistoryTabMode } from '../../lib/app-state'
@@ -35,13 +35,11 @@ export class MergeCallToAction extends React.Component<
         )}
 
         <Button
-          variant="primary"
+          type="primary"
+          htmlType="submit"
           className="button-component"
-          type="submit"
-          isDisabled={count <= 0}
-          render={props => (
-            <button {...props} onClickCapture={this.onMergeClicked} />
-          )}
+          disabled={count <= 0}
+          onClickCapture={this.onMergeClicked}
         >
           合并到 <strong>{this.props.currentBranch.name}</strong>
         </Button>

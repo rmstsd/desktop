@@ -1,14 +1,12 @@
-import { Description } from './antd-ui/description'
+import { Button, Form, Input, Typography } from 'antd'
+import { formatPath } from '../../lib/path'
+import { formStyles } from './antd-theme'
 import { Octicon } from '../octicons'
 import { alert as warningIcon } from '../octicons/octicons.generated'
 import { AriaLiveContainer } from '../accessibility/aria-live-container'
 
-import { Label } from './antd-ui/label'
 import { showEditMenu } from './edit-menu'
-import { TextField } from './antd-ui/textfield'
-import { Input } from './antd-ui/input'
-import { controlAttributes } from './aria-types'
-import { Button } from './antd-ui/button'
+
 import * as React from 'react'
 import * as Path from 'path'
 
@@ -170,18 +168,19 @@ export class RepositoryPath extends React.Component<
     return (
       <>
         {' '}
-        <Description
+        <Typography.Text
+          type="secondary"
           id="repo-sanitized-name-warning"
           className="input-description input-description-warning"
         >
           <Octicon symbol={warningIcon} />
           <span className="input-description-content">
-            <p>文件夹将命名为“{sanitizedName}”</p>
+            <p>文件夹将命名为“{formatPath(sanitizedName)}”</p>
             <span className="sr-only">无效字符已替换为连字符。</span>
           </span>
-        </Description>
+        </Typography.Text>
         <AriaLiveContainer
-          message={`文件夹将命名为“${sanitizedName}”。无效字符已替换为连字符。`}
+          message={`文件夹将命名为“${formatPath(sanitizedName)}”。无效字符已替换为连字符。`}
           trackedUserInput={this.state.name}
         />
       </>
@@ -194,46 +193,45 @@ export class RepositoryPath extends React.Component<
     return (
       <>
         <div className="row-component repository-name-field">
-          <TextField
-            className="text-box-component"
-            onChange={this.onNameChanged}
-            value={this.state.name}
-            {...controlAttributes({
-              describedby: this.props.nameAriaDescribedBy,
-            })}
+          <Form.Item
+            layout="vertical"
+            label={this.props.nameLabel ?? '名称'}
+            htmlFor="repository-name"
+            style={formStyles.item}
           >
-            <Label>{this.props.nameLabel ?? '名称'}</Label>
             <Input
               placeholder={this.props.namePlaceholder ?? '名称'}
               spellCheck={false}
               onContextMenu={showEditMenu}
+              value={formatPath(this.state.name)}
+              onChange={event => this.onNameChanged(event.currentTarget.value)}
+              id="repository-name"
             />
-          </TextField>
+          </Form.Item>
         </div>
 
         {this.renderSanitizedName()}
 
         <div className="row-component repository-path-field">
-          <TextField
-            className="text-box-component"
-            onChange={this.onPathChanged}
-            isDisabled={loadingPath}
-            value={this.state.path ?? ''}
-            {...controlAttributes({
-              describedby: this.props.pathAriaDescribedBy,
-            })}
+          <Form.Item
+            layout="vertical"
+            label={this.props.pathLabel ?? '本地路径'}
+            htmlFor="repository-path"
+            style={formStyles.item}
           >
-            <Label>{this.props.pathLabel ?? '本地路径'}</Label>
             <Input
               placeholder={this.props.pathPlaceholder ?? '路径'}
               spellCheck={false}
               onContextMenu={showEditMenu}
+              disabled={loadingPath}
+              value={formatPath(this.state.path ?? '')}
+              onChange={event => this.onPathChanged(event.currentTarget.value)}
+              id="repository-path"
             />
-          </TextField>
+          </Form.Item>
           <Button
-            variant="secondary"
             className="button-component"
-            isDisabled={loadingPath}
+            disabled={loadingPath}
             onClick={this.showFilePicker}
           >
             选择

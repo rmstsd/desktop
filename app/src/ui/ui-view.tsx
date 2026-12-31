@@ -1,4 +1,3 @@
-import { Surface } from './lib/antd-ui/surface'
 import * as React from 'react'
 import classNames from 'classnames'
 
@@ -25,12 +24,14 @@ interface IUIViewProps {
 export class UiView extends React.Component<IUIViewProps> {
   public render() {
     const { id, className, children } = this.props
-    const cn = classNames(className, 'ui-view')
 
     return (
-      <Surface id={id} className={cn}>
+      <div
+        className={classNames('content-surface', 'ui-view', className)}
+        id={id}
+      >
         {children}
-      </Surface>
+      </div>
     )
   }
 }

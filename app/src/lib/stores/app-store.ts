@@ -477,7 +477,7 @@ import {
   extractPullRequestNumbersFromCommits,
   findPullRequestsByNumbers,
 } from '../pull-request-refs'
-import { resolveWithin } from '../path'
+import { resolveWithin, formatPath } from '../path'
 import {
   IDeferredCheckout,
   IDeleteWorktreeOptions,
@@ -7310,7 +7310,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
 
     if (type.kind !== 'regular' && type.kind !== 'unsafe') {
       throw new Error(
-        `工作树路径“${worktree.path}”似乎未指向有效的 Git 仓库。`
+        `工作树路径“${formatPath(worktree.path)}”似乎未指向有效的 Git 仓库。`
       )
     }
 
@@ -9949,7 +9949,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
       )
       this.tutorialAssessor.onNewTutorialRepository()
     } else {
-      const error = new Error(`“${path}”不是 Git 仓库。`)
+      const error = new Error(`“${formatPath(path)}”不是 Git 仓库。`)
       this.emitError(error)
     }
   }
@@ -10281,12 +10281,12 @@ export class AppStore extends TypedBaseStore<IAppState> {
     invalidPaths: ReadonlyArray<string>
   ): string {
     if (invalidPaths.length === 1) {
-      return `“${invalidPaths[0]}”不是 Git 仓库。`
+      return `“${formatPath(invalidPaths[0])}”不是 Git 仓库。`
     }
 
     return `以下路径未指向 Git 仓库。\n\n${invalidPaths
       .slice(0, MaxInvalidFoldersToDisplay)
-      .map(path => `- ${path}`)
+      .map(path => `- ${formatPath(path)}`)
       .join('\n')}${
       invalidPaths.length > MaxInvalidFoldersToDisplay
         ? `\n\n另有 ${invalidPaths.length - MaxInvalidFoldersToDisplay} 个路径未列出。`

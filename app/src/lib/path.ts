@@ -2,6 +2,24 @@ import * as Path from 'path'
 import { realpath } from 'fs/promises'
 import { pathToFileURL } from 'url'
 
+/** 界面和剪贴板统一使用正斜杠，保留盘符、共享路径前缀和末尾分隔符。 */
+export function formatPath(path: string) {
+  return path.replaceAll('\\', '/')
+}
+
+/** 只替换文件系统错误明确给出的路径，保留消息里的其他反斜杠。 */
+export function formatFileError(
+  error: NodeJS.ErrnoException & { dest?: string }
+) {
+  let message = String(error.message ?? error)
+  for (const path of [error.path, error.dest]) {
+    if (typeof path === 'string' && path.includes('\\')) {
+      message = message.replaceAll(path, () => formatPath(path))
+    }
+  }
+  return message
+}
+
 /**
  * Resolve and encode the path information into a URL.
  *

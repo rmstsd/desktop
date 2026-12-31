@@ -6,7 +6,9 @@ import {
 } from '../lib/ipc-shared'
 import * as ipcRenderer from '../lib/ipc-renderer'
 import { stat } from 'fs/promises'
+import { EOL } from 'os'
 import { isApplicationBundle } from '../lib/is-application-bundle'
+import { formatPath } from '../lib/path'
 import { pathExists } from '../lib/path-exists'
 
 /**
@@ -218,6 +220,15 @@ export async function writeClipboardText(text: string): Promise<boolean> {
     log.error('Failed to write text to clipboard', error)
     return false
   }
+}
+
+/** 只转换文件路径，保留多选顺序及系统换行符。 */
+export function writeClipboardPaths(paths: string | ReadonlyArray<string>) {
+  return writeClipboardText(
+    typeof paths === 'string'
+      ? formatPath(paths)
+      : paths.map(formatPath).join(EOL)
+  )
 }
 
 /** Tell the main process to obtain the current window state */

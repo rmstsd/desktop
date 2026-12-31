@@ -6,6 +6,7 @@ import {
 } from '../../models/clone-options'
 import { RetryAction, RetryActionType } from '../../models/retry-actions'
 
+import { formatPath } from '../path'
 import { clone as cloneRepo } from '../git'
 import { ErrorWithMetadata } from '../error-with-metadata'
 import { BaseStore } from './base-store'
@@ -41,7 +42,7 @@ export class CloningRepositoriesStore extends BaseStore {
     const repository = new CloningRepository(path, url)
     this._repositories.push(repository)
 
-    const title = `Cloning into ${path}`
+    const title = `Cloning into ${formatPath(path)}`
 
     this.stateByID.set(repository.id, { kind: 'clone', title, value: 0 })
     this.emitUpdate()

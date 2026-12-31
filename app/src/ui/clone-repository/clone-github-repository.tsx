@@ -100,19 +100,18 @@ export class CloneGithubRepository extends React.PureComponent<ICloneGithubRepos
 
   public render() {
     return (
-      <Flex
-        className="clone-github-repository-panel"
-        vertical={true}
-        gap={token.marginLG}
-        style={{ padding: token.paddingLG, minHeight: 0 }}
-      >
+      <>
         {this.props.accounts.length > 1 && this.renderAccountPicker()}
+        {/* 横向 Flex 让筛选列表按容器高度拉伸，仓库行在列表内滚动。 */}
         <Flex
           className="clone-github-repository-list"
-          vertical={true}
           style={{
-            height: 'clamp(160px, calc(100vh - 420px), 320px)',
-            minHeight: 0,
+            height: token.controlHeight * 10 + token.paddingLG,
+            minHeight: token.controlHeight * 3 + token.paddingLG,
+            overflow: 'hidden',
+            border: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
+            borderRadius: token.borderRadius,
+            paddingTop: token.paddingSM,
           }}
         >
           <CloneableRepositoryFilterList
@@ -132,7 +131,7 @@ export class CloneGithubRepository extends React.PureComponent<ICloneGithubRepos
           onPathChanged={this.props.onPathChanged}
           onChooseDirectory={this.props.onChooseDirectory}
         />
-      </Flex>
+      </>
     )
   }
 }

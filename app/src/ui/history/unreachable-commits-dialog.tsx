@@ -1,14 +1,12 @@
-import { Button } from 'antd'
+import { Button, Flex, Form, Tabs, Typography } from 'antd'
+import { dialogStyles } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
-import { Tabs } from '../lib/antd-ui/tabs'
-import { Link } from '../lib/antd-ui/link'
 import { openExternalLink } from '../lib/open-external-link'
-import { Modal } from '../lib/antd-ui/modal'
+
 import * as React from 'react'
 
 import { Commit } from '../../models/commit'
@@ -95,20 +93,15 @@ export class UnreachableCommitsDialog extends React.Component<
   private renderTabs() {
     return (
       <Tabs
-        className="desktop-tabs unreachable-commits-tabs"
-        orientation="horizontal"
-        selectedKey={this.state.selectedTab}
-        onSelectionChange={key => this.onTabClicked(Number(key))}
-      >
-        <Tabs.List className="tab-bar tabs">
-          <Tabs.Tab id={0} className="tab-bar-item">
-            <span>不可达</span>
-          </Tabs.Tab>
-          <Tabs.Tab id={1} className="tab-bar-item">
-            <span>可达</span>
-          </Tabs.Tab>
-        </Tabs.List>
-      </Tabs>
+        className="tabbed-content desktop-tabs unreachable-commits-tabs"
+        size="small"
+        activeKey={String(this.state.selectedTab)}
+        onChange={key => this.onTabClicked(Number(key))}
+        items={[
+          { key: '0', label: '不可达' },
+          { key: '1', label: '可达' },
+        ]}
+      />
     )
   }
 
@@ -137,9 +130,11 @@ export class UnreachableCommitsDialog extends React.Component<
 
   private renderFooter() {
     return (
-      <Modal.Footer className="dialog-footer">
-        <Button type="primary" htmlType="submit">确定</Button>
-      </Modal.Footer>
+      <Flex className="dialog-footer" style={dialogStyles.footer}>
+        <Button type="primary" htmlType="submit">
+          确定
+        </Button>
+      </Flex>
     )
   }
 
@@ -149,13 +144,12 @@ export class UnreachableCommitsDialog extends React.Component<
         {this.state.selectedTab === UnreachableCommitsTab.Unreachable
           ? '从所选的最新提交向前追溯，无法到达以下提交，因此差异视图中不显示它们的更改。'
           : '从所选的最新提交向前追溯，可以到达以下提交，因此差异视图中会显示它们的更改。'}
-        <Link
+        <Typography.Link
           href="https://github.com/desktop/desktop/blob/development/docs/learn-more/unreachable-commits.md"
-          className="link-button-component"
           onClick={openExternalLink}
         >
           了解不可达的提交
-        </Link>
+        </Typography.Link>
       </div>
     )
   }
@@ -169,10 +163,14 @@ export class UnreachableCommitsDialog extends React.Component<
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 提交可达性
-              </Modal.Heading>
+              </Typography.Title>
               <Button
                 type="text"
                 size="small"
@@ -182,13 +180,11 @@ export class UnreachableCommitsDialog extends React.Component<
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                {this.renderTabs()}
-                {this.renderActiveTab()}
-                {this.renderFooter()}
-              </Fieldset>
+            </Flex>
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
+              {this.renderTabs()}
+              {this.renderActiveTab()}
+              {this.renderFooter()}
             </Form>
           </>
         )}

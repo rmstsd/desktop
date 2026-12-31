@@ -1,7 +1,6 @@
-import { Link } from '../lib/antd-ui/link'
+import { Checkbox, Typography } from 'antd'
 import { openExternalLink } from '../lib/open-external-link'
-import { Checkbox } from '../lib/antd-ui/checkbox'
-import { Label } from '../lib/antd-ui/label'
+
 import * as React from 'react'
 import {
   encodeModelKey,
@@ -87,7 +86,9 @@ export class CopilotUserSettings extends React.Component<ICopilotUserSettingsPro
       <div className="copilot-tab-content">
         <div className="copilot-settings-scroll">
           {this.renderUsage()}
-          <div className="copilot-section copilot-model-settings">{content}</div>
+          <div className="copilot-section copilot-model-settings">
+            {content}
+          </div>
         </div>
       </div>
     )
@@ -109,13 +110,12 @@ export class CopilotUserSettings extends React.Component<ICopilotUserSettingsPro
         <div className="row-component copilot-feature-hint">
           <p>
             你可以通过
-            <Link
+            <Typography.Link
               href="https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-custom-instructions"
-              className="link-button-component"
               onClick={openExternalLink}
             >
               自定义指令
-            </Link>
+            </Typography.Link>
             调整 Copilot 的行为。
           </p>
         </div>
@@ -128,13 +128,12 @@ export class CopilotUserSettings extends React.Component<ICopilotUserSettingsPro
             350
           )}
           <p className="settings-description">
-            <Link
+            <Typography.Link
               href="https://docs.github.com/en/desktop/making-changes-in-a-branch/committing-and-reviewing-changes-to-your-project-in-github-desktop#write-a-commit-message-and-push-your-changes"
-              className="link-button-component"
               onClick={openExternalLink}
             >
               了解如何生成提交信息。
-            </Link>
+            </Typography.Link>
           </p>
         </div>
         {enableCopilotAssistedCommit(this.props.account) && (
@@ -161,16 +160,14 @@ export class CopilotUserSettings extends React.Component<ICopilotUserSettingsPro
           </p>
           <Checkbox
             className="checkbox-component"
-            isSelected={this.props.alwaysUseCopilotForConflictResolution}
-            onChange={this.onAlwaysUseCopilotForConflictResolutionChanged}
-            onDoubleClick={event => event.stopPropagation()}
+            checked={this.props.alwaysUseCopilotForConflictResolution}
+            onChange={event =>
+              this.onAlwaysUseCopilotForConflictResolutionChanged(
+                event.target.checked
+              )
+            }
           >
-            <Checkbox.Content>
-              <Checkbox.Control>
-                <Checkbox.Indicator />
-              </Checkbox.Control>
-              <Label>检测到冲突时始终使用 Copilot</Label>
-            </Checkbox.Content>
+            检测到冲突时始终使用 Copilot
           </Checkbox>
         </div>
       </>

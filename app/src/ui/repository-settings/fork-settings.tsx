@@ -1,8 +1,7 @@
-import { Radio } from '../lib/antd-ui/radio'
-import { Label } from '../lib/antd-ui/label'
-import { RadioGroup } from '../lib/antd-ui/radio-group'
+import { Flex, Radio } from 'antd'
+import { dialogStyles } from '../lib/antd-theme'
 import { controlAttributes } from '../lib/aria-types'
-import { Modal } from '../lib/antd-ui/modal'
+
 import * as React from 'react'
 
 import { ForkContributionTarget } from '../../models/workflow-preferences'
@@ -40,50 +39,36 @@ export class ForkSettings extends React.Component<IForkSettingsProps, {}> {
       ForkContributionTarget.Parent
 
     return (
-      <Modal.Body className="dialog-content">
+      <Flex className="dialog-content" vertical style={dialogStyles.body}>
         <h2 id="fork-usage-heading">
           你打算如何使用这个
           <ForkLabel />？
         </h2>
 
-        <RadioGroup
-          value={String(selectionOption)}
-          onChange={value => {
-            const selected = options.find(option => String(option) === value)
-            if (selected !== undefined) {
-              this.onForkContributionTargetChanged(selected)
-            }
-          }}
+        <Radio.Group
+          value={selectionOption}
           {...controlAttributes({ labelledby: 'fork-usage-heading' })}
+          onChange={event =>
+            this.props.onForkContributionTargetChanged(event.target.value)
+          }
         >
           {options.map(key => (
             <Radio
               className="radio-button-component"
               key={key}
-              value={String(key)}
-              inputRef={input => {
-                if (input) input.tabIndex = key === selectionOption ? 0 : -1
-              }}
+              value={key}
+              tabIndex={key === selectionOption ? 0 : -1}
             >
-              <Radio.Content>
-                <Radio.Control>
-                  <Radio.Indicator />
-                </Radio.Control>
-                <Label>{this.renderForkOptionsLabel(key)}</Label>
-              </Radio.Content>
+              {this.renderForkOptionsLabel(key)}
             </Radio>
           ))}
-        </RadioGroup>
+        </Radio.Group>
 
         <ForkSettingsDescription
           repository={this.props.repository}
           forkContributionTarget={this.props.forkContributionTarget}
         />
-      </Modal.Body>
+      </Flex>
     )
-  }
-
-  private onForkContributionTargetChanged = (value: ForkContributionTarget) => {
-    this.props.onForkContributionTargetChanged(value)
   }
 }

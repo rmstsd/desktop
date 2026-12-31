@@ -12,17 +12,9 @@ interface IPathLabelProps {
   /** the type of change applied to the file */
   readonly status: AppFileStatus
 
-  readonly availableWidth?: number
-
-  /** aria hidden value */
-  readonly ariaHidden?: boolean
-
   /** The characters in the file path to highlight */
   readonly matches?: IMatches
 }
-
-/** The pixel width reserved to give the resize arrow padding on either side. */
-const ResizeArrowPadding = 10
 
 /**
  * Render the path details for a given file.
@@ -33,41 +25,20 @@ const ResizeArrowPadding = 10
  */
 export class PathLabel extends React.Component<IPathLabelProps, {}> {
   public render() {
-    const props: React.HTMLProps<HTMLLabelElement> = {
-      className: 'path-label-component',
-    }
-
-    const { status, matches } = this.props
-
-    const availableWidth = this.props.availableWidth
-    if (
+    const { path, status, matches } = this.props
+    const hasOldPath =
       status.kind === AppFileStatusKind.Renamed ||
       status.kind === AppFileStatusKind.Copied
-    ) {
-      const segmentWidth = availableWidth
-        ? availableWidth / 2 - ResizeArrowPadding
-        : undefined
-      return (
-        <span {...props} aria-hidden={this.props.ariaHidden}>
-          <PathText path={status.oldPath} availableWidth={segmentWidth} />
-          <Octicon className="rename-arrow" symbol={octicons.arrowRight} />
-          <PathText
-            path={this.props.path}
-            availableWidth={segmentWidth}
-            matches={matches}
-          />
-        </span>
-      )
-    } else {
-      return (
-        <span {...props} aria-hidden={this.props.ariaHidden}>
-          <PathText
-            path={this.props.path}
-            matches={matches}
-            availableWidth={availableWidth}
-          />
-        </span>
-      )
-    }
+    return (
+      <span className="path-label-component">
+        {hasOldPath && (
+          <>
+            <PathText path={status.oldPath} />
+            <Octicon className="rename-arrow" symbol={octicons.arrowRight} />
+          </>
+        )}
+        <PathText path={path} matches={matches} />
+      </span>
+    )
   }
 }

@@ -1,8 +1,8 @@
-import { Popover } from './lib/antd-ui/popover'
-import { Button } from './lib/antd-ui/button'
+import { Button, Popover, Typography } from 'antd'
+import { formStyles } from './lib/antd-theme'
 import { Octicon } from './octicons'
 import { x as closeIcon, triangleDown } from './octicons/octicons.generated'
-import { Label } from './lib/antd-ui/label'
+
 import classNames from 'classnames'
 import * as React from 'react'
 
@@ -263,73 +263,76 @@ export class AccountPicker extends React.Component<
 
     return (
       <div className="popover-dropdown-component account-picker">
-        <Label htmlFor={this.pickerId}>账户</Label>
+        <label htmlFor={this.pickerId} style={formStyles.label}>
+          账户
+        </label>
         <Popover
-          isOpen={this.state.pickerOpen}
+          classNames={{
+            container: 'popover-dropdown-popover',
+            content: 'popover-content',
+          }}
+          styles={{ container: { padding: 0 } }}
+          trigger="click"
+          placement="bottomLeft"
+          open={this.state.pickerOpen}
           onOpenChange={pickerOpen => this.setState({ pickerOpen })}
+          content={
+            <div className="popover-dropdown-wrapper">
+              <div className="popover-dropdown-header">
+                <Typography.Text strong>选择账户</Typography.Text>
+                <Button
+                  type="text"
+                  size="small"
+                  className="close"
+                  onClick={() => this.setState({ pickerOpen: false })}
+                >
+                  <span className="sr-only">关闭</span>
+                  <Octicon symbol={closeIcon} />
+                </Button>
+              </div>
+              <div className="popover-dropdown-content">
+                <SectionFilterList<IAccountListItem>
+                  className="account-list"
+                  rowHeight={groupByHost ? this.getRowHeight : 47}
+                  groups={this.getFilterListGroups(
+                    this.props.accounts,
+                    groupByHost,
+                    allowNoAccount
+                  )}
+                  renderGroupHeader={
+                    groupByHost ? this.renderGroupHeader : undefined
+                  }
+                  selectedItem={this.getSelectedItem(
+                    this.props.accounts,
+                    groupByHost,
+                    allowNoAccount,
+                    this.state.selectedItemId,
+                    this.props.selectedAccount
+                  )}
+                  renderItem={this.renderAccount}
+                  filterText={this.state.filterText}
+                  onFilterTextChanged={this.onFilterTextChanged}
+                  invalidationProps={this.props.accounts}
+                  onItemClick={this.onItemClick}
+                  onSelectionChanged={this.onSelectionChanged}
+                  getItemAriaLabel={this.getItemAriaLabel}
+                />
+              </div>
+            </div>
+          }
         >
           <Button
-            variant="secondary"
             id={this.pickerId}
             className={classNames(
               'button-component',
               this.props.openButtonClassName
             )}
           >
-            <div className="button-content account-picker-selection">{this.renderButtonContent()}</div>
+            <div className="button-content account-picker-selection">
+              {this.renderButtonContent()}
+            </div>
             <Octicon symbol={triangleDown} />
           </Button>
-          <Popover.Content
-            placement="bottom start"
-            className="popover-component popover-dropdown-popover"
-            maxHeight={500}
-          >
-            <Popover.Arrow />
-            <Popover.Dialog className="popover-content">
-              <div className="popover-dropdown-wrapper">
-                <div className="popover-dropdown-header">
-                  <Popover.Heading level={3}>选择账户</Popover.Heading>
-                  <Button
-                    slot="close"
-                    variant="ghost"
-                    size="sm"
-                    className="close"
-                  >
-                    <span className="sr-only">关闭</span>
-                    <Octicon symbol={closeIcon} />
-                  </Button>
-                </div>
-                <div className="popover-dropdown-content">
-                  <SectionFilterList<IAccountListItem>
-                    className="account-list"
-                    rowHeight={groupByHost ? this.getRowHeight : 47}
-                    groups={this.getFilterListGroups(
-                      this.props.accounts,
-                      groupByHost,
-                      allowNoAccount
-                    )}
-                    renderGroupHeader={
-                      groupByHost ? this.renderGroupHeader : undefined
-                    }
-                    selectedItem={this.getSelectedItem(
-                      this.props.accounts,
-                      groupByHost,
-                      allowNoAccount,
-                      this.state.selectedItemId,
-                      this.props.selectedAccount
-                    )}
-                    renderItem={this.renderAccount}
-                    filterText={this.state.filterText}
-                    onFilterTextChanged={this.onFilterTextChanged}
-                    invalidationProps={this.props.accounts}
-                    onItemClick={this.onItemClick}
-                    onSelectionChanged={this.onSelectionChanged}
-                    getItemAriaLabel={this.getItemAriaLabel}
-                  />
-                </div>
-              </div>
-            </Popover.Dialog>
-          </Popover.Content>
         </Popover>
       </div>
     )

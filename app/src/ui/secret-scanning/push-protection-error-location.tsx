@@ -1,4 +1,5 @@
 import { Button, Flex, Tooltip, Typography } from 'antd'
+import { formatPath } from '../../lib/path'
 import { copyText } from '../lib/copy-text'
 import { desktopToken as token } from '../lib/antd-theme'
 import { Octicon } from '../octicons'
@@ -22,6 +23,7 @@ export function PushProtectionErrorLocation({
   expanded,
   onToggle,
 }: IPushProtectionErrorLocationProps) {
+  const path = formatPath(location.path)
   const toggleText = expanded ? '收起其他位置' : '显示更多位置'
   return (
     <Flex
@@ -48,10 +50,10 @@ export function PushProtectionErrorLocation({
       </Tooltip>
       <Typography.Text
         className="secret-path selectable-text"
-        ellipsis={{ tooltip: location.path }}
+        ellipsis={{ tooltip: path }}
         style={{ flex: 1, minWidth: 0 }}
       >
-        {location.path}
+        {path}
       </Typography.Text>
       <span>第 {location.lineNumber} 行</span>
       {onToggle && (

@@ -1,15 +1,12 @@
-import { Button } from 'antd'
+import { Button, Flex, Form, Spin, Tooltip, Typography } from 'antd'
+import { dialogStyles } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+
 import { x as closeIcon } from '../octicons/octicons.generated'
 
-import { Link } from '../lib/antd-ui/link'
 import { openExternalLink } from '../lib/open-external-link'
 import { controlAttributes } from '../lib/aria-types'
-import { Tooltip } from '../lib/antd-ui/tooltip'
-import { Spinner } from '../lib/antd-ui/spinner'
-import { Modal } from '../lib/antd-ui/modal'
+
 import classNames from 'classnames'
 import React from 'react'
 import { getHTMLURL, IAPIComment } from '../../lib/api'
@@ -138,19 +135,19 @@ class TestNotificationItemRowContent extends React.Component<{
     return (
       <div className="row-content notification-option">
         {leftAccessory && <div className="left-accessory">{leftAccessory}</div>}
-        <div className="main-content notification-option-content">{children}</div>
+        <div className="main-content notification-option-content">
+          {children}
+        </div>
         {html_url && (
           <div className="right-accessory">
-            <Tooltip delay={400} isDisabled={!linkButtonDescription}>
-              <Link
+            <Tooltip title={linkButtonDescription} mouseEnterDelay={0.4}>
+              <Typography.Link
                 href={html_url}
-                className="link-button-component"
                 onClick={openExternalLink}
                 {...controlAttributes({ label: linkButtonDescription })}
               >
                 <Octicon symbol={octicons.linkExternal} />
-              </Link>
-              <Tooltip.Content>{linkButtonDescription}</Tooltip.Content>
+              </Typography.Link>
             </Tooltip>
           </div>
         )}
@@ -232,14 +229,14 @@ export class TestNotifications extends React.Component<
     if (warnNotificationsDenied) {
       return (
         <>
-          <span className="warning-icon">⚠️</span> GitHub Desktop 无权发送通知。请在
-          <Link
+          <span className="warning-icon">⚠️</span> GitHub Desktop
+          无权发送通知。请在
+          <Typography.Link
             href={notificationSettingsURL}
-            className="link-button-component"
             onClick={openExternalLink}
           >
             通知设置
-          </Link>
+          </Typography.Link>
           中允许发送通知。
         </>
       )
@@ -250,13 +247,12 @@ export class TestNotifications extends React.Component<
     return (
       <>
         请在
-        <Link
+        <Typography.Link
           href={notificationSettingsURL}
-          className="link-button-component"
           onClick={openExternalLink}
         >
           通知设置
-        </Link>
+        </Typography.Link>
         中确认 GitHub Desktop 的通知{verb}。
       </>
     )
@@ -529,7 +525,7 @@ export class TestNotifications extends React.Component<
 
   private renderSelectPullRequest() {
     if (this.state.loading) {
-      return <Spinner size="sm" color="current" />
+      return <Spin size="small" />
     }
 
     const { pullRequests, selectedRows } = this.state
@@ -573,7 +569,7 @@ export class TestNotifications extends React.Component<
 
   private renderSelectPullRequestReview() {
     if (this.state.loading) {
-      return <Spinner size="sm" color="current" />
+      return <Spin size="small" />
     }
 
     const { reviews, selectedRows } = this.state
@@ -623,7 +619,7 @@ export class TestNotifications extends React.Component<
 
   private renderSelectPullRequestComment() {
     if (this.state.loading) {
-      return <Spinner size="sm" color="current" />
+      return <Spin size="small" />
     }
 
     const { comments, selectedRows } = this.state
@@ -757,10 +753,14 @@ export class TestNotifications extends React.Component<
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 测试通知
-              </Modal.Heading>
+              </Typography.Title>
               <Button
                 type="text"
                 size="small"
@@ -770,20 +770,24 @@ export class TestNotifications extends React.Component<
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content">
-                  <p>{this.renderNotificationHint()}</p>
-                  {this.renderCurrentStep()}
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer">
-                  {this.state.selectedFlow !== null && (
-                    <Button onClick={this.back}>返回</Button>
-                  )}
-                  <Button type="primary" htmlType="submit">关闭</Button>
-                </Modal.Footer>
-              </Fieldset>
+            </Flex>
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
+              <Flex
+                className="dialog-content"
+                vertical
+                style={dialogStyles.body}
+              >
+                <p>{this.renderNotificationHint()}</p>
+                {this.renderCurrentStep()}
+              </Flex>
+              <Flex className="dialog-footer" style={dialogStyles.footer}>
+                {this.state.selectedFlow !== null && (
+                  <Button onClick={this.back}>返回</Button>
+                )}
+                <Button type="primary" htmlType="submit">
+                  关闭
+                </Button>
+              </Flex>
             </Form>
           </>
         )}

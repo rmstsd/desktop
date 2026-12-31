@@ -2,6 +2,7 @@ import * as Path from 'path'
 
 import { Account } from '../../../models/account'
 import { mkdir, writeFile } from 'fs/promises'
+import { formatPath } from '../../path'
 import { API } from '../../api'
 import { APIError } from '../../http'
 import {
@@ -107,7 +108,7 @@ export async function createTutorialRepository(
 
   if (await pathExists(path)) {
     throw new Error(
-      `路径“${path}”已存在。请将该位置的文件或文件夹移至其他位置，或将其删除后重试。`
+      `路径“${formatPath(path)}”已存在。请将该位置的文件或文件夹移至其他位置，或将其删除后重试。`
     )
   }
 

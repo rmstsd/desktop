@@ -1,6 +1,6 @@
-import { Popover } from '../lib/antd-ui/popover'
-import { controlAttributes } from '../lib/aria-types'
-import { Surface } from '../lib/antd-ui/surface'
+import { Popover } from 'antd'
+import { createPortal } from 'react-dom'
+
 import * as React from 'react'
 import { GitHubRepository } from '../../models/github-repository'
 import { Repository } from '../../models/repository'
@@ -407,30 +407,30 @@ export class CICheckRunPopover extends React.PureComponent<
   }
 
   public render() {
-    return (
-      <Surface className="ci-check-list-popover">
-        <Popover.Content
-          isOpen
-          triggerRef={{ current: this.props.anchor }}
-          placement="bottom"
-          containerPadding={10}
-          onOpenChange={open => {
-            if (!open) this.props.closePopover()
-          }}
-          className="popover popover-component ci-check-run-popover-overlay"
-        >
-          <Popover.Arrow />
-          <Popover.Dialog
-            className="popover-content"
-            {...controlAttributes({ labelledby: 'ci-check-run-header' })}
+    const { anchor } = this.props
+    return anchor
+      ? createPortal(
+          <Popover
+            open
+            trigger="click"
+            placement="bottom"
+            onOpenChange={open => {
+              if (!open) this.props.closePopover()
+            }}
+            classNames={{ root: 'ci-check-run-popover-overlay' }}
+            content={
+              <div className="ci-check-run-list-wrapper">
+                {this.renderHeader()}
+                {this.renderList()}
+              </div>
+            }
           >
-            <div className="ci-check-run-list-wrapper">
-              {this.renderHeader()}
-              {this.renderList()}
-            </div>
-          </Popover.Dialog>
-        </Popover.Content>
-      </Surface>
-    )
+            <span
+              style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
+            />
+          </Popover>,
+          anchor
+        )
+      : null
   }
 }

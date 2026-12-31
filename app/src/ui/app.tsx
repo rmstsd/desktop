@@ -3749,7 +3749,7 @@ export class App extends React.Component<IAppProps, IAppState> {
             align="center"
             wrap="wrap"
           >
-            <Flex className="repository-command-bar" align="center">
+            <Flex className="repository-command-bar" align="center" wrap="wrap">
               {this.renderRepositoryToolbarActions()}
               <ActionButton
                 label="添加仓库"

@@ -1,16 +1,20 @@
-import { Button, DatePicker, Flex, Form } from 'antd'
+import {
+  Button,
+  Checkbox,
+  DatePicker,
+  Flex,
+  Form,
+  Input,
+  Typography,
+} from 'antd'
+import { dialogStyles, formStyles } from '../lib/antd-theme'
 import dayjs, { type Dayjs } from 'dayjs'
 import { ModalHost } from '../window/modal-host'
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
 import { showEditMenu } from '../lib/edit-menu'
-import { TextField } from '../lib/antd-ui/textfield'
-import { Input } from '../lib/antd-ui/input'
-import { Checkbox } from '../lib/antd-ui/checkbox'
-import { Label } from '../lib/antd-ui/label'
-import { Modal } from '../lib/antd-ui/modal'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+
 import * as React from 'react'
 import { Account } from '../../models/account'
 import { dateTimeFormat } from '../../lib/format-date'
@@ -177,10 +181,14 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 测试 Copilot 用量卡片
-              </Modal.Heading>
+              </Typography.Title>
               <Button
                 type="text"
                 size="small"
@@ -190,48 +198,52 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
-            </Modal.Header>
+            </Flex>
             <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content">
-                  <div className="test-copilot-snapshot-card-preview">
-                    <SnapshotCard
-                      account={this.getAccount()}
-                      snapshots={this.getSnapshots()}
-                    />
-                  </div>
-                  <div className="test-copilot-snapshot-card-controls">
-                    {this.renderAccountControls()}
-                    {snapshotDefinitions.map(snapshot =>
-                      this.renderSnapshotControls(snapshot)
-                    )}
-                  </div>
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer">
-                  <Flex
-                    className="test-copilot-snapshot-card-footer-buttons"
-                    gap="small"
-                    wrap={true}
-                    style={{ marginInlineEnd: 'auto' }}
-                  >
-                    <Button onClick={this.onUseTokenBasedBillingPreset}>
-                      AI 积分预设
-                    </Button>
-                    <Button onClick={this.onUseRateLimitPreset}>
-                      速率限制预设
-                    </Button>
-                  </Flex>
-                  <Flex
-                    className="action-button-group"
-                    justify="end"
-                    wrap={true}
-                    gap="small"
-                  >
-                    <Button htmlType="reset">取消</Button>
-                    <Button type="primary" htmlType="submit">完成</Button>
-                  </Flex>
-                </Modal.Footer>
-              </Fieldset>
+              <Flex
+                className="dialog-content"
+                vertical
+                style={dialogStyles.body}
+              >
+                <div className="test-copilot-snapshot-card-preview">
+                  <SnapshotCard
+                    account={this.getAccount()}
+                    snapshots={this.getSnapshots()}
+                  />
+                </div>
+                <div className="test-copilot-snapshot-card-controls">
+                  {this.renderAccountControls()}
+                  {snapshotDefinitions.map(snapshot =>
+                    this.renderSnapshotControls(snapshot)
+                  )}
+                </div>
+              </Flex>
+              <Flex className="dialog-footer" style={dialogStyles.footer}>
+                <Flex
+                  className="test-copilot-snapshot-card-footer-buttons"
+                  gap="small"
+                  wrap
+                  style={{ marginInlineEnd: 'auto' }}
+                >
+                  <Button onClick={this.onUseTokenBasedBillingPreset}>
+                    AI 积分预设
+                  </Button>
+                  <Button onClick={this.onUseRateLimitPreset}>
+                    速率限制预设
+                  </Button>
+                </Flex>
+                <Flex
+                  className="action-button-group"
+                  justify="end"
+                  wrap
+                  gap="small"
+                >
+                  <Button htmlType="reset">取消</Button>
+                  <Button type="primary" htmlType="submit">
+                    完成
+                  </Button>
+                </Flex>
+              </Flex>
             </Form>
           </>
         )}
@@ -271,44 +283,75 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
 
   private renderAccountControls(): React.JSX.Element {
     return (
-      <Fieldset className="test-copilot-snapshot-card-fieldset">
-        <Fieldset.Legend>模拟账户</Fieldset.Legend>
+      <fieldset
+        className="test-copilot-snapshot-card-fieldset"
+        style={formStyles.fieldset}
+      >
+        <legend style={formStyles.legend}>模拟账户</legend>
         <div className="test-copilot-snapshot-card-grid">
-          <TextField
-            className="text-box-component"
-            onChange={this.onLoginChanged}
-            autoFocus
-            value={this.state.login}
+          <Form.Item
+            layout="vertical"
+            label="登录名"
+            htmlFor="snapshot-login"
+            style={formStyles.item}
           >
-            <Label>登录名</Label>
-            <Input spellCheck={false} onContextMenu={showEditMenu} />
-          </TextField>
-          <TextField
-            className="text-box-component"
-            onChange={this.onNameChanged}
-            value={this.state.name}
+            <Input
+              spellCheck={false}
+              onContextMenu={showEditMenu}
+              autoFocus
+              value={this.state.login}
+              onChange={event => this.onLoginChanged(event.currentTarget.value)}
+              id="snapshot-login"
+            />
+          </Form.Item>
+          <Form.Item
+            layout="vertical"
+            label="姓名"
+            htmlFor="snapshot-name"
+            style={formStyles.item}
           >
-            <Label>姓名</Label>
-            <Input spellCheck={false} onContextMenu={showEditMenu} />
-          </TextField>
-          <TextField
-            className="text-box-component"
-            onChange={this.onEndpointChanged}
-            value={this.state.endpoint}
+            <Input
+              spellCheck={false}
+              onContextMenu={showEditMenu}
+              value={this.state.name}
+              onChange={event => this.onNameChanged(event.currentTarget.value)}
+              id="snapshot-name"
+            />
+          </Form.Item>
+          <Form.Item
+            layout="vertical"
+            label="服务地址"
+            htmlFor="snapshot-endpoint"
+            style={formStyles.item}
           >
-            <Label>服务地址</Label>
-            <Input spellCheck={false} onContextMenu={showEditMenu} />
-          </TextField>
-          <TextField
-            className="text-box-component"
-            onChange={this.onAvatarURLChanged}
-            value={this.state.avatarURL}
+            <Input
+              spellCheck={false}
+              onContextMenu={showEditMenu}
+              value={this.state.endpoint}
+              onChange={event =>
+                this.onEndpointChanged(event.currentTarget.value)
+              }
+              id="snapshot-endpoint"
+            />
+          </Form.Item>
+          <Form.Item
+            layout="vertical"
+            label="头像 URL"
+            htmlFor="snapshot-avatar-url"
+            style={formStyles.item}
           >
-            <Label>头像 URL</Label>
-            <Input spellCheck={false} onContextMenu={showEditMenu} />
-          </TextField>
+            <Input
+              spellCheck={false}
+              onContextMenu={showEditMenu}
+              value={this.state.avatarURL}
+              onChange={event =>
+                this.onAvatarURLChanged(event.currentTarget.value)
+              }
+              id="snapshot-avatar-url"
+            />
+          </Form.Item>
         </div>
-      </Fieldset>
+      </fieldset>
     )
   }
 
@@ -321,85 +364,120 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
       this.updateSnapshot(definition.key, item => ({ ...item, resetDate }))
 
     return (
-      <Fieldset
+      <fieldset
         className="test-copilot-snapshot-card-fieldset"
         key={definition.key}
+        style={formStyles.fieldset}
       >
-        <Fieldset.Legend>{definition.label}</Fieldset.Legend>
+        <legend style={formStyles.legend}>{definition.label}</legend>
         <div className="row-component test-copilot-snapshot-card-checkbox-row">
           <Checkbox
             className="checkbox-component"
-            isSelected={snapshot.enabled}
-            onChange={this.onSnapshotEnabledChanged(definition.key)}
-            onDoubleClick={event => event.stopPropagation()}
+            checked={snapshot.enabled}
+            onChange={event =>
+              this.onSnapshotEnabledChanged(definition.key)(
+                event.target.checked
+              )
+            }
           >
-            <Checkbox.Content>
-              <Checkbox.Control>
-                <Checkbox.Indicator />
-              </Checkbox.Control>
-              <Label>启用</Label>
-            </Checkbox.Content>
+            启用
           </Checkbox>
           <Checkbox
             className="checkbox-component"
-            isSelected={snapshot.tokenBasedBilling}
-            onChange={this.onSnapshotTokenBasedBillingChanged(definition.key)}
-            onDoubleClick={event => event.stopPropagation()}
+            checked={snapshot.tokenBasedBilling}
+            onChange={event =>
+              this.onSnapshotTokenBasedBillingChanged(definition.key)(
+                event.target.checked
+              )
+            }
           >
-            <Checkbox.Content>
-              <Checkbox.Control>
-                <Checkbox.Indicator />
-              </Checkbox.Control>
-              <Label>按 token 计费</Label>
-            </Checkbox.Content>
+            按 token 计费
           </Checkbox>
           <Checkbox
             className="checkbox-component"
-            isSelected={snapshot.isUnlimitedEntitlement}
-            onChange={this.onSnapshotUnlimitedChanged(definition.key)}
-            onDoubleClick={event => event.stopPropagation()}
+            checked={snapshot.isUnlimitedEntitlement}
+            onChange={event =>
+              this.onSnapshotUnlimitedChanged(definition.key)(
+                event.target.checked
+              )
+            }
           >
-            <Checkbox.Content>
-              <Checkbox.Control>
-                <Checkbox.Indicator />
-              </Checkbox.Control>
-              <Label>不限量</Label>
-            </Checkbox.Content>
+            不限量
           </Checkbox>
         </div>
         <div className="test-copilot-snapshot-card-grid">
-          <TextField
-            className="text-box-component"
-            onChange={this.onSnapshotEntitlementRequestsChanged(definition.key)}
-            value={snapshot.entitlementRequests}
+          <Form.Item
+            layout="vertical"
+            label="请求总额度"
+            htmlFor={`snapshot-entitlement-requests-${definition.key}`}
+            style={formStyles.item}
           >
-            <Label>请求总额度</Label>
-            <Input spellCheck={false} onContextMenu={showEditMenu} />
-          </TextField>
-          <TextField
-            className="text-box-component"
-            onChange={this.onSnapshotUsedRequestsChanged(definition.key)}
-            value={snapshot.usedRequests}
+            <Input
+              spellCheck={false}
+              onContextMenu={showEditMenu}
+              value={snapshot.entitlementRequests}
+              onChange={event =>
+                this.onSnapshotEntitlementRequestsChanged(definition.key)(
+                  event.currentTarget.value
+                )
+              }
+              id={`snapshot-entitlement-requests-${definition.key}`}
+            />
+          </Form.Item>
+          <Form.Item
+            layout="vertical"
+            label="已用请求数"
+            htmlFor={`snapshot-used-requests-${definition.key}`}
+            style={formStyles.item}
           >
-            <Label>已用请求数</Label>
-            <Input spellCheck={false} onContextMenu={showEditMenu} />
-          </TextField>
-          <TextField
-            className="text-box-component"
-            onChange={this.onSnapshotRemainingPercentageChanged(definition.key)}
-            value={snapshot.remainingPercentage}
+            <Input
+              spellCheck={false}
+              onContextMenu={showEditMenu}
+              value={snapshot.usedRequests}
+              onChange={event =>
+                this.onSnapshotUsedRequestsChanged(definition.key)(
+                  event.currentTarget.value
+                )
+              }
+              id={`snapshot-used-requests-${definition.key}`}
+            />
+          </Form.Item>
+          <Form.Item
+            layout="vertical"
+            label="剩余百分比"
+            htmlFor={`snapshot-remaining-percentage-${definition.key}`}
+            style={formStyles.item}
           >
-            <Label>剩余百分比</Label>
-            <Input spellCheck={false} onContextMenu={showEditMenu} />
-          </TextField>
-          <TextField
-            className="text-box-component"
-            onChange={this.onSnapshotOverageChanged(definition.key)}
-            value={snapshot.overage}
+            <Input
+              spellCheck={false}
+              onContextMenu={showEditMenu}
+              value={snapshot.remainingPercentage}
+              onChange={event =>
+                this.onSnapshotRemainingPercentageChanged(definition.key)(
+                  event.currentTarget.value
+                )
+              }
+              id={`snapshot-remaining-percentage-${definition.key}`}
+            />
+          </Form.Item>
+          <Form.Item
+            layout="vertical"
+            label="超额用量"
+            htmlFor={`snapshot-overage-${definition.key}`}
+            style={formStyles.item}
           >
-            <Label>超额用量</Label>
-            <Input spellCheck={false} onContextMenu={showEditMenu} />
-          </TextField>
+            <Input
+              spellCheck={false}
+              onContextMenu={showEditMenu}
+              value={snapshot.overage}
+              onChange={event =>
+                this.onSnapshotOverageChanged(definition.key)(
+                  event.currentTarget.value
+                )
+              }
+              id={`snapshot-overage-${definition.key}`}
+            />
+          </Form.Item>
           <Form.Item
             className="snapshot-reset-date"
             label="重置时间"
@@ -432,32 +510,28 @@ export class TestCopilotSnapshotCardDialog extends React.Component<
         <div className="row-component test-copilot-snapshot-card-checkbox-row">
           <Checkbox
             className="checkbox-component"
-            isSelected={snapshot.usageAllowedWithExhaustedQuota}
-            onChange={this.onSnapshotUsageAllowedChanged(definition.key)}
-            onDoubleClick={event => event.stopPropagation()}
+            checked={snapshot.usageAllowedWithExhaustedQuota}
+            onChange={event =>
+              this.onSnapshotUsageAllowedChanged(definition.key)(
+                event.target.checked
+              )
+            }
           >
-            <Checkbox.Content>
-              <Checkbox.Control>
-                <Checkbox.Indicator />
-              </Checkbox.Control>
-              <Label>额度用尽后允许继续使用</Label>
-            </Checkbox.Content>
+            额度用尽后允许继续使用
           </Checkbox>
           <Checkbox
             className="checkbox-component"
-            isSelected={snapshot.overageAllowedWithExhaustedQuota}
-            onChange={this.onSnapshotOverageAllowedChanged(definition.key)}
-            onDoubleClick={event => event.stopPropagation()}
+            checked={snapshot.overageAllowedWithExhaustedQuota}
+            onChange={event =>
+              this.onSnapshotOverageAllowedChanged(definition.key)(
+                event.target.checked
+              )
+            }
           >
-            <Checkbox.Content>
-              <Checkbox.Control>
-                <Checkbox.Indicator />
-              </Checkbox.Control>
-              <Label>额度用尽后允许超额使用</Label>
-            </Checkbox.Content>
+            额度用尽后允许超额使用
           </Checkbox>
         </div>
-      </Fieldset>
+      </fieldset>
     )
   }
 

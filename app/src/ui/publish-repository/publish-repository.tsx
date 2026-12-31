@@ -1,11 +1,6 @@
+import { Checkbox, Flex, Form, Input, Select } from 'antd'
+import { dialogStyles, formStyles } from '../lib/antd-theme'
 import { showEditMenu } from '../lib/edit-menu'
-import { TextField } from '../lib/antd-ui/textfield'
-import { Input } from '../lib/antd-ui/input'
-import { ListBox } from '../lib/antd-ui/list-box'
-import { Select } from '../lib/antd-ui/select'
-import { Label } from '../lib/antd-ui/label'
-import { Checkbox } from '../lib/antd-ui/checkbox'
-import { Modal } from '../lib/antd-ui/modal'
 
 import * as React from 'react'
 import { Account } from '../../models/account'
@@ -108,19 +103,9 @@ export class PublishRepository extends React.Component<
     this.updateSettings({ private: checked })
   }
 
-  private onOrgChange = (value: string) => {
-    const { settings } = this.props
-
-    const index = parseInt(value, 10)
-    let newSettings: RepositoryPublicationSettings
-    if (index < 0 || isNaN(index)) {
-      newSettings = { ...settings, org: null }
-    } else {
-      const org = this.state.orgs[index]
-      newSettings = { ...settings, org }
-    }
-
-    this.props.onSettingsChanged(newSettings)
+  private onOrgChange = (id: number) => {
+    const org = this.state.orgs.find(org => org.id === id) ?? null
+    this.updateSettings({ org })
   }
 
   private renderOrgs(): React.JSX.Element | null {
@@ -128,59 +113,33 @@ export class PublishRepository extends React.Component<
       return null
     }
 
-    const options = new Array<React.JSX.Element>()
-    options.push(
-      <ListBox.Item key={-1} id={String(-1)} textValue="无">
-        无
-        <ListBox.ItemIndicator />
-      </ListBox.Item>
-    )
-
-    let selectedIndex = -1
-
-    const selectedOrg = this.props.settings.org
-    for (const [index, org] of this.state.orgs.entries()) {
-      if (selectedOrg && selectedOrg.id === org.id) {
-        selectedIndex = index
-      }
-
-      options.push(
-        <ListBox.Item
-          key={index}
-          id={String(index)}
-          textValue={String(org.login)}
-        >
-          {org.login}
-          <ListBox.ItemIndicator />
-        </ListBox.Item>
-      )
-    }
-
+    const options = [
+      { value: -1, label: '无' },
+      ...this.state.orgs.map(org => ({ value: org.id, label: org.login })),
+    ]
     return (
-      <Select
-        className="select-component"
-        value={selectedIndex.toString() ?? null}
-        onChange={key => {
-          if (key !== null) {
-            this.onOrgChange(String(key))
-          }
-        }}
+      <Form.Item
+        layout="vertical"
+        htmlFor="org-select"
+        label="组织"
+        style={formStyles.item}
       >
-        <Label>组织</Label>
-        <Select.Trigger>
-          <Select.Value />
-          <Select.Indicator />
-        </Select.Trigger>
-        <Select.Popover>
-          <ListBox>{options}</ListBox>
-        </Select.Popover>
-      </Select>
+        <Select
+          className="select-component"
+          size="small"
+          style={{ minWidth: '10em' }}
+          value={this.props.settings.org?.id ?? -1}
+          onChange={this.onOrgChange}
+          options={options}
+          id="org-select"
+        />
+      </Form.Item>
     )
   }
 
   public render() {
     return (
-      <Modal.Body className="dialog-content">
+      <Flex className="dialog-content" vertical style={dialogStyles.body}>
         <div className="row-component publish-repository-account">
           <AccountPicker
             accounts={this.props.accounts}
@@ -192,47 +151,55 @@ export class PublishRepository extends React.Component<
         </div>
 
         <div className="row-component publish-repository-name">
-          <TextField
-            className="text-box-component"
-            onChange={this.onNameChange}
-            value={this.name}
+          <Form.Item
+            layout="vertical"
+            label="名称"
+            htmlFor="publish-repository-name"
+            style={formStyles.item}
           >
-            <Label>名称</Label>
-            <Input spellCheck={false} onContextMenu={showEditMenu} />
-          </TextField>
+            <Input
+              spellCheck={false}
+              onContextMenu={showEditMenu}
+              value={this.name}
+              onChange={event => this.onNameChange(event.currentTarget.value)}
+              id="publish-repository-name"
+            />
+          </Form.Item>
         </div>
 
         {this.renderSanitizedName()}
 
         <div className="row-component publish-repository-description">
-          <TextField
-            className="text-box-component"
-            onChange={this.onDescriptionChange}
-            value={this.props.settings.description}
+          <Form.Item
+            layout="vertical"
+            label="描述"
+            htmlFor="publish-repository-description"
+            style={formStyles.item}
           >
-            <Label>描述</Label>
-            <Input spellCheck={false} onContextMenu={showEditMenu} />
-          </TextField>
+            <Input
+              spellCheck={false}
+              onContextMenu={showEditMenu}
+              value={this.props.settings.description}
+              onChange={event =>
+                this.onDescriptionChange(event.currentTarget.value)
+              }
+              id="publish-repository-description"
+            />
+          </Form.Item>
         </div>
 
         <div className="row-component publish-repository-visibility">
           <Checkbox
             className="checkbox-component"
-            isSelected={this.props.settings.private}
-            onChange={this.onPrivateChange}
-            onDoubleClick={event => event.stopPropagation()}
+            checked={this.props.settings.private}
+            onChange={event => this.onPrivateChange(event.target.checked)}
           >
-            <Checkbox.Content>
-              <Checkbox.Control>
-                <Checkbox.Indicator />
-              </Checkbox.Control>
-              <Label>设为私有仓库</Label>
-            </Checkbox.Content>
+            设为私有仓库
           </Checkbox>
         </div>
 
         {this.renderOrgs()}
-      </Modal.Body>
+      </Flex>
     )
   }
 

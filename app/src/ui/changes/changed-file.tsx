@@ -3,6 +3,7 @@ import * as React from 'react'
 
 import { fileTreeIndent, FileListLabel } from '../lib/file-tree'
 
+import { formatPath } from '../../lib/path'
 import { mapStatus } from '../../lib/status'
 import type { ManualConflictResolution } from '../../models/manual-conflict-resolution'
 import { WorkingDirectoryFileChange } from '../../models/status'
@@ -15,7 +16,6 @@ interface IChangedFileProps {
   readonly manualResolution?: ManualConflictResolution
   readonly treeDepth?: number
   readonly include: boolean | null
-  readonly availableWidth: number
   readonly disableSelection: boolean
   readonly checkboxTooltip?: string
   readonly focused: boolean
@@ -39,7 +39,6 @@ export class ChangedFile extends React.Component<IChangedFileProps, {}> {
   public render() {
     const {
       file,
-      availableWidth,
       disableSelection,
       checkboxTooltip,
       focused,
@@ -48,8 +47,6 @@ export class ChangedFile extends React.Component<IChangedFileProps, {}> {
     } = this.props
     const { status, path } = file
 
-    const checkboxWidth = 20
-
     const includedText =
       this.props.include === true
         ? 'included'
@@ -57,14 +54,14 @@ export class ChangedFile extends React.Component<IChangedFileProps, {}> {
           ? 'partially included'
           : 'not included'
 
-    const pathScreenReaderMessage = `${path} ${mapStatus(
+    const pathScreenReaderMessage = `${formatPath(path)} ${mapStatus(
       status
     )} ${includedText}`
 
     return (
       <div
         className="file working-tree-file-entry"
-        style={fileTreeIndent(treeDepth)}
+        style={{ ...fileTreeIndent(treeDepth), cursor: 'default' }}
       >
         <Tooltip
           title={checkboxTooltip}
@@ -93,7 +90,6 @@ export class ChangedFile extends React.Component<IChangedFileProps, {}> {
           status={status}
           manualResolution={this.props.manualResolution}
           treeView={treeDepth !== undefined}
-          availableWidth={availableWidth - checkboxWidth}
           focused={focused}
           matches={matches}
         />

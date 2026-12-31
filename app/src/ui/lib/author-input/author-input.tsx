@@ -1,7 +1,6 @@
-import { Surface } from '../antd-ui/surface'
+import { formStyles } from '../antd-theme'
 import { preserveChildFocus, trackFocusWithin } from '../focus-within'
 
-import { Label } from '../antd-ui/label'
 import * as React from 'react'
 import classNames from 'classnames'
 import {
@@ -229,8 +228,8 @@ export class AuthorInput extends React.Component<
     )
 
     return (
-      <Surface
-        className={classNames('focus-container', className)}
+      <div
+        className={classNames('content-surface', 'focus-container', className)}
         onMouseDown={preserveChildFocus}
         ref={trackFocusWithin(this.onFocusWithinChanged)}
       >
@@ -238,9 +237,14 @@ export class AuthorInput extends React.Component<
           {this.state.lastActionDescription}
         </div>
         <div className="shadow-input" ref={this.shadowInputRef} />
-        <Label id="author-input-label" className="label" htmlFor="author-input">
+        <label
+          id="author-input-label"
+          className="label"
+          htmlFor="author-input"
+          style={formStyles.label}
+        >
           共同作者&nbsp;
-        </Label>
+        </label>
         {this.renderAuthors()}
         <AutocompletingInput<UserHit>
           elementId="author-input"
@@ -258,7 +262,7 @@ export class AuthorInput extends React.Component<
           onFocus={this.onInputFocus}
           readOnly={this.props.readOnly}
         />
-      </Surface>
+      </div>
     )
   }
 

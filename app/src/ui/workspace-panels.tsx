@@ -6,6 +6,7 @@ import { Repository } from '../models/repository'
 import type { WorkingDirectoryFileChange } from '../models/status'
 import type { ManualConflictResolution } from '../models/manual-conflict-resolution'
 import { Dispatcher } from './dispatcher'
+import { formatFileError, formatPath } from '../lib/path'
 import { shell } from '../lib/app-shell'
 import { desktopToken as token } from './lib/antd-theme'
 import { FileIcon } from './lib/file-status'
@@ -264,7 +265,10 @@ function renderFileRow(
           ))}
       </span>
       {fileIcon}
-      <Typography.Text ellipsis={{ tooltip: row.path }} style={{ minWidth: 0 }}>
+      <Typography.Text
+        ellipsis={{ tooltip: formatPath(row.path) }}
+        style={{ minWidth: 0 }}
+      >
         {row.name}
       </Typography.Text>
     </Button>
@@ -317,6 +321,7 @@ export function RepositoryFiles({
   }
   const activeRow = rows.findIndex(row => row.path === activePath)
   const [selected, setSelected] = React.useState('')
+  const selectedPath = formatPath(selected)
   const [content, setContent] = React.useState('')
   const [error, setError] = React.useState('')
   const previewRequest = React.useRef(0)
@@ -353,7 +358,7 @@ export function RepositoryFiles({
           next.delete(relative)
           return next
         })
-        setDirectoryError(String(reason.message ?? reason))
+        setDirectoryError(formatFileError(reason))
       }
     },
     [repository.path]
@@ -414,8 +419,7 @@ export function RepositoryFiles({
       }
       setContent(data.toString('utf8'))
     } catch (reason) {
-      if (request === previewRequest.current)
-        setError(String(reason.message ?? reason))
+      if (request === previewRequest.current) setError(formatFileError(reason))
     }
   }
   return (
@@ -498,10 +502,10 @@ export function RepositoryFiles({
             >
               {renderFileIcon(selected)}
               <Typography.Text
-                ellipsis={{ tooltip: selected }}
+                ellipsis={{ tooltip: selectedPath }}
                 style={{ minWidth: 0, flex: 1 }}
               >
-                {selected}
+                {selectedPath}
               </Typography.Text>
               <Button
                 size="small"

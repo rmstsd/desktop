@@ -4694,9 +4694,6 @@ dialog#push-needs-pull-warning .spin {
 #repository-settings {
   width: 600px;
 }
-#repository-settings .dialog-content {
-  min-height: 305px;
-}
 #repository-settings .no-remote {
   justify-content: space-between;
 }
@@ -6930,11 +6927,24 @@ dialog#rebase .dialog-footer {
   overflow: hidden;
   min-height: 150px;
 }
+.commit-details .commit-files-pane {
+  container: commit-files / inline-size;
+}
 .commit-details .file-list-header .file-count {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   flex: 1;
+}
+@container commit-files (width < 215px) {
+  .file-list-header .file-count-full {
+    display: none;
+  }
+}
+@container commit-files (width < 130px) or (width >= 215px) {
+  .file-list-header .file-count-compact {
+    display: none;
+  }
 }
 
 .tutorial-panel-component {

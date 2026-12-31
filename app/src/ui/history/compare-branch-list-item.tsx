@@ -1,5 +1,5 @@
-import { Tooltip } from '../lib/antd-ui/tooltip'
-import { whenClipped } from '../lib/when-clipped'
+import { Typography } from 'antd'
+
 import * as React from 'react'
 
 import { Octicon } from '../octicons'
@@ -130,29 +130,21 @@ export class CompareBranchListItem extends React.Component<
     return (
       <div className="branches-list-item">
         <Octicon className="icon" symbol={icon} />
-        <Tooltip delay={400} isDisabled={!branch.name}>
-          <Tooltip.Trigger
-            role="presentation"
-            tabIndex={-1}
-            render={props => (
-              <div
-                {...props}
-                className="name comparison-branch-name"
-                onMouseEnter={whenClipped(props.onMouseEnter)}
-                onPointerEnter={whenClipped(props.onPointerEnter)}
-                onFocus={whenClipped(props.onFocus)}
-              />
-            )}
-          >
-            <HighlightText
-              text={branch.name}
-              highlight={this.props.matches.title}
-            />
-          </Tooltip.Trigger>
-          <Tooltip.Content>
-            <div className="tooltip-content">{branch.name}</div>
-          </Tooltip.Content>
-        </Tooltip>
+        <Typography.Text
+          className="name comparison-branch-name"
+          ellipsis={{
+            tooltip: {
+              title: <div className="tooltip-content">{branch.name}</div>,
+              mouseEnterDelay: 0.4,
+            },
+          }}
+          style={{ minWidth: 0, color: 'inherit' }}
+        >
+          <HighlightText
+            text={branch.name}
+            highlight={this.props.matches.title}
+          />
+        </Typography.Text>
         {aheadBehindElement}
       </div>
     )

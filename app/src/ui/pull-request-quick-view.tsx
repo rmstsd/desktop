@@ -1,4 +1,4 @@
-import { Button } from './lib/antd-ui/button'
+import { Button } from 'antd'
 import * as React from 'react'
 import { clamp } from '../lib/clamp'
 import { PullRequest } from '../models/pull-request'
@@ -166,10 +166,9 @@ export class PullRequestQuickView extends React.Component<
         <Octicon symbol={octicons.listUnordered} />
         <div className="action-needed">已请求审阅</div>
         <Button
-          variant="secondary"
           className="button-component button-with-icon"
           onClick={this.onViewOnGitHub}
-          render={props => <button {...props} role="link" />}
+          role="link"
         >
           在 GitHub 上查看
           <Octicon symbol={octicons.linkExternal} />

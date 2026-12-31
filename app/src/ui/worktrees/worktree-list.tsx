@@ -1,5 +1,4 @@
-import { Button } from '../lib/antd-ui/button'
-import { Surface } from '../lib/antd-ui/surface'
+import { Button } from 'antd'
 import * as React from 'react'
 import {
   WorktreeEntry,
@@ -123,7 +122,6 @@ export class WorktreeList extends React.Component<IWorktreeListProps> {
     }
     return (
       <Button
-        variant="secondary"
         className="button-component new-worktree-button"
         onClick={this.props.onCreateNewWorktree}
       >
@@ -133,7 +131,11 @@ export class WorktreeList extends React.Component<IWorktreeListProps> {
   }
 
   private onRenderNoItems = () => {
-    return <Surface className="no-items-found worktree-search-empty-state">未找到工作树</Surface>
+    return (
+      <div className="content-surface no-items-found worktree-search-empty-state">
+        未找到工作树
+      </div>
+    )
   }
 
   private onItemClick = (item: IWorktreeListItem, source: ClickSource) => {

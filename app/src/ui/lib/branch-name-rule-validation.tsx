@@ -1,4 +1,4 @@
-import { Description } from './antd-ui/description'
+import { Typography } from 'antd'
 import { Octicon } from '../octicons'
 import {
   alert as warningIcon,
@@ -130,7 +130,8 @@ export function renderBranchNameRuleError(
   if (currentError.isWarning) {
     return (
       <div className="row-component branch-name-rule-warning">
-        <Description
+        <Typography.Text
+          type="secondary"
           id={errorsId}
           className="input-description input-description-warning"
         >
@@ -138,14 +139,15 @@ export function renderBranchNameRuleError(
           <span className="input-description-content">
             {currentError.error.message}
           </span>
-        </Description>
+        </Typography.Text>
       </div>
     )
   }
 
   return (
     <div className="row-component branch-name-rule-error">
-      <Description
+      <Typography.Text
+        type="secondary"
         id={errorsId}
         className="input-description input-description-error"
       >
@@ -153,7 +155,7 @@ export function renderBranchNameRuleError(
         <span className="input-description-content">
           {currentError.error.message}
         </span>
-      </Description>
+      </Typography.Text>
     </div>
   )
 }

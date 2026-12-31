@@ -1,14 +1,10 @@
-import { Button } from 'antd'
+import { Button, Flex, Form, Radio, Typography } from 'antd'
+import { dialogStyles, formStyles } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
+
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
-import { Radio } from '../lib/antd-ui/radio'
-import { Label } from '../lib/antd-ui/label'
-import { RadioGroup } from '../lib/antd-ui/radio-group'
-import { Fieldset } from '../lib/antd-ui/fieldset'
-import { Modal } from '../lib/antd-ui/modal'
 import { cancelOnSubmit, confirmAction } from '../dialog/form-actions'
 import * as React from 'react'
 
@@ -84,10 +80,14 @@ export class BypassPushProtectionDialog extends React.Component<
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 绕过推送保护
-              </Modal.Heading>
+              </Typography.Title>
               <Button
                 type="text"
                 size="small"
@@ -97,66 +97,55 @@ export class BypassPushProtectionDialog extends React.Component<
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content">
-                  <Fieldset className="vertical-segmented-control">
-                    <Fieldset.Legend id="vertical-segment-control-label">{`为什么要绕过对 ${this.props.secret.description} 的推送保护？`}</Fieldset.Legend>
-                    <RadioGroup
-                      className="vertical-segmented-control"
-                      value={String(this.state.reason)}
-                      onChange={value => {
-                        const selected = items.find(
-                          option => String(option.key) === value
-                        )
-                        if (selected !== undefined) {
-                          this.onSelectionChanged(selected.key)
-                        }
-                      }}
-                    >
-                      {items.map(item => (
-                        <Radio
-                          className="radio-button-component"
-                          key={item.key}
-                          value={String(item.key)}
-                          inputRef={input => {
-                            if (input)
-                              input.tabIndex =
-                                item.key === this.state.reason ? 0 : -1
-                          }}
-                        >
-                          <Radio.Content
-                            onDoubleClick={event =>
-                              event.currentTarget
-                                .closest('form')
-                                ?.requestSubmit()
-                            }
-                          >
-                            <Radio.Control>
-                              <Radio.Indicator />
-                            </Radio.Control>
-                            <Label>
-                              <div className="title">{item.title}</div>
-                              {'description' in item && item.description && (
-                                <p>{item.description}</p>
-                              )}
-                            </Label>
-                          </Radio.Content>
-                        </Radio>
-                      ))}
-                    </RadioGroup>
-                  </Fieldset>
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer button-group destructive">
-                  <Button htmlType="submit" onClickCapture={cancelOnSubmit}>
-                    取消
-                  </Button>
-                  <Button type="primary" onClick={confirmAction}>
-                    允许公开此机密信息
-                  </Button>
-                </Modal.Footer>
-              </Fieldset>
+            </Flex>
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
+              <Flex
+                className="dialog-content"
+                vertical
+                style={dialogStyles.body}
+              >
+                <fieldset
+                  className="vertical-segmented-control"
+                  style={formStyles.fieldset}
+                >
+                  <legend
+                    id="vertical-segment-control-label"
+                    style={formStyles.legend}
+                  >{`为什么要绕过对 ${this.props.secret.description} 的推送保护？`}</legend>
+                  <Radio.Group
+                    className="vertical-segmented-control"
+                    value={this.state.reason}
+                    onChange={event =>
+                      this.onSelectionChanged(event.target.value)
+                    }
+                  >
+                    {items.map(item => (
+                      <Radio
+                        className="radio-button-component"
+                        key={item.key}
+                        value={item.key}
+                        tabIndex={item.key === this.state.reason ? 0 : -1}
+                      >
+                        <div className="title">{item.title}</div>
+                        {'description' in item && item.description && (
+                          <p>{item.description}</p>
+                        )}
+                      </Radio>
+                    ))}
+                  </Radio.Group>
+                </fieldset>
+              </Flex>
+              <Flex
+                className="dialog-footer button-group destructive"
+                style={dialogStyles.footer}
+              >
+                <Button htmlType="submit" onClickCapture={cancelOnSubmit}>
+                  取消
+                </Button>
+                <Button type="primary" onClick={confirmAction}>
+                  允许公开此机密信息
+                </Button>
+              </Flex>
             </Form>
           </>
         )}

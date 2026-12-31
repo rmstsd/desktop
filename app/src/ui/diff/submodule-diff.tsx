@@ -1,15 +1,13 @@
-import { Chip } from '../lib/antd-ui/chip'
-import { Button } from '../lib/antd-ui/button'
-import { Tooltip } from '../lib/antd-ui/tooltip'
+import { Button, Tooltip, Typography } from 'antd'
 import {
   copy as copyIcon,
   check as copiedIcon,
 } from '../octicons/octicons.generated'
 import { copyText } from '../lib/copy-text'
 import { controlAttributes } from '../lib/aria-types'
-import { Link } from '../lib/antd-ui/link'
+
 import { openExternalLink } from '../lib/open-external-link'
-import { Surface } from '../lib/antd-ui/surface'
+
 import React from 'react'
 import { parseRepositoryIdentifier } from '../../lib/remote-parsing'
 import { ISubmoduleDiff } from '../../models/diff'
@@ -17,7 +15,6 @@ import { ISubmoduleDiff } from '../../models/diff'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 import { SuggestedAction } from '../suggested-actions'
-
 
 import { shortenSHA } from '../../models/commit'
 
@@ -62,7 +59,7 @@ export class SubmoduleDiff extends React.Component<ISubmoduleDiffProps> {
 
   public render() {
     return (
-      <Surface className="changes-interstitial submodule-diff">
+      <div className="content-surface changes-interstitial submodule-diff">
         <div className="content submodule-diff-content">
           <div className="interstitial-header">
             <div className="text">
@@ -74,7 +71,7 @@ export class SubmoduleDiff extends React.Component<ISubmoduleDiffProps> {
           {this.renderSubmodulesChangesInfo()}
           {this.renderOpenSubmoduleAction()}
         </div>
-      </Surface>
+      </div>
     )
   }
 
@@ -97,14 +94,13 @@ export class SubmoduleDiff extends React.Component<ISubmoduleDiffProps> {
       { octicon: octicons.info, className: 'info-icon' },
       <>
         此子模块基于仓库{' '}
-        <Link
+        <Typography.Link
           href={`https://${repoIdentifier.hostname}/${repoIdentifier.owner}/${repoIdentifier.name}`}
-          className="link-button-component"
           onClick={openExternalLink}
         >
           {repoIdentifier.owner}/{repoIdentifier.name}
           {hostname}
-        </Link>
+        </Typography.Link>
         。
       </>
     )
@@ -151,23 +147,18 @@ export class SubmoduleDiff extends React.Component<ISubmoduleDiffProps> {
 
     return (
       <>
-        <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{shortenSHA(sha)}</Chip>
-        <Tooltip delay={400}>
+        <em>{shortenSHA(sha)}</em>
+        <Tooltip title={`复制完整的${whichInfix} SHA`} mouseEnterDelay={0.4}>
           <Button
-            variant="ghost"
+            type="text"
             className="button-component copy-button"
-            onPress={event => copyText(event.target, sha)}
+            onClick={event => copyText(event.currentTarget, sha)}
             {...controlAttributes({ label: `复制完整的${whichInfix} SHA` })}
           >
             <Octicon symbol={copyIcon} className="copy-icon" height={24} />
-            <Octicon
-              symbol={copiedIcon}
-              className="copied-icon"
-              height={24}
-            />
+            <Octicon symbol={copiedIcon} className="copied-icon" height={24} />
             <span role="status" className="sr-only" />
           </Button>
-          <Tooltip.Content>{`复制完整的${whichInfix} SHA`}</Tooltip.Content>
         </Tooltip>
       </>
     )

@@ -1,7 +1,7 @@
 import * as Path from 'path'
 
 import { IMenuItem } from '../../lib/menu-item'
-import { writeClipboardText } from '../main-process-proxy'
+import { writeClipboardPaths, writeClipboardText } from '../main-process-proxy'
 import { isRepositoryAffectedByAssistedCommit } from '../../lib/git/repository-operation'
 
 interface IWorktreeContextMenuConfig {
@@ -37,7 +37,7 @@ export function generateWorktreeContextMenuItems(
 
   items.push({
     label: '复制工作树路径',
-    action: () => writeClipboardText(path),
+    action: () => writeClipboardPaths(path),
   })
 
   items.push({ type: 'separator' })

@@ -4,6 +4,7 @@ import * as Darwin from './darwin'
 import * as Win32 from './win32'
 import * as Linux from './linux'
 import { ShellError } from './error'
+import { formatPath } from '../path'
 import { pathExists } from '../path-exists'
 import { ICustomIntegration } from '../custom-integration'
 
@@ -113,7 +114,7 @@ export async function launchShell(
   if (!exists) {
     const label = __DARWIN__ ? '设置' : '选项'
     throw new ShellError(
-      `在“${shell.path}”找不到“${shell.shell}”的可执行文件。请打开“${label}”，选择可用的终端。`
+      `在“${formatPath(shell.path)}”找不到“${shell.shell}”的可执行文件。请打开“${label}”，选择可用的终端。`
     )
   }
 
@@ -150,7 +151,7 @@ export async function launchCustomShell(
   if (!exists) {
     const label = __DARWIN__ ? '设置' : '选项'
     throw new ShellError(
-      `在“${customShell.path}”找不到自定义终端的可执行文件。请打开“${label}”，选择可用的终端。`
+      `在“${formatPath(customShell.path)}”找不到自定义终端的可执行文件。请打开“${label}”，选择可用的终端。`
     )
   }
 

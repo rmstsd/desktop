@@ -1,14 +1,9 @@
-import { Button } from 'antd'
+import { Button, Flex, Form, Radio, Spin, Typography } from 'antd'
+import { dialogStyles, formStyles } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { x as closeIcon } from '../octicons/octicons.generated'
-import { Spinner } from '../lib/antd-ui/spinner'
 
-import { Radio } from '../lib/antd-ui/radio'
-import { Label } from '../lib/antd-ui/label'
-import { RadioGroup } from '../lib/antd-ui/radio-group'
-import { Fieldset } from '../lib/antd-ui/fieldset'
-import { Modal } from '../lib/antd-ui/modal'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
 import * as React from 'react'
 
 import { Repository } from '../../models/repository'
@@ -73,11 +68,15 @@ export class StashAndSwitchBranch extends React.Component<
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 切换分支
-              </Modal.Heading>
-              {isStashingChanges && <Spinner className="icon" size="sm" />}
+              </Typography.Title>
+              {isStashingChanges && <Spin size="small" />}
               <Button
                 type="text"
                 size="small"
@@ -87,18 +86,21 @@ export class StashAndSwitchBranch extends React.Component<
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset
-                render={props => (
-                  <fieldset {...props} disabled={isStashingChanges} />
-                )}
+            </Flex>
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
+              <fieldset
+                disabled={isStashingChanges}
+                style={formStyles.fieldset}
               >
-                <Modal.Body className="dialog-content">
+                <Flex
+                  className="dialog-content"
+                  vertical
+                  style={dialogStyles.body}
+                >
                   {this.renderStashActions()}
                   {this.renderStashOverwriteWarning()}
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer">
+                </Flex>
+                <Flex className="dialog-footer" style={dialogStyles.footer}>
                   <Button htmlType="reset">取消</Button>
                   <Button
                     type="primary"
@@ -107,8 +109,8 @@ export class StashAndSwitchBranch extends React.Component<
                   >
                     切换分支
                   </Button>
-                </Modal.Footer>
-              </Fieldset>
+                </Flex>
+              </fieldset>
             </Form>
           </>
         )}
@@ -148,52 +150,33 @@ export class StashAndSwitchBranch extends React.Component<
 
     return (
       <div className="row-component branch-switch-changes-options">
-        <Fieldset className="vertical-segmented-control">
-          <Fieldset.Legend id="vertical-segment-control-label">
+        <fieldset
+          className="vertical-segmented-control"
+          style={formStyles.fieldset}
+        >
+          <legend id="vertical-segment-control-label" style={formStyles.legend}>
             当前分支有未提交的更改。你想如何处理？
-          </Fieldset.Legend>
-          <RadioGroup
+          </legend>
+          <Radio.Group
             className="vertical-segmented-control"
-            value={String(this.state.selectedStashAction)}
-            onChange={value => {
-              const selected = items.find(
-                option => String(option.key) === value
-              )
-              if (selected !== undefined) {
-                this.onSelectionChanged(selected.key)
-              }
-            }}
+            value={this.state.selectedStashAction}
+            onChange={event => this.onSelectionChanged(event.target.value)}
           >
             {items.map(item => (
               <Radio
                 className="radio-button-component"
                 key={item.key}
-                value={String(item.key)}
-                inputRef={input => {
-                  if (input)
-                    input.tabIndex =
-                      item.key === this.state.selectedStashAction ? 0 : -1
-                }}
+                value={item.key}
+                tabIndex={item.key === this.state.selectedStashAction ? 0 : -1}
               >
-                <Radio.Content
-                  onDoubleClick={event =>
-                    event.currentTarget.closest('form')?.requestSubmit()
-                  }
-                >
-                  <Radio.Control>
-                    <Radio.Indicator />
-                  </Radio.Control>
-                  <Label>
-                    <div className="title">{item.title}</div>
-                    {'description' in item && item.description && (
-                      <p>{item.description}</p>
-                    )}
-                  </Label>
-                </Radio.Content>
+                <div className="title">{item.title}</div>
+                {'description' in item && item.description && (
+                  <p>{item.description}</p>
+                )}
               </Radio>
             ))}
-          </RadioGroup>
-        </Fieldset>
+          </Radio.Group>
+        </fieldset>
       </div>
     )
   }

@@ -1,16 +1,12 @@
-import { Button } from 'antd'
+import { Button, Flex, Form, Input, Spin, Typography } from 'antd'
+import { dialogStyles, formStyles } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
-import { Spinner } from '../lib/antd-ui/spinner'
 
-import { Label } from '../lib/antd-ui/label'
 import { showEditMenu } from '../lib/edit-menu'
-import { TextField } from '../lib/antd-ui/textfield'
-import { Input } from '../lib/antd-ui/input'
-import { Modal } from '../lib/antd-ui/modal'
+
 import * as React from 'react'
 import * as Path from 'path'
 
@@ -82,11 +78,15 @@ export class RenameWorktreeDialog extends React.Component<
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 重命名工作树
-              </Modal.Heading>
-              {this.state.renaming && <Spinner className="icon" size="sm" />}
+              </Typography.Title>
+              {this.state.renaming && <Spin size="small" />}
               <Button
                 type="text"
                 size="small"
@@ -96,25 +96,39 @@ export class RenameWorktreeDialog extends React.Component<
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content">
-                  <TextField
-                    className="text-box-component"
-                    onChange={this.onNameChanged}
+            </Flex>
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
+              <Flex
+                className="dialog-content"
+                vertical
+                style={dialogStyles.body}
+              >
+                <Form.Item
+                  layout="vertical"
+                  label="工作树名称"
+                  htmlFor="rename-worktree-dialog-name"
+                  style={formStyles.item}
+                >
+                  <Input
+                    spellCheck={false}
+                    onContextMenu={showEditMenu}
                     value={this.state.newName}
-                  >
-                    <Label>工作树名称</Label>
-                    <Input spellCheck={false} onContextMenu={showEditMenu} />
-                  </TextField>
-                </Modal.Body>
+                    onChange={event =>
+                      this.onNameChanged(event.currentTarget.value)
+                    }
+                    id="rename-worktree-dialog-name"
+                  />
+                </Form.Item>
+              </Flex>
 
-                <Modal.Footer className="dialog-footer">
-                  <Button htmlType="reset">取消</Button>
-                  <Button type="primary" htmlType="submit" disabled={disabled}>{`重命名 ${currentName}`}</Button>
-                </Modal.Footer>
-              </Fieldset>
+              <Flex className="dialog-footer" style={dialogStyles.footer}>
+                <Button htmlType="reset">取消</Button>
+                <Button
+                  type="primary"
+                  htmlType="submit"
+                  disabled={disabled}
+                >{`重命名 ${currentName}`}</Button>
+              </Flex>
             </Form>
           </>
         )}

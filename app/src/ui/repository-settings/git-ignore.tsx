@@ -1,13 +1,10 @@
-import { Chip } from '../lib/antd-ui/chip'
-import { Button } from '../lib/antd-ui/button'
+import { Button, Flex, Input } from 'antd'
+import { dialogStyles } from '../lib/antd-theme'
 import { showEditMenu } from '../lib/edit-menu'
-import { TextArea } from '../lib/antd-ui/textarea'
-import { Label } from '../lib/antd-ui/label'
+
 import { controlAttributes } from '../lib/aria-types'
-import { Modal } from '../lib/antd-ui/modal'
+
 import * as React from 'react'
-
-
 
 interface IGitIgnoreProps {
   readonly text: string | null
@@ -19,12 +16,12 @@ interface IGitIgnoreProps {
 export class GitIgnore extends React.Component<IGitIgnoreProps, {}> {
   public render() {
     return (
-      <Modal.Body className="dialog-content">
+      <Flex className="dialog-content" vertical style={dialogStyles.body}>
         <p id="ignored-files-description">
-          正在编辑 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>.gitignore</Chip>。此文件指定 Git
+          正在编辑 <em>.gitignore</em>。此文件指定 Git
           应忽略哪些未跟踪的文件。已跟踪的文件不受影响。
           <Button
-            variant="ghost"
+            type="text"
             className="link-button-component"
             onClick={this.props.onShowExamples}
           >
@@ -32,23 +29,21 @@ export class GitIgnore extends React.Component<IGitIgnoreProps, {}> {
           </Button>
         </p>
 
-        <Label className="text-area-component">
-          <TextArea
-            className="gitignore"
-            rows={3}
-            placeholder="忽略的文件"
-            value={this.props.text || ''}
-            onContextMenu={showEditMenu}
-            onChange={event => {
-              this.props.onIgnoreTextChanged(event.currentTarget.value)
-            }}
-            {...controlAttributes({
-              label: '忽略的文件',
-              describedby: 'ignored-files-description',
-            })}
-          />
-        </Label>
-      </Modal.Body>
+        <Input.TextArea
+          className="gitignore"
+          rows={3}
+          placeholder="忽略的文件"
+          value={this.props.text || ''}
+          onContextMenu={showEditMenu}
+          onChange={event => {
+            this.props.onIgnoreTextChanged(event.currentTarget.value)
+          }}
+          {...controlAttributes({
+            label: '忽略的文件',
+            describedby: 'ignored-files-description',
+          })}
+        />
+      </Flex>
     )
   }
 }

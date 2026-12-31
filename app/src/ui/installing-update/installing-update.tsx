@@ -1,13 +1,15 @@
-import { Button } from 'antd'
+import { Button, Flex, Form, Spin, Typography } from 'antd'
+import { dialogStyles } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
-import { Spinner } from '../lib/antd-ui/spinner'
 
-import { Modal } from '../lib/antd-ui/modal'
-import { afterClick, cancelOnSubmit, confirmAction } from '../dialog/form-actions'
+import {
+  afterClick,
+  cancelOnSubmit,
+  confirmAction,
+} from '../dialog/form-actions'
 import * as React from 'react'
 
 import { updateStore, IUpdateState, UpdateStatus } from '../lib/update-store'
@@ -75,11 +77,15 @@ export class InstallingUpdate extends React.Component<IInstallingUpdateProps> {
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 正在安装更新…
-              </Modal.Heading>
-              {true && <Spinner className="icon" size="sm" />}
+              </Typography.Title>
+              {true && <Spin size="small" />}
               <Button
                 type="text"
                 size="small"
@@ -89,29 +95,35 @@ export class InstallingUpdate extends React.Component<IInstallingUpdateProps> {
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content">
-                  <div className="row-component updating-message">
-                    更新期间请勿关闭 GitHub Desktop，否则可能导致应用无法正常运行。
-                  </div>
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer button-group destructive">
-                  <Button htmlType="submit" onClickCapture={cancelOnSubmit}>
-                    取消
-                  </Button>
-                  <Button
-                    type="primary"
-                    onClick={afterClick(
-                      this.onQuitAnywayButtonClicked,
-                      confirmAction
-                    )}
-                  >
-                    仍然退出
-                  </Button>
-                </Modal.Footer>
-              </Fieldset>
+            </Flex>
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
+              <Flex
+                className="dialog-content"
+                vertical
+                style={dialogStyles.body}
+              >
+                <div className="row-component updating-message">
+                  更新期间请勿关闭 GitHub
+                  Desktop，否则可能导致应用无法正常运行。
+                </div>
+              </Flex>
+              <Flex
+                className="dialog-footer button-group destructive"
+                style={dialogStyles.footer}
+              >
+                <Button htmlType="submit" onClickCapture={cancelOnSubmit}>
+                  取消
+                </Button>
+                <Button
+                  type="primary"
+                  onClick={afterClick(
+                    this.onQuitAnywayButtonClicked,
+                    confirmAction
+                  )}
+                >
+                  仍然退出
+                </Button>
+              </Flex>
             </Form>
           </>
         )}

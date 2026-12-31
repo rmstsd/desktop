@@ -1,5 +1,4 @@
-import { Slider } from '../../lib/antd-ui/slider'
-import { Label } from '../../lib/antd-ui/label'
+import { Slider } from 'antd'
 import * as React from 'react'
 import { ICommonImageDiffProperties } from './modified-image-diff'
 import { ImageContainer } from './image-container'
@@ -36,18 +35,13 @@ export class OnionSkin extends React.Component<
             width: this.props.maxSize.width / 2,
           }}
           className="slider"
-          maxValue={100}
-          minValue={0}
+          max={100}
+          min={0}
           value={this.state.crossfade}
           step={0.1}
           onChange={this.onValueChange}
-        >
-          <Label className="sr-only">图像透明度</Label>
-          <Slider.Track>
-            <Slider.Fill />
-            <Slider.Thumb />
-          </Slider.Track>
-        </Slider>
+          tooltip={{ open: false }}
+        />
         <div
           className="sizing-container image-diff-viewport"
           ref={this.props.onContainerRef}

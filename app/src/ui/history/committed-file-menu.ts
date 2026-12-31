@@ -16,7 +16,7 @@ import {
 } from '../lib/context-menu'
 import { getDefaultFileAction } from '../lib/default-file-action'
 import { openFile } from '../lib/open-file'
-import { writeClipboardText } from '../main-process-proxy'
+import { writeClipboardPaths } from '../main-process-proxy'
 
 interface ICommittedFileMenu {
   readonly repository: Repository
@@ -62,11 +62,11 @@ export function showCommittedFileMenu(
     { type: 'separator' },
     {
       label: isDirectory ? '复制文件夹路径' : CopyFilePathLabel,
-      action: () => writeClipboardText(fullPath),
+      action: () => writeClipboardPaths(fullPath),
     },
     {
       label: isDirectory ? '复制文件夹相对路径' : CopyRelativeFilePathLabel,
-      action: () => writeClipboardText(Path.normalize(path)),
+      action: () => writeClipboardPaths(path),
     },
     { type: 'separator' },
     {

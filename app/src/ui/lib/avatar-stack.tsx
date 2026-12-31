@@ -1,4 +1,4 @@
-import { AvatarGroup } from './antd-ui/avatar-group'
+import { Flex } from 'antd'
 import * as React from 'react'
 import classNames from 'classnames'
 import { Avatar } from './avatar'
@@ -56,7 +56,13 @@ export class AvatarStack extends React.Component<IAvatarStackProps, {}> {
 
     return (
       <div className={className}>
-        <AvatarGroup className="AvatarStack-body">{elems}</AvatarGroup>
+        <Flex
+          className="AvatarStack-body"
+          align="center"
+          style={{ display: 'inline-flex' }}
+        >
+          {elems}
+        </Flex>
       </div>
     )
   }

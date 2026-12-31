@@ -1,4 +1,4 @@
-import { Button } from '../lib/antd-ui/button'
+import { Button } from 'antd'
 import { controlAttributes } from '../lib/aria-types'
 import * as React from 'react'
 import { CIStatus } from './ci-status'
@@ -86,11 +86,10 @@ export class PullRequestBadge extends React.Component<
     const ref = getPullRequestCommitRef(this.props.number)
     return (
       <Button
-        variant="secondary"
         className="button-component pr-badge"
         ref={this.onRef}
         id="pr-badge"
-        isDisabled={!this.state.isStatusShowing}
+        disabled={!this.state.isStatusShowing}
         onClick={this.onBadgeClick}
         {...controlAttributes({
           haspopup: true,

@@ -1,14 +1,12 @@
-import { Description } from '../lib/antd-ui/description'
+import { Button, Form, Input, Typography, type InputRef } from 'antd'
+import { formatPath } from '../../lib/path'
+import { formStyles } from '../lib/antd-theme'
 import { Octicon } from '../octicons'
 import { stop as errorIcon } from '../octicons/octicons.generated'
 import { AriaLiveContainer } from '../accessibility/aria-live-container'
 
-import { Label } from '../lib/antd-ui/label'
 import { showEditMenu } from '../lib/edit-menu'
-import { TextField } from '../lib/antd-ui/textfield'
-import { Input } from '../lib/antd-ui/input'
-import { controlAttributes } from '../lib/aria-types'
-import { Button } from '../lib/antd-ui/button'
+
 import * as React from 'react'
 
 import { showOpenDialog } from '../main-process-proxy'
@@ -53,7 +51,7 @@ export class CustomIntegrationForm extends React.Component<
   ICustomIntegrationFormProps,
   ICustomIntegrationFormState
 > {
-  private pathInputRef = React.createRef<HTMLInputElement>()
+  private pathInputRef = React.createRef<InputRef>()
 
   public constructor(props: ICustomIntegrationFormProps) {
     super(props)
@@ -78,46 +76,42 @@ export class CustomIntegrationForm extends React.Component<
     return (
       <div className="custom-integration-form-container">
         <div className="custom-integration-form-path-container">
-          <TextField
-            className="text-box-component"
-            onChange={this.onPathChanged}
-            value={this.state.path}
-            {...controlAttributes({
-              describedby: `${this.props.id}-custom-integration-path-error`,
-            })}
+          <Form.Item
+            layout="vertical"
+            label="程序路径"
+            htmlFor={`${this.props.id}-path`}
+            style={formStyles.item}
           >
-            <Label>程序路径</Label>
             <Input
               ref={this.pathInputRef}
               placeholder="可执行文件路径"
               spellCheck={false}
               onContextMenu={showEditMenu}
+              value={formatPath(this.state.path)}
+              onChange={event => this.onPathChanged(event.currentTarget.value)}
+              id={`${this.props.id}-path`}
             />
-          </TextField>
-          <Button
-            variant="secondary"
-            className="button-component"
-            onClick={this.onChoosePath}
-          >
+          </Form.Item>
+          <Button className="button-component" onClick={this.onChoosePath}>
             选择
           </Button>
         </div>
         {this.renderPathErrors()}
-        <TextField
-          className="text-box-component"
-          onChange={this.onParamsChanged}
-          value={this.state.arguments}
-          {...controlAttributes({
-            describedby: `${this.props.id}-custom-integration-args-error`,
-          })}
+        <Form.Item
+          layout="vertical"
+          label="启动参数"
+          htmlFor={`${this.props.id}-params`}
+          style={formStyles.item}
         >
-          <Label>启动参数</Label>
           <Input
             placeholder="命令行参数"
             spellCheck={false}
             onContextMenu={showEditMenu}
+            value={this.state.arguments}
+            onChange={event => this.onParamsChanged(event.currentTarget.value)}
+            id={`${this.props.id}-params`}
           />
-        </TextField>
+        </Form.Item>
         {this.renderArgsErrors()}
       </div>
     )
@@ -134,7 +128,8 @@ export class CustomIntegrationForm extends React.Component<
       <div className="custom-integration-form-error">
         <>
           {' '}
-          <Description
+          <Typography.Text
+            type="secondary"
             id={`${this.props.id}-custom-integration-path-error`}
             className="input-description input-description-error"
           >
@@ -142,7 +137,7 @@ export class CustomIntegrationForm extends React.Component<
             <span className="input-description-content">
               {errorDescription}
             </span>
-          </Description>
+          </Typography.Text>
           <AriaLiveContainer
             message={errorDescription}
             trackedUserInput={this.state.path}
@@ -168,7 +163,8 @@ export class CustomIntegrationForm extends React.Component<
       <div className="custom-integration-form-error">
         <>
           {' '}
-          <Description
+          <Typography.Text
+            type="secondary"
             id={`${this.props.id}-custom-integration-args-error`}
             className="input-description input-description-error"
           >
@@ -176,7 +172,7 @@ export class CustomIntegrationForm extends React.Component<
             <span className="input-description-content">
               {errorDescription}
             </span>
-          </Description>
+          </Typography.Text>
           <AriaLiveContainer
             message={errorDescription}
             trackedUserInput={this.state.path}

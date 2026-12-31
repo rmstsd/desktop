@@ -3,6 +3,7 @@ import { Grid, Tabs } from 'antd'
 import { desktopToken as token } from './antd-theme'
 
 interface ISettingsTabsProps {
+  readonly compact?: boolean
   readonly activeKey: number
   readonly onChange: (key: number) => void
   readonly items: ReadonlyArray<{
@@ -15,6 +16,7 @@ interface ISettingsTabsProps {
 
 /** 设置弹窗共享的侧边导航与可滚动内容区域。 */
 export function SettingsTabs({
+  compact = false,
   activeKey,
   onChange,
   items,
@@ -29,7 +31,12 @@ export function SettingsTabs({
       onChange={key => onChange(Number(key))}
       tabPlacement={screens.sm ? 'start' : 'top'}
       destroyOnHidden={true}
-      style={{ height: 'min(520px, calc(100vh - 200px))', minHeight: 0 }}
+      style={{
+        // 仓库设置的各页等高，给 Git 配置的自定义邮箱和提示预留空间。
+        height: compact ? token.controlHeight * 9 : 520,
+        maxHeight: 'calc(100vh - 200px)',
+        minHeight: 0,
+      }}
       styles={{
         header: {
           margin: 0,
@@ -37,7 +44,7 @@ export function SettingsTabs({
           paddingInline: screens.sm ? 0 : token.padding,
         },
         body: { height: '100%', minWidth: 0, minHeight: 0, overflow: 'auto' },
-        content: { minWidth: 0 },
+        content: { minWidth: 0, paddingInlineStart: compact ? 0 : undefined },
       }}
       items={items.map(item => ({
         ...item,

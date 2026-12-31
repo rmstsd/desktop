@@ -1,5 +1,7 @@
 import * as React from 'react'
-import { Button, Form, Input, Space } from 'antd'
+import { Button, Flex, Form, Input } from 'antd'
+import { formatPath } from '../../lib/path'
+import { desktopToken as token } from '../lib/antd-theme'
 import { showEditMenu } from '../lib/edit-menu'
 
 interface ILocalPathFieldProps {
@@ -17,18 +19,25 @@ export function LocalPathField({
     <Form.Item
       className="clone-local-path-field"
       label="本地路径"
+      htmlFor="clone-local-path"
       style={{ marginBottom: 0 }}
     >
-      <Space.Compact className="clone-local-path-picker" block={true}>
+      <Flex
+        className="clone-local-path-picker"
+        align="center"
+        gap={token.marginXS}
+      >
         <Input
-          value={path}
+          id="clone-local-path"
+          style={{ flex: 1, minWidth: 0 }}
+          value={formatPath(path)}
           placeholder="仓库路径"
           spellCheck={false}
           onChange={event => onPathChanged(event.target.value)}
           onContextMenu={showEditMenu}
         />
         <Button onClick={onChooseDirectory}>选择</Button>
-      </Space.Compact>
+      </Flex>
     </Form.Item>
   )
 }

@@ -55,8 +55,8 @@ editor.defineTheme(theme, {
   colors: {
     'editor.background': token.colorBgContainer,
     'editor.foreground': token.colorText,
-    'editor.selectionBackground': token.blue + '66',
-    'editor.inactiveSelectionBackground': token.blue + '40',
+    'editor.selectionBackground': token.colorPrimaryBgHover,
+    'editor.inactiveSelectionBackground': token.colorPrimaryBg,
     'editorLineNumber.foreground': token.colorTextQuaternary,
     'editorLineNumber.activeForeground': token.colorPrimary,
     'editorGutter.background': token.colorBgLayout,

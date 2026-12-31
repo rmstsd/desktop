@@ -1,3 +1,4 @@
+import { formatPath } from '../../lib/path'
 import { shell } from '../../lib/app-shell'
 import { Dispatcher } from '../dispatcher'
 import { getDefaultFileAction } from './default-file-action'
@@ -20,7 +21,7 @@ export async function openFile(
   if (errorMessage !== '') {
     const error = {
       name: 'no-external-program',
-      message: `无法使用外部程序打开文件 ${fullPath}。请检查是否已为此文件类型设置默认应用。`,
+      message: `无法使用外部程序打开文件 ${formatPath(fullPath)}。请检查是否已为此文件类型设置默认应用。`,
     }
     await dispatcher.postError(error)
   }

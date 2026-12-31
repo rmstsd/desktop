@@ -1,7 +1,6 @@
-import { Popover } from '../lib/antd-ui/popover'
-import { Button } from '../lib/antd-ui/button'
+import { Button, Popover, Tooltip } from 'antd'
 import { controlAttributes } from '../lib/aria-types'
-import { Tooltip } from '../lib/antd-ui/tooltip'
+
 import * as React from 'react'
 
 import { type CopilotFeature } from '../../lib/stores/copilot-store'
@@ -30,8 +29,6 @@ export class CopilotModelSelectionInfo extends React.Component<
   ICopilotModelSelectionInfoProps,
   ICopilotModelSelectionInfoState
 > {
-  private costDetailsButton: HTMLButtonElement | null = null
-
   public constructor(props: ICopilotModelSelectionInfoProps) {
     super(props)
     this.state = { showCostDetails: false }
@@ -43,14 +40,6 @@ export class CopilotModelSelectionInfo extends React.Component<
 
   private get costDetailsHeaderId() {
     return `copilot-model-cost-details-header-${this.props.feature}`
-  }
-
-  private onCostDetailsButtonRef = (button: HTMLButtonElement | null) => {
-    this.costDetailsButton = button
-  }
-
-  private onCostDetailsButtonClick = () => {
-    this.setState(state => ({ showCostDetails: !state.showCostDetails }))
   }
 
   private onCostDetailsButtonKeyDown = (
@@ -91,70 +80,51 @@ export class CopilotModelSelectionInfo extends React.Component<
       selectionInfo.reasoningEffortLevels !== null
 
     return (
-      <Popover.Content
-        isOpen
-        triggerRef={{ current: this.costDetailsButton }}
-        placement="bottom start"
-        containerPadding={10}
-        isNonModal
-        onOpenChange={open => {
-          if (!open) this.closeCostDetails()
-        }}
-        className="popover popover-component copilot-model-picker-cost-details-popover"
+      <div
+        className="popover-content copilot-model-cost-popover"
+        {...controlAttributes({ labelledby: this.costDetailsHeaderId })}
       >
-        <Popover.Arrow />
         <div
-          className="popover-content copilot-model-cost-popover"
-          {...controlAttributes({ labelledby: this.costDetailsHeaderId })}
+          id={this.costDetailsContentId}
+          className="copilot-model-picker-cost-details"
         >
-          <div
-            id={this.costDetailsContentId}
-            className="copilot-model-picker-cost-details"
-          >
-            <div className="copilot-model-picker-cost-details-header">
-              <h3 id={this.costDetailsHeaderId}>{selectionInfo.name}</h3>
-              {selectionInfo.modelPickerCategory === null ? null : (
-                <span>{selectionInfo.modelPickerCategory}</span>
+          <div className="copilot-model-picker-cost-details-header">
+            <h3 id={this.costDetailsHeaderId}>{selectionInfo.name}</h3>
+            {selectionInfo.modelPickerCategory === null ? null : (
+              <span>{selectionInfo.modelPickerCategory}</span>
+            )}
+          </div>
+
+          {hasModelDetails ? (
+            <dl className="copilot-model-picker-cost-details-section">
+              {selectionInfo.contextWindow === null
+                ? null
+                : this.renderCostDetailsRow(
+                    '上下文窗口',
+                    selectionInfo.contextWindow
+                  )}
+              {selectionInfo.reasoningEffortLevels === null
+                ? null
+                : this.renderCostDetailsRow(
+                    '推理强度',
+                    selectionInfo.reasoningEffortLevels
+                  )}
+            </dl>
+          ) : null}
+
+          <div className="copilot-model-picker-cost-details-section">
+            <h4>每 {tokenPriceDetails.batchSize} 个 token 消耗的 AI 积分</h4>
+            <dl>
+              {this.renderCostDetailsRow('输入', tokenPriceDetails.inputPrice)}
+              {this.renderCostDetailsRow(
+                '缓存输入',
+                tokenPriceDetails.cachePrice
               )}
-            </div>
-
-            {hasModelDetails ? (
-              <dl className="copilot-model-picker-cost-details-section">
-                {selectionInfo.contextWindow === null
-                  ? null
-                  : this.renderCostDetailsRow(
-                      '上下文窗口',
-                      selectionInfo.contextWindow
-                    )}
-                {selectionInfo.reasoningEffortLevels === null
-                  ? null
-                  : this.renderCostDetailsRow(
-                      '推理强度',
-                      selectionInfo.reasoningEffortLevels
-                    )}
-              </dl>
-            ) : null}
-
-            <div className="copilot-model-picker-cost-details-section">
-              <h4>每 {tokenPriceDetails.batchSize} 个 token 消耗的 AI 积分</h4>
-              <dl>
-                {this.renderCostDetailsRow(
-                  '输入',
-                  tokenPriceDetails.inputPrice
-                )}
-                {this.renderCostDetailsRow(
-                  '缓存输入',
-                  tokenPriceDetails.cachePrice
-                )}
-                {this.renderCostDetailsRow(
-                  '输出',
-                  tokenPriceDetails.outputPrice
-                )}
-              </dl>
-            </div>
+              {this.renderCostDetailsRow('输出', tokenPriceDetails.outputPrice)}
+            </dl>
           </div>
         </div>
-      </Popover.Content>
+      </div>
     )
   }
 
@@ -168,35 +138,31 @@ export class CopilotModelSelectionInfo extends React.Component<
     return (
       <div className="copilot-model-picker-selection-info">
         {hasTokenPriceDetails ? (
-          <Tooltip delay={400}>
-            <Button
-              variant="secondary"
-              className="button-component copilot-model-picker-selection-info-button small-button"
-              size="sm"
-              ref={this.onCostDetailsButtonRef}
-              onClick={this.onCostDetailsButtonClick}
-              render={props => (
-                <button
-                  {...props}
-                  onKeyDown={this.onCostDetailsButtonKeyDown}
-                />
-              )}
-              {...controlAttributes({
-                controls: costDetailsContentId,
-                describedby: costDetailsContentId,
-                expanded: this.state.showCostDetails,
-                label: '查看 Copilot 模型的积分消耗',
-              })}
-            >
-              <Octicon symbol={octicons.info} />
-            </Button>
-            <Tooltip.Content>查看积分消耗</Tooltip.Content>
-          </Tooltip>
+          <Popover
+            placement="bottomLeft"
+            trigger="click"
+            open={this.state.showCostDetails}
+            onOpenChange={showCostDetails => this.setState({ showCostDetails })}
+            content={() => this.renderCostDetailsPopover()}
+          >
+            <Tooltip title="查看积分消耗" mouseEnterDelay={0.4}>
+              <Button
+                size="small"
+                className="button-component copilot-model-picker-selection-info-button small-button"
+                {...controlAttributes({
+                  controls: costDetailsContentId,
+                  describedby: costDetailsContentId,
+                  expanded: this.state.showCostDetails,
+                  label: '查看 Copilot 模型的积分消耗',
+                })}
+                onKeyDown={this.onCostDetailsButtonKeyDown}
+              >
+                <Octicon symbol={octicons.info} />
+              </Button>
+            </Tooltip>
+          </Popover>
         ) : null}
         <span>{this.props.selectionInfo.summary}</span>
-        {this.state.showCostDetails && hasTokenPriceDetails
-          ? this.renderCostDetailsPopover()
-          : null}
       </div>
     )
   }

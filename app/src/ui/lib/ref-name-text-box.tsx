@@ -1,5 +1,5 @@
-import { Chip } from './antd-ui/chip'
-import { Description } from './antd-ui/description'
+import { Form, Input, Typography, type InputRef } from 'antd'
+import { formStyles } from './antd-theme'
 import { Octicon } from '../octicons'
 import {
   stop as errorIcon,
@@ -7,16 +7,11 @@ import {
 } from '../octicons/octicons.generated'
 import { AriaLiveContainer } from '../accessibility/aria-live-container'
 
-import { Label } from './antd-ui/label'
 import { showEditMenu } from './edit-menu'
-import { TextField } from './antd-ui/textfield'
-import { Input } from './antd-ui/input'
-import { controlAttributes } from './aria-types'
+
 import * as React from 'react'
 
 import { sanitizedRefName } from '../../lib/sanitize-ref-name'
-
-
 
 import { AutocompletingInput, IAutocompletionProvider } from '../autocompletion'
 
@@ -84,7 +79,7 @@ export class RefNameTextBox extends React.Component<
   IRefNameProps,
   IRefNameState
 > {
-  private textBoxRef = React.createRef<HTMLInputElement>()
+  private textBoxRef = React.createRef<InputRef>()
   private autocompletingInputRef =
     React.createRef<AutocompletingInput<object>>()
 
@@ -155,24 +150,23 @@ export class RefNameTextBox extends React.Component<
     }
 
     return (
-      <TextField
-        className="text-box-component"
-        onChange={this.onValueChange}
-        value={this.state.proposedValue}
-        {...controlAttributes({
-          labelledby: this.props.ariaLabelledBy,
-          describedby: ariaDescribedBy,
-        })}
+      <Form.Item
+        layout="vertical"
+        label={this.props.label}
+        htmlFor="ref-name"
+        style={formStyles.item}
       >
-        <Label>{this.props.label}</Label>
         <Input
           ref={this.textBoxRef}
           placeholder={this.props.placeholder}
           onBlur={event => this.onBlur(event.currentTarget.value)}
           spellCheck={false}
           onContextMenu={showEditMenu}
+          value={this.state.proposedValue}
+          onChange={event => this.onValueChange(event.currentTarget.value)}
+          id="ref-name"
         />
-      </TextField>
+      </Form.Item>
     )
   }
 
@@ -229,15 +223,16 @@ export class RefNameTextBox extends React.Component<
       return (
         <>
           {' '}
-          <Description
+          <Typography.Text
+            type="secondary"
             id="branch-name-error"
             className="input-description input-description-error warning-helper-text"
           >
             <Octicon symbol={errorIcon} />
             <span className="input-description-content">
-              名称 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{proposedValue}</Chip> 无效。
+              名称 <em>{proposedValue}</em> 无效。
             </span>
-          </Description>
+          </Typography.Text>
           <AriaLiveContainer
             message={`名称无效。请更改 ${proposedValue}。`}
             trackedUserInput={proposedValue}
@@ -249,7 +244,8 @@ export class RefNameTextBox extends React.Component<
     return (
       <>
         {' '}
-        <Description
+        <Typography.Text
+          type="secondary"
           id="branch-name-warning"
           className="input-description input-description-warning warning-helper-text"
         >
@@ -257,7 +253,7 @@ export class RefNameTextBox extends React.Component<
           <span className="input-description-content">
             <p>{this.renderWarningMessage(sanitizedValue)}</p>
           </span>
-        </Description>
+        </Typography.Text>
         <AriaLiveContainer
           message={this.getWarningMessageAsString(sanitizedValue)}
           trackedUserInput={proposedValue}
@@ -275,9 +271,8 @@ export class RefNameTextBox extends React.Component<
   private renderWarningMessage(sanitizedValue: string) {
     return (
       <>
-        将{this.props.warningMessageVerb ?? '创建'}为{' '}
-        <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{sanitizedValue}</Chip>。
-        <span className="sr-only">空格和无效字符已替换为连字符。</span>
+        将{this.props.warningMessageVerb ?? '创建'}为 <em>{sanitizedValue}</em>
+        。<span className="sr-only">空格和无效字符已替换为连字符。</span>
       </>
     )
   }

@@ -1,11 +1,8 @@
-import { Dropdown } from '../lib/antd-ui/dropdown'
-import { ButtonGroup } from '../lib/antd-ui/button-group'
-import { Button } from '../lib/antd-ui/button'
-import { Label } from '../lib/antd-ui/label'
+import { Button, Dropdown, Flex, Typography } from 'antd'
+import { desktopToken as token } from '../lib/antd-theme'
 import { Octicon } from '../octicons'
 import { triangleDown } from '../octicons/octicons.generated'
 import { controlAttributes } from '../lib/aria-types'
-import { Description } from '../lib/antd-ui/description'
 
 import * as React from 'react'
 
@@ -194,12 +191,16 @@ export class MergeCallToActionWithConflicts extends React.Component<
       <div className="merge-cta">
         {mergeDetails}
 
-        <ButtonGroup className="dropdown-select-button">
+        <Flex
+          className="action-button-group"
+          wrap
+          gap={token.marginXS}
+          justify="end"
+        >
           <Button
-            variant="primary"
+            type="primary"
             className="button-component invoke-button"
-            type="button"
-            isDisabled={disabled}
+            disabled={disabled}
             onClick={this.onOperationInvoked}
           >
             {
@@ -207,41 +208,35 @@ export class MergeCallToActionWithConflicts extends React.Component<
                 ?.label
             }
           </Button>
-          <Dropdown>
+          <Dropdown
+            trigger={['click']}
+            placement="bottomRight"
+            menu={{
+              selectable: true,
+              selectedKeys: [this.state.selectedOperation],
+              items: operations.map(item => ({
+                key: item.id,
+                label: (
+                  <div className="merge-strategy-description">
+                    <span>{item.label}</span>
+                    <Typography.Text type="secondary">
+                      {item.description}
+                    </Typography.Text>
+                  </div>
+                ),
+              })),
+              onClick: ({ key }) => this.onOperationChange(key),
+            }}
+          >
             <Button
-              type="button"
-              variant="primary"
+              type="primary"
               className="button-component dropdown-button"
               {...controlAttributes({ label: '合并方式' })}
             >
               <Octicon symbol={triangleDown} />
             </Button>
-            <Dropdown.Popover placement="bottom end" className="operation-menu">
-              <Dropdown.Menu
-                key={this.state.selectedOperation}
-                selectionMode="single"
-                disallowEmptySelection
-                selectedKeys={[this.state.selectedOperation]}
-                onAction={value => this.onOperationChange(String(value))}
-                {...controlAttributes({ label: '合并方式' })}
-              >
-                {operations.map(item => (
-                  <Dropdown.Item
-                    key={item.id}
-                    id={item.id}
-                    textValue={item.label}
-                  >
-                    <Dropdown.ItemIndicator />
-                    <div className="merge-strategy-description">
-                      <Label>{item.label}</Label>
-                      <Description>{item.description}</Description>
-                    </div>
-                  </Dropdown.Item>
-                ))}
-              </Dropdown.Menu>
-            </Dropdown.Popover>
           </Dropdown>
-        </ButtonGroup>
+        </Flex>
       </div>
     )
   }

@@ -1,15 +1,11 @@
-import { Button } from 'antd'
-import { Chip } from '../lib/antd-ui/chip'
+import { Alert, Button, Flex, Form, Spin, Typography } from 'antd'
+import { dialogStyles, formStyles } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
-import { x as closeIcon } from '../octicons/octicons.generated'
-import { Spinner } from '../lib/antd-ui/spinner'
 
-import { Alert } from '../lib/antd-ui/alert'
-import { stop as stopIcon } from '../octicons/octicons.generated'
+import { x as closeIcon } from '../octicons/octicons.generated'
+
 import { Octicon } from '../octicons'
-import { Modal } from '../lib/antd-ui/modal'
+
 import * as React from 'react'
 
 import { Repository } from '../../models/repository'
@@ -71,13 +67,15 @@ export class CreateTag extends React.Component<
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 创建标签
-              </Modal.Heading>
-              {this.state.isCreatingTag && (
-                <Spinner className="icon" size="sm" />
-              )}
+              </Typography.Title>
+              {this.state.isCreatingTag && <Spin size="small" />}
               <Button
                 type="text"
                 size="small"
@@ -87,25 +85,19 @@ export class CreateTag extends React.Component<
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset
-                render={props => (
-                  <fieldset {...props} disabled={this.state.isCreatingTag} />
-                )}
+            </Flex>
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
+              <fieldset
+                disabled={this.state.isCreatingTag}
+                style={formStyles.fieldset}
               >
-                {error && (
-                  <Alert
-                    status="danger"
-                    className="dialog-banner dialog-error"
-                    role="alert"
-                  >
-                    <Octicon symbol={stopIcon} />
-                    <Alert.Content>{error}</Alert.Content>
-                  </Alert>
-                )}
+                {error && <Alert type="error" showIcon description={error} />}
 
-                <Modal.Body className="dialog-content">
+                <Flex
+                  className="dialog-content"
+                  vertical
+                  style={dialogStyles.body}
+                >
                   <RefNameTextBox
                     label="标签名称"
                     initialValue={this.props.initialName}
@@ -113,15 +105,15 @@ export class CreateTag extends React.Component<
                   />
 
                   {this.renderPreviousTags()}
-                </Modal.Body>
+                </Flex>
 
-                <Modal.Footer className="dialog-footer">
+                <Flex className="dialog-footer" style={dialogStyles.footer}>
                   <Button htmlType="reset">取消</Button>
                   <Button type="primary" htmlType="submit" disabled={disabled}>
                     创建标签
                   </Button>
-                </Modal.Footer>
-              </Fieldset>
+                </Flex>
+              </fieldset>
             </Form>
           </>
         )}
@@ -149,9 +141,7 @@ export class CreateTag extends React.Component<
         {lastThreeTags.length === 0 ? (
           <p>没有与“{tagName}”匹配的标签</p>
         ) : (
-          lastThreeTags.map((item: string, index: number) => (
-            <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{item}</Chip>
-          ))
+          lastThreeTags.map((item: string, index: number) => <em>{item}</em>)
         )}
       </>
     )
@@ -167,7 +157,7 @@ export class CreateTag extends React.Component<
     if (alreadyExists) {
       return (
         <>
-          已存在名为 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{this.state.tagName}</Chip> 的标签。
+          已存在名为 <em>{this.state.tagName}</em> 的标签。
         </>
       )
     }

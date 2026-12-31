@@ -1,5 +1,4 @@
-import { Button } from '../lib/antd-ui/button'
-
+import { Button } from 'antd'
 import { Octicon, OcticonSymbolVariant } from '../octicons'
 
 const forcePushIcon: OcticonSymbolVariant = {
@@ -27,7 +26,6 @@ export function ForcePushDropdown({
   return (
     <div className="push-pull-dropdown">
       <Button
-        variant="secondary"
         className="button-component push-pull-dropdown-item"
         onClick={onForcePush}
       >

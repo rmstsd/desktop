@@ -1,20 +1,28 @@
 import assert from 'node:assert/strict'
+import { resolve } from 'node:path'
 import { beforeEach, describe, it, type TestContext } from 'node:test'
 import '../helpers/ui/setup'
 import { fireEvent, render, waitFor, within } from '@testing-library/react'
 import { ConfigProvider } from 'antd'
-import type { ReactElement } from 'react'
+import { ipcRenderer } from 'electron'
+import { useState, type ReactElement } from 'react'
 import { gitHubRepoFixture } from '../helpers/github-repo-builder'
+import { createMockAPIRepository } from '../helpers/mock-api'
 import { createMockDispatcher } from '../helpers/mock-dispatcher'
+import { Account } from '../../src/models/account'
 import { Branch, BranchType } from '../../src/models/branch'
+import { CloneRepositoryTab } from '../../src/models/clone-repository-tab'
 import { Commit } from '../../src/models/commit'
 import { CommitIdentity } from '../../src/models/commit-identity'
+import { PopupType } from '../../src/models/popup'
 import { PullRequest, PullRequestRef } from '../../src/models/pull-request'
 import { Repository } from '../../src/models/repository'
 import { desktopConfigProviderProps } from '../../src/ui/lib/antd-theme'
 import { DialogStackContext } from '../../src/ui/window/modal-host'
+import { AddExistingRepository } from '../../src/ui/add-repository/add-existing-repository'
 import { PushBranchCommits } from '../../src/ui/branches/push-branch-commits'
 import { ConfirmCommitFilteredChanges } from '../../src/ui/changes/confirm-commit-filtered-changes-dialog'
+import { CloneRepository } from '../../src/ui/clone-repository/clone-repository'
 import { DeleteTag } from '../../src/ui/delete-tag/delete-tag-dialog'
 import { InitializeLFS } from '../../src/ui/lfs/initialize-lfs'
 import { PullRequestComment } from '../../src/ui/notifications/pull-request-comment'
@@ -58,6 +66,95 @@ describe('Git 操作弹窗', () => {
     })
   })
 
+  it('添加本地仓库时路径和选择按钮同属一个表单项，校验提示跟随路径更新', async t => {
+    const path = resolve('nonexistent-repository-for-dialog-test')
+    const showPopup = t.mock.fn(async () => {})
+    const onDismissed = t.mock.fn()
+    t.mock.method(ipcRenderer, 'invoke', async (channel: string) => {
+      assert.equal(channel, 'show-open-dialog')
+      return path
+    })
+    const ui = renderDialog(
+      <AddExistingRepository
+        path="initial"
+        dispatcher={createMockDispatcher({ showPopup })}
+        onDismissed={onDismissed}
+      />
+    )
+    const input = ui.getByLabelText('本地路径')
+    assert.ok(input instanceof HTMLInputElement)
+    assert.equal(input.value, 'initial')
+    const item = input.closest('.ant-form-item')
+    assert.ok(item instanceof HTMLElement)
+    const choose = within(item).getByRole('button', { name: '选择' })
+    const submit = ui.getByRole('button', { name: '添加仓库' })
+
+    fireEvent.change(input, { target: { value: '' } })
+    fireEvent.click(submit)
+    await within(item).findByText('请输入或选择仓库路径。')
+    await waitFor(() => assert.equal(document.activeElement === input, true))
+    fireEvent.click(choose)
+    await waitFor(() => assert.equal(input.value, path.replaceAll('\\', '/')))
+    await waitFor(() => assert.ok(!ui.queryByText('请输入或选择仓库路径。')))
+    assert.equal(onDismissed.mock.callCount(), 0)
+    fireEvent.click(submit)
+    const create = await within(item).findByRole('button', { name: '新建仓库' })
+    assert.equal(onDismissed.mock.callCount(), 0)
+    fireEvent.click(create)
+    assert.deepEqual(showPopup.mock.calls[0].arguments, [
+      { type: PopupType.CreateRepository, path },
+    ])
+    assert.equal(onDismissed.mock.callCount(), 1)
+  })
+
+  it('克隆仓库的两页分别保留路径，列表和路径选择器在页脚上方独立布局', async t => {
+    const directory = resolve('clone-dialog-test')
+    const displayDirectory = directory.replaceAll('\\', '/')
+    localStorage.setItem('last-clone-location', directory)
+    t.after(() => localStorage.removeItem('last-clone-location'))
+    const account = Account.anonymous()
+    const repositories = [createMockAPIRepository()]
+    const props = {
+      accounts: [account],
+      selectedAccount: account,
+      apiRepositories: new Map([[account, { repositories, loading: false }]]),
+      dispatcher: createMockDispatcher({}),
+      initialURL: null,
+      onDismissed: t.mock.fn(),
+      onRefreshRepositories: t.mock.fn(),
+      isTopMost: true,
+    }
+    function Dialog() {
+      const [tab, setTab] = useState(CloneRepositoryTab.Generic)
+      return (
+        <CloneRepository {...props} selectedTab={tab} onTabSelected={setTab} />
+      )
+    }
+    const ui = renderDialog(<Dialog />)
+    const path = () => {
+      const input = ui.getByLabelText('本地路径')
+      assert.ok(input instanceof HTMLInputElement)
+      return input
+    }
+    const content = path().closest('.dialog-content')
+    assert.ok(content instanceof HTMLElement)
+    assert.ok(!content.contains(ui.getByRole('button', { name: '克隆' })))
+    await waitFor(() => assert.equal(path().value, displayDirectory))
+    const url = ui.getByLabelText('仓库 URL 或用户名/仓库名')
+    fireEvent.change(url, { target: { value: 'owner/demo' } })
+    assert.equal(path().value, displayDirectory + '/demo')
+
+    fireEvent.click(ui.getByRole('tab', { name: 'GitHub' }))
+    const list = content.querySelector('.clone-github-repository-list')
+    assert.ok(list?.querySelector('.filter-list-container'))
+    assert.ok(!list.contains(path()))
+    assert.equal(path().value, displayDirectory)
+    fireEvent.click(ui.getByRole('tab', { name: '仓库 URL' }))
+    assert.equal(path().value, displayDirectory + '/demo')
+    fireEvent.click(ui.getByRole('button', { name: '取消' }))
+    assert.equal(props.onDismissed.mock.callCount(), 1)
+  })
+
   it('删除标签的页脚使用标准按钮，默认聚焦取消，明确确认后才删除', async t => {
     const repository = new Repository('/repo', 1, null, false)
     const deleteTag = t.mock.fn(async () => {})
@@ -97,6 +194,31 @@ describe('Git 操作弹窗', () => {
     fireEvent.click(ui.getByRole('button', { name: '取消' }))
     assert.equal(onDismissed.mock.callCount(), 1)
     assert.equal(onCommitAnyway.mock.callCount(), 0)
+  })
+
+  it('勾选不再提示后，只有确认提交才会保存选择', async t => {
+    const onCommitAnyway = t.mock.fn()
+    const setConfirmCommitFilteredChanges = t.mock.fn()
+    const ui = renderDialog(
+      <ConfirmCommitFilteredChanges
+        onDismissed={t.mock.fn()}
+        onCommitAnyway={onCommitAnyway}
+        showFilesToBeCommitted={t.mock.fn()}
+        setConfirmCommitFilteredChanges={setConfirmCommitFilteredChanges}
+      />
+    )
+    const checkbox = ui.getByRole('checkbox', { name: '不再显示此提示' })
+    fireEvent.click(checkbox)
+    assert.ok(checkbox.matches(':checked'))
+    assert.equal(setConfirmCommitFilteredChanges.mock.callCount(), 0)
+    assert.equal(onCommitAnyway.mock.callCount(), 0)
+
+    fireEvent.click(ui.getByRole('button', { name: '仍然提交' }))
+    await waitFor(() => assert.equal(onCommitAnyway.mock.callCount(), 1))
+    assert.equal(setConfirmCommitFilteredChanges.mock.callCount(), 1)
+    assert.deepEqual(setConfirmCommitFilteredChanges.mock.calls[0].arguments, [
+      false,
+    ])
   })
 
   it('不推送直接创建的次要按钮只触发创建，不触发推送或重复关闭', t => {

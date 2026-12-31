@@ -1,12 +1,10 @@
-import { Button } from 'antd'
+import { Button, Flex, Form, Spin, Typography } from 'antd'
+import { dialogStyles, formStyles } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
-import { Spinner } from '../lib/antd-ui/spinner'
 
-import { Modal } from '../lib/antd-ui/modal'
 import { cancelOnSubmit, confirmAction } from '../dialog/form-actions'
 import * as React from 'react'
 
@@ -51,11 +49,15 @@ export class OverwriteStash extends React.Component<
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 覆盖现有贮藏？
-              </Modal.Heading>
-              {this.state.isLoading && <Spinner className="icon" size="sm" />}
+              </Typography.Title>
+              {this.state.isLoading && <Spin size="small" />}
               <Button
                 type="text"
                 size="small"
@@ -65,28 +67,36 @@ export class OverwriteStash extends React.Component<
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset
-                render={props => (
-                  <fieldset {...props} disabled={this.state.isLoading} />
-                )}
+            </Flex>
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
+              <fieldset
+                disabled={this.state.isLoading}
+                style={formStyles.fieldset}
               >
-                <Modal.Body className="dialog-content">
+                <Flex
+                  className="dialog-content"
+                  vertical
+                  style={dialogStyles.body}
+                >
                   <div
                     id="overwrite-stash-warning-message"
                     className="row-component stash-overwrite-notice"
                   >
                     当前更改将覆盖此分支上已贮藏的更改。确定要继续吗？
                   </div>
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer button-group destructive">
+                </Flex>
+                <Flex
+                  className="dialog-footer button-group destructive"
+                  style={dialogStyles.footer}
+                >
                   <Button htmlType="submit" onClickCapture={cancelOnSubmit}>
                     取消
                   </Button>
-                  <Button type="primary" onClick={confirmAction}>覆盖</Button>
-                </Modal.Footer>
-              </Fieldset>
+                  <Button type="primary" onClick={confirmAction}>
+                    覆盖
+                  </Button>
+                </Flex>
+              </fieldset>
             </Form>
           </>
         )}

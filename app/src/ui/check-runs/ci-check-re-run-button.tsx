@@ -1,4 +1,4 @@
-import { Button } from '../lib/antd-ui/button'
+import { Button } from 'antd'
 import * as React from 'react'
 import { APICheckConclusion } from '../../lib/api'
 import { IRefCheck } from '../../lib/ci-checks/ci-checks'
@@ -62,11 +62,10 @@ export class CICheckReRunButton extends React.PureComponent<ICICheckReRunButtonP
       )
     return (
       <Button
-        variant="secondary"
         className="button-component"
-        isDisabled={this.props.disabled}
+        disabled={this.props.disabled}
         onClick={this.onRerunChecks}
-        render={props => <button {...props} onKeyDown={this.onRerunKeyDown} />}
+        onKeyDown={this.onRerunKeyDown}
       >
         <Octicon symbol={syncClockwise} /> {text}
       </Button>

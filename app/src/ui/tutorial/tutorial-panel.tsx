@@ -1,15 +1,12 @@
-import { Chip } from '../lib/antd-ui/chip'
-import { Link } from '../lib/antd-ui/link'
+import { Button, Tooltip, Typography } from 'antd'
 import { openExternalLink } from '../lib/open-external-link'
-import { Tooltip } from '../lib/antd-ui/tooltip'
-import { Button } from '../lib/antd-ui/button'
+
 import * as React from 'react'
 import { join } from 'path'
 
 import { Repository } from '../../models/repository'
 import { Dispatcher } from '../dispatcher'
-import { Octicon } from '../octicons'
-import * as octicons from '../octicons/octicons.generated'
+
 import {
   ValidTutorialStep,
   TutorialStep,
@@ -113,36 +110,30 @@ export class TutorialPanel extends React.Component<
                   It doesn’t look like you have a text editor installed. We can
                   recommend{' '}
                   <Tooltip
-                    delay={400}
-                    isDisabled={
-                      !`Open the ${suggestedExternalEditor.name} website`
-                    }
+                    title={`Open the ${suggestedExternalEditor.name} website`}
+                    mouseEnterDelay={0.4}
                   >
-                    <Link
+                    <Typography.Link
                       href={suggestedExternalEditor.url}
-                      className="link-button-component"
                       onClick={openExternalLink}
                     >
                       {suggestedExternalEditor.name}
-                    </Link>
-                    <Tooltip.Content>{`Open the ${suggestedExternalEditor.name} website`}</Tooltip.Content>
+                    </Typography.Link>
                   </Tooltip>
                   {` or `}
-                  <Tooltip delay={400}>
-                    <Link
+                  <Tooltip title="Open the Atom website" mouseEnterDelay={0.4}>
+                    <Typography.Link
                       href="https://atom.io"
-                      className="link-button-component"
                       onClick={openExternalLink}
                     >
                       Atom
-                    </Link>
-                    <Tooltip.Content>Open the Atom website</Tooltip.Content>
+                    </Typography.Link>
                   </Tooltip>
                   , but feel free to use any.
                 </p>
                 <div className="action tutorial-step-actions">
                   <Button
-                    variant="ghost"
+                    type="text"
                     className="link-button-component"
                     onClick={this.skipEditorInstall}
                   >
@@ -156,7 +147,7 @@ export class TutorialPanel extends React.Component<
                 <strong>{this.props.resolvedExternalEditor}</strong>. You can
                 change your preferred editor in{' '}
                 <Button
-                  variant="ghost"
+                  type="text"
                   className="link-button-component"
                   onClick={this.onPreferencesClick}
                 >
@@ -196,21 +187,13 @@ export class TutorialPanel extends React.Component<
             <p className="description">
               Open this repository in your preferred text editor. Edit the
               {` `}
-              <Chip
-                className="ref-component"
-                size="sm"
-                variant="soft"
-                render={props => <em {...props} />}
-              >
-                README.md
-              </Chip>
+              <em>README.md</em>
               {` `}
               file, save it, and come back.
             </p>
             {this.props.resolvedExternalEditor && (
               <div className="action tutorial-step-actions">
                 <Button
-                  variant="secondary"
                   className="button-component"
                   onClick={this.openTutorialFileInEditor}
                 >
@@ -258,7 +241,6 @@ export class TutorialPanel extends React.Component<
         </ol>
         <div className="footer tutorial-panel-footer">
           <Button
-            variant="secondary"
             className="button-component"
             onClick={this.props.onExitTutorial}
           >
@@ -285,9 +267,12 @@ const SkipLinkButton: React.FunctionComponent<{
   onClick: () => void
 }> = props => (
   <Button
-    variant="ghost"
+    type="text"
     className="link-button-component"
-    onClick={props.onClick}
+    onClick={event => {
+      event.stopPropagation()
+      props.onClick()
+    }}
   >
     Skip
   </Button>

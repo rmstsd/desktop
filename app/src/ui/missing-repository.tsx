@@ -1,14 +1,12 @@
-import { Chip } from './lib/antd-ui/chip'
-import { Button } from './lib/antd-ui/button'
-import { Spinner } from './lib/antd-ui/spinner'
+import { Button, Spin } from 'antd'
 import * as React from 'react'
 
 import { UiView } from './ui-view'
 import { Dispatcher } from './dispatcher'
 import { Repository } from '../models/repository'
 
+import { formatPath } from '../lib/path'
 import { addSafeDirectory, getRepositoryType } from '../lib/git'
-
 
 interface IMissingRepositoryProps {
   readonly dispatcher: Dispatcher
@@ -79,11 +77,11 @@ export class MissingRepository extends React.Component<
     if (!isPathUnsafe) {
       buttons.push(
         <Button
+          type="primary"
+          htmlType="submit"
           key="locate"
-          variant="primary"
           className="button-component"
-          type="submit"
-          render={props => <button {...props} onClickCapture={this.locate} />}
+          onClickCapture={this.locate}
         >
           重新定位…
         </Button>
@@ -93,7 +91,6 @@ export class MissingRepository extends React.Component<
         buttons.push(
           <Button
             key="clone-again"
-            variant="secondary"
             className="button-component"
             onClick={this.cloneAgain}
           >
@@ -104,28 +101,21 @@ export class MissingRepository extends React.Component<
     } else {
       buttons.push(
         <Button
+          type="primary"
+          htmlType="submit"
           key="trustDirectory"
-          variant="primary"
           className="button-component"
-          type="submit"
-          isDisabled={this.state.isTrustingPath}
-          render={props => (
-            <button {...props} onClickCapture={this.onTrustDirectory} />
-          )}
+          disabled={this.state.isTrustingPath}
+          onClickCapture={this.onTrustDirectory}
         >
-          {this.state.isTrustingPath && <Spinner size="sm" color="current" />}
+          {this.state.isTrustingPath && <Spin size="small" />}
           信任仓库
         </Button>
       )
     }
 
     buttons.push(
-      <Button
-        key="remove"
-        variant="secondary"
-        className="button-component"
-        onClick={this.remove}
-      >
+      <Button key="remove" className="button-component" onClick={this.remove}>
         移除
       </Button>
     )
@@ -139,7 +129,9 @@ export class MissingRepository extends React.Component<
             </div>
             <div className="details unsafe-repository-details">
               <p>
-                位于 <Chip className="ref-component" size="sm" variant="soft" render={props=><em {...props}/>}>{unsafePath}</Chip> 的 Git
+                位于{' '}
+                <em>{formatPath(unsafePath ?? this.props.repository.path)}</em>{' '}
+                的 Git
                 仓库似乎属于这台计算机上的其他用户。添加不受信任的仓库可能会自动执行其中的文件。
               </p>
               <p>
@@ -148,7 +140,9 @@ export class MissingRepository extends React.Component<
             </div>
           </div>
 
-          <div className="row-component unsafe-repository-actions">{buttons}</div>
+          <div className="row-component unsafe-repository-actions">
+            {buttons}
+          </div>
         </UiView>
       )
     }
@@ -159,9 +153,12 @@ export class MissingRepository extends React.Component<
           <div className="title">找不到仓库“{this.props.repository.name}”</div>
           <div className="details missing-repository-details">
             上次所在位置为{' '}
-            <span className="path">{this.props.repository.path}</span>。
+            <span className="path">
+              {formatPath(this.props.repository.path)}
+            </span>
+            。
             <Button
-              variant="ghost"
+              type="text"
               className="link-button-component"
               onClick={this.checkAgain}
             >
@@ -170,7 +167,9 @@ export class MissingRepository extends React.Component<
           </div>
         </div>
 
-        <div className="row-component missing-repository-actions">{buttons}</div>
+        <div className="row-component missing-repository-actions">
+          {buttons}
+        </div>
       </UiView>
     )
   }

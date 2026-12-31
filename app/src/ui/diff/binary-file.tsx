@@ -1,5 +1,4 @@
-import { Button } from '../lib/antd-ui/button'
-import { Surface } from '../lib/antd-ui/surface'
+import { Button } from 'antd'
 import * as React from 'react'
 
 import { Repository } from '../../models/repository'
@@ -21,19 +20,19 @@ export class BinaryFile extends React.Component<IBinaryFileProps, {}> {
 
   public render() {
     return (
-      <Surface className="panel binary binary-file-diff" id="diff">
+      <div className="content-surface panel binary binary-file-diff" id="diff">
         <div className="image-header">此二进制文件已更改。</div>
         <div className="image-header">
           <Button
-            variant="ghost"
+            type="text"
             className="link-button-component"
-            isDisabled={this.props.disabled}
+            disabled={this.props.disabled}
             onClick={this.reveal}
           >
             {RevealInFileManagerLabel}
           </Button>
         </div>
-      </Surface>
+      </div>
     )
   }
 }

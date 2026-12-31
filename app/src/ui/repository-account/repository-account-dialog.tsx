@@ -1,11 +1,10 @@
-import { Button } from 'antd'
+import { Button, Flex, Form, Typography } from 'antd'
+import { dialogStyles } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
-import { Modal } from '../lib/antd-ui/modal'
 import * as React from 'react'
 import memoizeOne from 'memoize-one'
 import { SignInResult } from '../../lib/stores/sign-in-store'
@@ -160,10 +159,14 @@ export class RepositoryAccountDialog extends React.Component<
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 仓库账户
-              </Modal.Heading>
+              </Typography.Title>
               <Button
                 type="text"
                 size="small"
@@ -173,25 +176,29 @@ export class RepositoryAccountDialog extends React.Component<
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content">
-                  {requiresSignIn
-                    ? this.renderRequiresSignIn(friendlyEndpoint)
-                    : this.renderChooseAccount(friendlyEndpoint)}
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer">
-                  <Button htmlType="reset">取消</Button>
-                  <Button
-                    type="primary"
-                    htmlType="submit"
-                    disabled={!requiresSignIn && this.state.selectedAccount === null}
-                  >
-                    {requiresSignIn ? '登录' : '使用此账户'}
-                  </Button>
-                </Modal.Footer>
-              </Fieldset>
+            </Flex>
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
+              <Flex
+                className="dialog-content"
+                vertical
+                style={dialogStyles.body}
+              >
+                {requiresSignIn
+                  ? this.renderRequiresSignIn(friendlyEndpoint)
+                  : this.renderChooseAccount(friendlyEndpoint)}
+              </Flex>
+              <Flex className="dialog-footer" style={dialogStyles.footer}>
+                <Button htmlType="reset">取消</Button>
+                <Button
+                  type="primary"
+                  htmlType="submit"
+                  disabled={
+                    !requiresSignIn && this.state.selectedAccount === null
+                  }
+                >
+                  {requiresSignIn ? '登录' : '使用此账户'}
+                </Button>
+              </Flex>
             </Form>
           </>
         )}

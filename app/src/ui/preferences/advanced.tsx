@@ -1,9 +1,9 @@
-import { Link } from '../lib/antd-ui/link'
+import { Checkbox, Flex, Typography } from 'antd'
+import { dialogStyles } from '../lib/antd-theme'
 import { openExternalLink } from '../lib/open-external-link'
-import { Checkbox } from '../lib/antd-ui/checkbox'
-import { Label } from '../lib/antd-ui/label'
+
 import { controlAttributes } from '../lib/aria-types'
-import { Modal } from '../lib/antd-ui/modal'
+
 import * as React from 'react'
 
 import { SamplesURL } from '../../lib/stats'
@@ -60,25 +60,13 @@ export class Advanced extends React.Component<
     this.props.onUseExternalCredentialHelperChanged(value)
   }
 
-  private onRepositoryIndicatorsEnabledChanged = (checked: boolean) => {
-    this.props.onRepositoryIndicatorsEnabledChanged(checked)
-  }
-
-  private onUseWindowsOpenSSHChanged = (checked: boolean) => {
-    this.props.onUseWindowsOpenSSHChanged(checked)
-  }
-
   private reportDesktopUsageLabel() {
     return (
       <span>
         通过提交
-        <Link
-          href={SamplesURL}
-          className="link-button-component"
-          onClick={openExternalLink}
-        >
+        <Typography.Link href={SamplesURL} onClick={openExternalLink}>
           使用情况统计
-        </Link>
+        </Typography.Link>
         来帮助改进 GitHub Desktop
       </span>
     )
@@ -86,26 +74,27 @@ export class Advanced extends React.Component<
 
   public render() {
     return (
-      <Modal.Body className="dialog-content">
+      <Flex className="dialog-content" vertical style={dialogStyles.body}>
         <div className="advanced-section preferences-background-updates">
           <h2>后台更新</h2>
           <Checkbox
             className="checkbox-component"
-            isSelected={this.props.repositoryIndicatorsEnabled}
-            onChange={this.onRepositoryIndicatorsEnabledChanged}
-            onDoubleClick={event => event.stopPropagation()}
+            checked={this.props.repositoryIndicatorsEnabled}
             {...controlAttributes({
               describedby: 'periodic-fetch-description',
             })}
+            onChange={event =>
+              this.props.onRepositoryIndicatorsEnabledChanged(
+                event.target.checked
+              )
+            }
           >
-            <Checkbox.Content>
-              <Checkbox.Control>
-                <Checkbox.Indicator />
-              </Checkbox.Control>
-              <Label>在仓库列表中显示状态图标</Label>
-            </Checkbox.Content>
+            在仓库列表中显示状态图标
           </Checkbox>
-          <div id="periodic-fetch-description" className="settings-description preferences-periodic-fetch-hint">
+          <div
+            id="periodic-fetch-description"
+            className="settings-description preferences-periodic-fetch-hint"
+          >
             <p>
               这些图标用于指示仓库是否有本地或远程更改。要显示图标，应用需要定期获取当前未选中的仓库。
             </p>
@@ -118,16 +107,12 @@ export class Advanced extends React.Component<
           <h2>使用情况</h2>
           <Checkbox
             className="checkbox-component"
-            isSelected={!this.state.optOutOfUsageTracking}
-            onChange={this.onReportingOptOutChanged}
-            onDoubleClick={event => event.stopPropagation()}
+            checked={!this.state.optOutOfUsageTracking}
+            onChange={event =>
+              this.onReportingOptOutChanged(event.target.checked)
+            }
           >
-            <Checkbox.Content>
-              <Checkbox.Control>
-                <Checkbox.Indicator />
-              </Checkbox.Control>
-              <Label>{this.reportDesktopUsageLabel()}</Label>
-            </Checkbox.Content>
+            {this.reportDesktopUsageLabel()}
           </Checkbox>
         </div>
         <h2>网络和凭据</h2>
@@ -135,19 +120,15 @@ export class Advanced extends React.Component<
         <div className="advanced-section preferences-credential-helper">
           <Checkbox
             className="checkbox-component"
-            isSelected={this.state.useExternalCredentialHelper}
-            onChange={this.onUseExternalCredentialHelperChanged}
-            onDoubleClick={event => event.stopPropagation()}
+            checked={this.state.useExternalCredentialHelper}
             {...controlAttributes({
               describedby: 'use-external-credential-helper-description',
             })}
+            onChange={event =>
+              this.onUseExternalCredentialHelperChanged(event.target.checked)
+            }
           >
-            <Checkbox.Content>
-              <Checkbox.Control>
-                <Checkbox.Indicator />
-              </Checkbox.Control>
-              <Label>使用 Git Credential Manager</Label>
-            </Checkbox.Content>
+            使用 Git Credential Manager
           </Checkbox>
           <div
             id="use-external-credential-helper-description"
@@ -155,18 +136,17 @@ export class Advanced extends React.Component<
           >
             <p>
               在 GitHub.com 之外访问私有仓库时使用{' '}
-              <Link
+              <Typography.Link
                 href="https://gh.io/gcm"
-                className="link-button-component"
                 onClick={openExternalLink}
               >
                 Git Credential Manager{' '}
-              </Link>{' '}
+              </Typography.Link>{' '}
               。此功能仍处于实验阶段，之后可能会有变化。
             </p>
           </div>
         </div>
-      </Modal.Body>
+      </Flex>
     )
   }
 
@@ -179,16 +159,12 @@ export class Advanced extends React.Component<
       <div className="advanced-section preferences-windows-openssh">
         <Checkbox
           className="checkbox-component"
-          isSelected={this.props.useWindowsOpenSSH}
-          onChange={this.onUseWindowsOpenSSHChanged}
-          onDoubleClick={event => event.stopPropagation()}
+          checked={this.props.useWindowsOpenSSH}
+          onChange={event =>
+            this.props.onUseWindowsOpenSSHChanged(event.target.checked)
+          }
         >
-          <Checkbox.Content>
-            <Checkbox.Control>
-              <Checkbox.Indicator />
-            </Checkbox.Control>
-            <Label>使用系统 OpenSSH（推荐）</Label>
-          </Checkbox.Content>
+          使用系统 OpenSSH（推荐）
         </Checkbox>
       </div>
     )

@@ -1,5 +1,4 @@
-import { Tabs } from '../../lib/antd-ui/tabs'
-import { Surface } from '../../lib/antd-ui/surface'
+import { Tabs } from 'antd'
 import * as React from 'react'
 
 import { Image, ImageDiffType } from '../../../models/diff'
@@ -149,34 +148,25 @@ export class ModifiedImageDiff extends React.Component<
 
   public render() {
     return (
-      <Surface className="panel image modified-image-diff" id="diff">
+      <div
+        className="content-surface panel image modified-image-diff"
+        id="diff"
+      >
         <Tabs
-          className="desktop-tabs image-diff-mode-tabs"
-          orientation="horizontal"
-          selectedKey={this.props.diffType}
-          onSelectionChange={key => this.props.onChangeDiffType(Number(key))}
-        >
-          <Tabs.List className="tab-bar switch">
-            <Tabs.Tab id={0} className="tab-bar-item">
-              <span>并排</span>
-            </Tabs.Tab>
-            <Tabs.Tab id={1} className="tab-bar-item">
-              <Tabs.Separator className="tab-bar-separator" />
-              <span>滑动</span>
-            </Tabs.Tab>
-            <Tabs.Tab id={2} className="tab-bar-item">
-              <Tabs.Separator className="tab-bar-separator" />
-              <span>半透明叠加</span>
-            </Tabs.Tab>
-            <Tabs.Tab id={3} className="tab-bar-item">
-              <Tabs.Separator className="tab-bar-separator" />
-              <span>差异</span>
-            </Tabs.Tab>
-          </Tabs.List>
-        </Tabs>
+          className="tabbed-content desktop-tabs image-diff-mode-tabs"
+          size="small"
+          activeKey={String(this.props.diffType)}
+          onChange={key => this.props.onChangeDiffType(Number(key))}
+          items={[
+            { key: '0', label: '并排' },
+            { key: '1', label: '滑动' },
+            { key: '2', label: '半透明叠加' },
+            { key: '3', label: '差异' },
+          ]}
+        />
 
         {this.renderCurrentDiffType()}
-      </Surface>
+      </div>
     )
   }
 

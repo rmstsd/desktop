@@ -1,11 +1,10 @@
-import { Button } from 'antd'
+import { Button, Flex, Form, Typography } from 'antd'
+import { dialogStyles } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
-import { Form } from '../lib/antd-ui/form'
-import { Fieldset } from '../lib/antd-ui/fieldset'
+
 import { Octicon } from '../octicons'
 import { x as closeIcon } from '../octicons/octicons.generated'
 
-import { Modal } from '../lib/antd-ui/modal'
 import * as React from 'react'
 import type { Model } from '../../lib/copilot/types'
 import type { IBYOKProvider } from '../../lib/copilot/byok'
@@ -49,10 +48,14 @@ export class CopilotSettingsDialog extends React.Component<ICopilotSettingsDialo
       >
         {({ headingId, dismiss, submit }) => (
           <>
-            <Modal.Header className="dialog-header">
-              <Modal.Heading level={1} id={headingId}>
+            <Flex className="dialog-header" style={dialogStyles.header}>
+              <Typography.Title
+                id={headingId}
+                level={4}
+                style={dialogStyles.heading}
+              >
                 Copilot 设置
-              </Modal.Heading>
+              </Typography.Title>
               <Button
                 type="text"
                 size="small"
@@ -62,35 +65,39 @@ export class CopilotSettingsDialog extends React.Component<ICopilotSettingsDialo
                 <span className="sr-only">关闭</span>
                 <Octicon symbol={closeIcon} />
               </Button>
-            </Modal.Header>
-            <Form onSubmit={submit} onReset={dismiss}>
-              <Fieldset>
-                <Modal.Body className="dialog-content copilot-tab">
-                  <CopilotUserSettings
-                    account={this.props.account}
-                    selectedCopilotModels={this.props.selectedCopilotModels}
-                    copilotModels={this.props.copilotModels}
-                    copilotQuotaSnapshots={this.props.copilotQuotaSnapshots}
-                    byokProviders={this.props.byokProviders}
-                    showBYOKSettings={this.props.showBYOKSettings}
-                    alwaysUseCopilotForConflictResolution={
-                      this.props.alwaysUseCopilotForConflictResolution
-                    }
-                    onSelectedCopilotModelChanged={
-                      this.props.onSelectedCopilotModelChanged
-                    }
-                    onAlwaysUseCopilotForConflictResolutionChanged={
-                      this.props.onAlwaysUseCopilotForConflictResolutionChanged
-                    }
-                    onConfigureCustomProviders={
-                      this.props.onConfigureCustomProviders
-                    }
-                  />
-                </Modal.Body>
-                <Modal.Footer className="dialog-footer">
-                  <Button type="primary" htmlType="submit">完成</Button>
-                </Modal.Footer>
-              </Fieldset>
+            </Flex>
+            <Form layout="vertical" onFinish={() => submit()} onReset={dismiss}>
+              <Flex
+                className="dialog-content copilot-tab"
+                vertical
+                style={dialogStyles.body}
+              >
+                <CopilotUserSettings
+                  account={this.props.account}
+                  selectedCopilotModels={this.props.selectedCopilotModels}
+                  copilotModels={this.props.copilotModels}
+                  copilotQuotaSnapshots={this.props.copilotQuotaSnapshots}
+                  byokProviders={this.props.byokProviders}
+                  showBYOKSettings={this.props.showBYOKSettings}
+                  alwaysUseCopilotForConflictResolution={
+                    this.props.alwaysUseCopilotForConflictResolution
+                  }
+                  onSelectedCopilotModelChanged={
+                    this.props.onSelectedCopilotModelChanged
+                  }
+                  onAlwaysUseCopilotForConflictResolutionChanged={
+                    this.props.onAlwaysUseCopilotForConflictResolutionChanged
+                  }
+                  onConfigureCustomProviders={
+                    this.props.onConfigureCustomProviders
+                  }
+                />
+              </Flex>
+              <Flex className="dialog-footer" style={dialogStyles.footer}>
+                <Button type="primary" htmlType="submit">
+                  完成
+                </Button>
+              </Flex>
             </Form>
           </>
         )}

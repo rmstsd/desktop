@@ -2,7 +2,7 @@ import {
   Alert,
   Flex,
   Typography,
-  Button as HeroButton,
+  Button,
   Form,
   Progress,
   Spin,
@@ -168,9 +168,9 @@ export class About extends React.Component<IAboutProps> {
       case UpdateStatus.UpdateReady:
         return (
           <div className="row-component about-install-update">
-            <HeroButton type="default" onClick={this.props.onQuitAndInstall}>
+            <Button type="default" onClick={this.props.onQuitAndInstall}>
               退出并安装更新
-            </HeroButton>
+            </Button>
           </div>
         )
       case UpdateStatus.UpdateNotAvailable:
@@ -185,13 +185,13 @@ export class About extends React.Component<IAboutProps> {
 
         return (
           <div className="row-component about-check-updates">
-            <HeroButton
+            <Button
               type="default"
               disabled={disabled}
               onClick={this.props.onCheckForNonStaggeredUpdates}
             >
               检查更新
-            </HeroButton>
+            </Button>
           </div>
         )
       default:
@@ -368,18 +368,18 @@ export class About extends React.Component<IAboutProps> {
                     gap={token.marginXS}
                     wrap={true}
                   >
-                    <HeroButton
+                    <Button
                       type="link"
                       onClick={this.props.onShowTermsAndConditions}
                     >
                       服务条款
-                    </HeroButton>
-                    <HeroButton
+                    </Button>
+                    <Button
                       type="link"
                       onClick={this.props.onShowAcknowledgements}
                     >
                       许可证和开源声明
-                    </HeroButton>
+                    </Button>
                   </Flex>
                 </Flex>
                 <Flex
@@ -399,9 +399,9 @@ export class About extends React.Component<IAboutProps> {
                     justify="end"
                     wrap={true}
                   >
-                    <HeroButton type="primary" htmlType="submit">
+                    <Button type="primary" htmlType="submit">
                       关闭
-                    </HeroButton>
+                    </Button>
                   </Flex>
                 </Flex>
               </Flex>

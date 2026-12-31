@@ -23,12 +23,7 @@ import { PopupType } from '../../src/models/popup'
 import { seed, rawGit } from '../helpers/assisted-commit'
 import { getBranches } from '../../src/lib/git/for-each-ref'
 
-function renderNetworkActions(t: TestContext, wide = true) {
-  t.mock.method(Grid, 'useBreakpoint', () => ({
-    sm: true,
-    md: true,
-    lg: wide,
-  }))
+function renderNetworkActions(t: TestContext) {
   const repository = new Repository('/desktop', 1, null, false)
   const cache = new RepositoryStateCache(new TestStatsStore())
   const branch = new Branch(
@@ -173,7 +168,6 @@ describe('repository toolbar', () => {
     assert.ok(!ui.getByText('拉取').contains(count('pull')))
     for (const name of ['pull', 'push', 'fetch']) {
       assert.ok(button(name).classList.contains('toolbar-action-button'))
-      assert.ok(!button(name).classList.contains('compact'))
     }
     fireEvent.click(count('pull')!)
     fireEvent.click(count('push')!)
@@ -204,27 +198,37 @@ describe('repository toolbar', () => {
     assert.equal(originalPush.parentElement, group)
   })
 
-  it('shows compact counts with exact titles and hides zero counts', t => {
-    const { ui, actions, button, count, group } = renderNetworkActions(t, false)
-    ui.rerender(actions(1250, 12))
-    assert.equal(ui.queryByText('推送'), null)
-    assert.equal(button('push').title, '推送 1250')
-    assert.equal(count('push')?.textContent, '1.3k')
-    assert.equal(count('pull')?.textContent, '12')
-    assert.ok(button('push').classList.contains('compact'))
-    ui.rerender(actions(0, 0))
-    assert.equal(button('push').parentElement, group)
-    assert.ok(button('push').classList.contains('compact'))
-    assert.equal(button('pull').title, '拉取')
-    assert.equal(button('push').title, '推送')
-    assert.equal(ui.queryByText('推送选项'), null)
-  })
-
-  it('keeps the repository and branch inside the action row as it gets shorter', t => {
-    let wide = true
+  it('keeps labels and nonzero counts on narrow windows', t => {
     t.mock.method(Grid, 'useBreakpoint', () => ({
       sm: true,
       md: true,
+      lg: false,
+    }))
+    const { ui, actions, button, count, group } = renderNetworkActions(t)
+    ui.rerender(actions(1250, 12))
+    assert.deepEqual(
+      Array.from(
+        ui.container.querySelectorAll('.toolbar-action-text'),
+        el => el.textContent
+      ),
+      ['获取', '拉取', '推送', '新建分支', '贮藏']
+    )
+    assert.equal(button('push').title, '推送 1250')
+    assert.equal(count('push')?.textContent, '1.3k')
+    assert.equal(count('pull')?.textContent, '12')
+    ui.rerender(actions(0, 0))
+    assert.equal(button('push').parentElement, group)
+    assert.equal(count('pull'), null)
+    assert.equal(count('push'), null)
+    assert.equal(button('push').title, '')
+    assert.equal(ui.queryByText('推送选项'), null)
+  })
+
+  it('preserves action labels, repository and branch when the window shrinks', t => {
+    let wide = true
+    t.mock.method(Grid, 'useBreakpoint', () => ({
+      sm: wide,
+      md: wide,
       lg: wide,
     }))
     const buttons = () => (
@@ -235,17 +239,16 @@ describe('repository toolbar', () => {
     )
     const ui = render(buttons())
     const indicator = ui.getByTitle('desktop · feature/ui')
-    const action = ui.getByText('推送').closest('button')!
-    assert.ok(!action.classList.contains('compact'))
-    assert.ok(!indicator.classList.contains('compact'))
+    const label = ui.getByText('推送')
+    const name = ui.getByText('desktop')
+    const branch = ui.getByText('feature/ui')
     assert.equal(indicator.closest('button'), null)
     assert.equal(indicator.tabIndex, -1)
     wide = false
     ui.rerender(buttons())
-    assert.equal(ui.getByTitle('推送'), action)
-    assert.ok(action.classList.contains('compact'))
-    assert.ok(indicator.classList.contains('compact'))
-    assert.ok(ui.getByText('feature/ui'))
+    assert.equal(ui.getByText('推送'), label)
+    assert.equal(ui.getByText('desktop'), name)
+    assert.equal(ui.getByText('feature/ui'), branch)
     assert.equal(ui.getAllByRole('button').length, 1)
   })
 
@@ -265,11 +268,10 @@ describe('repository toolbar', () => {
       />
     )
     assert.deepEqual(
-      ui.getAllByRole('button').map(button => button.title),
+      ui.getAllByRole('button').map(button => button.textContent),
       ['资源管理器', '终端', '编辑器', '远程仓库']
     )
-    assert.ok(ui.getByTitle('终端').classList.contains('narrow'))
-    fireEvent.click(ui.getByTitle('终端'))
+    fireEvent.click(ui.getByText('终端'))
     assert.deepEqual(openShell.mock.calls[0].arguments, [repository.path])
   })
 

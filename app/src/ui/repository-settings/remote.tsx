@@ -1,7 +1,6 @@
-import { Label } from '../lib/antd-ui/label'
+import { Form, Input } from 'antd'
 import { showEditMenu } from '../lib/edit-menu'
-import { TextField } from '../lib/antd-ui/textfield'
-import { Input } from '../lib/antd-ui/input'
+
 import * as React from 'react'
 import { IRemote } from '../../models/remote'
 
@@ -18,18 +17,23 @@ export class Remote extends React.Component<IRemoteProps, {}> {
   public render() {
     const remote = this.props.remote
     return (
-      <TextField
-        className="text-box-component"
-        onChange={this.props.onRemoteUrlChanged}
-        value={remote.url}
+      <Form.Item
+        className="repository-remote-field"
+        label={`主远程仓库（${remote.name}）的 URL`}
+        htmlFor="remote-url"
+        style={{ marginBottom: 0 }}
       >
-        <Label>{`主远程仓库（${remote.name}）的 URL`}</Label>
         <Input
           placeholder="远程仓库 URL"
           spellCheck={false}
           onContextMenu={showEditMenu}
+          value={remote.url}
+          onChange={event =>
+            this.props.onRemoteUrlChanged(event.currentTarget.value)
+          }
+          id="remote-url"
         />
-      </TextField>
+      </Form.Item>
     )
   }
 }
