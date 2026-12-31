@@ -1,5 +1,4 @@
-import { Surface } from '../lib/antd-ui/surface'
-import { Separator } from '../lib/antd-ui/separator'
+import { Divider, Flex } from 'antd'
 import * as React from 'react'
 import classNames from 'classnames'
 
@@ -150,7 +149,7 @@ export class MenuListItem extends React.Component<IMenuListItemProps, {}> {
     const item = this.props.item
 
     if (item.type === 'separator') {
-      return <Separator />
+      return <Divider />
     }
 
     const arrow =
@@ -183,9 +182,10 @@ export class MenuListItem extends React.Component<IMenuListItemProps, {}> {
     const ariaChecked = type === 'checkbox' ? item.checked : undefined
 
     return (
-      <Surface
+      <Flex
         id={this.props.menuItemId}
         className={className}
+        style={{ cursor: item.enabled ? 'pointer' : 'default' }}
         onMouseEnter={this.onMouseEnter}
         onMouseLeave={this.onMouseLeave}
         onClick={this.onClick}
@@ -198,7 +198,7 @@ export class MenuListItem extends React.Component<IMenuListItemProps, {}> {
         <div className="label">{this.renderLabel()}</div>
         {accelerator}
         {arrow}
-      </Surface>
+      </Flex>
     )
   }
 }
