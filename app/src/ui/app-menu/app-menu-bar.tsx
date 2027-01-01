@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Flex } from 'antd'
+import { Flex, Tag } from 'antd'
 import {
   IMenu,
   ISubmenuItem,
@@ -8,6 +8,7 @@ import {
 } from '../../models/app-menu'
 import { AppMenuBarButton } from './app-menu-bar-button'
 import { Dispatcher } from '../dispatcher'
+import { desktopToken as token } from '../lib/antd-theme'
 import { AppMenuFoldout, FoldoutType } from '../../lib/app-state'
 
 /** This is the id used for the windows app menu and used elsewhere
@@ -163,16 +164,31 @@ export class AppMenuBar extends React.Component<
 
   public render() {
     return (
-      <Flex
-        className="app-menu-bar"
-        id={appMenuId}
-        ref={this.onMenuBarRef}
-        align="stretch"
-        style={{ alignSelf: 'stretch', minWidth: 0 }}
-        role="menubar"
-      >
-        {this.state.menuItems.map(this.renderMenuItem, this)}
-      </Flex>
+      <>
+        <Flex
+          className="app-menu-bar"
+          id={appMenuId}
+          ref={this.onMenuBarRef}
+          align="stretch"
+          style={{ alignSelf: 'stretch', minWidth: 0 }}
+          role="menubar"
+        >
+          {this.state.menuItems.map(this.renderMenuItem, this)}
+        </Flex>
+        {__DEV__ && (
+          <Tag
+            color="processing"
+            variant="filled"
+            style={{
+              alignSelf: 'center',
+              marginInlineStart: token.marginXS,
+              fontWeight: token.fontWeightStrong,
+            }}
+          >
+            开发环境
+          </Tag>
+        )}
+      </>
     )
   }
 

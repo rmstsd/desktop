@@ -108,6 +108,7 @@ const MenuCommand = React.memo(function MenuCommand({
         background: selected ? token.colorPrimaryBg : 'transparent',
       }}
     >
+      {item.icon}
       {hasChecks && (
         <span
           className="context-menu-check"

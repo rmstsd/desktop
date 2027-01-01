@@ -25,9 +25,12 @@ import { enableAccessibleListToolTips } from '../../lib/feature-flag'
 
 import { formatDate } from '../../lib/format-date'
 
+const indicatorHeight = token.controlHeightSM - token.paddingXXS
+
 interface ICommitProps {
   readonly gitHubRepository: GitHubRepository | null
   readonly commit: Commit
+  readonly isHead?: boolean
   readonly graph?: React.JSX.Element
   readonly branchRefs?: ReadonlyArray<Branch>
   readonly isSearchMatch?: boolean
@@ -48,6 +51,7 @@ interface ICommitProps {
    * cherry-pick, reorder, etc. Defaults to false.
    */
   readonly isDraggable?: boolean
+  readonly incomingBranch?: string
   readonly showUnpushedIndicator: boolean
   readonly disableSquashing?: boolean
   readonly unpushedIndicatorTitle?: string
@@ -170,6 +174,7 @@ export class CommitListItem extends React.PureComponent<
             'history-search-match': this.props.isSearchMatch,
           })}
           style={{
+            fontWeight: this.props.isHead ? token.fontWeightStrong : undefined,
             background: squashing
               ? token.colorWarningBg
               : selected
@@ -190,13 +195,39 @@ export class CommitListItem extends React.PureComponent<
         >
           {this.props.graph}
           <div className="info history-commit-info">
-            <div className="commit-heading">
-              <RichText
-                className={summaryClassNames}
-                text={commitSummary}
-                renderUrlsAsLinks={false}
-              />
-              {this.renderCommitIndicators(selected)}
+            <div
+              className="commit-heading"
+              style={{ minHeight: indicatorHeight }}
+            >
+              {this.props.isHead && (
+                <Tooltip title="当前本地分支的最新提交" mouseEnterDelay={0.4}>
+                  <Tag
+                    className="commit-head"
+                    variant="solid"
+                    color={token.colorPrimary}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      flex: 'none',
+                      height: indicatorHeight,
+                      marginInlineEnd: token.marginXXS,
+                      paddingInline: token.paddingXXS,
+                      fontFamily: token.fontFamilyCode,
+                      lineHeight: token.lineHeightSM,
+                    }}
+                  >
+                    HEAD
+                  </Tag>
+                </Tooltip>
+              )}
+              <Flex align="center" style={{ flex: 1, minWidth: 0 }}>
+                <RichText
+                  className={summaryClassNames}
+                  text={commitSummary}
+                  renderUrlsAsLinks={false}
+                />
+                {this.renderCommitIndicators(selected)}
+              </Flex>
             </div>
             <div className="description">
               {!compact && (
@@ -248,9 +279,10 @@ export class CommitListItem extends React.PureComponent<
     const { branchRefs, compact } = this.props
     const hasBranches = branchRefs !== undefined && branchRefs.length > 0
     const tagIndicator = renderCommitListItemTags(this.props.commit.tags)
-    const unpushedIndicator = this.renderUnpushedIndicator()
+    const incoming = this.props.incomingBranch
+    const unpushed = this.props.showUnpushedIndicator
 
-    if (hasBranches || tagIndicator || unpushedIndicator) {
+    if (hasBranches || tagIndicator || incoming || unpushed) {
       return (
         <Flex
           className="commit-indicators"
@@ -262,12 +294,21 @@ export class CommitListItem extends React.PureComponent<
             flex: '0 1 auto',
             minWidth: 0,
             maxWidth: hasBranches ? (tagIndicator ? '70%' : '55%') : '45%',
-            height: token.controlHeightSM - token.paddingXXS,
+            height: indicatorHeight,
           }}
         >
           {hasBranches && renderBranchTips(branchRefs, selected, compact)}
           {tagIndicator}
-          {unpushedIndicator}
+          {incoming &&
+            this.renderSyncIndicator(
+              'incoming',
+              `来自 ${incoming}，尚未合入当前分支`
+            )}
+          {unpushed &&
+            this.renderSyncIndicator(
+              'unpushed',
+              this.props.unpushedIndicatorTitle
+            )}
         </Flex>
       )
     }
@@ -275,32 +316,28 @@ export class CommitListItem extends React.PureComponent<
     return null
   }
 
-  private renderUnpushedIndicator() {
-    if (!this.props.showUnpushedIndicator) {
-      return null
-    }
-
+  private renderSyncIndicator(kind: 'incoming' | 'unpushed', title?: string) {
+    const incoming = kind === 'incoming'
     return (
       <Tooltip
         mouseEnterDelay={0.4}
-        title={
-          enableAccessibleListToolTips()
-            ? null
-            : this.props.unpushedIndicatorTitle
-        }
+        title={enableAccessibleListToolTips() ? null : title}
       >
         <span
-          className="unpushed-indicator"
+          className={`${kind}-indicator`}
           style={{
             display: 'inline-flex',
             alignItems: 'center',
             flex: 'none',
             padding: 0,
             margin: 0,
-            color: token.colorPrimary,
+            color: incoming ? token.colorInfo : token.colorPrimary,
           }}
         >
-          <Octicon symbol={octicons.arrowUp} height={token.fontSizeLG} />
+          <Octicon
+            symbol={incoming ? octicons.arrowDown : octicons.arrowUp}
+            height={token.fontSizeLG}
+          />
         </span>
       </Tooltip>
     )
@@ -363,7 +400,7 @@ function renderBranchTips(
         gap={token.marginXXS}
         style={{
           flex: visible.length,
-          minWidth: 0,
+          minWidth: compact && remaining > 0 ? '3em' : 0,
           maxWidth: 'max-content',
           overflow: 'hidden',
         }}

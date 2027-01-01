@@ -212,6 +212,8 @@ const RepositoryTab = React.memo(function RepositoryTab({
       className={classNames('repository-tab-label', { selected, dragging })}
       style={{
         ...motion,
+        paddingInlineStart: token.paddingXS,
+        paddingInlineEnd: token.paddingSM,
         // 拖动时用等高的内边距替代底边，保持文字位置不变。
         borderWidth: dragging ? 0 : `0 0 ${token.lineWidthBold}px`,
         paddingBlock: dragging ? `0 ${token.lineWidthBold}px` : undefined,
@@ -237,21 +239,19 @@ const RepositoryTab = React.memo(function RepositoryTab({
   return (
     <>
       {button}
-      {!dragging && (
-        <div
-          className="repository-tab-divider"
-          style={{
-            ...motion,
-            // 分隔线不额外占宽，拖动时隐藏它不会挤动其他标签。
-            width: token.lineWidth,
-            marginInlineStart: -token.lineWidth,
-            marginBlockEnd: token.lineWidthBold,
-            backgroundColor: token.colorBorder,
-            zIndex: 1,
-            pointerEvents: 'none',
-          }}
-        />
-      )}
+      <div
+        className="repository-tab-divider"
+        style={{
+          ...motion,
+          width: token.lineWidth,
+          height: '1em',
+          alignSelf: 'center',
+          visibility: dragging ? 'hidden' : undefined,
+          backgroundColor: token.colorBorder,
+          zIndex: 1,
+          pointerEvents: 'none',
+        }}
+      />
     </>
   )
 })

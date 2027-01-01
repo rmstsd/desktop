@@ -269,6 +269,9 @@ export class CompareSidebar extends React.Component<
         ref={this.commitListRef}
         compact={this.props.compact}
         headSHA={this.props.currentBranch?.tip.sha}
+        upstream={
+          value === 'current' ? this.props.currentBranch?.upstream : undefined
+        }
         gitHubRepository={this.props.repository.gitHubRepository}
         isLocalRepository={this.props.isLocalRepository}
         commitLookup={this.props.commitLookup}
@@ -277,7 +280,9 @@ export class CompareSidebar extends React.Component<
         mainTip={
           value === 'all'
             ? (defaultBranch ?? this.props.currentBranch)?.tip.sha
-            : undefined
+            : isCurrent
+              ? this.props.currentBranch?.tip.sha
+              : undefined
         }
         isComparison={
           this.isFiltered || formState.kind === HistoryTabMode.Compare

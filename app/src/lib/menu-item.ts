@@ -1,4 +1,6 @@
 export interface IMenuItem {
+  readonly icon?: React.ReactNode
+
   /** The user-facing label. */
   readonly label?: string
 

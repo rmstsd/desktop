@@ -44,6 +44,8 @@ interface ICommitListProps {
   readonly search?: IHistorySearchResult
   readonly compact?: boolean
   readonly headSHA?: string
+  /** Remote-tracking branch included alongside HEAD in current history. */
+  readonly upstream?: string | null
 
   /** The commits loaded, keyed by their full SHA. */
   readonly commitLookup: Map<string, Commit>
@@ -231,6 +233,66 @@ export class CommitList extends React.Component<
       new Map(commitSHAs.map((sha, index) => [sha, index]))
   )
 
+  // --date-order places every child before its parents. Following all parents
+  // from HEAD also handles interleaved commits and merges across page boundaries.
+  private findIncoming = memoizeOne(
+    (
+      head: string,
+      shas: ReadonlyArray<string>,
+      lookup: ReadonlyMap<string, Commit>
+    ) => {
+      const pending = new Set([head])
+      const incoming = new Set<string>()
+      for (const sha of shas) {
+        if (!pending.delete(sha)) {
+          incoming.add(sha)
+          continue
+        }
+        for (const parent of lookup.get(sha)?.parentSHAs ?? []) {
+          pending.add(parent)
+        }
+      }
+      return incoming
+    }
+  )
+
+  private get incoming() {
+    const { upstream, headSHA, commitSHAs, commitLookup, search } = this.props
+    if (!upstream || !headSHA || search?.query.allHistory) return undefined
+    return this.findIncoming(
+      headSHA,
+      search?.originalCommitSHAs ?? commitSHAs,
+      commitLookup
+    )
+  }
+
+  private get hasIncomingSelection() {
+    const incoming = this.incoming
+    return (
+      !!incoming?.size && this.props.selectedSHAs.some(sha => incoming.has(sha))
+    )
+  }
+
+  // An insertion gap in the combined graph must refer to a commit on HEAD.
+  private reorderHistory = memoizeOne(
+    (shas: ReadonlyArray<string>, incoming?: ReadonlySet<string>) => {
+      if (!incoming?.size) {
+        return { shas, gaps: undefined, index: this.commitIndexBySha(shas) }
+      }
+      const local: string[] = []
+      const gaps = [0]
+      const index = new Map<string, number>()
+      for (const sha of shas) {
+        if (!incoming.has(sha)) {
+          index.set(sha, local.length)
+          local.push(sha)
+        }
+        gaps.push(local.length)
+      }
+      return { shas: local, gaps, index }
+    }
+  )
+
   private containerRef = React.createRef<HTMLDivElement>()
   private listRef = React.createRef<List>()
 
@@ -316,12 +378,25 @@ export class CommitList extends React.Component<
       return null
     }
 
-    const isLocal = this.isLocalCommit(commit.sha)
+    const incoming = this.incoming
+    const isIncoming = incoming?.has(sha)
+    const hasIncomingSelection = this.hasIncomingSelection
+    // An unselected row can start a new drag before the selection updates.
+    const dragsIncoming =
+      isIncoming ||
+      (hasIncomingSelection && this.props.selectedSHAs.includes(sha))
+    const isLocal = !isIncoming && this.isLocalCommit(commit.sha)
     const unpushedTags = this.getUnpushedTags(commit)
     const { commitSHAs, commitLookup, mainTip, isComparison } = this.props
     const graph = this.props.isInformationalView
       ? undefined
-      : this.commitGraph(commitSHAs, commitLookup, mainTip, isComparison)
+      : this.commitGraph(
+          commitSHAs,
+          commitLookup,
+          mainTip,
+          isComparison,
+          incoming
+        )
 
     const showUnpushedIndicator =
       (isLocal || unpushedTags.length > 0) &&
@@ -330,11 +405,13 @@ export class CommitList extends React.Component<
     return (
       <CommitListItem
         key={commit.sha}
+        isHead={commit.sha === this.props.headSHA}
         graph={
           graph && <CommitGraph row={graph.rows[row]} height={RowHeight} />
         }
         branchRefs={this.branchTips(this.props.branches).get(commit.sha)}
         gitHubRepository={this.props.gitHubRepository}
+        incomingBranch={isIncoming ? this.props.upstream : undefined}
         showUnpushedIndicator={showUnpushedIndicator}
         unpushedIndicatorTitle={this.getUnpushedIndicatorTitle(
           isLocal,
@@ -344,6 +421,7 @@ export class CommitList extends React.Component<
         compact={this.props.compact}
         isSearchMatch={this.contextMatches(this.props.search)?.has(sha)}
         isDraggable={
+          !dragsIncoming &&
           this.props.isMultiCommitOperationInProgress === false &&
           this.props.isAssistedCommitRepositoryLocked !== true &&
           !this.inKeyboardReorderMode
@@ -352,7 +430,9 @@ export class CommitList extends React.Component<
         selectedCommits={this.selectedCommits}
         onRenderCommitDragElement={this.props.onRenderCommitDragElement}
         onRemoveDragElement={this.props.onRemoveCommitDragElement}
-        disableSquashing={this.props.disableSquashing}
+        disableSquashing={
+          this.props.disableSquashing || isIncoming || hasIncomingSelection
+        }
         accounts={this.props.accounts}
       />
     )
@@ -377,6 +457,13 @@ export class CommitList extends React.Component<
     squashOnto: Commit,
     isInvokedByContextMenu: boolean
   ) => {
+    const incoming = this.incoming
+    if (
+      incoming?.has(squashOnto.sha) ||
+      toSquash.some(c => incoming?.has(c.sha))
+    ) {
+      return
+    }
     const indexes = [...toSquash, squashOnto].map(v =>
       this.props.commitSHAs.findIndex(sha => sha === v.sha)
     )
@@ -418,7 +505,7 @@ export class CommitList extends React.Component<
     this.props.onCommitsSelected?.(selectedCommits, this.isContiguous(rows))
   }
 
-  /** In filtered history adjacent rows can hide intervening commits. */
+  /** Filtered results and diverged branches can have unrelated adjacent rows. */
   private isContiguous(indexes: ReadonlyArray<number>) {
     if (indexes.length <= 1) {
       return true
@@ -426,6 +513,7 @@ export class CommitList extends React.Component<
 
     const { search, commitSHAs, commitLookup } = this.props
     const filtered = search && !this.contextMatches(search)
+    const incoming = this.incoming
     const sorted = indexes.toSorted((a, b) => a - b)
     for (let i = 1; i < sorted.length; i++) {
       const newer = sorted[i - 1]
@@ -434,7 +522,9 @@ export class CommitList extends React.Component<
         return false
       }
       if (
-        filtered &&
+        (filtered ||
+          incoming?.has(commitSHAs[newer]) ||
+          incoming?.has(commitSHAs[older])) &&
         commitLookup.get(commitSHAs[newer])?.parentSHAs[0] !== commitSHAs[older]
       ) {
         return false
@@ -577,6 +667,8 @@ export class CommitList extends React.Component<
           }
           invalidationProps={{
             commits: this.props.commitSHAs,
+            headSHA: this.props.headSHA,
+            upstream: this.props.upstream,
             branches: this.props.branches,
             mainTip: this.props.mainTip,
             isComparison: this.props.isComparison,
@@ -679,22 +771,22 @@ export class CommitList extends React.Component<
     row: number,
     commit: Commit
   ): IMenuItem[] {
-    const isLocal = this.isLocalCommit(commit.sha)
+    const isIncoming = this.incoming?.has(commit.sha)
+    const isLocal = !isIncoming && this.isLocalCommit(commit.sha)
+    const isHead = this.props.headSHA
+      ? this.props.headSHA === commit.sha
+      : row === 0
 
-    const canBeUndone =
-      this.props.canUndoCommits === true && isLocal && row === 0
-    const canBeAmended = this.props.canAmendCommits === true && row === 0
+    const canBeUndone = this.props.canUndoCommits === true && isLocal && isHead
+    const canBeAmended = this.props.canAmendCommits === true && isHead
     // A mixed reset moves only the checked-out branch, even for published commits.
     const canBeResetTo =
       this.props.canResetToCommits === true &&
+      !isIncoming &&
       this.props.headSHA !== undefined &&
       this.props.headSHA !== commit.sha &&
       this.props.isMultiCommitOperationInProgress !== true &&
       this.props.isAssistedCommitRepositoryLocked !== true
-    // The first search result may be an older commit or on another branch.
-    const canBeCheckedOut = this.props.headSHA
-      ? this.props.headSHA !== commit.sha
-      : row > 0
 
     let viewOnGitHubLabel = '在 GitHub 上查看'
     const gitHubRepository = this.props.gitHubRepository
@@ -742,7 +834,7 @@ export class CommitList extends React.Component<
       action: () => {
         this.props.onCheckoutCommit?.(commit)
       },
-      enabled: canBeCheckedOut && this.props.onCheckoutCommit !== undefined,
+      enabled: !isHead && this.props.onCheckoutCommit !== undefined,
     })
 
     items.push({
@@ -750,7 +842,7 @@ export class CommitList extends React.Component<
       action: () => {
         this.props.onKeyboardReorder?.([commit])
       },
-      enabled: this.canReorder(),
+      enabled: !isIncoming && this.canReorder(),
     })
 
     items.push(
@@ -761,7 +853,7 @@ export class CommitList extends React.Component<
             this.props.onRevertCommit(commit)
           }
         },
-        enabled: this.props.onRevertCommit !== undefined,
+        enabled: !isIncoming && this.props.onRevertCommit !== undefined,
       },
       { type: 'separator' },
       {
@@ -826,6 +918,7 @@ export class CommitList extends React.Component<
   }
 
   private canReorder = () =>
+    !this.hasIncomingSelection &&
     this.props.onKeyboardReorder !== undefined &&
     this.props.disableReordering === false &&
     this.props.isMultiCommitOperationInProgress === false &&
@@ -836,6 +929,7 @@ export class CommitList extends React.Component<
       this.props
     return (
       onSquash !== undefined &&
+      !this.hasIncomingSelection &&
       disableSquashing === false &&
       isMultiCommitOperationInProgress === false &&
       this.props.isAssistedCommitRepositoryLocked !== true
@@ -929,11 +1023,12 @@ export class CommitList extends React.Component<
       return null
     }
 
+    const history = this.reorderHistory(commitSHAs, this.incoming)
     const target = getCommitReorderTarget(
-      commitSHAs,
+      history.shas,
       data.commits,
-      row,
-      this.commitIndexBySha(commitSHAs)
+      history.gaps ? history.gaps[row] : row,
+      history.index
     )
     if (target === null) {
       return null

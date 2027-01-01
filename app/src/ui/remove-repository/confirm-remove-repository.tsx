@@ -1,4 +1,4 @@
-import { Button, Flex, Form, Spin, Typography } from 'antd'
+import { Alert, Button, Flex, Form, Spin, Typography } from 'antd'
 import { formatPath } from '../../lib/path'
 import { dialogStyles, formStyles } from '../lib/antd-theme'
 import { ModalHost } from '../window/modal-host'
@@ -16,10 +16,7 @@ interface IConfirmRemoveRepositoryProps {
   readonly repository: Repository
 
   /** The action to execute when the user confirms */
-  readonly onConfirmation: (
-    repo: Repository,
-    deleteRepoFromDisk: boolean
-  ) => Promise<void>
+  readonly onConfirmation: () => Promise<void>
 
   /** The action to execute when the user cancels */
   readonly onDismissed: () => void
@@ -44,13 +41,14 @@ export class ConfirmRemoveRepository extends React.Component<
   private onSubmit = async () => {
     this.setState({ isRemovingRepository: true })
 
-    await this.props.onConfirmation(this.props.repository, false)
+    await this.props.onConfirmation()
 
     this.props.onDismissed()
   }
 
   public render() {
     const isRemovingRepository = this.state.isRemovingRepository
+    const { repository } = this.props
 
     return (
       <ModalHost
@@ -59,7 +57,6 @@ export class ConfirmRemoveRepository extends React.Component<
         onDismissed={this.props.onDismissed}
         onSubmit={this.onSubmit}
         dismissDisabled={isRemovingRepository}
-        className="warning"
       >
         {({ headingId, dismiss, submit }) => (
           <>
@@ -69,7 +66,7 @@ export class ConfirmRemoveRepository extends React.Component<
                 level={4}
                 style={dialogStyles.heading}
               >
-                移除仓库
+                从列表中移除仓库
               </Typography.Title>
               {isRemovingRepository && <Spin size="small" />}
               {!isRemovingRepository && (
@@ -94,26 +91,31 @@ export class ConfirmRemoveRepository extends React.Component<
                   vertical
                   style={dialogStyles.body}
                 >
-                  <p>
-                    确定要从 GitHub Desktop 中移除仓库“
-                    {this.props.repository.name}”吗？
-                  </p>
-                  <div className="description remove-repository-location">
-                    <p>仓库的本地路径</p>
-                    <p>
-                      <em>{formatPath(this.props.repository.path)}</em>
-                    </p>
-                  </div>
+                  <Flex vertical>
+                    <Typography.Text>
+                      确定要从 GitHub Desktop 的仓库列表中移除“
+                      <strong>{repository.alias ?? repository.name}</strong>”吗？
+                    </Typography.Text>
+                    <Typography.Text type="secondary">
+                      {formatPath(repository.path)}
+                    </Typography.Text>
+                  </Flex>
+                  <Alert
+                    type="info"
+                    showIcon
+                    title="不会删除或移动磁盘上的任何文件"
+                    description="本地提交和未提交的更改都会保留，远程仓库不受影响。"
+                  />
                 </Flex>
                 <Flex
-                  className="dialog-footer button-group destructive"
+                  className="dialog-footer button-group"
                   style={dialogStyles.footer}
                 >
                   <Button htmlType="submit" onClickCapture={cancelOnSubmit}>
                     取消
                   </Button>
                   <Button type="primary" onClick={confirmAction}>
-                    移除
+                    仅从列表中移除
                   </Button>
                 </Flex>
               </fieldset>

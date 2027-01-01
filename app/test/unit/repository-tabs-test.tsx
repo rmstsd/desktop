@@ -95,10 +95,15 @@ describe('仓库标签排序', () => {
   it('每个仓库标签后都有独立的 div 分隔线，排序后保留选中状态', () => {
     const { a, b, c, strip, refresh } = setup()
     const checkDividers = (...tabs: Element[]) => {
-      const dividers = strip.querySelectorAll(
+      const dividers = strip.querySelectorAll<HTMLDivElement>(
         ':scope > div.repository-tab-divider'
       )
       assert.equal(dividers.length, tabs.length)
+      for (const divider of dividers) {
+        assert.equal(divider.style.height, '1em')
+        assert.equal(divider.style.alignSelf, 'center')
+        assert.doesNotMatch(divider.style.cssText, /margin/)
+      }
       assert.deepEqual(
         [...strip.children],
         tabs.flatMap((tab, i) => [tab, dividers[i]])
@@ -122,6 +127,8 @@ describe('仓库标签排序', () => {
     assert.deepEqual(tabs(), [a, b, c])
     assert.ok(a.classList.contains('dragging'))
     assert.equal(a.style.borderWidth, '0px')
+    const divider = a.nextElementSibling as HTMLDivElement
+    assert.equal(divider.style.visibility, 'hidden')
     assert.equal(b.style.transform, 'translateX(-72px)')
     assert.equal(c.style.transform, 'translateX(-72px)')
     assert.equal(localStorage.getItem(orderKey), null)
@@ -129,6 +136,7 @@ describe('仓库标签排序', () => {
     up(236)
     fireEvent.click(a, { detail: 1 })
     assert.deepEqual(tabs(), [b, c, a])
+    assert.equal(divider.style.visibility, '')
     assert.equal(localStorage.getItem(orderKey), '["2","3","1"]')
     assert.equal(select.mock.callCount(), 0)
     assert.equal(document.activeElement, a)

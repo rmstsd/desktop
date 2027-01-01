@@ -1212,26 +1212,18 @@ export class App extends React.Component<IAppProps, IAppState> {
       return
     }
 
-    if (repository instanceof CloningRepository || repository.missing) {
-      this.props.dispatcher.removeRepository(repository, false)
-      return
-    }
-
-    if (this.state.askForConfirmationOnRepositoryRemoval) {
+    if (
+      repository instanceof Repository &&
+      !repository.missing &&
+      this.state.askForConfirmationOnRepositoryRemoval
+    ) {
       this.props.dispatcher.showPopup({
         type: PopupType.RemoveRepository,
         repository,
       })
     } else {
-      this.props.dispatcher.removeRepository(repository, false)
+      this.props.dispatcher.removeRepository(repository)
     }
-  }
-
-  private onConfirmRepoRemoval = async (
-    repository: Repository,
-    deleteRepoFromDisk: boolean
-  ) => {
-    await this.props.dispatcher.removeRepository(repository, deleteRepoFromDisk)
   }
 
   private getRepository(): Repository | CloningRepository | null {
@@ -1971,7 +1963,9 @@ export class App extends React.Component<IAppProps, IAppState> {
           <ConfirmRemoveRepository
             key="confirm-remove-repository"
             repository={popup.repository}
-            onConfirmation={this.onConfirmRepoRemoval}
+            onConfirmation={() =>
+              this.props.dispatcher.removeRepository(popup.repository)
+            }
             onDismissed={onPopupDismissedFn}
           />
         )

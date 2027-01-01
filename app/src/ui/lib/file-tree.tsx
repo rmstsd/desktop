@@ -95,6 +95,7 @@ export function FolderIcon({ expanded }: { readonly expanded: boolean }) {
 }
 
 interface IFileTreeDirectoryProps {
+  readonly onContextMenu?: React.MouseEventHandler<HTMLElement>
   readonly row: IFileTreeDirectory
   readonly onToggle: (path: string) => void
   readonly showFolderIcon?: boolean
@@ -104,6 +105,7 @@ interface IFileTreeDirectoryProps {
 }
 
 export function FileTreeDirectory({
+  onContextMenu,
   row,
   onToggle,
   showFolderIcon = true,
@@ -132,6 +134,7 @@ export function FileTreeDirectory({
       className={className}
       style={{ paddingLeft: `min(${6 + depth * 14}px, 40%)`, ...style }}
       onClick={toggle}
+      onContextMenu={onContextMenu}
       onKeyDown={onKeyDown}
     >
       <Octicon

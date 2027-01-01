@@ -1,6 +1,7 @@
 import assert from 'node:assert'
 import { after, before, describe, it, mock } from 'node:test'
 import type { TestContext } from 'node:test'
+import { exec } from 'dugite'
 import type { AppStore } from '../../../src/lib/stores/app-store'
 import type { TestStatsDatabase } from '../../helpers/databases/test-stats-database'
 import {
@@ -378,6 +379,118 @@ describe('AppStore history', () => {
       })
     })
   }
+
+  it('当前分支只加入实际跟踪的远程提交，并在远端更新和本地分叉时刷新', async t => {
+    const { repository, cache, gitStore, show } = await setupScopedHistory(t)
+    const git = async (...args: string[]) => {
+      const result = await exec(args, repository.path)
+      assert.strictEqual(result.exitCode, 0, result.stderr)
+      return result.stdout.trim()
+    }
+    await makeCommit(repository, {
+      entries: [{ path: 'a', contents: 'base' }],
+    })
+    const base = await git('rev-parse', 'HEAD')
+    const ref = await git('symbolic-ref', 'HEAD')
+    const upstream = 'team/feature/review'
+    const upstreamRef = 'refs/remotes/' + upstream
+    const refresh = async (local: string, remote: string) => {
+      await git('update-ref', upstreamRef, remote)
+      const branch = new Branch(
+        ref.slice('refs/heads/'.length),
+        upstream,
+        { sha: local },
+        BranchType.Local,
+        ref
+      )
+      const tracking = new Branch(
+        upstream,
+        null,
+        { sha: remote },
+        BranchType.Remote,
+        upstreamRef
+      )
+      cache.updateBranchesState(repository, () => ({
+        tip: { kind: TipState.Valid, branch },
+        allBranches: [branch],
+        historyBranches: [branch, tracking, remoteTopic],
+      }))
+      await show('current')
+      return cache.get(repository).compareState.commitSHAs
+    }
+    const remoteCommit = (parent: string, subject: string) =>
+      git('commit-tree', 'HEAD^{tree}', '-p', parent, '-m', subject)
+    const other = await remoteCommit(base, 'unrelated')
+    await git('update-ref', remoteTopic.ref, other)
+    assert.deepStrictEqual(await refresh(base, base), [base])
+    const first = await remoteCommit(base, 'incoming')
+    assert.deepStrictEqual(await refresh(base, first), [first, base])
+    const second = await remoteCommit(first, 'incoming again')
+    const history = await refresh(base, second)
+    assert.deepStrictEqual(history, [second, first, base])
+    assert.strictEqual(
+      gitStore.commitLookup.get(second)?.summary,
+      'incoming again'
+    )
+    assert.strictEqual(await git('rev-parse', 'HEAD'), base)
+    await makeCommit(repository, {
+      entries: [{ path: 'a', contents: 'local' }],
+    })
+    const local = await git('rev-parse', 'HEAD')
+    const diverged = await refresh(local, second)
+    assert.deepStrictEqual(
+      [...diverged].sort(),
+      [local, second, first, base].sort()
+    )
+    assert.strictEqual(diverged.at(-1), base)
+  })
+
+  it('当前分支翻页沿用两个起点，跟踪引用消失后恢复本地历史', async t => {
+    const { repository, cache, gitStore, show } = await setupScopedHistory(t)
+    cache.updateBranchesState(repository, () => ({
+      tip: { kind: TipState.Valid, branch: topic },
+    }))
+    cache.update(repository, () => ({ aheadBehind: { ahead: 2, behind: 1 } }))
+    t.mock.getter(gitStore, 'localCommitSHAs', () => ['second'])
+    const localLoad = t.mock.method(gitStore, 'loadLocalCommits', async () => [
+      'local',
+    ])
+    const load = t.mock.method(
+      gitStore,
+      'loadCommitBatch',
+      async (revision, skip) =>
+        skip > 0
+          ? ['local', 'initial']
+          : revision === 'HEAD'
+            ? ['second']
+            : ['second', 'remote']
+    )
+    await show('current')
+    await appStore._initializeCompare(repository)
+    await appStore._loadNextCommitBatch(repository)
+    assert.deepStrictEqual(localLoad.mock.calls[0].arguments, [topic, 1])
+    assert.deepStrictEqual(cache.get(repository).compareState.commitSHAs, [
+      'second',
+      'remote',
+      'local',
+      'initial',
+    ])
+    cache.updateBranchesState(repository, () => ({
+      historyBranches: [main, topic],
+    }))
+    await appStore._initializeCompare(repository)
+    assert.deepStrictEqual(
+      load.mock.calls.map(call => call.arguments),
+      [
+        [['HEAD', remoteTopic.ref], 0],
+        [['HEAD', remoteTopic.ref], 2],
+        ['HEAD', 0],
+      ]
+    )
+    assert.deepStrictEqual(cache.get(repository).compareState.commitSHAs, [
+      'second',
+    ])
+  })
 
   it('reloads paired branch history when the remote tip changes', async t => {
     const { repository, cache, gitStore, show } = await setupScopedHistory(t)

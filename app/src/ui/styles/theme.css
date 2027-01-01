@@ -337,8 +337,6 @@
   position: relative;
   flex: none;
   height: var(--ant-control-height);
-  max-width: min(22em, 50vw);
-  padding-inline: calc(var(--ant-padding-sm) + var(--ant-line-width-bold));
   border-radius: 0;
   box-shadow: none;
   color: var(--ant-color-text);
@@ -368,8 +366,8 @@
 /* 后台刷新改变工作区状态时，圆点不能挤动标签。 */
 .repository-switcher-tabs .repository-tab-modified {
   position: absolute;
-  inset-inline-end: var(--ant-margin-xxs);
-  width: calc(var(--ant-size-xxs) + var(--ant-line-width-bold));
+  inset-inline-end: var(--ant-line-width-bold);
+  width: calc(var(--ant-padding-xs) - 2 * var(--ant-line-width));
   aspect-ratio: 1;
   background: var(--ant-color-primary);
   border-radius: 50%;

@@ -32,6 +32,11 @@ import * as octicons from '../octicons/octicons.generated'
 import { Resizable } from '../resizable'
 import { IBranchListItem } from './group-branches'
 import {
+  RemoteDialog,
+  type RemoteDialogState,
+  showRemoteMenu,
+} from './remote-menu'
+import {
   confirmBranchDeletion,
   generateBranchContextMenuItems,
 } from './branch-list-item-context-menu'
@@ -247,6 +252,7 @@ const SidebarList = React.memo(function SidebarList({
   locked,
 }: ISidebarListProps) {
   const [filter, setFilter] = React.useState('')
+  const [remoteDialog, setRemoteDialog] = React.useState<RemoteDialogState>()
   const [collapsed, setCollapsed] = React.useState(allExpanded)
   const [filteredCollapsed, setFilteredCollapsed] = React.useState(allExpanded)
   const [contextMenuBranch, setContextMenuBranch] = React.useState<{
@@ -267,6 +273,24 @@ const SidebarList = React.memo(function SidebarList({
     }))
   }
   const checkingOut = React.useRef(false)
+  const onRemoteContextMenu = (name: string, event: React.MouseEvent) => {
+    event.preventDefault()
+    event.stopPropagation()
+    const id = ++contextMenuSequence.current
+    setContextMenuBranch({ ref: `refs/remotes/${name}`, id })
+    showRemoteMenu(
+      event,
+      repository,
+      dispatcher,
+      name,
+      locked ||
+        checkingOut.current ||
+        isRepositoryAffectedByAssistedCommit(repository.path),
+      setRemoteDialog
+    ).then(() => {
+      setContextMenuBranch(previous => (previous?.id === id ? null : previous))
+    })
+  }
   const groups = React.useMemo(
     () => groupByLocation(branches, current),
     [branches, current]
@@ -471,27 +495,40 @@ const SidebarList = React.memo(function SidebarList({
         tree={{
           getPath: item => item.branch.name,
           getCollapsed: type => (filter ? filteredCollapsed : collapsed)[type],
-          renderDirectory: (row, type) => (
-            <FileTreeDirectory
-              className="branch-tree-directory"
-              showFolderIcon={false}
-              row={row}
-              highlight={row.highlight}
-              onToggle={path => onToggleDirectory(type, path)}
-              style={{
-                flex: 1,
-                minWidth: 0,
-                height: '100%',
-                marginInlineStart: token.marginXXS,
-                marginInlineEnd: token.marginXS,
-                paddingLeft: branchIndent(row.depth, false),
-                paddingInlineEnd: token.paddingXS,
-                justifyContent: 'flex-start',
-                gap: token.marginXXS,
-                border: 0,
-              }}
-            />
-          ),
+          renderDirectory: (row, type) => {
+            const remote = type === BranchType.Remote && row.depth === 0
+            return (
+              <FileTreeDirectory
+                className="branch-tree-directory"
+                showFolderIcon={false}
+                row={row}
+                highlight={row.highlight}
+                onToggle={path => onToggleDirectory(type, path)}
+                onContextMenu={
+                  remote
+                    ? event => onRemoteContextMenu(row.path, event)
+                    : undefined
+                }
+                style={{
+                  boxShadow:
+                    remote &&
+                    contextMenuBranch?.ref === `refs/remotes/${row.path}`
+                      ? `inset 0 0 0 ${token.lineWidthBold}px ${token.colorPrimary}`
+                      : undefined,
+                  flex: 1,
+                  minWidth: 0,
+                  height: '100%',
+                  marginInlineStart: token.marginXXS,
+                  marginInlineEnd: token.marginXS,
+                  paddingLeft: branchIndent(row.depth, false),
+                  paddingInlineEnd: token.paddingXS,
+                  justifyContent: 'flex-start',
+                  gap: token.marginXXS,
+                  border: 0,
+                }}
+              />
+            )
+          },
         }}
         selectedItem={null}
         renderGroupHeader={renderGroupHeader}
@@ -500,8 +537,19 @@ const SidebarList = React.memo(function SidebarList({
         onItemClick={showHistory}
         onItemDoubleClick={checkout}
         onItemContextMenu={onBranchContextMenu}
-        invalidationProps={{ current, scope }}
+        invalidationProps={{ current, scope, contextMenuBranch, locked }}
       />
+      {remoteDialog && (
+        <RemoteDialog
+          state={remoteDialog}
+          repository={repository}
+          dispatcher={dispatcher}
+          branches={branches}
+          currentName={current?.name ?? unborn}
+          locked={locked}
+          close={() => setRemoteDialog(undefined)}
+        />
+      )}
     </div>
   )
 })

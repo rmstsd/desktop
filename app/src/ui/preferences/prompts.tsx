@@ -205,7 +205,7 @@ export class Prompts extends React.Component<
                 this.onConfirmRepositoryRemovalChanged(event.target.checked)
               }
             >
-              移除仓库
+              从列表中移除仓库
             </Checkbox>
             <Checkbox
               className="checkbox-component"

@@ -78,7 +78,7 @@ export const generateRepositoryListContextMenu = (
     },
     { type: 'separator' },
     {
-      label: '移除',
+      label: '从列表中移除',
       action: () => config.onRemoveRepository(repository),
     },
   ]

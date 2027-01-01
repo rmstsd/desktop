@@ -82,6 +82,9 @@ import { ICopilotAssistedCommitRequest } from '../../models/copilot-assisted-com
 import { AssistedCommitRunOutcome } from '../../models/assisted-commit-run'
 import { DiffSelection, ImageDiffType, ITextDiff } from '../../models/diff'
 import { FetchType } from '../../models/fetch'
+import type { IRemote } from '../../models/remote'
+import { getRemoteURL } from '../../lib/git/remote'
+import type { RemoteChange } from '../../lib/git/remote-actions'
 import { GitHubRepository } from '../../models/github-repository'
 import { ManualConflictResolution } from '../../models/manual-conflict-resolution'
 import { Popup, PopupType } from '../../models/popup'
@@ -235,18 +238,11 @@ export class Dispatcher {
     return this.appStore._pauseTutorial(repository)
   }
 
-  /**
-   * Remove the repositories represented by the given IDs from local storage.
-   *
-   * When `moveToTrash` is enabled, only the repositories that were successfully
-   * deleted on disk are removed from the app. If some failed due to files being
-   * open elsewhere, an error is thrown.
-   */
+  /** Remove the repository from Desktop's list, preserving all files on disk. */
   public async removeRepository(
-    repository: Repository | CloningRepository,
-    moveToTrash: boolean
+    repository: Repository | CloningRepository
   ): Promise<void> {
-    return this.appStore._removeRepository(repository, moveToTrash)
+    return this.appStore._removeRepository(repository)
   }
 
   /** Update the repository's `missing` flag. */
@@ -1768,6 +1764,28 @@ export class Dispatcher {
   /** Send the current stats without affecting the daily reporting schedule. */
   public sendStats(): Promise<boolean> {
     return this.appStore._sendStats()
+  }
+
+  public async getRemote(repository: Repository, name: string): Promise<IRemote> {
+    const url = await getRemoteURL(repository, name)
+    if (url === null) throw new Error(`找不到远程仓库“${name}”。`)
+    return { name, url }
+  }
+
+  public fetchRemote(repository: Repository, remote: IRemote) {
+    return this.appStore._fetchRemote(
+      repository,
+      remote,
+      FetchType.UserInitiatedTask
+    )
+  }
+
+  public applyRemoteChange(
+    repository: Repository,
+    remote: IRemote,
+    change: RemoteChange
+  ) {
+    return this.appStore._applyRemoteChange(repository, remote, change)
   }
 
   /** Changes the URL for the remote that matches the given name  */

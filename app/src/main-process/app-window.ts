@@ -78,6 +78,22 @@ export class AppWindow {
     this.window = new BrowserWindow(windowOptions)
     addTrustedIPCSender(this.window.webContents)
 
+    if (__DEV__) {
+      // Electron 不转发 Chrome 的粘贴开关，仅在开发版的 DevTools 中设置。
+      this.window.webContents.on('devtools-opened', () => {
+        this.window.webContents.devToolsWebContents
+          ?.executeJavaScript(`
+            import('./core/common/common.js').then(({ Settings }) => {
+              const allowPaste = Settings.Settings.instance().createSetting(
+                'disable-self-xss-warning', false, 'Synced'
+              )
+              if (!allowPaste.get()) allowPaste.set(true)
+            })
+          `)
+          .catch(error => log.warn('无法设置开发者工具控制台粘贴选项', error))
+      })
+    }
+
     this.window.webContents.on('context-menu', event => {
       event.preventDefault()
     })

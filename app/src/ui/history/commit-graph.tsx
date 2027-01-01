@@ -10,6 +10,7 @@
  */
 import * as React from 'react'
 import { Commit } from '../../models/commit'
+import { desktopToken as token } from '../lib/antd-theme'
 
 /** 泳道宽度（像素），与 VS Code 一致 */
 export const SWIMLANE_WIDTH = 11
@@ -29,12 +30,14 @@ const laneColors = ['#B26A00', '#DC267F', '#994F00', '#1F7A73', '#8B4DE0']
 export interface ICommitGraphNode {
   readonly id: string
   readonly color: string
+  readonly incoming: boolean
 }
 
 export interface ICommitGraphRow {
   readonly sha: string
   readonly parentSHAs: ReadonlyArray<string>
   readonly kind: 'HEAD' | 'node'
+  readonly incoming: boolean
   readonly inputSwimlanes: ReadonlyArray<ICommitGraphNode>
   readonly outputSwimlanes: ReadonlyArray<ICommitGraphNode>
 }
@@ -53,7 +56,8 @@ export function layoutCommitGraph(
   shas: ReadonlyArray<string>,
   lookup: ReadonlyMap<string, Pick<Commit, 'parentSHAs'>>,
   mainTip?: string,
-  isComparison = false
+  isComparison = false,
+  incomingSHAs?: ReadonlySet<string>
 ) {
   let colorIndex = -1
   const rows: ICommitGraphRow[] = []
@@ -64,6 +68,8 @@ export function layoutCommitGraph(
       parent => range === undefined || range.has(parent)
     )
     const kind = sha === mainTip ? 'HEAD' : 'node'
+    // 连线继承起点的远程状态，保留泳道原色供本地历史继续使用。
+    const incoming = incomingSHAs?.has(sha) ?? false
     const inputSwimlanes = (rows.at(-1)?.outputSwimlanes ?? []).map(node => ({
       ...node,
     }))
@@ -75,7 +81,11 @@ export function layoutCommitGraph(
       for (const node of inputSwimlanes) {
         if (node.id === sha) {
           if (!firstParentAdded) {
-            outputSwimlanes.push({ id: parentSHAs[0], color: node.color })
+            outputSwimlanes.push({
+              id: parentSHAs[0],
+              color: node.color,
+              incoming,
+            })
             firstParentAdded = true
           }
           continue
@@ -98,10 +108,17 @@ export function layoutCommitGraph(
         color = nextColor(colorIndex)
       }
 
-      outputSwimlanes.push({ id: parentSHAs[i], color })
+      outputSwimlanes.push({ id: parentSHAs[i], color, incoming })
     }
 
-    rows.push({ sha, parentSHAs, kind, inputSwimlanes, outputSwimlanes })
+    rows.push({
+      sha,
+      parentSHAs,
+      kind,
+      incoming,
+      inputSwimlanes,
+      outputSwimlanes,
+    })
   }
 
   return { rows }
@@ -115,6 +132,10 @@ function findLastIndex(nodes: ReadonlyArray<ICommitGraphNode>, id: string) {
   }
 
   return -1
+}
+
+function lineColor(node: ICommitGraphNode) {
+  return node.incoming ? token.colorInfo : node.color
 }
 
 interface ICommitGraphProps {
@@ -153,16 +174,15 @@ export function CommitGraph({ row, height }: ICommitGraphProps) {
   const circleIndex = inputIndex !== -1 ? inputIndex : inputSwimlanes.length
 
   // Circle color - use the output swimlane color if present, otherwise the input swimlane color
-  const circleColor =
-    circleIndex < outputSwimlanes.length
-      ? outputSwimlanes[circleIndex].color
-      : circleIndex < inputSwimlanes.length
-        ? inputSwimlanes[circleIndex].color
-        : laneColors[0]
+  const circleColor = row.incoming
+    ? token.colorInfo
+    : outputSwimlanes[circleIndex]?.color ??
+      inputSwimlanes[circleIndex]?.color ??
+      laneColors[0]
 
   let outputSwimlaneIndex = 0
   for (let index = 0; index < inputSwimlanes.length; index++) {
-    const color = inputSwimlanes[index].color
+    const color = lineColor(inputSwimlanes[index])
 
     if (inputSwimlanes[index].id === sha) {
       // Base commit
@@ -219,7 +239,7 @@ export function CommitGraph({ row, height }: ICommitGraphProps) {
         `M ${W * parentOutputIndex} ${half} A ${W} ${W} 0 0 1 ${
           W * (parentOutputIndex + 1)
         } ${H} M ${W * parentOutputIndex} ${half} H ${W * (circleIndex + 1)}`,
-        outputSwimlanes[parentOutputIndex].color
+        lineColor(outputSwimlanes[parentOutputIndex])
       )
     )
   }
@@ -231,7 +251,7 @@ export function CommitGraph({ row, height }: ICommitGraphProps) {
         W * (circleIndex + 1),
         0,
         half,
-        inputSwimlanes[inputIndex].color
+        lineColor(inputSwimlanes[inputIndex])
       )
     )
   }

@@ -26,6 +26,7 @@ import { CloneRepository } from '../../src/ui/clone-repository/clone-repository'
 import { DeleteTag } from '../../src/ui/delete-tag/delete-tag-dialog'
 import { InitializeLFS } from '../../src/ui/lfs/initialize-lfs'
 import { PullRequestComment } from '../../src/ui/notifications/pull-request-comment'
+import { ConfirmRemoveRepository } from '../../src/ui/remove-repository'
 import { WarningBeforeReset } from '../../src/ui/reset/warning-before-reset'
 import { AddSSHHost } from '../../src/ui/ssh/add-ssh-host'
 import { SSHKeyPassphrase } from '../../src/ui/ssh/ssh-key-passphrase'
@@ -64,6 +65,29 @@ describe('Git 操作弹窗', () => {
         removeEventListener() {},
       }),
     })
+  })
+
+  it('移除仓库时明确保留磁盘文件，取消不触发移除', async t => {
+    const repository = new Repository('C:\\work\\repo', 1, null, false, '示例项目')
+    const onConfirmation = t.mock.fn(async () => {})
+    const onDismissed = t.mock.fn()
+    const ui = renderDialog(
+      <ConfirmRemoveRepository
+        repository={repository}
+        onConfirmation={onConfirmation}
+        onDismissed={onDismissed}
+      />
+    )
+    assert.ok(ui.getByText('示例项目'))
+    assert.ok(ui.getByText('C:/work/repo'))
+    assert.ok(ui.getByText('不会删除或移动磁盘上的任何文件'))
+    assert.equal(ui.queryByRole('checkbox'), null)
+    fireEvent.click(ui.getByRole('button', { name: '取消' }))
+    assert.equal(onDismissed.mock.callCount(), 1)
+    assert.equal(onConfirmation.mock.callCount(), 0)
+    fireEvent.click(ui.getByRole('button', { name: '仅从列表中移除' }))
+    await waitFor(() => assert.equal(onDismissed.mock.callCount(), 2))
+    assert.deepEqual(onConfirmation.mock.calls.map(c => c.arguments), [[]])
   })
 
   it('添加本地仓库时路径和选择按钮同属一个表单项，校验提示跟随路径更新', async t => {

@@ -60,6 +60,22 @@ function MenuBar({ keyboard = false }) {
 }
 
 describe('应用菜单栏', () => {
+  it('仅在开发环境下紧跟菜单栏显示标识', t => {
+    const original = { __DEV__ }
+    t.after(() => {
+      Object.assign(globalThis, original)
+    })
+    Object.assign(globalThis, { __DEV__: true })
+    const ui = render(<MenuBar />)
+    const menu = ui.getByRole('menubar')
+    assert.equal(menu.nextElementSibling, ui.getByText('开发环境'))
+
+    Object.assign(globalThis, { __DEV__: false })
+    ui.rerender(<MenuBar />)
+    assert.equal(ui.queryByText('开发环境'), null)
+    assert.equal(menu.nextElementSibling, null)
+  })
+
   it('顶级按钮紧凑显示，悬停切换时只打开一个菜单', () => {
     const ui = render(<MenuBar />)
     const [file, edit] = ui.getAllByRole('menuitem')

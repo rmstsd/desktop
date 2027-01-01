@@ -116,7 +116,7 @@ export class MissingRepository extends React.Component<
 
     buttons.push(
       <Button key="remove" className="button-component" onClick={this.remove}>
-        移除
+        从列表中移除
       </Button>
     )
 
@@ -184,7 +184,7 @@ export class MissingRepository extends React.Component<
   }
 
   private remove = () => {
-    this.props.dispatcher.removeRepository(this.props.repository, false)
+    this.props.dispatcher.removeRepository(this.props.repository)
   }
 
   private locate = () => {

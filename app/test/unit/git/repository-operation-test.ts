@@ -11,6 +11,7 @@ import assert from 'node:assert'
 import { describe, it } from 'node:test'
 import { realpath, symlink, writeFile, mkdir, rename } from 'fs/promises'
 import { join, parse, resolve, relative } from 'path'
+import { shell } from '../../../src/lib/app-shell'
 import { git } from '../../../src/lib/git/core'
 import {
   acquireAssistedCommitGitLease,
@@ -880,7 +881,27 @@ describe('AppStore assisted repository operation admission', () => {
     })
   }
 
-  it('cannot remove shared main Git metadata while a linked worktree run owns it', async t => {
+  it('从列表移除仓库时保留本地提交、未提交的更改和未跟踪的文件', async t => {
+    const source = await seed(t, { file: 'original\n' })
+    const head = await tip(source)
+    const tracked = join(source.path, 'file')
+    const untracked = join(source.path, 'notes.txt')
+    await writeFile(tracked, 'edited\n')
+    await writeFile(untracked, 'notes\n')
+    const h = await createAssistedCommitRunHarness(t)
+    const repository = await h.register(source)
+    const trash = t.mock.method(shell, 'moveItemToTrash', async () => {})
+
+    await h.dispatcher.removeRepository(repository)
+
+    assert.strictEqual(trash.mock.callCount(), 0)
+    assert.deepStrictEqual(await h.stores.repositoriesStore.getAll(), [])
+    assert.strictEqual(await tip(source), head)
+    assert.deepStrictEqual(await optionalBytes(tracked), Buffer.from('edited\n'))
+    assert.deepStrictEqual(await optionalBytes(untracked), Buffer.from('notes\n'))
+  })
+
+  it('cannot remove the main repository from the list during an assisted commit in a linked worktree', async t => {
     const source = await seed(t, { file: 'before\n' })
     const linked = await createTempDirectory(t)
     await rawGit(source, ['worktree', 'add', '-b', 'linked', linked])
@@ -900,16 +921,13 @@ describe('AppStore assisted repository operation admission', () => {
       h.request(target)
     )
     await analyzing.promise
-    let removed = false
-    h.appStore['removeRepositoryCore'] = async () => {
-      removed = true
-    }
+    const remove = t.mock.method(h.stores.repositoriesStore, 'removeRepository')
     try {
       await assert.rejects(
-        h.appStore._removeRepository(main, true),
+        h.appStore._removeRepository(main),
         /assisted commit run/
       )
-      assert.strictEqual(removed, false)
+      assert.strictEqual(remove.mock.callCount(), 0)
     } finally {
       h.cancel(target)
       finish.resolve()

@@ -277,7 +277,7 @@ export function buildDefaultMenuTemplate({
         click: emit('fetch'),
       },
       {
-        label: '移除',
+        label: '从列表中移除',
         id: 'remove-repository',
         accelerator: 'CmdOrCtrl+Backspace',
         click: emit('remove-repository'),

@@ -30,7 +30,8 @@ const repository = new Repository('/tree', 1, null, false)
 
 function setup(
   isCommitting = false,
-  checkoutBranches = [current, local, remote]
+  checkoutBranches = [current, local, remote],
+  extraBranches: Branch[] = []
 ) {
   const cache = new RepositoryStateCache(new TestStatsStore())
   cache.updateBranchesState(repository, () => ({
@@ -43,6 +44,7 @@ function setup(
       branch('origin/preview-489'),
       remote,
       branch('github-desktop-fork/hidden', BranchType.Remote),
+      ...extraBranches,
     ],
   }))
   const showBranchHistory = mock.fn<Dispatcher['showBranchHistory']>()
@@ -52,7 +54,16 @@ function setup(
     mock.fn<Dispatcher['startMergeBranchOperation']>()
   const showRebaseDialog = mock.fn<Dispatcher['showRebaseDialog']>()
   const showPopup = mock.fn<Dispatcher['showPopup']>()
+  const getRemote = mock.fn(async (_repository: Repository, name: string) => ({
+    name,
+    url: 'https://example.org/team/project.git',
+  }))
+  const fetchRemote = mock.fn<Dispatcher['fetchRemote']>()
+  const applyRemoteChange = mock.fn<Dispatcher['applyRemoteChange']>()
   const dispatcher = {
+    getRemote,
+    fetchRemote,
+    applyRemoteChange,
     showBranchHistory,
     checkoutBranch,
     showBranchComparison,
@@ -87,6 +98,9 @@ function setup(
     ui.getAllByText(name).map(el => el.closest('button')!)
   return {
     ui,
+    getRemote,
+    fetchRemote,
+    applyRemoteChange,
     viewHistory: (scope: HistoryScope) => ui.rerender(sidebar(scope)),
     filter,
     input,
@@ -102,8 +116,119 @@ function setup(
 
 describe('branch sidebar tree', () => {
   beforeEach((t: TestContext) => {
+    const getStyle = window.getComputedStyle.bind(window)
+    t.mock.method(globalThis, 'getComputedStyle', (element: Element) =>
+      getStyle(element)
+    )
     t.mock.getter(HTMLElement.prototype, 'offsetWidth', () => 226)
     t.mock.getter(HTMLElement.prototype, 'offsetHeight', () => 600)
+  })
+
+  it('仅远程根目录显示远程菜单，获取和复制针对所选远程', async t => {
+    render(<ContextMenuHost />)
+    const { ui, folders, fetchRemote } = setup(false, undefined, [
+      branch('team/main', BranchType.Remote),
+    ])
+    const copied: string[] = []
+    t.mock.method(
+      ipcRenderer,
+      'invoke',
+      async (channel: string, value: string) => {
+        if (channel === 'write-clipboard-text') copied.push(value)
+        return null
+      }
+    )
+    fireEvent.contextMenu(folders('origin')[0])
+    fireEvent.contextMenu(folders('feature')[1])
+    assert.equal(ui.queryByText('复制远程 URL'), null)
+    const run = (label: string) => {
+      fireEvent.contextMenu(folders('team')[0])
+      fireEvent.click(ui.getByText(label))
+    }
+    run('获取 team')
+    const url = 'https://example.org/team/project.git'
+    await waitFor(() => assert.equal(fetchRemote.mock.callCount(), 1))
+    assert.deepEqual(fetchRemote.mock.calls[0].arguments, [
+      repository,
+      { name: 'team', url },
+    ])
+    run('复制名称')
+    run('复制远程 URL')
+    await waitFor(() => assert.deepEqual(copied, ['team', url]))
+  })
+
+  it('仓库忙碌时只允许复制远程信息', () => {
+    render(<ContextMenuHost />)
+    const { ui, folders } = setup(true)
+    fireEvent.contextMenu(folders('origin')[1])
+    assert.deepEqual(
+      ui
+        .getAllByRole('menuitem')
+        .filter(item => !item.matches(':disabled'))
+        .map(item => item.textContent),
+      ['复制名称', '复制远程 URL']
+    )
+    fireEvent.keyDown(document, { key: 'Escape' })
+  })
+
+  it('编辑远程名称和地址，取消关联需单独确认', async t => {
+    // Ant Design 表单在 Node 中使用的消息端口需在用例结束后关闭。
+    class FormMessageChannel extends MessageChannel {
+      public constructor() {
+        super()
+        t.after(() => {
+          this.port1.close()
+          this.port2.close()
+        })
+      }
+    }
+    t.mock.method(globalThis, 'MessageChannel', FormMessageChannel)
+    render(<ContextMenuHost />)
+    const { ui, folders, applyRemoteChange } = setup()
+    const open = (label: string) => {
+      fireEvent.contextMenu(folders('origin')[1])
+      fireEvent.click(ui.getByText(label))
+    }
+    open("编辑 'origin'")
+    fireEvent.change(await ui.findByLabelText('远程名称'), {
+      target: { value: 'team' },
+    })
+    const url = 'ssh://example.org/group/new.git'
+    fireEvent.change(ui.getByLabelText('远程 URL'), { target: { value: url } })
+    fireEvent.click(ui.getByRole('button', { name: /保\s*存/ }))
+    await waitFor(() => assert.equal(applyRemoteChange.mock.callCount(), 1))
+    assert.deepEqual(applyRemoteChange.mock.calls[0].arguments[2], {
+      kind: 'edit',
+      name: 'team',
+      url,
+    })
+    open("取消关联 'origin'")
+    const confirm = await ui.findByRole('button', { name: '取消关联' })
+    assert.equal(applyRemoteChange.mock.callCount(), 1)
+    fireEvent.click(confirm)
+    await waitFor(() => assert.equal(applyRemoteChange.mock.callCount(), 2))
+    assert.deepEqual(applyRemoteChange.mock.calls[1].arguments[2], {
+      kind: 'remove',
+    })
+  })
+
+  it('批量创建仅包含所选远程下不存在的本地分支，并保留路径', async () => {
+    render(<ContextMenuHost />)
+    const { ui, folders, applyRemoteChange } = setup(false, undefined, [
+      branch('origin/main', BranchType.Remote),
+      branch('origin/feature/a', BranchType.Remote),
+      branch('origin/second', BranchType.Remote),
+      branch('team/other', BranchType.Remote),
+    ])
+    fireEvent.contextMenu(folders('origin')[1])
+    fireEvent.click(ui.getByText('批量创建本地分支'))
+    fireEvent.click(await ui.findByRole('checkbox', { name: 'second' }))
+    fireEvent.click(ui.getByRole('button', { name: '创建 1 个分支' }))
+    await waitFor(() => assert.equal(applyRemoteChange.mock.callCount(), 1))
+    assert.deepEqual(applyRemoteChange.mock.calls[0].arguments[2], {
+      kind: 'track',
+      branches: ['feature/a'],
+    })
   })
 
   it('groups each location by path and keeps identical folder names independent', () => {

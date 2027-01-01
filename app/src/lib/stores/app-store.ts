@@ -4,6 +4,7 @@ import { AssistedCommitCoordinator } from '../assisted-commit/coordinator'
 import { recordAssistedCommitMetric } from '../assisted-commit/metrics'
 import { createExternalAuthorshipManager } from '../external-authorship'
 import { getStatus } from '../git/status'
+import { applyRemoteChange, type RemoteChange } from '../git/remote-actions'
 import * as Path from 'path'
 import {
   CommitIdentityMode,
@@ -392,7 +393,6 @@ import { getDefaultDir } from '../../ui/lib/default-dir'
 import { WorkflowPreferences } from '../../models/workflow-preferences'
 import { RepositoryIndicatorUpdater } from './helpers/repository-indicator-updater'
 import { isAttributableEmailFor } from '../email'
-import { TrashNameLabel } from '../../ui/lib/context-menu'
 import { GitError as DugiteError } from 'dugite'
 import {
   ErrorWithMetadata,
@@ -1992,14 +1992,13 @@ export class AppStore extends TypedBaseStore<IAppState> {
       const { compareState, branchesState } =
         this.repositoryStateCache.get(repository)
       const { formState, commitSHAs } = compareState
-      const { scope, tip } = resolveHistoryScope(action.scope, branchesState)
-      const revision = getHistoryRevisions(scope, branchesState)
+      const { scope, tip, revision } = resolveHistoryScope(
+        action.scope,
+        branchesState
+      )
       const scopeChanged =
         formState.kind !== HistoryTabMode.History ||
-        !historyRevisionsEqual(
-          getHistoryRevisions(formState.scope, branchesState),
-          revision
-        )
+        historyScopeKey(formState.scope) !== historyScopeKey(scope)
 
       if (
         !scopeChanged &&
@@ -2262,19 +2261,19 @@ export class AppStore extends TypedBaseStore<IAppState> {
     }
     if (formState.kind === HistoryTabMode.History) {
       const commits = state.compareState.commitSHAs
-      const revision = getHistoryRevisions(
+      const { revision } = resolveHistoryScope(
         formState.scope,
         state.branchesState
       )
       const tip = state.branchesState.tip
 
-      // Local commits can interleave with published commits in a merge.
-      // Refresh the indicators separately and page through the original graph.
+      // A page can end on an incoming commit while more local commits remain.
       if (
         (formState.scope === undefined || formState.scope === 'current') &&
         commits.length > 0 &&
         tip.kind === TipState.Valid &&
-        gitStore.localCommitSHAs.includes(commits[commits.length - 1])
+        ((state.aheadBehind?.ahead ?? 0) > gitStore.localCommitSHAs.length ||
+          gitStore.localCommitSHAs.includes(commits[commits.length - 1]))
       ) {
         await gitStore.loadLocalCommits(
           tip.branch,
@@ -7095,7 +7094,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
    * Note that this method will not perform the fetch of the specified remote
    * if _any_ fetches or pulls are currently in-progress.
    */
-  private _fetchRemote(
+  public _fetchRemote(
     repository: Repository,
     remote: IRemote,
     fetchType: FetchType
@@ -7146,14 +7145,16 @@ export class AppStore extends TypedBaseStore<IAppState> {
           ? 'Refreshing Repository'
           : 'Refreshing repository'
 
-        this.updatePushPullFetchProgress(repository, {
-          kind: 'generic',
-          title: refreshTitle,
-          description: 'Fast-forwarding branches',
-          value: fetchWeight,
-        })
-
-        await this.fastForwardBranches(repository)
+        // A targeted fetch should only update the chosen remote's refs.
+        if (remotes === undefined) {
+          this.updatePushPullFetchProgress(repository, {
+            kind: 'generic',
+            title: refreshTitle,
+            description: 'Fast-forwarding branches',
+            value: fetchWeight,
+          })
+          await this.fastForwardBranches(repository)
+        }
 
         this.updatePushPullFetchProgress(repository, {
           kind: 'generic',
@@ -9003,6 +9004,32 @@ export class AppStore extends TypedBaseStore<IAppState> {
   }
 
   /** This shouldn't be called directly. See `Dispatcher`. */
+  public async _applyRemoteChange(
+    repository: Repository,
+    remote: IRemote,
+    change: RemoteChange
+  ) {
+    const gitStore = this.gitStoreCache.get(repository)
+    const previousDefault = gitStore.defaultRemote
+    try {
+      await this.withAssistedCommitMutationResources(repository, () =>
+        applyRemoteChange(repository, remote, change)
+      )
+    } finally {
+      // A batch may have created some branches before Git rejected a later one.
+      await this._refreshRepository(repository)
+    }
+    const { defaultRemote } = gitStore
+    if (change.kind !== 'track' && !remoteEquals(previousDefault, defaultRemote)) {
+      if (defaultRemote === null && repository.gitHubRepository !== null) {
+        await this.clearGitHubRepository(repository)
+      } else if (defaultRemote !== null) {
+        await this.repositoryWithRefreshedGitHubRepository(repository)
+      }
+    }
+  }
+
+  /** This shouldn't be called directly. See `Dispatcher`. */
   public async _setRemoteURL(
     repository: Repository,
     name: string,
@@ -10151,20 +10178,20 @@ export class AppStore extends TypedBaseStore<IAppState> {
   }
 
   public async _removeRepository(
-    repository: Repository | CloningRepository,
-    moveToTrash: boolean
+    repository: Repository | CloningRepository
   ): Promise<void> {
     this.assistedCommits.state.assertAvailable(repository)
-    if (moveToTrash) {
-      return this.assistedCommits.state.withDestruction(repository.path, () =>
-        withRepositoryGitOperation(repository.path, 'mutation', () =>
-          this.removeRepositoryCore(repository, moveToTrash)
-        )
-      )
-    }
-    return withRepositoryGitOperation(repository.path, 'mutation', () =>
-      this.removeRepositoryCore(repository, moveToTrash)
-    )
+    return withRepositoryGitOperation(repository.path, 'mutation', async () => {
+      try {
+        if (repository instanceof CloningRepository) {
+          this._removeCloningRepository(repository)
+        } else {
+          await this.repositoriesStore.removeRepository(repository)
+        }
+      } catch (err) {
+        this.emitError(err)
+      }
+    })
   }
 
   private async withAssistedCommitMutationResources<T>(
@@ -10204,36 +10231,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
         unresolvedRepositoryPath: repository.path,
       })
     })
-  }
-
-  private async removeRepositoryCore(
-    repository: Repository | CloningRepository,
-    moveToTrash: boolean
-  ): Promise<void> {
-    try {
-      if (moveToTrash) {
-        try {
-          await shell.moveItemToTrash(repository.path)
-        } catch (error) {
-          log.error('Failed moving repository to trash', error)
-
-          this.emitError(
-            new Error(
-              `无法将仓库目录移至${TrashNameLabel}。\n\n其他程序可能正在使用该目录或其中的文件。`
-            )
-          )
-          return
-        }
-      }
-
-      if (repository instanceof CloningRepository) {
-        this._removeCloningRepository(repository)
-      } else {
-        await this.repositoriesStore.removeRepository(repository)
-      }
-    } catch (err) {
-      this.emitError(err)
-    }
   }
 
   public async _cloneAgain(url: string, path: string): Promise<void> {
@@ -12932,104 +12929,61 @@ export class AppStore extends TypedBaseStore<IAppState> {
   }
 }
 
-/** Resolve both sides of a local branch and its remote tracking branch. */
-function getHistoryBranchPair(
-  branch: Branch,
-  branches: IRepositoryState['branchesState']
-): ReadonlyArray<Branch> {
-  if (branch.type === BranchType.Remote) {
-    return [branch]
-  }
-
-  const historyBranches = branches.historyBranches ?? branches.allBranches
-  const relatedBranch = historyBranches.find(
-    candidate =>
-      candidate.type === BranchType.Remote && candidate.name === branch.upstream
-  )
-
-  return relatedBranch ? [branch, relatedBranch] : [branch]
+function historyScopeKey(scope: HistoryScope = 'current') {
+  return typeof scope === 'object' ? scope.ref : scope
 }
 
-/** Git's branch selectors must be passed as options, not as a revision. */
-function getHistoryRevisions(
-  scope: HistoryScope = 'current',
-  branches: IRepositoryState['branchesState']
-): string | ReadonlyArray<string> | undefined {
-  if (scope === 'current') {
-    return 'HEAD'
-  }
-  if (scope === 'all') {
-    return undefined
-  }
-
-  const historyBranches = branches.historyBranches ?? branches.allBranches
-  const branch = historyBranches.find(candidate => candidate.ref === scope.ref)
-  if (!branch) {
-    return 'HEAD'
-  }
-
-  const revisions = getHistoryBranchPair(branch, branches).map(
-    candidate => candidate.ref
-  )
-  if (
-    revisions.length === 1 &&
-    branch.type === BranchType.Local &&
-    branch.upstream !== null &&
-    branches.historyBranches === undefined
-  ) {
-    return [branch.ref, `refs/remotes/${branch.upstream}`]
-  }
-  return revisions.length === 1 ? revisions[0] : revisions
-}
-
-function historyRevisionsEqual(
-  first: string | ReadonlyArray<string> | undefined,
-  second: string | ReadonlyArray<string> | undefined
-) {
-  if (first === second) {
-    return true
-  }
-  if (typeof first === 'string' || typeof second === 'string') {
-    return false
-  }
-  if (first === undefined || second === undefined) {
-    return false
-  }
-  return (
-    first.length === second.length &&
-    first.every((revision, index) => revision === second[index])
-  )
-}
-
+/** Resolve the log roots and the cache key from the same branch snapshot. */
 function resolveHistoryScope(
   requested: HistoryScope = 'current',
   branches: IRepositoryState['branchesState']
-): { scope: HistoryScope; tip: string | null } {
+): {
+  scope: HistoryScope
+  tip: string | null
+  revision: string | ReadonlyArray<string> | undefined
+} {
   const { tip, historyBranches = branches.allBranches } = branches
   if (requested === 'all') {
     return {
       scope: requested,
       tip: historyBranches.map(b => b.tip.sha).join(','),
+      revision: undefined,
     }
   }
-  if (typeof requested === 'object') {
-    const branch = historyBranches.find(b => b.ref === requested.ref)
-    if (branch) {
-      const pairedTips = getHistoryBranchPair(branch, branches).map(
-        candidate => candidate.tip.sha
-      )
-      return { scope: requested, tip: pairedTips.join(',') }
+
+  // Fall back to the checked-out branch if a previously selected ref vanished.
+  const selected =
+    typeof requested === 'object'
+      ? historyBranches.find(b => b.ref === requested.ref)
+      : undefined
+  const branch = selected ?? (tip.kind === TipState.Valid ? tip.branch : null)
+  if (!branch) {
+    return {
+      scope: 'current',
+      tip: tip.kind === TipState.Detached ? tip.currentSha : null,
+      revision: 'HEAD',
     }
-    // A branch selected earlier may have disappeared during a refresh.
   }
+
+  const scope = selected ? requested : 'current'
+  const revision = selected?.ref ?? 'HEAD'
+  const sha = branch.tip.sha
+  if (branch.type !== BranchType.Local || !branch.upstream) {
+    return { scope, tip: sha, revision }
+  }
+
+  const upstreamRef = `refs/remotes/${branch.upstream}`
+  const upstream = historyBranches.find(b => b.ref === upstreamRef)
+  if (!upstream && branches.historyBranches !== undefined) {
+    return { scope, tip: sha, revision }
+  }
+
+  // Git walks both tips in date order and emits common ancestors only once.
+  // The remote can advance after a fetch without moving HEAD.
   return {
-    scope: 'current',
-    tip:
-      tip.kind === TipState.Valid
-        ? tip.branch.tip.sha
-        : tip.kind === TipState.Detached
-        ? tip.currentSha
-        : null,
+    scope,
+    tip: `${sha},${upstream?.tip.sha ?? upstreamRef}`,
+    revision: [revision, upstreamRef],
   }
 }
 
