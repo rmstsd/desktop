@@ -1,7 +1,7 @@
 import { Button, Flex } from 'antd'
 import { desktopToken as token } from '../lib/antd-theme'
 import { AccessText } from '../lib/access-text'
-import { positionFoldout, dismissFoldout } from '../window/foldout'
+import { positionPopup, dismissFoldout } from '../window/foldout'
 import classNames from 'classnames'
 import { controlAttributes } from '../lib/aria-types'
 import * as React from 'react'
@@ -176,6 +176,22 @@ export class AppMenuBarButton extends React.Component<
     }
   }
 
+  private onPopupRef = (popup: HTMLDivElement | null) => {
+    if (!popup) return
+    const dispose = positionPopup(popup)
+    const menuBar = popup.closest('[role="menubar"]')
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !menuBar?.contains(event.target)) {
+        this.props.onClose(this.props.menuItem, 'pointer')
+      }
+    }
+    document.addEventListener('pointerdown', onPointerDown, true)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true)
+      dispose?.()
+    }
+  }
+
   public render() {
     const item = this.props.menuItem
 
@@ -193,17 +209,18 @@ export class AppMenuBarButton extends React.Component<
           <div
             className="app-menu-popup"
             id="foldout-container"
-            ref={positionFoldout}
+            ref={this.onPopupRef}
+            style={{
+              right: 'auto',
+              bottom: 'auto',
+              width: 'max-content',
+              maxWidth: '100vw',
+            }}
           >
-            <div
-              className="overlay app-menu-backdrop"
-              tabIndex={-1}
-              onClick={() => this.props.onClose(item, 'pointer')}
-            />
             <Flex
               vertical
               className="foldout app-menu-panel"
-              style={{ height: 'auto' }}
+              style={{ position: 'static', height: 'auto', maxHeight: 'none' }}
               tabIndex={-1}
               onKeyDown={event =>
                 dismissFoldout(event, () =>

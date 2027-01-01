@@ -447,17 +447,20 @@ const SidebarList = React.memo(function SidebarList({
             marginInlineEnd: token.marginXS,
             paddingInlineStart: branchIndent(depth, true),
             paddingInlineEnd: token.paddingXXS,
+            gap: token.marginXXS,
             boxShadow:
               contextMenuBranch?.ref === branch.ref
                 ? `inset 0 0 0 2px ${token.colorPrimary}`
                 : undefined,
           }}
         >
+          <Octicon symbol={octicons.gitBranch} height={token.size} />
           <BranchName name={branch.name} matches={matches} />
           {active && (
             <Flex
               className="branch-current-marker"
               align="center"
+              style={{ paddingInline: 0, gap: token.marginXXS / 2 }}
               title="当前检出的分支"
             >
               <Octicon symbol={octicons.check} height={token.fontSize} />
@@ -500,7 +503,11 @@ const SidebarList = React.memo(function SidebarList({
             return (
               <FileTreeDirectory
                 className="branch-tree-directory"
-                showFolderIcon={false}
+                icon={
+                  remote ? (
+                    <Octicon symbol={octicons.cloud} height={token.size} />
+                  ) : null
+                }
                 row={row}
                 highlight={row.highlight}
                 onToggle={path => onToggleDirectory(type, path)}
@@ -544,8 +551,6 @@ const SidebarList = React.memo(function SidebarList({
           state={remoteDialog}
           repository={repository}
           dispatcher={dispatcher}
-          branches={branches}
-          currentName={current?.name ?? unborn}
           locked={locked}
           close={() => setRemoteDialog(undefined)}
         />
@@ -555,9 +560,18 @@ const SidebarList = React.memo(function SidebarList({
 })
 
 function renderGroupHeader(type: BranchType) {
+  const local = type === BranchType.Local
   return (
-    <div className="filter-list-group-header branch-sidebar-group-heading">
-      {type === BranchType.Local ? '本地分支' : '远程分支'}
-    </div>
+    <Flex
+      className="filter-list-group-header branch-sidebar-group-heading"
+      align="center"
+      gap={token.marginXXS}
+    >
+      <Octicon
+        symbol={local ? octicons.deviceDesktop : octicons.cloud}
+        height={token.size}
+      />
+      {local ? '本地分支' : '远程分支'}
+    </Flex>
   )
 }

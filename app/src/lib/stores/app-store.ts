@@ -9016,11 +9016,10 @@ export class AppStore extends TypedBaseStore<IAppState> {
         applyRemoteChange(repository, remote, change)
       )
     } finally {
-      // A batch may have created some branches before Git rejected a later one.
       await this._refreshRepository(repository)
     }
     const { defaultRemote } = gitStore
-    if (change.kind !== 'track' && !remoteEquals(previousDefault, defaultRemote)) {
+    if (!remoteEquals(previousDefault, defaultRemote)) {
       if (defaultRemote === null && repository.gitHubRepository !== null) {
         await this.clearGitHubRepository(repository)
       } else if (defaultRemote !== null) {

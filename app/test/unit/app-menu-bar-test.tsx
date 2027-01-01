@@ -99,8 +99,27 @@ describe('应用菜单栏', () => {
     fireEvent.mouseEnter(edit)
     assert.equal(ui.queryByText('新建仓库'), null)
     assert.ok(ui.getByText('撤销'))
-    fireEvent.click(ui.container.querySelector('.app-menu-backdrop')!)
+    fireEvent.click(edit, { detail: 1 })
     assert.equal(ui.queryByRole('menu'), null)
+  })
+
+  it('没有全屏遮罩，点击外部时关闭菜单并响应首次点击', t => {
+    const click = t.mock.fn()
+    const ui = render(
+      <>
+        <MenuBar />
+        <button onClick={click}>工作区</button>
+      </>
+    )
+    fireEvent.click(ui.getByText('文件'))
+    assert.equal(ui.container.querySelector('.app-menu-popup .overlay'), null)
+    fireEvent.pointerDown(ui.getByText('新建仓库'))
+    assert.ok(ui.getByRole('menu'))
+    const outside = ui.getByText('工作区')
+    assert.ok(fireEvent.pointerDown(outside))
+    assert.equal(ui.queryByRole('menu'), null)
+    fireEvent.click(outside)
+    assert.equal(click.mock.callCount(), 1)
   })
 
   it('键盘可打开、切换和关闭菜单，Esc 后焦点回到顶级按钮', () => {

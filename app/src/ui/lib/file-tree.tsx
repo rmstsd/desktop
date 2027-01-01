@@ -98,7 +98,7 @@ interface IFileTreeDirectoryProps {
   readonly onContextMenu?: React.MouseEventHandler<HTMLElement>
   readonly row: IFileTreeDirectory
   readonly onToggle: (path: string) => void
-  readonly showFolderIcon?: boolean
+  readonly icon?: React.ReactNode
   readonly highlight?: ReadonlyArray<number>
   readonly className?: string
   readonly style?: React.CSSProperties
@@ -108,7 +108,7 @@ export function FileTreeDirectory({
   onContextMenu,
   row,
   onToggle,
-  showFolderIcon = true,
+  icon = <FolderIcon expanded={!row.collapsed} />,
   highlight,
   className = 'file-tree-directory',
   style,
@@ -140,7 +140,7 @@ export function FileTreeDirectory({
       <Octicon
         symbol={collapsed ? octicons.chevronRight : octicons.chevronDown}
       />
-      {showFolderIcon && <FolderIcon expanded={!collapsed} />}
+      {icon}
       <Typography.Text
         className="folder-name"
         ellipsis={{

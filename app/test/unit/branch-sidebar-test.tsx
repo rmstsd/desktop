@@ -212,23 +212,15 @@ describe('branch sidebar tree', () => {
     })
   })
 
-  it('批量创建仅包含所选远程下不存在的本地分支，并保留路径', async () => {
+  it('远程菜单只提供获取、取消关联、编辑和复制操作', () => {
     render(<ContextMenuHost />)
-    const { ui, folders, applyRemoteChange } = setup(false, undefined, [
-      branch('origin/main', BranchType.Remote),
-      branch('origin/feature/a', BranchType.Remote),
-      branch('origin/second', BranchType.Remote),
-      branch('team/other', BranchType.Remote),
-    ])
+    const { ui, folders } = setup()
     fireEvent.contextMenu(folders('origin')[1])
-    fireEvent.click(ui.getByText('批量创建本地分支'))
-    fireEvent.click(await ui.findByRole('checkbox', { name: 'second' }))
-    fireEvent.click(ui.getByRole('button', { name: '创建 1 个分支' }))
-    await waitFor(() => assert.equal(applyRemoteChange.mock.callCount(), 1))
-    assert.deepEqual(applyRemoteChange.mock.calls[0].arguments[2], {
-      kind: 'track',
-      branches: ['feature/a'],
-    })
+    assert.deepEqual(
+      ui.getAllByRole('menuitem').map(item => item.textContent),
+      ['获取 origin', "取消关联 'origin'", "编辑 'origin'", '复制名称', '复制远程 URL']
+    )
+    fireEvent.keyDown(document, { key: 'Escape' })
   })
 
   it('groups each location by path and keeps identical folder names independent', () => {
@@ -297,16 +289,27 @@ describe('branch sidebar tree', () => {
     assert.equal(ui.container.querySelector('.branch-entry.viewing'), null)
   })
 
-  it('only shows a check on the current branch and disclosure arrows on folders', () => {
+  it('分支目录只显示展开箭头，保留远程、分支图标和当前分支标记', () => {
     const { ui, folders } = setup()
-    assert.equal(ui.container.querySelectorAll('.branch-entry svg').length, 1)
-    assert.ok(ui.container.querySelector('.branch-entry.current svg'))
+    const icon = (element: Element) =>
+      element.querySelector('svg:last-of-type path')?.getAttribute('d')
+    const desktop = icon(ui.getByText('本地分支'))
+    const cloud = icon(ui.getByText('远程分支'))
+    assert.ok(desktop && cloud && desktop !== cloud)
+    const [localFolder, remoteRoot] = folders('origin')
     assert.equal(
       ui.container.querySelector('.branch-tree-directory .folder-icon'),
       null
     )
-    for (const group of folders('origin')) {
-      assert.equal(group.querySelectorAll('svg').length, 1)
+    assert.equal(localFolder.querySelectorAll('svg').length, 1)
+    assert.equal(icon(remoteRoot), cloud)
+    for (const branch of [current, local, remote]) {
+      const row = ui.getByTitle(branch.name).closest('.branch-entry')
+      assert.ok(row.querySelector(':scope > svg + .branch-name'))
+      assert.equal(
+        !!row.querySelector('.branch-current-marker svg'),
+        branch === current
+      )
     }
   })
 

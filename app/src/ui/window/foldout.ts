@@ -2,12 +2,18 @@ import type { KeyboardEvent } from 'react'
 
 export type DropdownState = 'closed' | 'open'
 
-// App menus and repository panes are positioned below the title bar. Limit
-// their backdrop to the workspace so adjacent menu buttons remain reachable.
+// Toolbar foldouts use a separate pane inside a workspace-sized backdrop.
 export function positionFoldout(container: HTMLDivElement | null) {
-  const anchor = container?.parentElement
   const pane = container?.querySelector<HTMLElement>(':scope > .foldout')
-  if (!container || !anchor || !pane) return
+  if (container && pane) return positionPopup(container, pane)
+}
+
+export function positionPopup(
+  container: HTMLDivElement,
+  pane: HTMLElement = container
+) {
+  const anchor = container.parentElement
+  if (!anchor) return
   const toolbar = anchor.closest('#desktop-app-toolbar')
   const update = () => {
     const { left, bottom, width } = anchor.getBoundingClientRect()
